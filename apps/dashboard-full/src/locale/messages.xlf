@@ -6914,186 +6914,186 @@
         <source>Hugging Face</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">393,395</context>
+          <context context-type="linenumber">393,394</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.civitai" datatype="html">
         <source>Civitai</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">395,399</context>
+          <context context-type="linenumber">394,397</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.urlLabel" datatype="html">
         <source>File URL</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">401,402</context>
+          <context context-type="linenumber">399,400</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.urlRequired" datatype="html">
         <source>Paste the download URL</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">404,406</context>
+          <context context-type="linenumber">402,404</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.urlPattern" datatype="html">
         <source>It must start with http:// or https://</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">406,410</context>
+          <context context-type="linenumber">404,408</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">433,437</context>
+          <context context-type="linenumber">431,435</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.civitaiRef" datatype="html">
         <source>Model URL on Civitai</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">422,426</context>
+          <context context-type="linenumber">420,424</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.civitaiRefRequired" datatype="html">
         <source>Paste the model page URL</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">431,433</context>
+          <context context-type="linenumber">429,431</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.civitaiSearch" datatype="html">
         <source> Search </source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">444,448</context>
+          <context context-type="linenumber">442,446</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.civitai.version" datatype="html">
         <source>version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">460,463</context>
+          <context context-type="linenumber">458,461</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.civitai.noFiles" datatype="html">
         <source>This version has no downloadable files.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">464,468</context>
+          <context context-type="linenumber">462,466</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.filesAria" datatype="html">
         <source>Files</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">468,470</context>
+          <context context-type="linenumber">466,468</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.civitai.int8" datatype="html">
         <source>Civitai int8 files did not work with this sd (measured with Krea 2: about 195 s per step).</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">483,487</context>
+          <context context-type="linenumber">481,485</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.hfHint" datatype="html">
         <source>Public repositories do not need an account. Gated ones require accepting their license on huggingface.co and starting the server with a read token in HF_TOKEN.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">496,499</context>
+          <context context-type="linenumber">494,497</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.hfConfigured" datatype="html">
         <source>HF_TOKEN is configured on this server.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">501,503</context>
+          <context context-type="linenumber">499,501</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.hfMissing" datatype="html">
         <source>HF_TOKEN is not configured on this server.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">503,508</context>
+          <context context-type="linenumber">501,506</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.repo" datatype="html">
         <source>Repository</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">509,510</context>
+          <context context-type="linenumber">507,508</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.repoPlaceholder" datatype="html">
         <source>owner/name</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">510,511</context>
+          <context context-type="linenumber">508,509</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.repoRequired" datatype="html">
         <source>Enter the repository</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">512,514</context>
+          <context context-type="linenumber">510,512</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.repoPattern" datatype="html">
         <source>Format organization/name</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">514,518</context>
+          <context context-type="linenumber">512,516</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.file" datatype="html">
         <source>File inside the repository</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">518,519</context>
+          <context context-type="linenumber">516,517</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.fileRequired" datatype="html">
         <source>Enter the file path</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">521,525</context>
+          <context context-type="linenumber">519,523</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.revision" datatype="html">
         <source>Revision (optional, defaults to main)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">525,527</context>
+          <context context-type="linenumber">523,525</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.nameRequired" datatype="html">
         <source>File name (required with Civitai)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">533,535</context>
+          <context context-type="linenumber">531,533</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.name" datatype="html">
         <source>File name (optional)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">535,538</context>
+          <context context-type="linenumber">533,536</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.nameMissing" datatype="html">
         <source>Enter the file name: Civitai URLs do not include one</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">540,545</context>
+          <context context-type="linenumber">538,543</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.submit" datatype="html">
         <source>Download</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
-          <context context-type="linenumber">552,559</context>
+          <context context-type="linenumber">550,557</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.keys.srcEnv" datatype="html">

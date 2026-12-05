@@ -201,7 +201,7 @@ export class ModelsPageComponent implements OnInit {
 
   /** The services that can need an account key, in the order they are shown. */
   protected get services(): readonly TokenService[] {
-    return this.env.isPublic() ? ['huggingface'] : ['huggingface', 'civitai'];
+    return ['huggingface', 'civitai'];
   }
   protected readonly serviceLabel: Record<TokenService, string> = {
     huggingface: 'Hugging Face',

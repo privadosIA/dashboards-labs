@@ -22,7 +22,7 @@ export class EnvironmentStore {
   readonly contentMode = computed(() => this.report()?.content_mode ?? null);
   /** The server keeps projects for adults out of sight (also while the report is not known yet, to be safe). */
   readonly hidesAdult = computed(() => this.contentMode() !== 'all');
-  /** The public edition lacks some controls (Civitai, "more detail", suggestions after a refusal). */
+  /** The public edition lacks some controls ("more detail", suggestions after a refusal). */
   readonly isPublic = computed(() => this.edition() === 'public');
 
   /** Every model file in `models/`, the retouch ones too: the editor's dropdowns and its "is it on disk" check need them all. */

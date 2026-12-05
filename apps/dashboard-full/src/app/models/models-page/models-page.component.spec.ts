@@ -203,13 +203,17 @@ describe('ModelsPageComponent', () => {
     sources?: TokenSources;
     modelsDir?: ModelsDirectory;
     blender?: boolean;
+    edition?: 'private' | 'public';
   } = {}): Promise<void> {
     fixture.detectChanges();
     http.expectOne('/api/assets').flush({ kinds: kinds(opts.models, opts.music, opts.adapters) });
     http.expectOne('/api/assets/catalog').flush({ entries: opts.cat ?? catalog() });
     http.expectOne('/api/downloads').flush({ downloads: opts.downloads ?? [] });
     // the key status comes from the environment report
-    http.expectOne('/api/environment').flush(envReport(opts.tokens, opts.sources, opts.modelsDir, opts.blender === undefined ? [] : [{ name: 'blender', required: false, present: opts.blender }]));
+    http.expectOne('/api/environment').flush({
+      ...envReport(opts.tokens, opts.sources, opts.modelsDir, opts.blender === undefined ? [] : [{ name: 'blender', required: false, present: opts.blender }]),
+      ...(opts.edition ? { edition: opts.edition } : {}),
+    });
     await settle();
   }
 
@@ -869,6 +873,13 @@ describe('ModelsPageComponent', () => {
       };
       const confirmRemove = (answer: boolean) =>
         vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(answer) } as never);
+
+      it('the public edition also offers the Civitai key and the Civitai source', async () => {
+        await open({ tokens: NEITHER, edition: 'public' });
+        expect(q('[data-testid=tokens] li[data-service=huggingface]')).not.toBeNull();
+        expect(q('[data-testid=tokens] li[data-service=civitai]')).not.toBeNull();
+        expect(root().querySelector('mat-button-toggle[value=civitai]')).not.toBeNull();
+      });
 
       it('uses a masked field per service and keeps Save disabled while it is empty', async () => {
         await open({ tokens: NEITHER });

@@ -391,9 +391,7 @@
         <mat-button-toggle-group formControlName="source" aria-label="Source" i18n-aria-label="@@models.form.sourceAria" class="source">
           <mat-button-toggle value="url" i18n="@@models.form.url">Direct URL</mat-button-toggle>
           <mat-button-toggle value="hf" i18n="@@models.form.hf">Hugging Face</mat-button-toggle>
-          @if (!env.isPublic()) {
-            <mat-button-toggle value="civitai" i18n="@@models.form.civitai">Civitai</mat-button-toggle>
-          }
+          <mat-button-toggle value="civitai" i18n="@@models.form.civitai">Civitai</mat-button-toggle>
         </mat-button-toggle-group>
 
         @if (form.controls.source.value === 'url') {
