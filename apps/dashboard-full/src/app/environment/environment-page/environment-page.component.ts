@@ -11,6 +11,7 @@ import { BytesPipe } from '../../shared/pipes/bytes.pipe';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { GpuStatus } from '../../core/api.models';
 import { GpuWarningsComponent } from '../../shared/gpu-warnings/gpu-warnings.component';
+import { InstallCardComponent } from '../install-card/install-card.component';
 import { MusicContainersComponent } from '../music-containers/music-containers.component';
 import { PanelComponent } from '../../shared/panel/panel.component';
 
@@ -28,6 +29,7 @@ import { PanelComponent } from '../../shared/panel/panel.component';
     PanelComponent,
     PageHeaderComponent,
     GpuWarningsComponent,
+    InstallCardComponent,
     MusicContainersComponent,
     MatIconModule, MatButtonModule, MatListModule, MatProgressBarModule, BytesPipe],
   templateUrl: './environment-page.component.html',

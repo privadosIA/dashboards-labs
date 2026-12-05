@@ -955,6 +955,14 @@ export class ApiService {
     return this.http.post<{ id: string }>(`${this.base}/import/confirm`, { id, yaml });
   }
 
+  /**
+   * Starts the page that manages the install the server runs in and answers its address (it carries a secret token: open it, never show or log it).
+   * The failure is explained by the caller, beside the button.
+   */
+  manageInstall(): Observable<{ url: string }> {
+    return this.http.post<{ url: string }>(`${this.base}/install/manage`, null, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
   /** Asks Ollama to drop every loaded model; returns their names. */
   unloadOllama(): Observable<{ unloaded: string[] }> {
     return this.http.post<{ unloaded: string[] }>(`${this.base}/environment/ollama/unload`, {});

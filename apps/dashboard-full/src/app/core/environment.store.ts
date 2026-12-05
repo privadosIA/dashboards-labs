@@ -57,6 +57,12 @@ export class EnvironmentStore {
   });
   /** Blender is ready: the report is known and lists `blender` as present. False while the report is not loaded, so no 3D is shown before it arrives. */
   readonly blenderReady = computed(() => !!this.report()?.binaries?.some((b) => b.name === 'blender' && b.present));
+  /** The install the server runs in, when it was made by `veritmo setup` (null: not managed, or an older server that does not say). */
+  readonly install = computed(() => {
+    const i = this.report()?.install;
+    return i?.managed ? i : null;
+  });
+
   /** Download keys the server has, or null until the report (or its `tokens`) is known. */
   readonly tokens = computed<TokenStatus | null>(() => this.report()?.tokens ?? null);
 

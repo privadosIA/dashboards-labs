@@ -914,11 +914,25 @@ export interface ProviderTestResult {
   error?: string;
 }
 
+/** Whether the server runs in a folder installed by `veritmo setup` and how to open the page that manages that install. */
+export interface InstallInfo {
+  /** The folder the server runs in holds the record of an install made by `veritmo setup`. */
+  managed: boolean;
+  /** That folder; absent when it is not managed. */
+  dir?: string;
+  /** What to type to open the page of the install: always there, for a server used from another machine. */
+  command: string;
+  /** True only when this request comes from the machine of the server (and not through a proxy). */
+  can_open: boolean;
+}
+
 export interface EnvironmentReport {
   /** Which projects this server shows: censored hides the ones for adults; strict also the ones not reviewed. */
   content_mode?: 'censored' | 'strict' | 'all';
   /** Fixed when the program is built: the public edition lacks some controls. */
   edition?: 'private' | 'public';
+  /** The install this server runs in (absent from an older server). */
+  install?: InstallInfo;
   /** The Ollama address in use (no request is made to it). */
   ollama?: Pick<OllamaSettings, 'host' | 'source' | 'remote'>;
   /** Only when the server has a models directory. */

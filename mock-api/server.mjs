@@ -459,6 +459,7 @@ const handlers = {
     return [200, settingsBody()];
   },
   'GET /api/environment': () => [200, fx.environment()],
+  'POST /api/install/manage': () => err(403, 'forbidden', 'The page would open on the machine of the server, not on yours: use the command shown in the installation card.'),
   'GET /api/music/engines': () => {
     const base = fx.engines();
     for (const engine of musicBackend.ENGINES) base.engines[engine] = musicBackend.engineEntry(engine);

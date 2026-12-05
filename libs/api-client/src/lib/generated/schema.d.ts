@@ -4581,6 +4581,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/machine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the computer is and what Veritmo can do with it
+         * @description `tier` is the machine's level, from the verdicts below: `level` 1 to 4, `name` (`Mierder 🥔`, `Apañao`, `Majo`, `Bestia`, with their English names), `headline` ("Tu equipo es nivel ..."; it ends with "(experimental: Vulkan sin probar en tu tarjeta)" when the tier rests on a row that fits only as `experimental`), `experimental` (that, as a boolean, always present), `invite` (an invitation to send a machine report, empty unless `experimental`), and `can` and `cannot`, a plain sentence each in `es` and `en` about what works and what does not; the joke is in the name only and is about the machine. The machine (`machine`: `os`, `arch`, `ram_mb`, `cpu_model`, `cores`, `gpus`, `vulkan`, `notes`) and a verdict for every feature, grouped by area (`areas`). Each GPU has `vendor` (`nvidia`, `amd`, `intel`, `apple`), `name`, `vram_mb` (`null` when it could not be read), `backend` (`cuda`, `vulkan`, `metal`) and `experimental` (Vulkan). Each verdict is `yes`, `tight`, `no`, `experimental`, `cpu-slow`, `cpu-impractical` or `not-measured`, with a `reason` in Spanish (`es`) and English (`en`). For a GPU the usable memory is its total minus 400 MB and `yes` needs 1 GB to spare. `device` chooses what the verdicts are for: `auto` (default: the first card, or the CPU when there is none), `cpu` (the view of a machine without a card, whatever the machine has) or `gpu:<n>`; `device` in the answer says what it resolved to. `cpu_note` is present when the CPU is in play: almost everything can run there with plenty of time, and diffusion video takes hours per clip. It reads the system only (no program is started but `nvidia-smi` and `sysctl`) and changes nothing. It is the same answer as `veritmo machine --json`. Detection never fails as a whole: what could not be read is left empty and listed in `notes`. `400` for a `device` that is not one of those or a card the machine does not have.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description `auto`, `cpu` or `gpu:<n>`. */
+                    device?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The machine and the verdicts. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": Record<string, never>;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/install/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Opens the page that manages the install this server runs in
+         * @description Starts `veritmo setup --no-browser --dir <folder>` on the machine of the server and answers `url`, its address with the token, to open in a new tab. The page lists what was installed and offers to add features, remove one or uninstall everything (what is the person's, such as projects and keys, stays unless they ask). The same page is reused while it stays open. Only for a request that comes from the machine of the server and not through a proxy: the page opens where the program is, so a client that is somewhere else (`403`) shows `install.command` of `GET /api/environment` instead. `409` when the folder holds no install made by `veritmo setup`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The address of the page. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description `http://127.0.0.1:<port>/?t=<token>`: the token is the page's secret, do not log or share it. */
+                            url: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The request does not come from the machine of the server (`forbidden`). */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+                /** @description The page did not start (`internal_error`). */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assist": {
         parameters: {
             query?: never;
@@ -16654,6 +16760,16 @@ export interface components {
             transcription: components["schemas"]["AssetEntry"][];
             /** @description The weights of the voice separator (demucs.cpp) of `models/demucs/`; empty when it is not installed. */
             separation: components["schemas"]["AssetEntry"][];
+            /** @description Whether this server runs in a folder installed by `veritmo setup` and how to open the page that manages that install (add features, remove what was installed, uninstall). `command` is always there, for a server used from another machine; `can_open` is true only when this request comes from the machine of the server (and not through a proxy), where `POST /api/install/manage` opens the page. */
+            install: {
+                /** @description The folder the server runs in holds the record of an install made by `veritmo setup`. */
+                managed: boolean;
+                /** @description That folder. Absent when it is not managed. */
+                dir?: string;
+                /** @description What to type to open the page of the install, for example `veritmo setup --dir '/home/me/Veritmo'`. */
+                command: string;
+                can_open: boolean;
+            };
             /** @description Whether a spoken request can be transcribed here and, if not, why. */
             dictation: {
                 available: boolean;

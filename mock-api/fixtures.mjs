@@ -109,6 +109,8 @@ export const environment = () => ({
   transcription: [],
   separation: [],
   dictation: { available: false, reason: 'simulado: sin Whisper' },
+  // An install made by `veritmo setup`, seen from another machine: the card shows the command (the server refuses to open the page, as it does for a request that is not local).
+  install: { managed: true, dir: '/home/me/Veritmo', command: "veritmo setup --dir '/home/me/Veritmo'", can_open: false },
 });
 
 export const settings = () => ({

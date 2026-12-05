@@ -1,0 +1,28 @@
+@if (env.install(); as inst) {
+  <mo-panel heading="Installation" i18n-heading="@@install.title" data-testid="install-card">
+    <p class="note" i18n="@@install.desc">From the page that manages the installation you can add features, remove what was installed or uninstall everything.</p>
+
+    @if (inst.can_open) {
+      <button mat-flat-button type="button" class="lab-pressable transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="install-manage" [disabled]="opening()" (click)="manage()">
+        <mat-icon>settings</mat-icon>
+        <ng-container i18n="@@install.manage">Manage the installation</ng-container>
+      </button>
+      @if (error(); as e) {
+        <p class="error" role="alert" data-testid="install-error">{{ e }}</p>
+      }
+    }
+
+    <p class="note" i18n="@@install.commandIntro">From another computer or from a terminal on the server:</p>
+    <div class="command">
+      <pre class="mo-data command__code" data-testid="install-command">{{ inst.command }}</pre>
+      <button mat-stroked-button type="button" class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="install-copy" (click)="copy(inst.command)">
+        <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+        @if (copied()) {
+          <ng-container i18n="@@install.copied">Copied</ng-container>
+        } @else {
+          <ng-container i18n="@@install.copy">Copy</ng-container>
+        }
+      </button>
+    </div>
+  </mo-panel>
+}

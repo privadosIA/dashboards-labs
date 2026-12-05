@@ -5764,179 +5764,228 @@
         <source>Censored mode: the projects marked for people over 18 are not shown.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">24,29</context>
+          <context context-type="linenumber">24,30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.binaries" datatype="html">
         <source>Binaries</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">29,31</context>
+          <context context-type="linenumber">30,32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.missing" datatype="html">
         <source>missing</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">40,43</context>
+          <context context-type="linenumber">41,44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.musicOnly" datatype="html">
         <source>Only needed for music projects.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">43,46</context>
+          <context context-type="linenumber">44,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.fixManual" datatype="html">
         <source> (run it by hand in a terminal)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">48,54</context>
+          <context context-type="linenumber">49,55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.noneVoices" datatype="html">
         <source>none — bash scripts/get-piper.sh</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">64,69</context>
+          <context context-type="linenumber">65,70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.noneModels" datatype="html">
         <source>none — bash scripts/get-models.sh</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">77,83</context>
+          <context context-type="linenumber">78,84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.noneMusic" datatype="html">
         <source>none — install a package in Models (Music tab)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">91,97</context>
+          <context context-type="linenumber">92,98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.noneLoras" datatype="html">
         <source>none</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">118,123</context>
+          <context context-type="linenumber">119,124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.gpus" datatype="html">
         <source>GPUs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">123,125</context>
+          <context context-type="linenumber">124,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.vramFree" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ g.free_vram_mb }}"/> MB free</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">132,133</context>
+          <context context-type="linenumber">133,134</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.gpuFree" datatype="html">
         <source>Free memory</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">134,135</context>
+          <context context-type="linenumber">135,136</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">134,137</context>
+          <context context-type="linenumber">135,138</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.disk" datatype="html">
         <source>Disk</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">148,150</context>
+          <context context-type="linenumber">149,151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.diskFree" datatype="html">
         <source>Free on the projects disk</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">150,151</context>
+          <context context-type="linenumber">151,152</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.diskLow" datatype="html">
         <source>Little space is left (less than <x id="INTERPOLATION" equiv-text="{{ d.warn_below_bytes | moBytes }}"/>). Free some from the storage of each project, in Projects, before a long run.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">156,157</context>
+          <context context-type="linenumber">157,158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.ramAvailable" datatype="html">
         <source>Available</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">165,166</context>
+          <context context-type="linenumber">166,167</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.ramUsed" datatype="html">
         <source>In use</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">169,170</context>
+          <context context-type="linenumber">170,171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.ramBar" datatype="html">
         <source>Memory in use</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.html</context>
-          <context context-type="linenumber">172</context>
+          <context context-type="linenumber">173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.gpuFreed" datatype="html">
         <source>Freed: <x id="what" equiv-text="dropped.join(&apos;, &apos;)"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.gpuNothing" datatype="html">
         <source>There was nothing to let go of.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.models" datatype="html">
         <source>Models (<x id="count" equiv-text="n"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.retouch" datatype="html">
         <source>Retouch models (<x id="count" equiv-text="n"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.ts</context>
-          <context context-type="linenumber">83</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.voices" datatype="html">
         <source>Voices (<x id="count" equiv-text="n"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.ts</context>
-          <context context-type="linenumber">87</context>
+          <context context-type="linenumber">89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.loras" datatype="html">
         <source>LoRAs (<x id="count" equiv-text="n"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.music" datatype="html">
         <source>Music models (<x id="count" equiv-text="n"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/environment-page/environment-page.component.ts</context>
-          <context context-type="linenumber">95</context>
+          <context context-type="linenumber">97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="install.title" datatype="html">
+        <source>Installation</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/environment/install-card/install-card.component.html</context>
+          <context context-type="linenumber">2,3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="install.desc" datatype="html">
+        <source>From the page that manages the installation you can add features, remove what was installed or uninstall everything.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/environment/install-card/install-card.component.html</context>
+          <context context-type="linenumber">3,6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="install.manage" datatype="html">
+        <source>Manage the installation</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/environment/install-card/install-card.component.html</context>
+          <context context-type="linenumber">8,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="install.commandIntro" datatype="html">
+        <source>From another computer or from a terminal on the server:</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/environment/install-card/install-card.component.html</context>
+          <context context-type="linenumber">15,17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="install.copied" datatype="html">
+        <source>Copied</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/environment/install-card/install-card.component.html</context>
+          <context context-type="linenumber">21,23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="install.copy" datatype="html">
+        <source>Copy</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/environment/install-card/install-card.component.html</context>
+          <context context-type="linenumber">23,29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="install.openFailed" datatype="html">
+        <source>The page could not be opened.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/environment/install-card/install-card.component.ts</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="env.containers" datatype="html">
