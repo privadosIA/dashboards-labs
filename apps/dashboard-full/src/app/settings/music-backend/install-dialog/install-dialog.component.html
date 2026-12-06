@@ -1,7 +1,7 @@
 <h2 mat-dialog-title id="install-title" data-testid="install-title">
   <ng-container i18n="@@mbi.title">Download what is missing</ng-container>
   · {{ data.engine === 'heartmula' ? 'HeartMuLa' : 'DiffRhythm2' }}
-  ({{ data.backend === 'docker' ? 'Docker' : '.NET' }})
+  ({{ (job()?.backend ?? plan()?.backend ?? data.backend) === 'docker' ? 'Docker' : '.NET' }})
 </h2>
 <mat-dialog-content>
   @if (loading()) {

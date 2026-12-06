@@ -32,6 +32,7 @@ import { catalogCommercialNote, catalogDescription, catalogName } from '../../co
 import { ApiService } from '../../core/api.service';
 import { EnvironmentStore } from '../../core/environment.store';
 import { ModelsStore } from '../../core/models.store';
+import { InstallDialogComponent } from '../../settings/music-backend/install-dialog/install-dialog.component';
 import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { BytesPipe } from '../../shared/pipes/bytes.pipe';
 import { MiddleEllipsisPipe } from '../../shared/pipes/middle-ellipsis.pipe';
@@ -637,6 +638,17 @@ export class ModelsPageComponent implements OnInit {
     } catch {
       // the error interceptor already told the user what failed
     }
+  }
+
+  /**
+   * DiffRhythm2 is more than the files of its entry (the service, the other weights it reads): the install of the engine brings all of it, the same
+   * one the card of Settings offers, with its plan and its licences before anything is downloaded.
+   */
+  protected installEngine(engine: string): void {
+    this.dialog
+      .open(InstallDialogComponent, { data: { engine }, width: '640px', maxWidth: '95vw' })
+      .afterClosed()
+      .subscribe(() => void this.store.refresh());
   }
 
   protected async submit(): Promise<void> {

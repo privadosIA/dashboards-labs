@@ -123,6 +123,7 @@ import {
   ModelPackInfo,
   Installation,
   UninstallDone,
+  UninstallOutcome,
   UninstallPlan,
   UninstallRequest,
   UninstallScheduled,
@@ -981,6 +982,11 @@ export class ApiService {
   /** Does the plan that was confirmed (`plan_id`): 200 when the server goes on, 202 when it stops after answering. */
   uninstall(req: UninstallRequest): Observable<UninstallDone | UninstallScheduled> {
     return this.http.post<UninstallDone | UninstallScheduled>(`${this.base}/install/uninstall`, req, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** What a removal that stopped the server did: the helper answers it on the same address once it ends (404 or no answer before that). */
+  uninstallOutcome(): Observable<UninstallOutcome> {
+    return this.http.get<UninstallOutcome>(`${this.base}/install/uninstall/result`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
   }
 
   /** Asks Ollama to drop every loaded model; returns their names. */

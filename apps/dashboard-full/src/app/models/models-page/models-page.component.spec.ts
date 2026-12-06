@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 
 import { AssetKindListing, CatalogEntry, CivitaiResolve, DownloadRecord, ModelsDirectory, TokenSources, TokenStatus } from '../../core/api.models';
 import { DownloadStreamHandlers, DownloadStreamService } from '../../core/download-stream.service';
@@ -137,6 +137,15 @@ const catalog = (sdInstalled = false): CatalogEntry[] => [
       { name: 'chinese-new-year/adapter_model.safetensors', url: 'https://h/a.safetensors' },
       { name: 'chinese-new-year/adapter_config.json', url: 'https://h/a.json' },
     ],
+    installed: false,
+  },
+  {
+    id: 'music-diffrhythm2',
+    kind: 'diffrhythm2',
+    name: 'DiffRhythm2',
+    description: 'Motor opcional',
+    size_bytes: 10_200_000_000,
+    files: [{ name: 'model.safetensors', role: 'model', url: 'https://h/m.safetensors' }],
     installed: false,
   },
   {
@@ -537,6 +546,17 @@ describe('ModelsPageComponent', () => {
       expect(kinds).toEqual(['music', 'adapter', 'heartmula', 'diffrhythm2', 'transcription']); // the weights of the optional generators and the Whisper model are listed, but come only from the catalog
     });
 
+    it('DiffRhythm2 has an Install button that opens the install of the engine, not a download of its files', async () => {
+      await open();
+      await openTab(4);
+      const open_ = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => NEVER } as never);
+      const button = root().querySelector('[data-entry="music-diffrhythm2"] [data-testid="diffrhythm2-install"]') as HTMLButtonElement;
+      expect(button).not.toBeNull();
+      button.click();
+      expect((open_.mock.calls[0][1] as { data: { engine: string } }).data.engine).toBe('diffrhythm2');
+      expect(http.match((r) => r.method === 'POST' && r.url === '/api/downloads')).toHaveLength(0);
+    });
+
     it('installing a music bundle starts a download of its catalog id', async () => {
       await open();
       await openTab(4);
@@ -641,7 +661,7 @@ describe('ModelsPageComponent', () => {
     it('does not submit without a URL and shows what is missing', async () => {
       await open();
       await submit();
-      http.expectNone('/api/downloads');
+      expect(http.match((r) => r.method === 'POST' && r.url === '/api/downloads')).toHaveLength(0);
       expect(text()).toContain('Pega la URL de descarga');
     });
 
@@ -649,7 +669,7 @@ describe('ModelsPageComponent', () => {
       await open();
       fill('url', 'ftp://h/x.safetensors');
       await submit();
-      http.expectNone('/api/downloads');
+      expect(http.match((r) => r.method === 'POST' && r.url === '/api/downloads')).toHaveLength(0);
       expect(text()).toContain('Debe empezar por http');
     });
 
@@ -693,7 +713,7 @@ describe('ModelsPageComponent', () => {
       fill('repo', 'no-slash');
       fill('file', 'x.safetensors');
       await submit();
-      http.expectNone('/api/downloads');
+      expect(http.match((r) => r.method === 'POST' && r.url === '/api/downloads')).toHaveLength(0);
       expect(text()).toContain('Formato organización/nombre');
     });
 
@@ -1129,7 +1149,7 @@ describe('ModelsPageComponent', () => {
         expect(q('[data-testid=civitai-error]')?.textContent).toContain('no reconozco esa dirección');
         expect(q('[data-testid=civitai-result]')).toBeNull();
         await submitForm();
-        http.expectNone('/api/downloads');
+        expect(http.match((r) => r.method === 'POST' && r.url === '/api/downloads')).toHaveLength(0);
       });
 
       it('does not download before a file is chosen', async () => {
@@ -1137,7 +1157,7 @@ describe('ModelsPageComponent', () => {
         await search();
         await answer(RESOLVED);
         await submitForm();
-        http.expectNone('/api/downloads');
+        expect(http.match((r) => r.method === 'POST' && r.url === '/api/downloads')).toHaveLength(0);
         expect(q('[data-testid=form-error]')?.textContent).toContain('Elige uno de los archivos');
       });
 
@@ -1147,7 +1167,7 @@ describe('ModelsPageComponent', () => {
         await settle();
         fillField('ref', PAGE);
         await submitForm();
-        http.expectNone('/api/downloads');
+        expect(http.match((r) => r.method === 'POST' && r.url === '/api/downloads')).toHaveLength(0);
         expect(q('[data-testid=form-error]')?.textContent).toContain('Busca primero');
       });
 
@@ -1457,7 +1477,7 @@ describe('ModelsPageComponent', () => {
         expect(text()).toContain('obligatorio con Civitai');
 
         await submitForm();
-        http.expectNone('/api/downloads');
+        expect(http.match((r) => r.method === 'POST' && r.url === '/api/downloads')).toHaveLength(0);
         expect(text()).toContain('Indica el nombre del archivo');
       });
 

@@ -169,11 +169,32 @@
       @case ('final') {
         <mo-panel heading="The end" i18n-heading="@@installation.final.title" data-testid="step-final">
           @if (flow.plan()?.stops_server) {
-            <p data-testid="final-stops"><strong i18n="@@installation.final.stops">The page will stop answering.</strong> <ng-container i18n="@@installation.final.stops2">The server stops a moment after it answers and then removes what you chose. Close this page.</ng-container></p>
-            @if (flow.scheduled(); as s) {
-              <p class="note" data-testid="final-result-file"><ng-container i18n="@@installation.final.resultFile">What it did is written in</ng-container>&ngsp;<code class="mo-data">{{ s.result_file }}</code></p>
+            @if (flow.outcome(); as o) {
+              @if (o.error) {
+                <p class="error" role="alert" data-testid="final-failed"><strong i18n="@@installation.final.failed">The server stopped, but the removal failed.</strong> {{ o.error }}</p>
+              } @else {
+                <p data-testid="final-finished"><strong i18n="@@installation.final.finished">Done.</strong> <ng-container i18n="@@installation.final.done">Removed</ng-container> {{ o.removed_files }} <ng-container i18n="@@installation.confirm.files">files</ng-container> · <ng-container i18n="@@installation.final.freed">freed</ng-container>&ngsp;<strong>{{ bytes(o.freed_bytes) }}</strong>. <ng-container i18n="@@installation.final.finishedClose">You can close this page.</ng-container></p>
+              }
+              @if (o.kept.length) {
+                <h3 class="sub" i18n="@@installation.confirm.kept">Files that stay, and why</h3>
+                <ul class="plain">
+                  @for (k of o.kept; track k.path) {
+                    <li>{{ k.path }} — {{ k.why }}</li>
+                  }
+                </ul>
+              }
             } @else {
-              <mat-progress-bar mode="indeterminate" />
+              <p data-testid="final-stops"><strong i18n="@@installation.final.stops">The page will stop answering.</strong> <ng-container i18n="@@installation.final.stops2">The server stops a moment after it answers and then removes what you chose. Keep this page open: it says when it is done.</ng-container></p>
+              @if (flow.gaveUp()) {
+                <p class="note" role="status" data-testid="final-gaveup"><ng-container i18n="@@installation.final.gaveUp">It could not be confirmed from here. What it did is written in the file last-uninstall.json that the removal leaves; if you open Veritmo again and it is still there, run the removal again.</ng-container></p>
+              } @else {
+                @if (flow.lost()) {
+                  <p class="note" role="status" data-testid="final-lost"><ng-container i18n="@@installation.final.lost">The server has already stopped, which is what was expected: it is removing what you chose now.</ng-container></p>
+                } @else if (flow.scheduled(); as s) {
+                  <p class="note" data-testid="final-result-file"><ng-container i18n="@@installation.final.resultFile">What it did is written in</ng-container>&ngsp;<code class="mo-data">{{ s.result_file }}</code></p>
+                }
+                <mat-progress-bar mode="indeterminate" />
+              }
             }
           } @else if (flow.done(); as d) {
             <p data-testid="final-done"><ng-container i18n="@@installation.final.done">Removed</ng-container> {{ d.removed_files }} <ng-container i18n="@@installation.confirm.files">files</ng-container> · <ng-container i18n="@@installation.final.freed">freed</ng-container>&ngsp;<strong>{{ bytes(d.freed_bytes) }}</strong>.</p>

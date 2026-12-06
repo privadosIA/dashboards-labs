@@ -986,6 +986,15 @@ export interface UninstallPlan {
   stops_server: boolean;
 }
 
+/** What the helper of a removal that stopped the server answers when it ends (the JSON of `last-uninstall.json`). */
+export interface UninstallOutcome {
+  at: string;
+  removed_files: number;
+  freed_bytes: number;
+  kept: { path: string; why: string }[];
+  error?: string;
+}
+
 export interface UninstallDone {
   state: 'done';
   removed_files: number;

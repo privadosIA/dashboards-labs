@@ -2,8 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { Installation, InstalledGroup, PlanChangedBody, UninstallDone, UninstallMode, UninstallPlan, UninstallRequest, UninstallScheduled } from '../core/api.models';
+import { Installation, InstalledGroup, PlanChangedBody, UninstallDone, UninstallMode, UninstallOutcome, UninstallPlan, UninstallRequest, UninstallScheduled } from '../core/api.models';
 import { ApiService } from '../core/api.service';
+
+/** How often and for how long the page asks whether the removal that stopped the server has ended. */
+const OUTCOME_POLL_MS = 2000;
+const OUTCOME_WAIT_MS = 5 * 60 * 1000;
 
 export type InstallationStep = 'installed' | 'choose' | 'confirm' | 'final';
 
@@ -38,6 +42,12 @@ export class InstallationFlow {
   readonly removing = signal(false);
   readonly done = signal<UninstallDone | null>(null);
   readonly scheduled = signal<UninstallScheduled | null>(null);
+  /** The server stopped before its answer arrived: it is what a removal that stops it does, so it is not a failure. */
+  readonly lost = signal(false);
+  /** What the helper says it did, once it ends (the server is gone: it answers on the same address). */
+  readonly outcome = signal<UninstallOutcome | null>(null);
+  /** The helper did not answer in time: the person is told where its note is. */
+  readonly gaveUp = signal(false);
 
   readonly groups = computed<InstalledGroup[]>(() => this.installation()?.groups ?? []);
   readonly group = (id: InstalledGroup['id']) => this.groups().find((g) => g.id === id);
@@ -108,10 +118,20 @@ export class InstallationFlow {
     if (plan.stops_server) this.step.set('final');
     try {
       const answer = await firstValueFrom(this.api.uninstall({ ...this.request(), plan_id: plan.plan_id, ...(plan.data_deleted ? { confirm_text: this.typed().trim().toLowerCase() } : {}) }));
-      if (answer.state === 'scheduled') this.scheduled.set(answer);
-      else this.done.set(answer);
+      if (answer.state === 'scheduled') {
+        this.scheduled.set(answer);
+        void this.watchOutcome();
+      } else this.done.set(answer);
       this.step.set('final');
     } catch (err) {
+      // The server stops half a second after it answers: when the answer is lost on the way the page sees a network error (status 0) although the removal
+      // was scheduled. Going back to the confirm screen with «NetworkError» would leave the person not knowing whether anything was removed.
+      if (plan.stops_server && err instanceof HttpErrorResponse && err.status === 0) {
+        this.lost.set(true);
+        this.step.set('final');
+        void this.watchOutcome();
+        return;
+      }
       const body = err instanceof HttpErrorResponse ? (err.error as PlanChangedBody | undefined) : undefined;
       if (body?.error?.code === 'plan-changed' && body.plan) {
         this.plan.set(body.plan);
@@ -124,6 +144,27 @@ export class InstallationFlow {
     } finally {
       this.removing.set(false);
     }
+  }
+
+  /**
+   * After a removal that stops the server nothing answers for a while; when it ends the helper answers on the same address with what it did. The page asks
+   * every two seconds (the first answers are refused or 404) and says it is done, or gives up after five minutes and says where the note is.
+   */
+  private async watchOutcome(): Promise<void> {
+    const deadline = Date.now() + OUTCOME_WAIT_MS;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, OUTCOME_POLL_MS));
+      try {
+        const o = await firstValueFrom(this.api.uninstallOutcome());
+        if (o && typeof o === 'object' && 'removed_files' in o) {
+          this.outcome.set(o);
+          return;
+        }
+      } catch {
+        // not yet: the server is stopping, or the helper is still removing
+      }
+    }
+    this.gaveUp.set(true);
   }
 
   back(): void {

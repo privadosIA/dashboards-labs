@@ -3926,7 +3926,10 @@ export interface paths {
          * Launches a run of the project
          * @description The options are equivalent to the CLI flags. The project is validated
          *     beforehand: an invalid one is never queued. One run per GPU at a time; the
-         *     others wait in the queue.
+         *     others wait in the queue. A music run whose generator runs as a service is refused before it is queued, with `422`, `error.code`
+         *     `engine_not_running` and `error.reason` `not_running` when the service is stopped, or `error.code` `validation_failed` and `error.reason`
+         *     `no_weights` when its model files are not installed: the message then ends with how to add them (Models in the dashboard, or `veritmo setup`
+         *     → Manage → Add features).
          */
         post: {
             parameters: {
@@ -5914,7 +5917,7 @@ export interface paths {
         put?: never;
         /**
          * Removes what the confirmed plan says
-         * @description Takes the body of the plan plus its `plan_id` (and `confirm_text` when `with_data` is true) and does exactly that plan. Models only are removed here and answered `200`. Anything that touches a program, or everything, answers `202`: the server stops once it has answered and a helper started apart removes it and writes `result_file`. `409` with `plan-changed` (the new plan comes in `plan`) when what the folder holds is not what the plan said, `busy` when a run is going on or `veritmo setup` is installing in the folder, `no-record`, `unsupported` or `nothing-to-remove`. `400` with `confirm_required` when `with_data` has no right `confirm_text`.
+         * @description Takes the body of the plan plus its `plan_id` (and `confirm_text` when `with_data` is true) and does exactly that plan. Models only are removed here and answered `200`. Anything that touches a program, or everything, answers `202`: the server stops once it has answered and a helper started apart removes it and writes `result_file`; when it ends, the helper answers `GET /api/install/uninstall/result` (the JSON of `result_file`) on the address the server had, for a few minutes, so a page that stayed open can say it is done. `409` with `plan-changed` (the new plan comes in `plan`) when what the folder holds is not what the plan said, `busy` when a run is going on or `veritmo setup` is installing in the folder, `no-record`, `unsupported` or `nothing-to-remove`. `400` with `confirm_required` when `with_data` has no right `confirm_text`.
          */
         post: {
             parameters: {
@@ -5960,6 +5963,56 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/install/uninstall/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a removal that stopped the server did (answered by its helper)
+         * @description Not answered by the server: after a removal that stops it, the helper that removes answers here, on the address the server had, once it has ended and for a few minutes (until a few seconds after it was read). Before that nothing answers, so a page that stayed open asks until it does. It is the JSON of `result_file`; `error` is there when the removal failed.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What the removal did. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            at: string;
+                            dir?: string;
+                            mode?: string;
+                            removed_files: number;
+                            freed_bytes: number;
+                            kept: {
+                                path?: string;
+                                why?: string;
+                            }[];
+                            error?: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

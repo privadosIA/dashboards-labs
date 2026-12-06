@@ -130,6 +130,42 @@ describe('InstallationPageComponent', () => {
     expect(q('[data-testid=final-result-file]')!.textContent).toMatch(/en\s+\/cfg\/veritmo\/last-uninstall\.json/);
   });
 
+  it('after the server stops, the page asks for the outcome and says it is done', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      await open();
+      await click('[data-testid=to-choose]');
+      await click('[data-testid=to-confirm]');
+      await planFlush(plan({ mode: 'all', everything: true, stops_server: true, items: ['model/sd-1-5/'] }));
+      await click('[data-testid=remove]');
+      http.expectOne('/api/install/uninstall').flush({ state: 'scheduled', result_file: '/cfg/veritmo/last-uninstall.json' }, { status: 202, statusText: 'Accepted' });
+      await settle();
+      expect(q('[data-testid=final-finished]')).toBeNull();
+      await vi.advanceTimersByTimeAsync(2000);
+      http.expectOne('/api/install/uninstall/result').flush('', { status: 404, statusText: 'Not Found' }); // the server is going down
+      await vi.advanceTimersByTimeAsync(2000);
+      http.expectOne('/api/install/uninstall/result').flush({ at: 'x', removed_files: 21970, freed_bytes: 115_100_000_000, kept: [] });
+      await settle();
+      expect(q('[data-testid=final-finished]')!.textContent).toContain('21970');
+      expect(q('[data-testid=final-stops]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a removal that stops the server and whose answer is lost is not an error: the final screen says the server stopped', async () => {
+    await open();
+    await click('[data-testid=to-choose]');
+    await click('[data-testid=to-confirm]');
+    await planFlush(plan({ mode: 'all', everything: true, stops_server: true, items: ['model/sd-1-5/'] }));
+    await click('[data-testid=remove]');
+    http.expectOne('/api/install/uninstall').error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+    await settle();
+    expect(q('[data-testid=final-lost]')).not.toBeNull();
+    expect(q('[data-testid=installation-problem]')).toBeNull();
+    expect(q('[data-testid=step-final]')).not.toBeNull();
+  });
+
   it('models only: the answer is the final screen with what was removed and freed', async () => {
     await open();
     await click('[data-testid=to-choose]');

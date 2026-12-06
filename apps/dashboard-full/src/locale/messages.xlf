@@ -6581,56 +6581,56 @@
         <source>The installation could not be read.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.busy" datatype="html">
         <source>A generation is queued or running, or an installation is in progress in this folder. Wait for it to finish and try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
-          <context context-type="linenumber">146</context>
+          <context context-type="linenumber">187</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.noRecord" datatype="html">
         <source>This folder has no installation record, so nothing can be removed with precision. Run the setup on it to see what it holds.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
-          <context context-type="linenumber">148</context>
+          <context context-type="linenumber">189</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.unsupported" datatype="html">
         <source>This installation was made with Docker. It is removed with &quot;docker compose down&quot; in its folder.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
-          <context context-type="linenumber">150</context>
+          <context context-type="linenumber">191</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.notInstalled" datatype="html">
         <source>This server does not run from an installation made by the setup.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
-          <context context-type="linenumber">152</context>
+          <context context-type="linenumber">193</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.nothingToRemove" datatype="html">
         <source>There is nothing to remove with that choice: no model is installed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
-          <context context-type="linenumber">154</context>
+          <context context-type="linenumber">195</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.confirmRequired" datatype="html">
         <source>To delete your data, type the word that is asked.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
-          <context context-type="linenumber">156</context>
+          <context context-type="linenumber">197</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.failed" datatype="html">
         <source>The server could not do it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
-          <context context-type="linenumber">158</context>
+          <context context-type="linenumber">199</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.heading" datatype="html">
@@ -6883,7 +6883,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
-          <context context-type="linenumber">179</context>
+          <context context-type="linenumber">176</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">200</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.confirm.dataGoes" datatype="html">
@@ -6908,7 +6912,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
-          <context context-type="linenumber">181,184</context>
+          <context context-type="linenumber">179,182</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">202,205</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.confirm.stops" datatype="html">
@@ -6946,46 +6954,89 @@
           <context context-type="linenumber">170,171</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="installation.final.stops" datatype="html">
-        <source>The page will stop answering.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
-          <context context-type="linenumber">172</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="installation.final.stops2" datatype="html">
-        <source>The server stops a moment after it answers and then removes what you chose. Close this page.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
-          <context context-type="linenumber">172,174</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="installation.final.resultFile" datatype="html">
-        <source>What it did is written in</source>
+      <trans-unit id="installation.final.failed" datatype="html">
+        <source>The server stopped, but the removal failed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
           <context context-type="linenumber">174,176</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.finished" datatype="html">
+        <source>Done.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.final.done" datatype="html">
         <source>Removed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
-          <context context-type="linenumber">179</context>
+          <context context-type="linenumber">176</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">200</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.final.freed" datatype="html">
         <source>freed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
-          <context context-type="linenumber">179,180</context>
+          <context context-type="linenumber">176</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">200,201</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.finishedClose" datatype="html">
+        <source>You can close this page.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">176,179</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.stops" datatype="html">
+        <source>The page will stop answering.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">187</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.stops2" datatype="html">
+        <source>The server stops a moment after it answers and then removes what you chose. Keep this page open: it says when it is done.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">187,189</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.gaveUp" datatype="html">
+        <source>It could not be confirmed from here. What it did is written in the file last-uninstall.json that the removal leaves; if you open Veritmo again and it is still there, run the removal again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">189,192</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.lost" datatype="html">
+        <source>The server has already stopped, which is what was expected: it is removing what you chose now.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">192,194</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.resultFile" datatype="html">
+        <source>What it did is written in</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">194,196</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.final.toModels" datatype="html">
         <source>Go to Models</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
-          <context context-type="linenumber">189,197</context>
+          <context context-type="linenumber">210,218</context>
         </context-group>
       </trans-unit>
       <trans-unit id="installation.word" datatype="html">
@@ -7367,15 +7418,12 @@
           <context context-type="linenumber">361,363</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="models.installWithBuild" datatype="html">
-        <source>Installed with the button above</source>
+      <trans-unit id="models.install" datatype="html">
+        <source>Install</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
           <context context-type="linenumber">367,369</context>
         </context-group>
-      </trans-unit>
-      <trans-unit id="models.install" datatype="html">
-        <source>Install</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.html</context>
           <context context-type="linenumber">369,376</context>
@@ -7599,484 +7647,473 @@
         <source>from the environment variable <x id="var" equiv-text="this.envVar[svc]"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">198</context>
+          <context context-type="linenumber">199</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.keys.srcFile" datatype="html">
         <source>saved on the server</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">199</context>
+          <context context-type="linenumber">200</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.keys.howHf" datatype="html">
         <source>Create a read token (Settings → Access Tokens), accept the model license on huggingface.co and paste it below.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">211</context>
+          <context context-type="linenumber">212</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.keys.howCivitai" datatype="html">
         <source>Create an API key on civitai.com (Account settings → API Keys) and paste it below.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">212</context>
+          <context context-type="linenumber">213</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kind.model" datatype="html">
         <source>Models</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">240</context>
+          <context context-type="linenumber">241</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kind.voice" datatype="html">
         <source>Voices</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">241</context>
+          <context context-type="linenumber">242</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kind.lora" datatype="html">
         <source>LoRAs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">242</context>
+          <context context-type="linenumber">243</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kind.video" datatype="html">
         <source>Video models</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">243</context>
+          <context context-type="linenumber">244</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kind.music" datatype="html">
         <source>Music models</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">244</context>
+          <context context-type="linenumber">245</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kind.adapter" datatype="html">
         <source>Adapters (LoRA)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">245</context>
+          <context context-type="linenumber">246</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kind.heartmula" datatype="html">
         <source>HeartMuLa (optional generator)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">246</context>
+          <context context-type="linenumber">247</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kind.diffrhythm2" datatype="html">
         <source>DiffRhythm2 (optional generator)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">247</context>
+          <context context-type="linenumber">248</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kind.transcription" datatype="html">
         <source>Lyrics reader (Whisper)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">248</context>
+          <context context-type="linenumber">249</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kindOne.model" datatype="html">
         <source>Model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">251</context>
+          <context context-type="linenumber">252</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kindOne.voice" datatype="html">
         <source>Voice</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">252</context>
+          <context context-type="linenumber">253</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kindOne.lora" datatype="html">
         <source>LoRA</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">253</context>
+          <context context-type="linenumber">254</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kindOne.video" datatype="html">
         <source>Video model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">254</context>
+          <context context-type="linenumber">255</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kindOne.music" datatype="html">
         <source>Music model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">255</context>
+          <context context-type="linenumber">256</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kindOne.adapter" datatype="html">
         <source>Adapter (LoRA)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">256</context>
+          <context context-type="linenumber">257</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kindOne.heartmula" datatype="html">
         <source>HeartMuLa weights</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">257</context>
+          <context context-type="linenumber">258</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kindOne.diffrhythm2" datatype="html">
         <source>DiffRhythm2 weights</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">258</context>
+          <context context-type="linenumber">259</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.kindOne.transcription" datatype="html">
         <source>Whisper model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">259</context>
+          <context context-type="linenumber">260</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.state.queued" datatype="html">
         <source>queued</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">262</context>
+          <context context-type="linenumber">263</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.state.running" datatype="html">
         <source>downloading</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">263</context>
+          <context context-type="linenumber">264</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.state.succeeded" datatype="html">
         <source>completed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">264</context>
+          <context context-type="linenumber">265</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.state.failed" datatype="html">
         <source>failed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">265</context>
+          <context context-type="linenumber">266</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.state.cancelled" datatype="html">
         <source>cancelled</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">266</context>
+          <context context-type="linenumber">267</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.image" datatype="html">
         <source>Image</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">277</context>
+          <context context-type="linenumber">278</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.imageNote" datatype="html">
         <source>These models work the same in video mode and in image mode: video generates one image per scene with the same model.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">281</context>
+          <context context-type="linenumber">282</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.edit" datatype="html">
         <source>Retouch</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">285</context>
+          <context context-type="linenumber">286</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.editNote" datatype="html">
         <source>Retouch models change a picture you give them from an instruction (&quot;put a red cap on him&quot;). There are two engines: Fast (FLUX.1 Kontext, about 40 s, non-commercial licence) and Precise (Qwen-Image-Edit, about 2 min, commercial use allowed). Each is several files installed together from the catalog; they are not downloaded one by one.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">290</context>
+          <context context-type="linenumber">291</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.lora" datatype="html">
         <source>LoRA</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">294</context>
+          <context context-type="linenumber">295</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.loraNote" datatype="html">
         <source>LoRAs tweak the style or subject of an image model.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">298</context>
+          <context context-type="linenumber">299</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.video" datatype="html">
         <source>Video</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">302</context>
+          <context context-type="linenumber">303</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.videoNote" datatype="html">
         <source>Video models animate an image (or start from text) to create clips with real motion. Each model is several files — the model, a text encoder and a VAE — installed together.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">306</context>
+          <context context-type="linenumber">307</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.music" datatype="html">
         <source>Music</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">310</context>
+          <context context-type="linenumber">311</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.musicNote" datatype="html">
         <source>Music models create full songs from a style and, if you want, your lyrics. Each package is four files — language model, text encoder, synthesis model and VAE — installed together; the last three are shared between packages. The engine is also required (bash scripts/build-acestep.sh). Adapters (LoRA) change the sound of all songs without changing the model: they are installed here and chosen in the studio; an adapter is a file or a folder with two files.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">314</context>
+          <context context-type="linenumber">315</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.voice" datatype="html">
         <source>Voice</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">318</context>
+          <context context-type="linenumber">319</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.tab.voiceNote" datatype="html">
         <source>Voices are only used in video mode (narration). Image mode does not need them.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">322</context>
+          <context context-type="linenumber">323</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.civitai.searchFailed" datatype="html">
         <source>Could not query Civitai.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">402</context>
+          <context context-type="linenumber">403</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.keys.failed" datatype="html">
         <source>Could not complete the operation with the key.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">429</context>
+          <context context-type="linenumber">430</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.keys.removeShared" datatype="html">
         <source>Other Hugging Face tools use the same file and will also lose it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">453</context>
+          <context context-type="linenumber">454</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.keys.removeTitle" datatype="html">
         <source>Remove the <x id="service" equiv-text="label"/> key</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">457</context>
+          <context context-type="linenumber">458</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.keys.removeMessage" datatype="html">
         <source>The key saved on the server will be deleted; <x id="service" equiv-text="label"/> downloads that need it will stop working until you save another one.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">458</context>
+          <context context-type="linenumber">459</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.keys.removeAction" datatype="html">
         <source>Remove key</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">459</context>
+          <context context-type="linenumber">460</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.model" datatype="html">
         <source>model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">521</context>
+          <context context-type="linenumber">522</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.highNoise" datatype="html">
         <source>high-noise expert</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">522</context>
+          <context context-type="linenumber">523</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.lm" datatype="html">
         <source>language model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">523</context>
+          <context context-type="linenumber">524</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.dit" datatype="html">
         <source>synthesis model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">524</context>
+          <context context-type="linenumber">525</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.textEncoder" datatype="html">
         <source>text encoder</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">525</context>
+          <context context-type="linenumber">526</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.vae" datatype="html">
         <source>VAE</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">526</context>
+          <context context-type="linenumber">527</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.clipL" datatype="html">
         <source>CLIP-L encoder</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">527</context>
+          <context context-type="linenumber">528</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.t5xxl" datatype="html">
         <source>T5-XXL encoder</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">528</context>
+          <context context-type="linenumber">529</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.llm" datatype="html">
         <source>text model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">529</context>
+          <context context-type="linenumber">530</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.llmVision" datatype="html">
         <source>vision projector</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">530</context>
+          <context context-type="linenumber">531</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.audioVae" datatype="html">
         <source>audio VAE</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">531</context>
+          <context context-type="linenumber">532</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.role.connectors" datatype="html">
         <source>embeddings connectors</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">532</context>
+          <context context-type="linenumber">533</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.bundle" datatype="html">
         <source><x id="n" equiv-text="n"/> files: <x id="list" equiv-text="list"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">536</context>
+          <context context-type="linenumber">537</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.commercial.yes" datatype="html">
         <source>Commercial use: yes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">543</context>
+          <context context-type="linenumber">544</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.commercial.conditions" datatype="html">
         <source>Commercial use: with conditions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">545</context>
+          <context context-type="linenumber">546</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.commercial.no" datatype="html">
         <source>Commercial use: no</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">547</context>
+          <context context-type="linenumber">548</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.commercial.unknown" datatype="html">
         <source>Commercial use: not confirmed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">549</context>
+          <context context-type="linenumber">550</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.vram" datatype="html">
         <source>VRAM approx. <x id="gb" equiv-text="gb"/> GB</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">559</context>
+          <context context-type="linenumber">560</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.minRam" datatype="html">
         <source>Needs <x id="gb" equiv-text="gb"/> GB of system RAM</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">566</context>
+          <context context-type="linenumber">567</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.presetSteps" datatype="html">
         <source><x id="steps" equiv-text="p.steps"/> steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">579</context>
+          <context context-type="linenumber">580</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.requires.ok" datatype="html">
         <source>Needs a <x id="service" equiv-text="label"/> key: configured on the server</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">594</context>
+          <context context-type="linenumber">595</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.requires.missing" datatype="html">
         <source>Needs a <x id="service" equiv-text="label"/> key and it is not configured</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">595</context>
+          <context context-type="linenumber">596</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.civitai.keyOk" datatype="html">
         <source>your key is configured</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">603</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">612</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="models.civitai.keyMissing" datatype="html">
-        <source>no key configured yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
           <context context-type="linenumber">604</context>
@@ -8086,67 +8123,78 @@
           <context context-type="linenumber">613</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="models.civitai.keyMissing" datatype="html">
+        <source>no key configured yet</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
+          <context context-type="linenumber">605</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
+          <context context-type="linenumber">614</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="models.civitai.hint" datatype="html">
         <source>Civitai requires an account key (<x id="state" equiv-text="state"/>) and its download URLs do not include a file name: type one below, for example model.safetensors.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">605</context>
+          <context context-type="linenumber">606</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.civitai.modeNote" datatype="html">
         <source>Civitai requires an account key to download (<x id="state" equiv-text="state"/>). Searching does not need it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">614</context>
+          <context context-type="linenumber">615</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.deleteLabel" datatype="html">
         <source>Delete <x id="name" equiv-text="name"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">622</context>
+          <context context-type="linenumber">623</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.civitai.pickFile" datatype="html">
         <source>Pick one of the files in the list.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">648</context>
+          <context context-type="linenumber">660</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.civitai.searchFirst" datatype="html">
         <source>Search for the model first: paste its URL and click Search.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">649</context>
+          <context context-type="linenumber">661</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.form.failed" datatype="html">
         <source>Could not start the download.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">680</context>
+          <context context-type="linenumber">692</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.deleteTitle" datatype="html">
         <source>Delete <x id="name" equiv-text="name"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">697</context>
+          <context context-type="linenumber">709</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.deleteMessage" datatype="html">
         <source>The file “<x id="name" equiv-text="name"/>” will be removed from disk. Projects that use it will stop running until you pick another one.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">698</context>
+          <context context-type="linenumber">710</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models.deleteAction" datatype="html">
         <source>Delete file</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/models/models-page/models-page.component.ts</context>
-          <context context-type="linenumber">699</context>
+          <context context-type="linenumber">711</context>
         </context-group>
       </trans-unit>
       <trans-unit id="m3p.sourceLabel" datatype="html">
@@ -16240,70 +16288,70 @@ Vuelvo a casa, vuelvo a ti</source>
         <source>.NET service</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/music-backend/install-dialog/install-dialog.component.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mbi.partImage" datatype="html">
         <source>Docker image (Python)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/music-backend/install-dialog/install-dialog.component.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mbi.partWeights" datatype="html">
         <source>Model weights</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/music-backend/install-dialog/install-dialog.component.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mbi.running" datatype="html">
         <source>Running</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/music-backend/install-dialog/install-dialog.component.ts</context>
-          <context context-type="linenumber">160</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mbi.done" datatype="html">
         <source>Done</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/music-backend/install-dialog/install-dialog.component.ts</context>
-          <context context-type="linenumber">162</context>
+          <context context-type="linenumber">163</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mbi.skipped" datatype="html">
         <source>Already there</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/music-backend/install-dialog/install-dialog.component.ts</context>
-          <context context-type="linenumber">164</context>
+          <context context-type="linenumber">165</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mbi.failed" datatype="html">
         <source>Failed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/music-backend/install-dialog/install-dialog.component.ts</context>
-          <context context-type="linenumber">166</context>
+          <context context-type="linenumber">167</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mbi.cancelled" datatype="html">
         <source>Cancelled</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/music-backend/install-dialog/install-dialog.component.ts</context>
-          <context context-type="linenumber">168</context>
+          <context context-type="linenumber">169</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mbi.pending" datatype="html">
         <source>Waiting</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/music-backend/install-dialog/install-dialog.component.ts</context>
-          <context context-type="linenumber">170</context>
+          <context context-type="linenumber">171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mbi.callFailed" datatype="html">
         <source>The server could not do it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/music-backend/install-dialog/install-dialog.component.ts</context>
-          <context context-type="linenumber">192</context>
+          <context context-type="linenumber">193</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mb.title" datatype="html">

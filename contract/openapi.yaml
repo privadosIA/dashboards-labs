@@ -1983,7 +1983,10 @@ paths:
       description: |
         The options are equivalent to the CLI flags. The project is validated
         beforehand: an invalid one is never queued. One run per GPU at a time; the
-        others wait in the queue.
+        others wait in the queue. A music run whose generator runs as a service is refused before it is queued, with `422`, `error.code`
+        `engine_not_running` and `error.reason` `not_running` when the service is stopped, or `error.code` `validation_failed` and `error.reason`
+        `no_weights` when its model files are not installed: the message then ends with how to add them (Models in the dashboard, or `veritmo setup`
+        → Manage → Add features).
       parameters: [{ $ref: "#/components/parameters/ProjectId" }]
       requestBody:
         required: true
@@ -3009,7 +3012,7 @@ paths:
       description: >-
         Takes the body of the plan plus its `plan_id` (and `confirm_text` when `with_data` is true) and does exactly that plan. Models only are removed here
         and answered `200`. Anything that touches a program, or everything, answers `202`: the server stops once it has answered and a helper started apart removes
-        it and writes `result_file`. `409` with `plan-changed` (the new plan comes in `plan`) when what the folder holds is not what the plan said, `busy` when a run
+        it and writes `result_file`; when it ends, the helper answers `GET /api/install/uninstall/result` (the JSON of `result_file`) on the address the server had, for a few minutes, so a page that stayed open can say it is done. `409` with `plan-changed` (the new plan comes in `plan`) when what the folder holds is not what the plan said, `busy` when a run
         is going on or `veritmo setup` is installing in the folder, `no-record`, `unsupported` or `nothing-to-remove`. `400` with `confirm_required` when
         `with_data` has no right `confirm_text`.
       requestBody:
@@ -3035,6 +3038,30 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/install/uninstall/result:
+    get:
+      tags: [Install]
+      summary: What a removal that stopped the server did (answered by its helper)
+      description: >-
+        Not answered by the server: after a removal that stops it, the helper that removes answers here, on the address the server had, once it has ended
+        and for a few minutes (until a few seconds after it was read). Before that nothing answers, so a page that stayed open asks until it does.
+        It is the JSON of `result_file`; `error` is there when the removal failed.
+      responses:
+        "200":
+          description: What the removal did.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [at, removed_files, freed_bytes, kept]
+                properties:
+                  at: { type: string }
+                  dir: { type: string }
+                  mode: { type: string }
+                  removed_files: { type: integer }
+                  freed_bytes: { type: integer }
+                  kept: { type: array, items: { type: object, properties: { path: { type: string }, why: { type: string } } } }
+                  error: { type: string }
   /api/settings:
     get:
       tags: [Settings]

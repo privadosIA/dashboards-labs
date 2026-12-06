@@ -364,7 +364,7 @@
                 @if (percent(d); as p) { {{ p }} % } @else { … }
               </span>
             } @else if (e.kind === 'diffrhythm2') {
-              <span class="dim entry__state" data-testid="diffrhythm2-use-build" i18n="@@models.installWithBuild">Installed with the button above</span>
+              <button mat-stroked-button data-testid="diffrhythm2-install" (click)="installEngine('diffrhythm2')" i18n="@@models.install">Install</button>
             } @else {
               <button mat-stroked-button (click)="install(e)" i18n="@@models.install">Install</button>
             }

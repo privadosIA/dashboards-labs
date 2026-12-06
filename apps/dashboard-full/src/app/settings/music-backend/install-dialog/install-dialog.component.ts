@@ -15,7 +15,8 @@ import { formatBytes } from '../../../shared/format';
 
 export interface InstallDialogData {
   engine: string;
-  backend: MusicBackend;
+  /** The way of running it; absent, the server uses the one saved for the generator (the Models screen asks like that). */
+  backend?: MusicBackend;
   /** A job that already runs: it is followed, no plan is asked for. */
   jobId?: string;
 }
