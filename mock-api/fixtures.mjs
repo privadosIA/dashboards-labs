@@ -340,6 +340,16 @@ export const IMAGE_MODELS = [
   model('sd-1-5', 'Stable Diffusion 1.5', 'Starts from the picture with a strength: light and general.', 'img2img'),
 ];
 
+// `MOCK_MODEL_MISSING=1`: what the server marks when a model of the catalog is not installed (not when the machine is too small): the
+// AnimateDiff options and Qwen-Image-Edit say `model_missing` with the hint to add them, and `ltx`, listed as usable, is refused at
+// creation with `reason: model_missing` (a model removed after the options were read). `h3-*` stays "does not fit this machine".
+export const MODEL_MISSING = process.env.MOCK_MODEL_MISSING === '1';
+export const MISSING_HINT = (name) => `Download ${name} in Models and try again.`;
+if (MODEL_MISSING) {
+  for (const o of VIDEO_OPTIONS.filter((v) => v.id.startsWith('ad-'))) Object.assign(o, { model_missing: true, hint: MISSING_HINT('the AnimateDiff motion module') });
+  for (const m of IMAGE_MODELS.filter((x) => !x.available)) Object.assign(m, { model_missing: true, hint: MISSING_HINT(m.name) });
+}
+
 export const generationOptions = () => ({ video: VIDEO_OPTIONS, image_models: IMAGE_MODELS, aspect_ratios: ASPECT_RATIOS, qualities: QUALITIES });
 
 // The vocabulary of `GET /api/assist/music-tags` (the song form's tag chips and combinations), the same as the one the studio kit keeps for its

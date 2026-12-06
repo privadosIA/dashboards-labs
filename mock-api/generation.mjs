@@ -11,7 +11,7 @@ import { descriptionProblems } from './blender-descriptions.mjs';
 const RUN_STEPS = 8;
 const err = (status, code, message) => [status, { error: { code, message } }];
 const invalid = (message) => err(422, 'validation_failed', message);
-const unavailable = (message) => err(503, 'unavailable', message);
+const unavailable = (message, reason) => [503, { error: { code: 'unavailable', message, ...(reason ? { reason } : {}) } }];
 
 /** The `request` JSON and the `image` file of a multipart body; null when the body is not one. */
 export function parseMultipart(buffer, contentType, fileField = 'image') {
@@ -162,7 +162,8 @@ export function generationHandlers({ db, save, ts, speed }) {
       const client = clientOf(req);
       if (client.error) return client.error;
       if (!option) return invalid(`option "${req.option}" is unknown: use one of the identifiers of GET /api/generation/options`);
-      if (!option.available) return unavailable(`option ${option.id} cannot run now: ${option.reason}`);
+      if (fx.MODEL_MISSING && option.id === 'ltx') return unavailable(`option ltx cannot run now: ${fx.MISSING_HINT('LTX 2.3')}`, 'model_missing');
+      if (!option.available) return unavailable(`option ${option.id} cannot run now: ${option.reason}${option.hint ? ` ${option.hint}` : ''}`, option.model_missing ? 'model_missing' : undefined);
       // The 3D scene: only the option `blender` takes a description, and a scene it reuses is used only by it.
       const sent = req.blender?.description;
       if (req.blender !== undefined && !scene) return invalid(`blender: option ${option.id} does not take a 3D scene: only the option blender does`);
@@ -255,7 +256,7 @@ export function generationHandlers({ db, save, ts, speed }) {
       if (client.error) return client.error;
       const model = req.model ? fx.IMAGE_MODELS.find((m) => m.id === req.model) : fx.IMAGE_MODELS.find((m) => m.default);
       if (!model) return invalid(`model "${req.model}" is unknown: use one of the identifiers of GET /api/generation/options`);
-      if (!model.available) return unavailable(`model ${model.id} cannot run now: ${model.reason}`);
+      if (!model.available) return unavailable(`model ${model.id} cannot run now: ${model.reason}${model.hint ? ` ${model.hint}` : ''}`, model.model_missing ? 'model_missing' : undefined);
       if (req.strength !== undefined && !model.strength) return invalid(`model ${model.id} does not take a strength: it changes the picture by its prompt`);
       if (req.negative_prompt && !model.negative_prompt) return invalid(`model ${model.id} does not take a negative prompt`);
       if (req.strength !== undefined && !(req.strength > 0 && req.strength <= 1)) return invalid(`strength ${req.strength} is outside what is accepted: above 0 and at most 1`);

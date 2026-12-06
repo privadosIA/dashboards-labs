@@ -10,6 +10,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as yaml from 'js-yaml';
 import Ajv from 'ajv';
+import { startMock } from './testkit.mjs';
 import { closeObjects } from './strict.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -371,5 +372,22 @@ test('the generations are listed as projects only with managed=include, with the
     assert.deepEqual(only.map((p) => p.id), [made.id]);
   } finally {
     m.stop();
+  }
+});
+
+test('MOCK_MODEL_MISSING marks the options whose model is not installed, and refuses ltx with reason model_missing', async () => {
+  const mm = await startMock({ args: ['--speed', '100'], env: { MOCK_MODEL_MISSING: '1' } });
+  try {
+    const o = (await mm.json('GET', '/api/generation/options')).body;
+    const ad = o.video.find((v) => v.id === 'ad-low');
+    assert.equal(ad.model_missing, true);
+    assert.ok(ad.hint);
+    assert.equal(o.video.find((v) => v.id === 'h3-full').model_missing, undefined, 'a machine that is too small is not model_missing');
+    assert.equal(o.image_models.find((m) => !m.available).model_missing, true);
+    const r = await mm.json('POST', '/api/generations', { prompt: 'a cat', option: 'ltx' });
+    assert.equal(r.status, 503);
+    assert.equal(r.body.error.reason, 'model_missing');
+  } finally {
+    await mm.stop();
   }
 });
