@@ -33,7 +33,7 @@
           <p class="note">
             <ng-container i18n="@@installation.installed.total">Together it takes</ng-container> {{ bytes(flow.installation()!.total_bytes) }}
             @if (flow.installation()!.dir; as dir) {
-              <ng-container i18n="@@installation.installed.in">in</ng-container> <code class="mo-data">{{ dir }}</code>
+              <ng-container i18n="@@installation.installed.in">in</ng-container>&ngsp;<code class="mo-data">{{ dir }}</code>
             }
           </p>
           @for (g of flow.groups(); track g.id) {
@@ -123,7 +123,7 @@
                 <li i18n="@@installation.confirm.setupFiles">The files of the setup and the icons it made</li>
               }
             </ul>
-            <p data-testid="plan-freed"><ng-container i18n="@@installation.confirm.frees">Frees</ng-container> <strong>{{ bytes(plan.freed_bytes) }}</strong> · {{ plan.files }} <ng-container i18n="@@installation.confirm.files">files</ng-container></p>
+            <p data-testid="plan-freed"><ng-container i18n="@@installation.confirm.frees">Frees</ng-container>&ngsp;<strong>{{ bytes(plan.freed_bytes) }}</strong> · {{ plan.files }} <ng-container i18n="@@installation.confirm.files">files</ng-container></p>
             @if (plan.data_deleted) {
               <p class="warn" data-testid="plan-data-deleted" i18n="@@installation.confirm.dataGoes">Your data is deleted too. This cannot be undone.</p>
             } @else if (plan.data.length) {
@@ -171,12 +171,12 @@
           @if (flow.plan()?.stops_server) {
             <p data-testid="final-stops"><strong i18n="@@installation.final.stops">The page will stop answering.</strong> <ng-container i18n="@@installation.final.stops2">The server stops a moment after it answers and then removes what you chose. Close this page.</ng-container></p>
             @if (flow.scheduled(); as s) {
-              <p class="note" data-testid="final-result-file"><ng-container i18n="@@installation.final.resultFile">What it did is written in</ng-container> <code class="mo-data">{{ s.result_file }}</code></p>
+              <p class="note" data-testid="final-result-file"><ng-container i18n="@@installation.final.resultFile">What it did is written in</ng-container>&ngsp;<code class="mo-data">{{ s.result_file }}</code></p>
             } @else {
               <mat-progress-bar mode="indeterminate" />
             }
           } @else if (flow.done(); as d) {
-            <p data-testid="final-done"><ng-container i18n="@@installation.final.done">Removed</ng-container> {{ d.removed_files }} <ng-container i18n="@@installation.confirm.files">files</ng-container> · <ng-container i18n="@@installation.final.freed">freed</ng-container> <strong>{{ bytes(d.freed_bytes) }}</strong>.</p>
+            <p data-testid="final-done"><ng-container i18n="@@installation.final.done">Removed</ng-container> {{ d.removed_files }} <ng-container i18n="@@installation.confirm.files">files</ng-container> · <ng-container i18n="@@installation.final.freed">freed</ng-container>&ngsp;<strong>{{ bytes(d.freed_bytes) }}</strong>.</p>
             @if (d.kept.length) {
               <h3 class="sub" i18n="@@installation.confirm.kept">Files that stay, and why</h3>
               <ul class="plain">

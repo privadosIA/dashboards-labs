@@ -90,6 +90,7 @@ describe('InstallationPageComponent', () => {
     await settle();
     expect(q('[data-testid=step-confirm]')).not.toBeNull();
     expect(q('[data-testid=plan-freed]')!.textContent).toContain('4.0 GB');
+    expect(q('[data-testid=plan-freed]')!.textContent).toMatch(/Libera\s+4\.0 GB/);
     expect(q('[data-testid=plan-kept]')!.textContent).toContain('it was changed');
     expect(q('[data-testid=plan-data]')!.textContent).toContain('projects');
     expect(q('[data-testid=plan-stops]')).toBeNull();
@@ -126,7 +127,7 @@ describe('InstallationPageComponent', () => {
     expect(call.request.body).toEqual({ mode: 'all', with_data: true, plan_id: 'p1', confirm_text: 'borrar mis datos' });
     call.flush({ state: 'scheduled', result_file: '/cfg/veritmo/last-uninstall.json' }, { status: 202, statusText: 'Accepted' });
     await settle();
-    expect(q('[data-testid=final-result-file]')!.textContent).toContain('last-uninstall.json');
+    expect(q('[data-testid=final-result-file]')!.textContent).toMatch(/en\s+\/cfg\/veritmo\/last-uninstall\.json/);
   });
 
   it('models only: the answer is the final screen with what was removed and freed', async () => {
