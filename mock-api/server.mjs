@@ -22,6 +22,7 @@ import * as fx from './fixtures.mjs';
 import { generationHandlers } from './generation.mjs';
 import { videoEditHandlers } from './video-edit.mjs';
 import { clientsHandlers } from './clients.mjs';
+import { installHandlers } from './install.mjs';
 import { motionPageHandlers } from './motion-pages.mjs';
 import { blenderDescriptionHandlers, descriptionProblems, filesOf, isSceneName } from './blender-descriptions.mjs';
 import { datasetAssistHandlers } from './dataset-assist.mjs';
@@ -540,6 +541,7 @@ const handlers = {
   ...database.handlers,
   ...dataHandlers({ db, save, ts, speed: SPEED }).handlers,
   ...catalogHandlers({ db, save, ts }).handlers,
+  ...installHandlers(),
   ...clientsHandlers({
     db,
     save,

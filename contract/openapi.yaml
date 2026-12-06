@@ -21,6 +21,7 @@ security:
   - bearer: []
 tags:
   - name: Health
+  - name: Install
   - name: Data
   - name: Projects
   - name: Library
@@ -2960,6 +2961,80 @@ paths:
                         tags: { type: array, items: { type: string } }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /api/install:
+    get:
+      tags: [Install]
+      summary: What is installed in the folder the server runs in
+      description: >-
+        What the install record of the server's folder holds, in the groups `programs` (engines and libraries), `models` and `data` (what the person owns
+        in the folder: never what was there before the first install), with the size of each. `installed` is `false` (and `groups` empty) when the server does
+        not run from an install made by `veritmo setup`; `mode` is then `docker` when the folder is a Compose stack, which is not removed from here.
+      responses:
+        "200":
+          description: The installation.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Installation" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/install/uninstall/plan:
+    post:
+      tags: [Install]
+      summary: What a removal would do
+      description: >-
+        The plan of removing everything (`all`), only the models (`keep-programs`: programs, libraries and the person's data stay) or the items in `keys`
+        (`custom`). It writes nothing. `plan_id` names exactly this plan: the removal takes it back. `409` when the folder has no install record (`no-record`),
+        is a Docker install (`unsupported`) or has no model to remove with `keep-programs` (`nothing-to-remove`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UninstallRequest" }
+      responses:
+        "200":
+          description: The plan.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UninstallPlan" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: "`no-record`, `unsupported` or `nothing-to-remove`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/install/uninstall:
+    post:
+      tags: [Install]
+      summary: Removes what the confirmed plan says
+      description: >-
+        Takes the body of the plan plus its `plan_id` (and `confirm_text` when `with_data` is true) and does exactly that plan. Models only are removed here
+        and answered `200`. Anything that touches a program, or everything, answers `202`: the server stops once it has answered and a helper started apart removes
+        it and writes `result_file`. `409` with `plan-changed` (the new plan comes in `plan`) when what the folder holds is not what the plan said, `busy` when a run
+        is going on or `veritmo setup` is installing in the folder, `no-record`, `unsupported` or `nothing-to-remove`. `400` with `confirm_required` when
+        `with_data` has no right `confirm_text`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UninstallRequest" }
+      responses:
+        "200":
+          description: Done, and the server goes on (only models were removed).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UninstallDone" }
+        "202":
+          description: Scheduled; the server stops after this answer and a helper removes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UninstallScheduled" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: "`plan-changed`, `busy`, `no-record`, `unsupported` or `nothing-to-remove`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/settings:
     get:
       tags: [Settings]
@@ -7809,6 +7884,105 @@ components:
               consented: { type: boolean }
               model: { type: string }
         max_calls: { type: integer }
+    Installation:
+      type: object
+      required: [installed, groups, total_bytes, launchers, server]
+      properties:
+        installed: { type: boolean }
+        dir: { type: string }
+        mode: { type: string, enum: [native, docker] }
+        version: { type: string }
+        groups:
+          type: array
+          items: { $ref: "#/components/schemas/InstalledGroup" }
+        total_bytes: { type: integer }
+        launchers: { type: array, items: { type: string }, description: "The icons the setup made (the app, the shortcut)." }
+        server:
+          type: object
+          required: [pid]
+          properties:
+            pid: { type: integer }
+    InstalledGroup:
+      type: object
+      required: [id, size_bytes, items]
+      properties:
+        id: { type: string, enum: [programs, models, data] }
+        size_bytes: { type: integer }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/InstalledItem" }
+    InstalledItem:
+      type: object
+      required: [size_bytes]
+      properties:
+        key: { type: string, description: "The item of the install record (programs and models); the key to give in `keys`." }
+        name: { type: string }
+        kind: { type: string, enum: [archive, file, nuget, model] }
+        path: { type: string, description: "Only in `data`: what the person owns, relative to the folder." }
+        size_bytes: { type: integer }
+        files: { type: integer }
+        features: { type: array, items: { type: string }, description: "The features of the setup that need it." }
+    UninstallRequest:
+      type: object
+      required: [mode]
+      properties:
+        mode: { type: string, enum: [all, keep-programs, custom] }
+        keys: { type: array, items: { type: string }, description: "Only with `custom`." }
+        with_data: { type: boolean, description: "Also delete the person's data; only with `all`, and the removal then needs `confirm_text`." }
+        plan_id: { type: string, description: "The removal only: the `plan_id` of the plan the person confirmed." }
+        confirm_text: { type: string, description: "The removal with `with_data` only: `delete my data` or `borrar mis datos`." }
+    UninstallPlan:
+      type: object
+      required: [plan_id, mode, items, files, freed_bytes, kept, data, data_deleted, everything, icons, stops_server]
+      properties:
+        plan_id: { type: string }
+        mode: { type: string }
+        items: { type: array, items: { type: string } }
+        files: { type: integer }
+        freed_bytes: { type: integer }
+        kept:
+          type: array
+          description: Files of the items that stay, and why.
+          items:
+            type: object
+            required: [path, why]
+            properties:
+              path: { type: string }
+              why: { type: string }
+        data:
+          type: array
+          description: What the person owns in the folder; it stays unless `data_deleted`.
+          items:
+            type: object
+            required: [path, size]
+            properties:
+              path: { type: string }
+              size: { type: integer }
+        data_deleted: { type: boolean }
+        everything: { type: boolean }
+        icons: { type: array, items: { type: string } }
+        stops_server: { type: boolean, description: "The removal needs this server to stop: it is answered `202`." }
+    UninstallDone:
+      type: object
+      required: [state, removed_files, freed_bytes, kept]
+      properties:
+        state: { type: string, enum: [done] }
+        removed_files: { type: integer }
+        freed_bytes: { type: integer }
+        kept:
+          type: array
+          items:
+            type: object
+            required: [path, why]
+            properties:
+              path: { type: string }
+              why: { type: string }
+    UninstallScheduled:
+      type: object
+      required: [state, result_file]
+      properties:
+        state: { type: string, enum: [scheduled] }
+        result_file: { type: string, description: "Where the helper writes what it did (`last-uninstall.json`)." }
     SettingsResponse:
       type: object
       description: The server settings in use. All the blocks always arrive.
@@ -9323,6 +9497,8 @@ components:
         engine: { type: string, enum: [wan, animatediff, minimax-h3, ltx-2.3, blender] }
         available: { type: boolean }
         reason: { type: string, description: "What is missing or why it does not fit, when it is not available." }
+        model_missing: { type: boolean, description: "Not available because a model of the catalog is not installed (not because the machine is too small): it can be added." }
+        hint: { type: string, description: "How to add the missing model; present with `model_missing`." }
         clip_seconds: { type: number }
         duration: { $ref: "#/components/schemas/DurationRange" }
         audio: { type: boolean, description: "Whether the engine can write the sound." }
@@ -9357,6 +9533,8 @@ components:
         kind: { type: string, enum: [img2img, instruction], description: "`img2img` starts from the image with a strength; `instruction` is an editing model that changes the image according to the text." }
         available: { type: boolean }
         reason: { type: string }
+        model_missing: { type: boolean, description: "Not available because its model is not installed: it can be added." }
+        hint: { type: string, description: "How to add the missing model; present with `model_missing`." }
         strength: { type: boolean, description: "Whether it accepts `strength`." }
         negative_prompt: { type: boolean, description: "Whether it accepts `negative_prompt`." }
         max_variants: { type: integer }

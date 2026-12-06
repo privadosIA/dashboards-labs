@@ -1,0 +1,196 @@
+<mo-page-header
+  title="Manage the installation"
+  i18n-title="@@installation.heading"
+  description="See what the installation holds, and remove the models or everything. Nothing is removed until you confirm at the end."
+  i18n-description="@@installation.desc"
+/>
+
+<ol class="steps" aria-label="Steps" i18n-aria-label="@@installation.steps" data-testid="installation-steps">
+  <li class="steps__item" [class.steps__item--on]="flow.step() === 'installed'" i18n="@@installation.step1">1 · What is installed</li>
+  <li class="steps__item" [class.steps__item--on]="flow.step() === 'choose'" i18n="@@installation.step2">2 · What to do</li>
+  <li class="steps__item" [class.steps__item--on]="flow.step() === 'confirm'" i18n="@@installation.step3">3 · Confirm</li>
+  <li class="steps__item" [class.steps__item--on]="flow.step() === 'final'" i18n="@@installation.step4">4 · The end</li>
+</ol>
+
+@if (flow.loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (flow.loadError(); as e) {
+  <p class="error" role="alert" data-testid="installation-load-error">{{ e }}</p>
+  <button mat-stroked-button type="button" (click)="flow.load()" i18n="@@installation.retry">Try again</button>
+} @else if (!flow.installation()?.installed) {
+  <mo-panel heading="Nothing to manage here" i18n-heading="@@installation.none.title" data-testid="installation-none">
+    @if (flow.installation()?.mode === 'docker') {
+      <p i18n="@@installation.none.docker">This server runs in a Docker installation. It is removed with "docker compose down" in its folder.</p>
+    } @else {
+      <p i18n="@@installation.none.other">This server does not run from an installation made by the setup, so there is no record of what to remove.</p>
+    }
+  </mo-panel>
+} @else {
+  <div appAutoAnimate>
+    @switch (flow.step()) {
+      @case ('installed') {
+        <mo-panel heading="What is installed" i18n-heading="@@installation.installed.title" data-testid="step-installed">
+          <p class="note">
+            <ng-container i18n="@@installation.installed.total">Together it takes</ng-container> {{ bytes(flow.installation()!.total_bytes) }}
+            @if (flow.installation()!.dir; as dir) {
+              <ng-container i18n="@@installation.installed.in">in</ng-container> <code class="mo-data">{{ dir }}</code>
+            }
+          </p>
+          @for (g of flow.groups(); track g.id) {
+            <details class="group" [attr.data-testid]="'group-' + g.id">
+              <summary class="group__head">
+                <span class="group__title">{{ groupTitle(g.id) }}</span>
+                <span class="group__meta">{{ g.items.length }} · {{ bytes(g.size_bytes) }}</span>
+              </summary>
+              @if (g.id === 'data') {
+                <p class="note group__own" data-testid="data-note" i18n="@@installation.data.note">This is yours: your projects and what you added. It is not removed unless you choose to, and it cannot be undone.</p>
+              }
+              <ul class="items">
+                @for (item of g.items; track itemName(item)) {
+                  <li class="items__row">
+                    <span class="items__name">{{ itemName(item) }}</span>
+                    <span class="items__size mo-data">{{ bytes(item.size_bytes) }}</span>
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+          <div class="actions">
+            <button mat-flat-button type="button" class="lab-pressable transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="to-choose" (click)="flow.step.set('choose')">
+              <ng-container i18n="@@installation.continue">Continue</ng-container>
+              <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+            </button>
+            <a mat-button routerLink="/settings/system" i18n="@@installation.leave">Leave</a>
+          </div>
+        </mo-panel>
+      }
+      @case ('choose') {
+        <mo-panel heading="What do you want to do?" i18n-heading="@@installation.choose.title" data-testid="step-choose">
+          <mat-radio-group class="options" [value]="flow.mode()" (change)="onMode($event.value)" aria-label="What to remove" i18n-aria-label="@@installation.choose.group">
+            <mat-radio-button value="all" data-testid="mode-all">
+              <span class="options__title" i18n="@@installation.mode.all">Remove everything</span>
+              <span class="options__hint" i18n="@@installation.mode.all.hint">Programs, libraries and models. Your data stays unless you tick the box below.</span>
+            </mat-radio-button>
+            @if (flow.mode() === 'all') {
+              <div class="options__sub">
+                <mat-checkbox [checked]="flow.withData()" (change)="flow.withData.set($event.checked)" data-testid="with-data" i18n="@@installation.withData">Also delete my data</mat-checkbox>
+                <p class="warn" role="note" i18n="@@installation.withData.warn">Your projects and what you added will be deleted. This cannot be undone.</p>
+              </div>
+            }
+            <mat-radio-button value="keep-programs" data-testid="mode-keep">
+              <span class="options__title" i18n="@@installation.mode.keep">Keep programs and libraries, remove the models</span>
+              <span class="options__hint" i18n="@@installation.mode.keep.hint">The server goes on running. You can download the models again later.</span>
+            </mat-radio-button>
+            <mat-radio-button value="custom" data-testid="mode-custom">
+              <span class="options__title" i18n="@@installation.mode.custom">Choose what to remove</span>
+              <span class="options__hint" i18n="@@installation.mode.custom.hint">Tick the programs, libraries and models to remove.</span>
+            </mat-radio-button>
+          </mat-radio-group>
+          @if (flow.mode() === 'custom') {
+            <ul class="items items--pick" data-testid="custom-items">
+              @for (item of flow.choosable(); track item.key) {
+                <li class="items__row">
+                  <mat-checkbox [checked]="flow.keys().has(item.key!)" (change)="flow.toggleKey(item.key!, $event.checked)" [attr.data-testid]="'pick-' + item.key">{{ itemName(item) }}</mat-checkbox>
+                  <span class="items__size mo-data">{{ bytes(item.size_bytes) }}</span>
+                </li>
+              }
+            </ul>
+          }
+          @if (flow.problem(); as p) {
+            <p class="error" role="alert" data-testid="installation-problem">{{ p.message }}</p>
+          }
+          <div class="actions">
+            <button mat-button type="button" (click)="flow.back()" i18n="@@installation.back">Back</button>
+            <button mat-flat-button type="button" class="lab-pressable transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="to-confirm" [disabled]="!flow.canPlan() || flow.planning()" (click)="flow.requestPlan()">
+              <ng-container i18n="@@installation.review">Review what will happen</ng-container>
+              <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+            </button>
+          </div>
+        </mo-panel>
+      }
+      @case ('confirm') {
+        @if (flow.plan(); as plan) {
+          <mo-panel heading="Confirm" i18n-heading="@@installation.confirm.title" data-testid="step-confirm">
+            @if (flow.planChanged()) {
+              <p class="warn" role="alert" data-testid="plan-changed" i18n="@@installation.planChanged">The folder changed after the plan was made. This is the new plan: read it again before removing.</p>
+            }
+            <h3 class="sub" i18n="@@installation.confirm.removes">What is removed</h3>
+            <ul class="plain" data-testid="plan-items">
+              @for (key of plan.items; track key) {
+                <li>{{ keyName(key) }}</li>
+              }
+              @if (plan.everything) {
+                <li i18n="@@installation.confirm.setupFiles">The files of the setup and the icons it made</li>
+              }
+            </ul>
+            <p data-testid="plan-freed"><ng-container i18n="@@installation.confirm.frees">Frees</ng-container> <strong>{{ bytes(plan.freed_bytes) }}</strong> · {{ plan.files }} <ng-container i18n="@@installation.confirm.files">files</ng-container></p>
+            @if (plan.data_deleted) {
+              <p class="warn" data-testid="plan-data-deleted" i18n="@@installation.confirm.dataGoes">Your data is deleted too. This cannot be undone.</p>
+            } @else if (plan.data.length) {
+              <h3 class="sub" i18n="@@installation.confirm.stays">What stays: your data</h3>
+              <ul class="plain" data-testid="plan-data">
+                @for (d of plan.data; track d.path) {
+                  <li>{{ d.path }} <span class="items__size mo-data">{{ bytes(d.size) }}</span></li>
+                }
+              </ul>
+            }
+            @if (plan.kept.length) {
+              <h3 class="sub" i18n="@@installation.confirm.kept">Files that stay, and why</h3>
+              <ul class="plain" data-testid="plan-kept">
+                @for (k of plan.kept; track k.path) {
+                  <li>{{ k.path }} — {{ k.why }}</li>
+                }
+              </ul>
+            }
+            @if (plan.stops_server) {
+              <p class="warn" data-testid="plan-stops" i18n="@@installation.confirm.stops">This stops the server: this page will stop answering after you confirm.</p>
+            } @else {
+              <p class="note" i18n="@@installation.confirm.goesOn">The server keeps running.</p>
+            }
+            @if (flow.needsWord()) {
+              <mat-form-field class="word">
+                <mat-label i18n="@@installation.word.label">Type "{{ word }}" to confirm</mat-label>
+                <input matInput data-testid="word" autocomplete="off" [value]="flow.typed()" (input)="flow.typed.set($any($event.target).value)" />
+              </mat-form-field>
+            }
+            @if (flow.problem(); as p) {
+              <p class="error" role="alert" data-testid="installation-problem">{{ p.message }}</p>
+            }
+            <div class="actions">
+              <button mat-button type="button" (click)="flow.back()" i18n="@@installation.back">Back</button>
+              <button mat-flat-button type="button" class="danger lab-pressable transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="remove" [disabled]="!flow.wordOk() || flow.removing()" (click)="flow.remove()">
+                <mat-icon>delete</mat-icon>
+                <ng-container i18n="@@installation.remove">Remove</ng-container>
+              </button>
+            </div>
+          </mo-panel>
+        }
+      }
+      @case ('final') {
+        <mo-panel heading="The end" i18n-heading="@@installation.final.title" data-testid="step-final">
+          @if (flow.plan()?.stops_server) {
+            <p data-testid="final-stops"><strong i18n="@@installation.final.stops">The page will stop answering.</strong> <ng-container i18n="@@installation.final.stops2">The server stops a moment after it answers and then removes what you chose. Close this page.</ng-container></p>
+            @if (flow.scheduled(); as s) {
+              <p class="note" data-testid="final-result-file"><ng-container i18n="@@installation.final.resultFile">What it did is written in</ng-container> <code class="mo-data">{{ s.result_file }}</code></p>
+            } @else {
+              <mat-progress-bar mode="indeterminate" />
+            }
+          } @else if (flow.done(); as d) {
+            <p data-testid="final-done"><ng-container i18n="@@installation.final.done">Removed</ng-container> {{ d.removed_files }} <ng-container i18n="@@installation.confirm.files">files</ng-container> · <ng-container i18n="@@installation.final.freed">freed</ng-container> <strong>{{ bytes(d.freed_bytes) }}</strong>.</p>
+            @if (d.kept.length) {
+              <h3 class="sub" i18n="@@installation.confirm.kept">Files that stay, and why</h3>
+              <ul class="plain">
+                @for (k of d.kept; track k.path) {
+                  <li>{{ k.path }} — {{ k.why }}</li>
+                }
+              </ul>
+            }
+            <div class="actions">
+              <a mat-flat-button routerLink="/models" i18n="@@installation.final.toModels">Go to Models</a>
+            </div>
+          }
+        </mo-panel>
+      }
+    }
+  </div>
+}

@@ -5809,6 +5809,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What is installed in the folder the server runs in
+         * @description What the install record of the server's folder holds, in the groups `programs` (engines and libraries), `models` and `data` (what the person owns in the folder: never what was there before the first install), with the size of each. `installed` is `false` (and `groups` empty) when the server does not run from an install made by `veritmo setup`; `mode` is then `docker` when the folder is a Compose stack, which is not removed from here.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The installation. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Installation"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/install/uninstall/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a removal would do
+         * @description The plan of removing everything (`all`), only the models (`keep-programs`: programs, libraries and the person's data stay) or the items in `keys` (`custom`). It writes nothing. `plan_id` names exactly this plan: the removal takes it back. `409` when the folder has no install record (`no-record`), is a Docker install (`unsupported`) or has no model to remove with `keep-programs` (`nothing-to-remove`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UninstallRequest"];
+                };
+            };
+            responses: {
+                /** @description The plan. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UninstallPlan"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description `no-record`, `unsupported` or `nothing-to-remove`. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/install/uninstall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Removes what the confirmed plan says
+         * @description Takes the body of the plan plus its `plan_id` (and `confirm_text` when `with_data` is true) and does exactly that plan. Models only are removed here and answered `200`. Anything that touches a program, or everything, answers `202`: the server stops once it has answered and a helper started apart removes it and writes `result_file`. `409` with `plan-changed` (the new plan comes in `plan`) when what the folder holds is not what the plan said, `busy` when a run is going on or `veritmo setup` is installing in the folder, `no-record`, `unsupported` or `nothing-to-remove`. `400` with `confirm_required` when `with_data` has no right `confirm_text`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UninstallRequest"];
+                };
+            };
+            responses: {
+                /** @description Done, and the server goes on (only models were removed). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UninstallDone"];
+                    };
+                };
+                /** @description Scheduled; the server stops after this answer and a helper removes. */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UninstallScheduled"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description `plan-changed`, `busy`, `no-record`, `unsupported` or `nothing-to-remove`. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -14476,6 +14633,89 @@ export interface components {
             };
             max_calls: number;
         };
+        Installation: {
+            installed: boolean;
+            dir?: string;
+            /** @enum {string} */
+            mode?: "native" | "docker";
+            version?: string;
+            groups: components["schemas"]["InstalledGroup"][];
+            total_bytes: number;
+            /** @description The icons the setup made (the app, the shortcut). */
+            launchers: string[];
+            server: {
+                pid: number;
+            };
+        };
+        InstalledGroup: {
+            /** @enum {string} */
+            id: "programs" | "models" | "data";
+            size_bytes: number;
+            items: components["schemas"]["InstalledItem"][];
+        };
+        InstalledItem: {
+            /** @description The item of the install record (programs and models); the key to give in `keys`. */
+            key?: string;
+            name?: string;
+            /** @enum {string} */
+            kind?: "archive" | "file" | "nuget" | "model";
+            /** @description Only in `data`: what the person owns, relative to the folder. */
+            path?: string;
+            size_bytes: number;
+            files?: number;
+            /** @description The features of the setup that need it. */
+            features?: string[];
+        };
+        UninstallRequest: {
+            /** @enum {string} */
+            mode: "all" | "keep-programs" | "custom";
+            /** @description Only with `custom`. */
+            keys?: string[];
+            /** @description Also delete the person's data; only with `all`, and the removal then needs `confirm_text`. */
+            with_data?: boolean;
+            /** @description The removal only: the `plan_id` of the plan the person confirmed. */
+            plan_id?: string;
+            /** @description The removal with `with_data` only: `delete my data` or `borrar mis datos`. */
+            confirm_text?: string;
+        };
+        UninstallPlan: {
+            plan_id: string;
+            mode: string;
+            items: string[];
+            files: number;
+            freed_bytes: number;
+            /** @description Files of the items that stay, and why. */
+            kept: {
+                path: string;
+                why: string;
+            }[];
+            /** @description What the person owns in the folder; it stays unless `data_deleted`. */
+            data: {
+                path: string;
+                size: number;
+            }[];
+            data_deleted: boolean;
+            everything: boolean;
+            icons: string[];
+            /** @description The removal needs this server to stop: it is answered `202`. */
+            stops_server: boolean;
+        };
+        UninstallDone: {
+            /** @enum {string} */
+            state: "done";
+            removed_files: number;
+            freed_bytes: number;
+            kept: {
+                path: string;
+                why: string;
+            }[];
+        };
+        UninstallScheduled: {
+            /** @enum {string} */
+            state: "scheduled";
+            /** @description Where the helper writes what it did (`last-uninstall.json`). */
+            result_file: string;
+        };
         /** @description The server settings in use. All the blocks always arrive. */
         SettingsResponse: {
             ollama: components["schemas"]["OllamaSetting"];
@@ -16245,6 +16485,10 @@ export interface components {
             available: boolean;
             /** @description What is missing or why it does not fit, when it is not available. */
             reason?: string;
+            /** @description Not available because a model of the catalog is not installed (not because the machine is too small): it can be added. */
+            model_missing?: boolean;
+            /** @description How to add the missing model; present with `model_missing`. */
+            hint?: string;
             clip_seconds: number;
             duration: components["schemas"]["DurationRange"];
             /** @description Whether the engine can write the sound. */
@@ -16284,6 +16528,10 @@ export interface components {
             kind: "img2img" | "instruction";
             available: boolean;
             reason?: string;
+            /** @description Not available because its model is not installed: it can be added. */
+            model_missing?: boolean;
+            /** @description How to add the missing model; present with `model_missing`. */
+            hint?: string;
             /** @description Whether it accepts `strength`. */
             strength: boolean;
             /** @description Whether it accepts `negative_prompt`. */

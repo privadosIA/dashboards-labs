@@ -131,5 +131,12 @@
   @case ('system') {
     <app-browser-card [browser]="browser()" (changed)="browser.set($event)" />
     <app-monitoring-card />
+    <mo-panel heading="Installation" i18n-heading="@@settings.installation.title" data-testid="settings-installation">
+      <p class="note" i18n="@@settings.installation.desc">See what this installation holds and remove the models or everything. Nothing is removed until you confirm.</p>
+      <a mat-stroked-button routerLink="/installation" data-testid="settings-installation-link" class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5">
+        <mat-icon>settings</mat-icon>
+        <ng-container i18n="@@settings.installation.manage">Manage the installation</ng-container>
+      </a>
+    </mo-panel>
   }
 }

@@ -41,6 +41,8 @@ export class EnginesStore {
   readonly starting = computed(() => Object.values(this.data() ?? {}).some((e) => e.container?.state === 'starting'));
   /** Why the last call to start or stop failed. */
   readonly callError = signal<string | null>(null);
+  /** The call failed because the engine's weights are not downloaded (422 `no_weights`): that is fixed in Models. */
+  readonly callNeedsModel = signal(false);
 
   async refresh(stats = false): Promise<void> {
     try {
@@ -53,23 +55,31 @@ export class EnginesStore {
   /** Starts the container of a generator; the answer comes back at once and the state is polled until it is up. */
   async start(engine: string, gpu?: number): Promise<void> {
     this.callError.set(null);
+    this.callNeedsModel.set(false);
     try {
       await firstValueFrom(this.api.startMusicEngine(engine, gpu));
     } catch (e) {
       this.callError.set(errorText(e));
+      this.callNeedsModel.set(errorReason(e) === 'no_weights');
     }
     await this.refresh(true);
   }
 
   async stop(engine: string): Promise<void> {
     this.callError.set(null);
+    this.callNeedsModel.set(false);
     try {
       await firstValueFrom(this.api.stopMusicEngine(engine));
     } catch (e) {
       this.callError.set(errorText(e));
+      this.callNeedsModel.set(errorReason(e) === 'no_weights');
     }
     await this.refresh(true);
   }
+}
+
+function errorReason(e: unknown): string | undefined {
+  return (e as { error?: { error?: { reason?: string } } })?.error?.error?.reason;
 }
 
 function errorText(e: unknown): string {

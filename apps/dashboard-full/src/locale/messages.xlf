@@ -235,60 +235,67 @@
           <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="error.goModels" datatype="html">
+        <source>Go to Models</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/core/api-error.interceptor.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="error.dismiss" datatype="html">
         <source>Close</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api-error.interceptor.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.unauthorized" datatype="html">
         <source>The server rejected the request: the token is missing or incorrect. Enter the correct token in the connection settings.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api-error.interceptor.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.unreachableRemote" datatype="html">
         <source>Cannot connect to <x id="server" equiv-text="remoteServer"/>. Check the address, that the server is running with a reachable --addr, and that this page&apos;s origin is listed in its --cors-origin.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api-error.interceptor.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.unreachable" datatype="html">
         <source>Cannot connect to the server. Start “veritmo serve” and try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api-error.interceptor.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.validation" datatype="html">
         <source>Validation rejected: <x id="detail" equiv-text="detail"/>. Fix the indicated field and save again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api-error.interceptor.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.conflict" datatype="html">
         <source>Conflict: <x id="detail" equiv-text="detail"/>. Resolve it (e.g. cancel the run or pick another name) and repeat the action.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api-error.interceptor.ts</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.notFound" datatype="html">
         <source>Not found: <x id="detail" equiv-text="detail"/>. Refresh the list in case it changed from another session.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api-error.interceptor.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.generic" datatype="html">
         <source>The request failed: <x id="detail" equiv-text="detail"/>. Try again; if it persists, check the server console.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api-error.interceptor.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="paginator.itemsPerPage" datatype="html">
@@ -6050,6 +6057,10 @@
           <context context-type="sourcefile">apps/dashboard-full/src/app/environment/music-containers/music-containers.component.html</context>
           <context context-type="linenumber">43,48</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/environment/music-containers/music-containers.component.html</context>
+          <context context-type="linenumber">83,89</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="env.gpuPick" datatype="html">
         <source>GPU for the service</source>
@@ -6564,6 +6575,445 @@
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/gallery/phone-viewer/phone-viewer.component.html</context>
           <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.loadFailed" datatype="html">
+        <source>The installation could not be read.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.busy" datatype="html">
+        <source>A generation is queued or running, or an installation is in progress in this folder. Wait for it to finish and try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
+          <context context-type="linenumber">146</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.noRecord" datatype="html">
+        <source>This folder has no installation record, so nothing can be removed with precision. Run the setup on it to see what it holds.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
+          <context context-type="linenumber">148</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.unsupported" datatype="html">
+        <source>This installation was made with Docker. It is removed with &quot;docker compose down&quot; in its folder.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
+          <context context-type="linenumber">150</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.notInstalled" datatype="html">
+        <source>This server does not run from an installation made by the setup.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
+          <context context-type="linenumber">152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.nothingToRemove" datatype="html">
+        <source>There is nothing to remove with that choice: no model is installed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
+          <context context-type="linenumber">154</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.confirmRequired" datatype="html">
+        <source>To delete your data, type the word that is asked.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
+          <context context-type="linenumber">156</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.failed" datatype="html">
+        <source>The server could not do it.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-flow.ts</context>
+          <context context-type="linenumber">158</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.heading" datatype="html">
+        <source>Manage the installation</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">2,4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.desc" datatype="html">
+        <source>See what the installation holds, and remove the models or everything. Nothing is removed until you confirm at the end.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">4,8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.steps" datatype="html">
+        <source>Steps</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">8,9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.step1" datatype="html">
+        <source>1 · What is installed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">9,10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.step2" datatype="html">
+        <source>2 · What to do</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">10,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.step3" datatype="html">
+        <source>3 · Confirm</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">11,12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.step4" datatype="html">
+        <source>4 · The end</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">12,17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.retry" datatype="html">
+        <source>Try again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">19,21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.none.title" datatype="html">
+        <source>Nothing to manage here</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">21,22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.none.docker" datatype="html">
+        <source>This server runs in a Docker installation. It is removed with &quot;docker compose down&quot; in its folder.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">23,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.none.other" datatype="html">
+        <source>This server does not run from an installation made by the setup, so there is no record of what to remove.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">25,31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.installed.title" datatype="html">
+        <source>What is installed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">32,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.installed.total" datatype="html">
+        <source>Together it takes</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">34,35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.installed.in" datatype="html">
+        <source>in</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">36,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.data.note" datatype="html">
+        <source>This is yours: your projects and what you added. It is not removed unless you choose to, and it cannot be undone.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">46,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.continue" datatype="html">
+        <source>Continue</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">60,62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.leave" datatype="html">
+        <source>Leave</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">63,68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.choose.title" datatype="html">
+        <source>What do you want to do?</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">68,69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.choose.group" datatype="html">
+        <source>What to remove</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">69,70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.mode.all" datatype="html">
+        <source>Remove everything</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">71,72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.mode.all.hint" datatype="html">
+        <source>Programs, libraries and models. Your data stays unless you tick the box below.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">72,75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.withData" datatype="html">
+        <source>Also delete my data</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">76,77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.withData.warn" datatype="html">
+        <source>Your projects and what you added will be deleted. This cannot be undone.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">77,80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.mode.keep" datatype="html">
+        <source>Keep programs and libraries, remove the models</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">81,82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.mode.keep.hint" datatype="html">
+        <source>The server goes on running. You can download the models again later.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">82,84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.mode.custom" datatype="html">
+        <source>Choose what to remove</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">85,86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.mode.custom.hint" datatype="html">
+        <source>Tick the programs, libraries and models to remove.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">86,89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.back" datatype="html">
+        <source>Back</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">103,104</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">160,161</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.review" datatype="html">
+        <source>Review what will happen</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">105,107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.confirm.title" datatype="html">
+        <source>Confirm</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">113,114</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.planChanged" datatype="html">
+        <source>The folder changed after the plan was made. This is the new plan: read it again before removing.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">115,117</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.confirm.removes" datatype="html">
+        <source>What is removed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">117,119</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.confirm.setupFiles" datatype="html">
+        <source>The files of the setup and the icons it made</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">123,126</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.confirm.frees" datatype="html">
+        <source>Frees</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">126</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.confirm.files" datatype="html">
+        <source>files</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">126,128</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">179</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.confirm.dataGoes" datatype="html">
+        <source>Your data is deleted too. This cannot be undone.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">128,130</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.confirm.stays" datatype="html">
+        <source>What stays: your data</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">130,132</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.confirm.kept" datatype="html">
+        <source>Files that stay, and why</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">138,140</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">181,184</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.confirm.stops" datatype="html">
+        <source>This stops the server: this page will stop answering after you confirm.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">146,148</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.confirm.goesOn" datatype="html">
+        <source>The server keeps running.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">148,152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.word.label" datatype="html">
+        <source>Type &quot;<x id="INTERPOLATION" equiv-text="{{ word }}"/>&quot; to confirm</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">152,153</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.remove" datatype="html">
+        <source>Remove</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">163,168</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.title" datatype="html">
+        <source>The end</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">170,171</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.stops" datatype="html">
+        <source>The page will stop answering.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">172</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.stops2" datatype="html">
+        <source>The server stops a moment after it answers and then removes what you chose. Close this page.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">172,174</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.resultFile" datatype="html">
+        <source>What it did is written in</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">174,176</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.done" datatype="html">
+        <source>Removed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">179</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.freed" datatype="html">
+        <source>freed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">179,181</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.final.toModels" datatype="html">
+        <source>Go to Models</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html</context>
+          <context context-type="linenumber">189,197</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.word" datatype="html">
+        <source>delete my data</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.group.programs" datatype="html">
+        <source>Programs and libraries</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.group.models" datatype="html">
+        <source>Models</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="installation.group.data" datatype="html">
+        <source>Your data</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/installation/installation-page/installation-page.component.ts</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="models3d.title" datatype="html">
@@ -16379,6 +16829,27 @@ Vuelvo a casa, vuelvo a ti</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.html</context>
           <context context-type="linenumber">103,106</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.installation.title" datatype="html">
+        <source>Installation</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.html</context>
+          <context context-type="linenumber">134,135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.installation.desc" datatype="html">
+        <source>See what this installation holds and remove the models or everything. Nothing is removed until you confirm.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.html</context>
+          <context context-type="linenumber">135,136</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.installation.manage" datatype="html">
+        <source>Manage the installation</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.html</context>
+          <context context-type="linenumber">138,143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.section.assistant" datatype="html">

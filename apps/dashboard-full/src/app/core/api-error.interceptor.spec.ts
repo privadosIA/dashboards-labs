@@ -3,6 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { ConnectionDialogService } from '@lab/server-connection';
 import { ApiClient, provideApiClient } from '@lab/api-client';
@@ -86,6 +88,26 @@ describe('apiErrorInterceptor', () => {
     expect(err.status).toBe(409);
     expect(open).toHaveBeenCalledTimes(1);
     expect(String(open.mock.calls[0][0])).toContain('ocupado');
+  });
+
+  it('a model that is not installed offers the way to Models; another refusal does not', async () => {
+    const open = vi.fn().mockReturnValue({ onAction: () => of(undefined) });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([apiErrorInterceptor])), provideHttpClientTesting(), provideRouter([]), { provide: MatSnackBar, useValue: { open } }],
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const http = TestBed.inject(HttpClient);
+    const ctrl = TestBed.inject(HttpTestingController);
+    const fail = async (reason: string) => {
+      const done = new Promise((resolve) => http.post('/api/projects/p/runs', {}).subscribe({ error: resolve }));
+      ctrl.expectOne('/api/projects/p/runs').flush({ error: { code: 'validation_failed', message: 'x', reason } }, { status: 422, statusText: 'Unprocessable' });
+      await done;
+    };
+    await fail('no_weights');
+    expect(navigate).toHaveBeenCalledWith('/models');
+    navigate.mockClear();
+    await fail('not_running');
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('leaves the failures of the calls made through the API client to the screen that made them, and a 401 still opens the connection box', async () => {

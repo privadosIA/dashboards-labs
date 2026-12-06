@@ -95,4 +95,26 @@ describe('MusicContainersComponent', () => {
     await open({ heartmula: { ...stopped, container: { state: 'stopped', error: 'did not get ready' } } });
     expect(el().querySelector('[data-testid=container-error]')?.textContent).toContain('did not get ready');
   });
+
+  async function refuseStart(reason: string, message: string) {
+    await open({ heartmula: stopped });
+    el().querySelector<HTMLButtonElement>('[data-testid=container-heartmula] [data-testid=container-start]')!.click();
+    http.expectOne('/api/music/engines/heartmula/start').flush({ error: { code: 'unprocessable', message, reason } }, { status: 422, statusText: 'Unprocessable' });
+    await fixture.whenStable();
+    http.expectOne('/api/music/engines?stats=1').flush({ engines: { heartmula: stopped } });
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  it('a start refused for missing weights says so with the hint and leads to Models', async () => {
+    await refuseStart('no_weights', 'HeartMuLa has no weights. Download them in Models.');
+    expect(el().querySelector('[data-testid=container-call-error]')?.textContent).toContain('Download them in Models.');
+    expect(el().querySelector('[data-testid=container-call-models]')?.getAttribute('href')).toBe('/models');
+  });
+
+  it('a start refused for another reason has no link to Models', async () => {
+    await refuseStart('no_gpu', 'no GPU');
+    expect(el().querySelector('[data-testid=container-call-error]')?.textContent).toContain('no GPU');
+    expect(el().querySelector('[data-testid=container-call-models]')).toBeNull();
+  });
 });

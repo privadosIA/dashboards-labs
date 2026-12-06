@@ -83,6 +83,10 @@ const allRoutes: Routes = [
     loadComponent: () => import('./settings/settings-page/settings-page.component').then((m) => m.SettingsPageComponent),
   },
   {
+    path: 'installation',
+    loadComponent: () => import('./installation/installation-page/installation-page.component').then((m) => m.InstallationPageComponent),
+  },
+  {
     path: 'api-docs',
     loadComponent: () => import('./api-docs/api-docs-page.component').then((m) => m.ApiDocsPageComponent),
   },

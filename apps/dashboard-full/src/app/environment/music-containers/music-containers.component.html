@@ -79,6 +79,9 @@
       <p class="warn" role="alert" data-testid="container-call-error">
         <mat-icon inline>error</mat-icon>
         <span>{{ e }}</span>
+        @if (engines.callNeedsModel()) {
+          <a routerLink="/models" data-testid="container-call-models" i18n="@@env.containerGoModels">Go to Models</a>
+        }
       </p>
     }
   </section>

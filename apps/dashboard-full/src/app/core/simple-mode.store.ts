@@ -12,7 +12,7 @@ export function allowedInSimple(url: string): boolean {
 }
 
 /** Screens a phone never opens, in either version: the API reference and the settings (keys, providers, connection). */
-export const NEVER_ON_PHONE: readonly string[] = ['/api-docs', '/settings'];
+export const NEVER_ON_PHONE: readonly string[] = ['/api-docs', '/settings', '/installation'];
 
 /** Whether the screen is narrow (a phone). */
 export function isNarrow(): boolean {

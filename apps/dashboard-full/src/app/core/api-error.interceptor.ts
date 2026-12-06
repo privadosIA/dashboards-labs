@@ -2,6 +2,7 @@ import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular
 import { inject } from '@angular/core';
 import { ERROR_EXPLAINED_BY_SCREEN } from '@lab/api-client';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { ConnectionDialogService } from '@lab/server-connection';
 import { ApiErrorBody } from './api.models';
@@ -31,13 +32,18 @@ export const apiErrorInterceptor: HttpInterceptorFn = (req, next) => {
   const snack = inject(MatSnackBar);
   const conn = inject(ConnectionService);
   const settings = inject(ConnectionDialogService);
+  const router = inject(Router);
   return next(req).pipe(
     catchError((err: unknown) => {
       if (err instanceof HttpErrorResponse) {
         if (!req.context.get(SKIP_ERROR_TOAST) && !req.context.get(ERROR_EXPLAINED_BY_SCREEN) && !EXPLAINED_BY_THE_SCREEN.some((route) => req.url.includes(route))) {
-          snack.open(describeError(err, conn.remote() ? conn.server() : undefined), $localize`:@@error.dismiss:Close`, {
+          const reason = (err.error as ApiErrorBody | undefined)?.error?.reason;
+          // A model that is not installed (not one that does not fit) is fixed by downloading it: the notice leads to Models.
+          const missing = reason === 'model_missing' || reason === 'no_weights';
+          const ref = snack.open(describeError(err, conn.remote() ? conn.server() : undefined), missing ? $localize`:@@error.goModels:Go to Models` : $localize`:@@error.dismiss:Close`, {
             duration: 8000,
           });
+          if (missing) ref.onAction().subscribe(() => void router.navigateByUrl('/models'));
         }
         // A wrong/missing token is fixed in one step: open the settings.
         if (err.status === 401) settings.open();

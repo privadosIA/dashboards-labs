@@ -121,6 +121,11 @@ import {
   ModelInstallRequest,
   ModelCopyResult,
   ModelPackInfo,
+  Installation,
+  UninstallDone,
+  UninstallPlan,
+  UninstallRequest,
+  UninstallScheduled,
 } from './api.models';
 
 /**
@@ -961,6 +966,21 @@ export class ApiService {
    */
   manageInstall(): Observable<{ url: string }> {
     return this.http.post<{ url: string }>(`${this.base}/install/manage`, null, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** The install record of the server's folder, in groups (programs, models, data). The failure is explained by the caller. */
+  getInstallation(): Observable<Installation> {
+    return this.http.get<Installation>(`${this.base}/install`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** What a removal would do; writes nothing. A refusal (409, 400) is explained by the caller. */
+  planUninstall(req: UninstallRequest): Observable<UninstallPlan> {
+    return this.http.post<UninstallPlan>(`${this.base}/install/uninstall/plan`, req, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** Does the plan that was confirmed (`plan_id`): 200 when the server goes on, 202 when it stops after answering. */
+  uninstall(req: UninstallRequest): Observable<UninstallDone | UninstallScheduled> {
+    return this.http.post<UninstallDone | UninstallScheduled>(`${this.base}/install/uninstall`, req, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
   }
 
   /** Asks Ollama to drop every loaded model; returns their names. */

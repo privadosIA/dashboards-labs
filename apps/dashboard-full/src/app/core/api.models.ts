@@ -926,6 +926,83 @@ export interface InstallInfo {
   can_open: boolean;
 }
 
+// --- the installation (GET /api/install and the uninstall) ------------------------------------------------------------
+
+/** One thing of the install record (a program, a library, a model) or, in `data`, something the person owns. */
+export interface InstalledItem {
+  /** The key to give in `keys`; absent in `data`. */
+  key?: string;
+  name?: string;
+  kind?: 'archive' | 'file' | 'nuget' | 'model';
+  /** Only in `data`: relative to the folder. */
+  path?: string;
+  size_bytes: number;
+  files?: number;
+  features?: string[];
+}
+
+export interface InstalledGroup {
+  id: 'programs' | 'models' | 'data';
+  size_bytes: number;
+  items: InstalledItem[];
+}
+
+/** What the install record of the server's folder holds; `installed` is false when the server does not run from an install of the setup. */
+export interface Installation {
+  installed: boolean;
+  dir?: string;
+  mode?: 'native' | 'docker';
+  version?: string;
+  groups: InstalledGroup[];
+  total_bytes: number;
+  launchers: string[];
+  server: { pid: number };
+}
+
+export type UninstallMode = 'all' | 'keep-programs' | 'custom';
+
+export interface UninstallRequest {
+  mode: UninstallMode;
+  /** Only with `custom`. */
+  keys?: string[];
+  /** Only with `all`; the removal then needs `confirm_text`. */
+  with_data?: boolean;
+  /** The removal only: the plan the person confirmed. */
+  plan_id?: string;
+  confirm_text?: string;
+}
+
+export interface UninstallPlan {
+  plan_id: string;
+  mode: UninstallMode;
+  items: string[];
+  files: number;
+  freed_bytes: number;
+  kept: { path: string; why: string }[];
+  data: { path: string; size: number }[];
+  data_deleted: boolean;
+  everything: boolean;
+  icons: string[];
+  stops_server: boolean;
+}
+
+export interface UninstallDone {
+  state: 'done';
+  removed_files: number;
+  freed_bytes: number;
+  kept: { path: string; why: string }[];
+}
+
+export interface UninstallScheduled {
+  state: 'scheduled';
+  result_file: string;
+}
+
+/** The 409 of a removal whose plan is no longer what the folder holds: the new plan comes with it. */
+export interface PlanChangedBody extends ApiErrorBody {
+  plan?: UninstallPlan;
+}
+
 export interface EnvironmentReport {
   /** Which projects this server shows: censored hides the ones for adults; strict also the ones not reviewed. */
   content_mode?: 'censored' | 'strict' | 'all';
@@ -1421,6 +1498,8 @@ export interface ApiErrorBody {
   error: {
     code: string;
     message: string;
+    /** Why it cannot be done, as a code (`model_missing`, `no_weights`, `not_running`...). */
+    reason?: string;
     /** describe_refused: the provider that refused. */
     provider?: string;
     /** describe_refused: what to retry with, a model at a provider each. */
