@@ -10,7 +10,7 @@ import { EnvironmentStore } from '../../core/environment.store';
 import { PanelComponent } from '../../shared/panel/panel.component';
 
 /**
- * The install this server runs in, when `veritmo setup` made it: a button that opens the page that manages it (add features, remove
+ * The install this server runs in, when `veritmo setup` made it: a button that takes this tab to the page that manages it (add features, remove
  * what was installed, uninstall) when this panel is used from the machine of the server, and always the command that opens it from a
  * terminal or from another machine. The address the server answers carries a secret token: it is opened, never shown or logged.
  */
@@ -34,13 +34,18 @@ export class InstallCardComponent {
     this.error.set(null);
     try {
       const { url } = await firstValueFrom(this.api.manageInstall());
-      window.open(url, '_blank', 'noopener');
+      this.goTo(url); // this very tab: a tab of the dashboard left behind would be talking to a server that an uninstall can stop
     } catch (err) {
       const body = err instanceof HttpErrorResponse ? (err.error as ApiErrorBody | undefined) : undefined;
       this.error.set(body?.error?.message ?? $localize`:@@install.openFailed:The page could not be opened.`);
     } finally {
       this.opening.set(false);
     }
+  }
+
+  /** Takes this tab to the page (a method of its own so that a test can stand in for the navigation). */
+  protected goTo(url: string): void {
+    window.location.assign(url);
   }
 
   protected async copy(command: string): Promise<void> {

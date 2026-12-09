@@ -36,17 +36,17 @@ describe('InstallCardComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('managed from the machine of the server: the button opens the page in a new tab, and the address is not shown', async () => {
+  it('managed from the machine of the server: the button takes this tab to the page, and the address is not shown', async () => {
     await show({ managed: true, dir: '/home/me/Veritmo', command: COMMAND, can_open: true });
     expect(q('[data-testid=install-card]')).not.toBeNull();
     expect(q('[data-testid=install-command]')?.textContent).toContain(COMMAND);
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const goTo = vi.spyOn(fixture.componentInstance as unknown as { goTo(url: string): void }, 'goTo').mockImplementation(() => undefined);
     q('[data-testid=install-manage]')!.click();
     const req = http.expectOne('/api/install/manage');
     expect(req.request.method).toBe('POST');
     req.flush({ url: SECRET_URL });
     await settle();
-    expect(open).toHaveBeenCalledWith(SECRET_URL, '_blank', 'noopener');
+    expect(goTo).toHaveBeenCalledWith(SECRET_URL);
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('secret-token');
     expect(q('[data-testid=install-error]')).toBeNull();
   });
@@ -79,12 +79,12 @@ describe('InstallCardComponent', () => {
   ] as const) {
     it(`a ${status} from the server is explained beside the button and the card keeps working`, async () => {
       await show({ managed: true, command: COMMAND, can_open: true });
-      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      const goTo = vi.spyOn(fixture.componentInstance as unknown as { goTo(url: string): void }, 'goTo').mockImplementation(() => undefined);
       q('[data-testid=install-manage]')!.click();
       http.expectOne('/api/install/manage').flush({ error: { code, message } }, { status, statusText: code });
       await settle();
       expect(q('[data-testid=install-error]')?.textContent).toContain(message);
-      expect(open).not.toHaveBeenCalled();
+      expect(goTo).not.toHaveBeenCalled();
       expect(q('[data-testid=install-command]')?.textContent).toContain(COMMAND);
       expect((q('[data-testid=install-manage]') as HTMLButtonElement).disabled).toBe(false);
     });
