@@ -2006,6 +2006,37 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
     // Cut and join the items of the video track: each acts on the saved script, saves it whole and answers it.
     'POST /api/music-motion/pieces/{id}/video/split': ({ params, body }) => trackEdit(params, body, (rec) => vt.splitItem(rec.script, rec.backgrounds ?? {}, body.item, body.at, body.ids)),
     'POST /api/music-motion/pieces/{id}/video/join': ({ params, body }) => trackEdit(params, body, (rec) => vt.joinItems(rec.script, rec.backgrounds ?? {}, body.first, body.second)),
+    // The clips of a videoclip project of the same song, put in the track: each shot is an item (id = the scene), the piece keeps its own copy of the clip.
+    'POST /api/music-motion/pieces/{id}/video/from-project': ({ params, body }) => {
+      const rec = find(params);
+      if (!rec) return notFound(params.id);
+      if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.project !== 'string' || !body.project) return err(400, 'invalid_request', 'project is needed');
+      if (db.projects[body.project] === undefined) return err(404, 'not_found', `project "${body.project}" not found`);
+      if (busy(rec)) return drawing(rec.id);
+      if (proposing(rec)) return proposalBusy(rec.id);
+      const made = db.videoclip?.made?.[body.project];
+      const from = rec.source ? `${rec.source.project}/${rec.source.track_id}/${rec.source.variant}` : '';
+      if (!made) return invalid(`project "${body.project}" was not made from the chop of a song`);
+      if (made.song !== from) return invalid(`project "${body.project}" was not made from this cut of the song: its clips do not add up to the pieces' lengths`);
+      if (!made.shots.length) return invalid(`project "${body.project}" makes no clips: a picture, a clip of yours or a page of typography is not a shot`);
+      const rendered = db.runs.some((r) => r.project === body.project && r.state === 'succeeded');
+      if (!rendered) return invalid(`the clips of some scenes are not made yet: ${made.shots.map((x) => x.scene).join(', ')}`);
+      const files = (rec.backgrounds ??= {});
+      const items = made.shots.map((x) => {
+        const clip = `${body.project}-${x.scene}.mp4`;
+        files[clip] = { seconds: Math.round((x.end - x.start) * 100) / 100, width: 768, height: 416, fps: 25, size: 500_000, source: `project:${body.project}` };
+        return { id: x.scene, clip, start: x.start, end: x.end };
+      });
+      const ids = new Set(items.map((x) => x.id));
+      const kept = body.replace === true ? [] : (rec.script.video ?? []).filter((x) => !ids.has(x.id));
+      const script = { ...rec.script, video: [...kept, ...items].sort((a, b) => a.start - b.start) };
+      const why = scriptProblem(script, rec.song_map, rec.level, rec.design.design, allParts(), rec.models ?? {}, files);
+      if (why) return invalid(why);
+      rec.script = script;
+      rec.script_source = 'user';
+      save();
+      return [200, rec.script];
+    },
     'POST /api/music-motion/pieces/{id}/render': ({ params }) => {
       const rec = find(params);
       if (!rec) return notFound(params.id);

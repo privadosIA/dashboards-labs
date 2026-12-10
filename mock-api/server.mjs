@@ -23,6 +23,7 @@ import { generationHandlers } from './generation.mjs';
 import { videoEditHandlers } from './video-edit.mjs';
 import { clientsHandlers } from './clients.mjs';
 import { installHandlers } from './install.mjs';
+import { configProblems, videoclipHandlers } from './videoclip.mjs';
 import { motionPageHandlers } from './motion-pages.mjs';
 import { blenderDescriptionHandlers, descriptionProblems, filesOf, isSceneName } from './blender-descriptions.mjs';
 import { datasetAssistHandlers } from './dataset-assist.mjs';
@@ -160,6 +161,8 @@ const summary = (id) => {
   const tracks = (value.tracks ?? []).length;
   if (tracks) s.track_count = tracks;
   if (typeof value.adult === 'boolean') s.adult = value.adult;
+  const cache = videoclip.cacheOf(id);
+  if (cache !== undefined) s.cache_bytes = cache;
   return s;
 };
 
@@ -303,6 +306,8 @@ const hasActiveRun = (id) => db.runs.some((r) => r.project === id && ['queued', 
 const musicBackend = musicBackendHandlers({ db, save, ts, speed: SPEED });
 const database = databaseHandlers({ db, save, ts, parse, summary, clientOf, listQuery, wanted, hasActiveRun, pieceRow });
 const { recordVersion } = database;
+// The videoclip of a chopped song: the chop, the director, the cast, the project made from it and its cache.
+const videoclip = videoclipHandlers({ db, save, ts });
 // The library of 3D models and the models of a project's sources (the piece's own are in music-motion.mjs).
 const models3d = models3dHandlers({ db, save, speed: SPEED, fallback: (method, path) => generic(method, path), hasActiveRun });
 
@@ -371,6 +376,8 @@ const handlers = {
     if (motion) return err(422, 'validation_failed', `config: ${motion}`);
     const models = modelsProblem(value);
     if (models) return err(422, 'validation_failed', `config: ${models}`);
+    const chained = configProblems(value.scenes);
+    if (chained) return err(422, 'validation_failed', chained);
     recordVersion(params.id, db.projects[params.id], body.yaml, 'save');
     db.projects[params.id] = body.yaml;
     save();
@@ -383,6 +390,8 @@ const handlers = {
     if (error) return err(422, 'validation_failed', error);
     const modelsIssue = modelsProblem(launched);
     if (modelsIssue) return err(422, 'validation_failed', `config: ${modelsIssue}`);
+    const chainIssue = configProblems(launched.scenes);
+    if (chainIssue) return err(422, 'validation_failed', chainIssue);
     const busy = db.runs.filter((r) => ['queued', 'running'].includes(r.state));
     const run = {
       id: randomUUID().slice(0, 8),
@@ -542,6 +551,7 @@ const handlers = {
   ...dataHandlers({ db, save, ts, speed: SPEED }).handlers,
   ...catalogHandlers({ db, save, ts }).handlers,
   ...installHandlers(),
+  ...videoclip.handlers,
   ...clientsHandlers({
     db,
     save,
@@ -751,6 +761,13 @@ createServer(async (req, res) => {
     log(200);
     res.writeHead(200, { 'Content-Type': 'model/gltf-binary', 'Content-Length': data.length, 'Content-Disposition': `attachment; filename="${name}"` });
     return res.end(data);
+  }
+
+  // The pieces.json of a chop: the manifest with the treatment and the prompts the director wrote.
+  const chopped = hit.path.endsWith('/artifacts/{path}') ? /^\/api\/projects\/([^/]+)\/artifacts\/out\/chop\/([^/]+)\/pieces\.json$/.exec(url.pathname) : null;
+  if (chopped) {
+    const json = videoclip.piecesJson(decodeURIComponent(chopped[1]), `out/chop/${decodeURIComponent(chopped[2])}`);
+    return json ? send(200, json) : send(...err(404, 'not_found', 'the song has not been chopped'));
   }
 
   if (hit.path.endsWith('/artifacts/{path}')) {
