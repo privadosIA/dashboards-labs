@@ -568,6 +568,54 @@ describe('SceneFormComponent: starting from a picture (img2img)', () => {
     expect(doc.scenes[0]).not.toHaveProperty('strength');
   });
 
+  describe('the pictures that go along with it in an Ideogram project', () => {
+    const IDEOGRAM_SET = { ideogram: true, edit: true, diffusion_model: 'models/i.gguf', llm: 'models/q.gguf', vae: 'models/v.safetensors', cfg_scale: 1 };
+    const toIdeogram = () => (store as unknown as { config: { update(f: (c: ProjectConfig) => ProjectConfig): void } }).config.update((c) => ({ ...c, defaults: { ...c.defaults, model_set: IDEOGRAM_SET } }));
+    const pictures = async (names: string[]) => {
+      http.expectOne('/api/projects/demo/sources').flush({ sources: names.map((name) => ({ name, kind: 'image', size: 1, modified: '' })) });
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    const box = (name: string) => q(`[data-testid="init-ref-${name}"] input`) as HTMLInputElement | null;
+    const refs = () => store.config()!.scenes[0].retouch_refs;
+
+    it('offers the other pictures, at most three, and writes them as retouch_refs', async () => {
+      await open({ init_image: 'a.png' }, 'images');
+      toIdeogram();
+      await pictures(['a.png', 'b.png', 'c.png', 'd.png', 'e.png']);
+      expect(q('[data-testid=init-refs]')).toBeTruthy();
+      expect(box('a.png')).toBeNull(); // its own picture is not offered again
+      for (const n of ['b.png', 'c.png', 'd.png']) {
+        box(n)!.click();
+        fixture.detectChanges();
+      }
+      expect(refs()).toEqual(['b.png', 'c.png', 'd.png']);
+      expect(box('e.png')!.disabled).toBe(true);
+      expect(q('[data-testid=init-refs-full]')).toBeTruthy();
+      box('c.png')!.click();
+      fixture.detectChanges();
+      expect(refs()).toEqual(['b.png', 'd.png']);
+      box('b.png')!.click();
+      box('d.png')!.click();
+      fixture.detectChanges();
+      expect(refs()).toBeUndefined();
+    });
+
+    it('is not offered to a project that edits with another engine, or that does not edit', async () => {
+      await open({ init_image: 'a.png' }, 'images');
+      await pictures(['a.png', 'b.png']);
+      expect(q('[data-testid=init-refs]')).toBeNull();
+    });
+
+    it('goes away with the starting picture', async () => {
+      await open({ init_image: 'a.png', retouch_refs: ['b.png'] }, 'images');
+      toIdeogram();
+      await pictures(['a.png', 'b.png']);
+      init().setInit(false);
+      expect(refs()).toBeUndefined();
+    });
+  });
+
   it('«Mi imagen» and a starting picture are never set together', async () => {
     await open({ init_image: 'photo.jpg', strength: 0.4 }, 'video');
     await flushSources();

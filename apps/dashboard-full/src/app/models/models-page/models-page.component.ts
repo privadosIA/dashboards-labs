@@ -32,6 +32,7 @@ import { catalogCommercialNote, catalogDescription, catalogName } from '../../co
 import { ApiService } from '../../core/api.service';
 import { EnvironmentStore } from '../../core/environment.store';
 import { ModelsStore } from '../../core/models.store';
+import { openLicence } from './licence-dialog/licence-dialog.component';
 import { InstallDialogComponent } from '../../settings/music-backend/install-dialog/install-dialog.component';
 import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { BytesPipe } from '../../shared/pipes/bytes.pipe';
@@ -288,7 +289,7 @@ export class ModelsPageComponent implements OnInit {
       catalogKinds: ['model'],
       edit: true,
       defaultKind: 'model',
-      note: $localize`:@@models.tab.editNote:Retouch models change a picture you give them from an instruction ("put a red cap on him"). There are two engines: Fast (FLUX.1 Kontext, about 40 s, non-commercial licence) and Precise (Qwen-Image-Edit, about 2 min, commercial use allowed). Each is several files installed together from the catalog; they are not downloaded one by one.`,
+      note: $localize`:@@models.tab.editNote:Retouch models change a picture you give them from an instruction ("put a red cap on him"). There are three engines: Faces and clothes (Ideogram 4.6, about 17 s, the best at keeping a person's face, hair and clothes, non-commercial licence that you accept when you install it), Fast (FLUX.1 Kontext, about 40 s, non-commercial licence that you also accept when you install it) and Precise (Qwen-Image-Edit, about 2 min, commercial use allowed). Each is several files installed together from the catalog; they are not downloaded one by one.`,
     },
     {
       id: 'lora',
@@ -634,10 +635,30 @@ export class ModelsPageComponent implements OnInit {
 
   protected async install(e: CatalogEntry): Promise<void> {
     try {
+      // An entry under a licence the server has not accepted yet (Ideogram 4.6) is downloaded only after the person read it and agreed;
+      // the licence's id is then sent with the request. An entry with nothing pending sends nothing.
+      if (this.pendingLicence(e)) {
+        const accepted = await firstValueFrom(openLicence(this.dialog, e));
+        if (!accepted) return;
+        await this.store.start({ id: e.id, accept_licence: accepted });
+        return;
+      }
       await this.store.start({ id: e.id });
     } catch {
       // the error interceptor already told the user what failed
     }
+  }
+
+  /** The entry has a licence that must be accepted and the server does not have the acceptance yet. */
+  protected pendingLicence(e: CatalogEntry): boolean {
+    return !!(e.licence?.id ?? e.licence_id) && e.licence?.accepted !== true;
+  }
+
+  /** Of the sizes of Ideogram 4.6 the smaller one (Q4) is the one to install: the bigger is no better. */
+  protected biggerNoBetter(e: CatalogEntry): boolean {
+    if (e.family !== 'ideogram4') return false;
+    const sizes = this.store.catalog().filter((x) => x.family === 'ideogram4').map((x) => x.size_bytes);
+    return e.size_bytes > Math.min(...sizes);
   }
 
   /**

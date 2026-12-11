@@ -345,6 +345,12 @@
                 </p>
               }
               <p class="dim entry__desc">{{ text.description(e) }}</p>
+              @if (biggerNoBetter(e)) {
+                <p class="dim entry__desc" data-testid="bigger-no-better" i18n="@@models.biggerNoBetter">Bigger and no better: install the smaller one.</p>
+              }
+              @if (pendingLicence(e)) {
+                <p class="entry__key warn-text" data-testid="licence-pending"><mat-icon inline>gavel</mat-icon> <span i18n="@@models.licencePending">It is installed after you read its licence and accept it.</span></p>
+              }
               @if (commercialLabel(e); as c) {
                 <p class="entry__license" data-testid="commercial" [attr.data-commercial]="e.commercial">
                   <strong class="license license--{{ e.commercial }}">{{ c }}</strong>

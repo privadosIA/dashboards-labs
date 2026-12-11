@@ -10,3 +10,6 @@
     <ng-container i18n="@@editEngine.used">Engine:</ng-container> {{ label(choices()[0]) }}. {{ help(choices()[0]) }}
   </p>
 }
+@for (u of unavailable(); track u.engine) {
+  <p class="note note--off" [attr.data-testid]="testId() + '-unavailable-' + u.engine">{{ label(u.engine) }}: {{ u.reason }}</p>
+}

@@ -11,7 +11,7 @@ import { firstValueFrom } from 'rxjs';
 import { CatalogEntry } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { EnvironmentStore } from '../../core/environment.store';
-import { EditEngine, StyleChoice, TIERS, Tier, editEngineOf, editLabel, pickStyleEntry, styleHelp, styleLabel, stylesOf, tierLabel } from '../../editor/quality-tiers';
+import { EditEngine, StyleChoice, TIERS, Tier, editEngineOf, editLabel, pickStyleEntry, styleHelp, styleLabel, stylesOf, tierLabel, usableEditEntry } from '../../editor/quality-tiers';
 import { EditEngineSelectComponent } from '../../shared/edit-engine-select/edit-engine-select.component';
 
 export interface ProjectNameDialogData {
@@ -77,7 +77,7 @@ export class ProjectNameDialogComponent implements OnInit {
     return styleHelp(this.data.choice?.style ?? 'auto');
   });
   /** The engines of Retouch installed, offered when the look chosen is Retouch. */
-  protected readonly editEngines = computed(() => this.catalog().filter((e) => e.kind === 'model' && e.edit && e.installed).map(editEngineOf));
+  protected readonly editEngines = computed(() => [...new Set(this.catalog().filter(usableEditEntry).map(editEngineOf))]);
   protected readonly showEditEngine = computed(() => {
     this.pickedStyle();
     return this.data.choice?.style === 'edit' && !this.auto();
@@ -92,7 +92,7 @@ export class ProjectNameDialogComponent implements OnInit {
 
   private async loadCatalog(): Promise<void> {
     try {
-      this.catalog.set((await firstValueFrom(this.api.getCatalog())).entries);
+      this.catalog.set((await firstValueFrom(this.api.getEditCatalog())).entries);
     } catch {
       this.catalog.set([]); // the styles stay disabled; the project is created as before
     }

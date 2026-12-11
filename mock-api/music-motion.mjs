@@ -144,7 +144,9 @@ export const THEME_PARTS = [
   { name: 'grain', description: 'A fine film grain over the whole frame.', levels: LEVELS, cost_ms: 6, manual: true, over_video: true, source: 'builtin', params: [{ name: 'amount', type: 'number', default: '0.08', min: 0, max: 1, description: 'How strong the grain is.' }] },
 ];
 
-export const catalog = () => ({ parts: PARTS, characters: CHARACTERS, backgrounds: BACKGROUNDS, levels: LEVELS, styles: STYLES, frame_rates: FRAME_RATES, actions: ACTIONS, fonts: FONTS, font_stacks: Object.fromEntries(FONTS.map((n) => [n, stackOf(n)])), modes: MODES, font_files: FONT_FILES, features: ['svg', 'scene', 'theme', 'review', 'word-timing', 'reference-breakdown', 'dataset', 'blender', 'blender-motion', 'blender-models', 'video-background', 'video-track', 'verse-legibility'] });
+/** What the server offers knowing the result is poor, off unless asked for: today only lip sync, which this simulated machine does not have installed. */
+const EXPERIMENTAL = [{ feature: 'lipsync', warning: 'Lip sync is experimental and the result is poor (the mouth is redrawn at low resolution and can look soft or pasted on). Leave it off unless you want to try it.', available: false, reason: 'the lip-sync service is not installed: install it and start it from Environment' }];
+export const catalog = () => ({ parts: PARTS, characters: CHARACTERS, backgrounds: BACKGROUNDS, levels: LEVELS, styles: STYLES, frame_rates: FRAME_RATES, actions: ACTIONS, fonts: FONTS, font_stacks: Object.fromEntries(FONTS.map((n) => [n, stackOf(n)])), modes: MODES, font_files: FONT_FILES, features: ['svg', 'scene', 'theme', 'review', 'word-timing', 'reference-breakdown', 'dataset', 'blender', 'blender-motion', 'blender-models', 'video-background', 'video-track', 'verse-legibility'], experimental: EXPERIMENTAL });
 
 /** A fragment the mock gives to every part that comes with the program: the mock has no real ones, so each is a labelled card that follows the beat. */
 const builtinFragment = (name) =>

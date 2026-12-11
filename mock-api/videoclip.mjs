@@ -7,6 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as yaml from 'js-yaml';
 import { LIBRARY_SONGS } from './fixtures.mjs';
+import { ideogramInstalled, ideogramReady, ideogramState } from './ideogram.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const err = (status, code, message) => [status, { error: { code, message } }];
@@ -177,7 +178,7 @@ export function videoclipHandlers({ db, save, ts }) {
         image_prompt: `${member.name} runs through a neon-lit street, piece ${p.n}. Style: ${style}.`,
         video_prompt: `${member.name} moves through the rain, the camera follows in a slow tracking shot.`,
         camera: i % 2 ? 'slow dolly orbit' : 'slow tracking shot', shot_size: i % 2 ? 'medium' : 'wide', energy: p.section === 'chorus' ? 'high' : 'low',
-        cast: shows ? [member.name] : [], singer_on_camera: shows && member.singer === true, continuity_note: i ? `Goes on from piece ${p.n - 1}.` : 'Opens the video.', by,
+        cast: shows ? (process.env.MOCK_VIDEOCLIP_GROUP_SHOT === '1' && i === 0 ? t.cast.map((x) => x.name) : [member.name]) : [], singer_on_camera: shows && member.singer === true, continuity_note: i ? `Goes on from piece ${p.n - 1}.` : 'Opens the video.', by,
         ...(by === 'fallback' ? { note: 'the model did not answer in time' } : {}),
       };
     });
@@ -187,7 +188,7 @@ export function videoclipHandlers({ db, save, ts }) {
 
   // ------------------------------------------------------------ the project
   /** The scenes of a piece and what the continuity does to them. */
-  function plan(c, body) {
+  function plan(c, body, ideogram = false) {
     const continuity = body.continuity ?? 'look';
     const t = c.treatment;
     const pieces = c.chop.manifest.pieces;
@@ -203,6 +204,10 @@ export function videoclipHandlers({ db, save, ts }) {
       const kind = choice.kind ?? (p.outro ? 'black' : 'generated');
       const prompt = c.prompts?.[i];
       const shown = kind === 'generated' && continuity !== 'look' ? (prompt?.cast?.[0] ?? (prompt ? undefined : i % 3 === 0 ? t.cast[0].name : undefined)) : undefined;
+      // the members a shot names: Ideogram redraws every one (the first picture is `retouch`, the rest `retouch_refs`), Kontext and Qwen only the first
+      const named = shown ? (prompt?.cast?.length ? prompt.cast : [shown]) : [];
+      const others = named.slice(1);
+      if (others.length && !ideogram) warnings.push(`piece ${p.n} shows ${named.join(', ')} but the editing model redraws one picture: ${others.join(', ')} left out`);
       const count = kind === 'generated' ? Math.max(1, Math.ceil(p.seconds / CLIP_SECONDS)) : kind === 'picture' && p.seconds > 4 ? Math.ceil(p.seconds / 4) : 1;
       const ids = Array.from({ length: count }, (_, k) => sceneId(p.n, k));
       const frames = Math.round(p.seconds * FPS);
@@ -213,7 +218,7 @@ export function videoclipHandlers({ db, save, ts }) {
       const goesOn = continuity === 'continuous' && kind === 'generated' && !shown && lastClip && !p.outro;
       const continues = goesOn && chain < limit ? lastClip : null;
       if (goesOn && !continues) warnings.push(`piece ${p.n} starts again from its own picture: the chain before it had ${chain} clips (chain_clips ${limit})`);
-      if (shown) piece.cast = shown;
+      if (shown) piece.cast = ideogram ? named.join(', ') : shown;
       if (continues) piece.continues = continues;
       chain = kind !== 'generated' ? 0 : continues ? chain + count : count;
       if (continuity === 'continuous' && kind === 'generated') piece.chain_clips = chain;
@@ -227,12 +232,14 @@ export function videoclipHandlers({ db, save, ts }) {
         } else if (k === 0 && shown) s.retouch = `cast-${slug(shown)}.png`;
         else if (k > 0) s.depends_on = ids[k - 1];
         else if (continues) s.depends_on = continues;
+        if (ideogram && s.retouch && others.length) s.retouch_refs = others.map((n) => `cast-${slug(n)}.png`);
         if (kind === 'clip') s.clip = choice.clip ?? 'clip.mp4';
         scenes.push(s);
       });
       out.push(piece);
       sections.push({ ids, kind, section: p.section });
     });
+    if (continuity === 'continuous' && ideogram) warnings.push('the chained frames are not refreshed: only Kontext and Qwen-Image-Edit refresh them with the reference');
     if (continuity === 'keyframes') {
       // every generated clip of a section ends on the first picture of the next clip of the section, across pieces; the last clip of a section, and a clip before a piece that is not generated, ends on nothing
       const sceneOf = (id) => scenes.find((x) => x.id === id);
@@ -251,16 +258,18 @@ export function videoclipHandlers({ db, save, ts }) {
     return { pieces: out, scenes, warnings };
   }
 
-  const yamlOf = (id, scenes, retouch) => {
+  const yamlOf = (id, scenes, retouch, ideogram = false) => {
     const q = (v) => JSON.stringify(v);
     const lines = [`project: ${id}`, 'output:', '  mode: video', `  file: out/${id}.mp4`, 'defaults:', '  resolution: 768x416', '  animate:', '    engine: ltx-2.3'];
-    if (retouch) lines.push('  retouch:', '    steps: 20');
+    if (retouch && ideogram) lines.push('  retouch:', '    model_set:', '      ideogram: true', '      edit: true', '      diffusion_model: models/ideogram_4.6-Q4_K_M.gguf', '      llm: models/Qwen3-VL-8B-Instruct-Q4_K_M.gguf', '      vae: models/flux2-vae.safetensors', '      cfg_scale: 1', '    steps: 12');
+    else if (retouch) lines.push('  retouch:', '    steps: 20');
     lines.push('scenes:');
     for (const s of scenes) {
       lines.push(`  - id: ${s.id}`, `    prompt: ${q(s.prompt)}`);
       for (const k of ['seed', 'silence_seconds']) lines.push(`    ${k}: ${s[k]}`);
       lines.push(`    animate: ${s.animate}`);
       for (const k of ['motion_prompt', 'retouch', 'depends_on', 'end_from', 'clip']) if (s[k]) lines.push(`    ${k}: ${q(s[k])}`);
+      if (s.retouch_refs?.length) lines.push('    retouch_refs:', ...s.retouch_refs.map((r) => `      - ${q(r)}`));
     }
     return `${lines.join('\n')}\n`;
   };
@@ -286,8 +295,16 @@ export function videoclipHandlers({ db, save, ts }) {
       if (!c.treatment.cast_approved) return refuse('the reference pictures of the cast are not approved yet: look at them and approve them');
       if (process.env.MOCK_NO_EDIT_MODEL === '1') return refuse('no editing model is installed that fits this machine: add FLUX.1 Kontext or Qwen-Image-Edit in Models');
     }
+    const asked = body.retouch_engine ?? '';
+    if (!['', 'ideogram', 'kontext'].includes(asked)) return refuse(`retouch_engine "${asked}" is not empty, ideogram or kontext`);
+    if (continuity !== 'look' && asked === 'ideogram') {
+      if (!ideogramInstalled(db)) return refuse('Ideogram 4.6 is not installed: add it in Models');
+      if (!ideogramState(db).accepted) return refuse('Ideogram 4.6 cannot be used: its licence is not accepted on this server (accept_licence when its catalog entry is downloaded)');
+    }
+    // Ideogram when asked for or, left to the server, when it is ready (but `continuous` keeps Kontext, which is the one that refreshes the chained frames)
+    const ideogram = continuity !== 'look' && (asked === 'ideogram' || (asked === '' && ideogramReady(db) && continuity !== 'continuous'));
     if (body.chain_clips !== undefined && !(Number.isInteger(body.chain_clips) && body.chain_clips >= 0)) return refuse('chain_clips must be a whole number, zero or more');
-    const { pieces, scenes, warnings: chainWarnings } = plan(c, body);
+    const { pieces, scenes, warnings: chainWarnings } = plan(c, body, ideogram);
     const problems = configProblems(scenes);
     if (problems) return refuse(problems);
     const warnings = [...chainWarnings];
@@ -307,7 +324,7 @@ export function videoclipHandlers({ db, save, ts }) {
       });
       shotStart = round(shotStart + p.seconds);
     }
-    const yaml = yamlOf(body.id ?? 'preview', scenes, continuity !== 'look');
+    const yaml = yamlOf(body.id ?? 'preview', scenes, continuity !== 'look', ideogram);
     const answer = { yaml, pieces, ...(warnings.length ? { warnings } : {}), lyrics_file: false, shots };
     if (body.dry_run) return [200, answer];
     if (!body.id || !/^[a-z0-9-]{1,64}$/.test(body.id)) return err(400, 'invalid_request', 'invalid project id');

@@ -99,6 +99,15 @@ describe('ModelsStore', () => {
     expect(handlers.has('dl-1')).toBe(true);
   });
 
+  it('start() sends accept_licence only when it is given', async () => {
+    await load();
+    const p = store.start({ id: 'ideogram-4-6-q4', accept_licence: 'ideogram-non-commercial' });
+    const req = http.expectOne('/api/downloads');
+    expect(req.request.body).toEqual({ id: 'ideogram-4-6-q4', accept_licence: 'ideogram-non-commercial' });
+    req.flush({ download: rec() }, { status: 202, statusText: 'Accepted' });
+    await p;
+  });
+
   it('start() rejects with the server error and leaves the list untouched', async () => {
     await load();
     const p = store.start({ kind: 'model', url: 'https://h/a.safetensors' });

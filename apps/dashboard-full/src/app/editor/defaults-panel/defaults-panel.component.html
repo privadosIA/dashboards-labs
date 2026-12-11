@@ -188,10 +188,10 @@
             <p class="note" data-testid="style-model"><ng-container i18n="@@quality.usedModel">Model in use:</ng-container> <strong>{{ m.name }}</strong> · {{ m.resolution }} · <ng-container i18n="@@quality.usedSteps">{{ m.steps }} steps</ng-container></p>
           }
           @if (activeStyle() === 'edit') {
-            <app-edit-engine-select class="wide" testId="style-edit-engine" [engines]="store.editEngines()" [value]="store.editEngine()" (picked)="store.setEditEngine($event)" />
+            <app-edit-engine-select class="wide" testId="style-edit-engine" [engines]="store.editEngines()" [unavailable]="store.editUnavailable()" [value]="store.editEngine()" (picked)="store.setEditEngine($event)" />
             <p class="note" data-testid="style-edit-note" i18n="@@quality.editNote">Each scene needs its starting picture (the one to retouch); the scene's prompt is the instruction.</p>
           } @else if (catalog().length && !editAvailable()) {
-            <p class="note" data-testid="style-edit-missing" i18n="@@quality.editMissing">To retouch pictures with instructions, install FLUX.1 Kontext or Qwen-Image-Edit in Models.</p>
+            <p class="note" data-testid="style-edit-missing" i18n="@@quality.editMissing">To retouch pictures with instructions, install FLUX.1 Kontext, Qwen-Image-Edit or Ideogram 4.6 in Models.</p>
           }
           @if (catalog().length && !styleAny()) {
             <p class="note" i18n="@@quality.noModels">No image model is installed: install them under Models.</p>

@@ -110,7 +110,11 @@ function modelSetError(cfg: ProjectConfig): string | undefined {
   if (!ms.diffusion_model) {
     return $localize`:@@val.msDiffusion:defaults.model_set.diffusion_model is required`;
   }
-  if (ms.edit && (ms.llm || ms.llm_vision)) {
+  if (ms.ideogram) {
+    // Ideogram 4.6 takes its model, its language model (Qwen3-VL) and the VAE, and nothing of the other two families
+    if (!ms.llm) return $localize`:@@val.msIdeogramLlm:defaults.model_set.llm (Qwen3-VL text model) is required in an Ideogram model`;
+    if (ms.llm_vision || ms.clip_l || ms.t5xxl) return $localize`:@@val.msIdeogramFamilies:defaults.model_set: an Ideogram model takes only diffusion_model, llm and vae; llm_vision, clip_l and t5xxl belong to the other families`;
+  } else if (ms.edit && (ms.llm || ms.llm_vision)) {
     if (!ms.llm) return $localize`:@@val.msQwenLlm:defaults.model_set.llm (Qwen2.5-VL text model) is required in an editing model of the Qwen family`;
     if (!ms.llm_vision) return $localize`:@@val.msLlmVision:defaults.model_set.llm_vision (vision projector) is required in an editing model of the Qwen family`;
     if (ms.clip_l || ms.t5xxl) return $localize`:@@val.msFamilies:defaults.model_set: clip_l and t5xxl belong to the FLUX family; use one family`;

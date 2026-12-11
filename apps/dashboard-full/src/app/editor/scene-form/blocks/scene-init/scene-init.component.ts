@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
@@ -6,12 +7,17 @@ import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 
 import { GenerationMetadata } from '../../../../core/api.models';
+import { ApiService } from '../../../../core/api.service';
 import { EnvironmentStore } from '../../../../core/environment.store';
+import { isImageFile } from '../../../../core/source-name';
 import { EditEngineSelectComponent } from '../../../../shared/edit-engine-select/edit-engine-select.component';
 import { SliderFieldComponent } from '../../../../shared/slider-field/slider-field.component';
 import { EditorStore } from '../../../editor.store';
 import { openMetadataDialog } from '../../../metadata-dialog/metadata-dialog.component';
 import { PicturePickerComponent } from '../../../picture-picker/picture-picker.component';
+
+/** The most pictures Ideogram 4.6 takes besides the one it edits (the server's limit). */
+export const MAX_RETOUCH_REFS = 3;
 
 /**
  * The picture a generated scene starts from (img2img): choosing it, how far the
@@ -21,7 +27,7 @@ import { PicturePickerComponent } from '../../../picture-picker/picture-picker.c
 @Component({
   selector: 'app-scene-init',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule, EditEngineSelectComponent, PicturePickerComponent, SliderFieldComponent],
+  imports: [MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatIconModule, EditEngineSelectComponent, PicturePickerComponent, SliderFieldComponent],
   templateUrl: './scene-init.component.html',
   styleUrl: './scene-init.component.scss',
 })
@@ -32,6 +38,29 @@ export class SceneInitComponent {
   protected readonly store = inject(EditorStore);
   private readonly env = inject(EnvironmentStore);
   private readonly dialog = inject(MatDialog);
+  private readonly api = inject(ApiService);
+
+  /** The most pictures Ideogram 4.6 takes besides the scene's own. */
+  protected readonly maxRefs = MAX_RETOUCH_REFS;
+  /** Ideogram looks at more pictures than the one it edits: offered only when the project edits with it. */
+  protected readonly canAddPictures = computed(() => this.store.editEngine() === 'ideogram' && !!this.scene()?.init_image);
+  protected readonly refs = computed(() => this.scene()?.retouch_refs ?? []);
+  /** The project's pictures that can go along with the scene's own, with the ones already chosen even if they are gone. */
+  protected readonly pictureChoices = computed(() => {
+    const own = this.scene()?.init_image;
+    const names = this.store.sources().filter((s) => (s.kind ? s.kind === 'image' : isImageFile(s.name))).map((s) => s.name);
+    return [...new Set([...names, ...this.refs()])].filter((n) => n !== own);
+  });
+
+  protected thumb(name: string): string {
+    return this.api.artifactUrl(this.store.projectId(), `sources/${name}`);
+  }
+
+  protected togglePicture(name: string, on: boolean): void {
+    const now = this.refs();
+    const next = on ? (now.includes(name) || now.length >= MAX_RETOUCH_REFS ? now : [...now, name]) : now.filter((n) => n !== name);
+    this.patch({ retouch_refs: next.length > 0 ? next : undefined });
+  }
 
   protected readonly index = computed(() => this.store.selected());
   protected readonly scene = computed(() => this.store.config()?.scenes[this.index()]);
@@ -47,7 +76,7 @@ export class SceneInitComponent {
   protected setInit(on: boolean): void {
     // The choice between starting from the picture and editing it needs to know whether an editing model is installed.
     if (on) void this.store.loadCatalog();
-    this.patch(on ? { init_image: '' } : { init_image: undefined, strength: undefined });
+    this.patch(on ? { init_image: '' } : { init_image: undefined, strength: undefined, retouch_refs: undefined });
   }
 
   /**

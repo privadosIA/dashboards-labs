@@ -201,15 +201,96 @@ describe('EditorStore', () => {
     });
     const FAST = entry('kontext', [{ name: 'k.gguf', role: 'model' }, { name: 'clip_l.safetensors', role: 'clip_l' }, { name: 't5.safetensors', role: 't5xxl' }, { name: 'ae.safetensors', role: 'vae' }]);
     const PRECISE = entry('qwen', [{ name: 'q.gguf', role: 'model' }, { name: 'vl.gguf', role: 'llm' }, { name: 'mm.gguf', role: 'llm_vision' }, { name: 'qv.safetensors', role: 'vae' }]);
-    const load = async (entries: unknown[]) => {
+    /** Loads the catalog; with an Ideogram installed the store also asks the generation options, answered with `imageModels` (none: nothing named). */
+    const load = async (entries: unknown[], imageModels: unknown[] = []) => {
       const p = store.loadCatalog();
       http.expectOne('/api/assets/catalog').flush({ entries });
+      for (const r of http.match('/api/generation/options')) r.flush({ image_models: imageModels });
       await p;
     };
 
     it('offers both engines, and starts with the fast one', async () => {
       await load([PRECISE, FAST]);
       expect(store.editEngines().sort()).toEqual(['fast', 'precise']);
+      store.setEditing(true);
+      expect(store.editEngine()).toBe('fast');
+    });
+
+    const IDEOGRAM = (over: object = {}) => ({
+      ...entry('ideogram-4-6-q4', [{ name: 'i.gguf', role: 'model' }, { name: 'q3vl.gguf', role: 'llm' }, { name: 'f2.safetensors', role: 'vae' }]),
+      family: 'ideogram4', licence_id: 'ideogram-non-commercial', licence: { id: 'ideogram-non-commercial', accepted: true },
+      preset: { steps: 12, cfg_scale: 1, resolution: '1024x576' }, ...over,
+    });
+
+    it('offers Ideogram first and starts with it when it is ready, writing its set with no clip_l, t5xxl or llm_vision', async () => {
+      await load([FAST, PRECISE, IDEOGRAM()]);
+      expect(store.editEngines()).toEqual(expect.arrayContaining(['ideogram', 'fast', 'precise']));
+      store.setEditing(true);
+      expect(store.editEngine()).toBe('ideogram');
+      const ms = store.config()!.defaults.model_set!;
+      expect(ms).toMatchObject({ ideogram: true, edit: true, diffusion_model: 'models/i.gguf', llm: 'models/q3vl.gguf', vae: 'models/f2.safetensors', cfg_scale: 1 });
+      expect(ms.clip_l).toBeUndefined();
+      expect(ms.t5xxl).toBeUndefined();
+      expect(ms.llm_vision).toBeUndefined();
+      expect(store.config()!.defaults.steps).toBe(12);
+    });
+
+    it('does not offer Ideogram when the server says it cannot run it now', async () => {
+      await load([FAST, IDEOGRAM()], [{ id: 'ideogram-4-6-q4', family: 'ideogram4', available: false, reason: 'needs the second build of sd' }]);
+      expect(store.editEngines()).toEqual(['fast']);
+      store.setEditing(true);
+      expect(store.editEngine()).toBe('fast');
+    });
+
+    it('offers Ideogram when the server says it can run, and when it names nothing (an older server)', async () => {
+      await load([FAST, IDEOGRAM()], [{ id: 'ideogram-4-6-q4', family: 'ideogram4', available: true }]);
+      expect(store.editEngines().sort()).toEqual(['fast', 'ideogram']);
+    });
+
+    it('does not take Ideogram while its licence is not accepted', async () => {
+      await load([FAST, IDEOGRAM({ licence: { id: 'ideogram-non-commercial', accepted: false } })]);
+      expect(store.editEngines()).toEqual(['fast']);
+      store.setEditing(true);
+      expect(store.editEngine()).toBe('fast');
+    });
+
+    it('says why Kontext cannot be used while its licence is not accepted, with the server\'s reason, and takes the other engine', async () => {
+      const reason = 'its licence (flux-dev-non-commercial) is not accepted';
+      const KONTEXT = { ...FAST, licence_id: 'flux-dev-non-commercial', licence: { id: 'flux-dev-non-commercial', accepted: false } };
+      await load([KONTEXT, PRECISE], [{ id: FAST.id, available: false, reason }]);
+      expect(store.editEngines()).toEqual(['precise']);
+      expect(store.editUnavailable()).toEqual([{ engine: 'fast', reason }]);
+    });
+
+    it('does not ask the options for entries without a licence, and has nothing unavailable then', async () => {
+      await load([FAST, PRECISE]);
+      expect(store.editUnavailable()).toEqual([]);
+    });
+
+    it('offers a no_adult editing model to a project that is not for adults and not to one that is', async () => {
+      const NO_ADULT = { ...FAST, no_adult: true };
+      await load([NO_ADULT, PRECISE]);
+      expect(store.editEngines().sort()).toEqual(['fast', 'precise']);
+      store.setAdult(true);
+      expect(store.editEngines()).toEqual(['precise']);
+    });
+
+    it('swaps to Ideogram and back, keeping the scenes', async () => {
+      await load([FAST, IDEOGRAM()]);
+      store.updateScene(0, { init_image: 'foto.png', prompt: 'ponle una gorra' });
+      store.setEditing(true, 'fast');
+      store.setEditEngine('ideogram');
+      expect(store.editEngine()).toBe('ideogram');
+      expect(store.config()!.scenes[0]).toMatchObject({ init_image: 'foto.png', prompt: 'ponle una gorra' });
+      store.setEditEngine('fast');
+      expect(store.config()!.defaults.model_set?.ideogram).toBeUndefined();
+      expect(store.config()!.defaults.model_set).toMatchObject({ clip_l: 'models/clip_l.safetensors' });
+    });
+
+    it('never offers Ideogram to a project labelled for adults', async () => {
+      await load([FAST, IDEOGRAM()]);
+      store.setAdult(true);
+      expect(store.editEngines()).toEqual(['fast']);
       store.setEditing(true);
       expect(store.editEngine()).toBe('fast');
     });

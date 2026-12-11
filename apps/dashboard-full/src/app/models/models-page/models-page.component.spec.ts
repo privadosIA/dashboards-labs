@@ -346,6 +346,173 @@ describe('ModelsPageComponent', () => {
     });
   });
 
+  describe('an entry with a licence to accept (Ideogram 4.6)', () => {
+    const licence = (accepted: boolean) => ({ id: 'ideogram-non-commercial', name: 'Ideogram 4.6 non-commercial licence', commercial: 'no' as const, summary: 'Free for personal use only.', url: 'https://example.invalid/licence', accepted });
+    const ideogram = (id: string, size: number, accepted = false): CatalogEntry => ({
+      id, kind: 'model', edit: true, family: 'ideogram4', name: `Ideogram ${id}`, description: 'Faces and clothes', size_bytes: size, vram_mb: 10240, installed: false, commercial: 'no',
+      licence_id: 'ideogram-non-commercial', licence: licence(accepted),
+      files: [{ name: `${id}.gguf`, role: 'model', url: 'https://h/i' }, { name: 'q3vl.gguf', role: 'llm', url: 'https://h/q' }, { name: 'f2.safetensors', role: 'vae', url: 'https://h/f' }],
+    });
+    const overlay = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+    const posts = () => http.match((r) => r.method === 'POST' && r.url === '/api/downloads');
+    const install = async (id: string) => {
+      await openTab(1);
+      (root().querySelector(`[data-entry="${id}"] button`) as HTMLButtonElement).click();
+      await settle();
+    };
+
+    afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((o) => (o.innerHTML = '')));
+
+    it('says the licence is pending and that the bigger size is no better', async () => {
+      await open({ cat: [...catalog(), ideogram('ideogram-q4', 9e9), ideogram('ideogram-q8', 15e9)] });
+      await openTab(1);
+      expect(root().querySelector('[data-entry="ideogram-q4"] [data-testid="licence-pending"]')).toBeTruthy();
+      expect(root().querySelector('[data-entry="ideogram-q4"] [data-testid="bigger-no-better"]')).toBeNull();
+      expect(root().querySelector('[data-entry="ideogram-q8"] [data-testid="bigger-no-better"]')).toBeTruthy();
+      expect(root().querySelector('[data-testid="note-edit"]')!.textContent).toContain('Ideogram 4.6');
+    });
+
+    it('shows the licence above a disabled button and asks for nothing until it is accepted', async () => {
+      await open({ cat: [...catalog(), ideogram('ideogram-q4', 9e9)] });
+      await install('ideogram-q4');
+      expect(overlay('licence-name')!.textContent).toContain('non-commercial');
+      expect(overlay('licence-commercial')!.textContent).toContain('no está permitido');
+      expect(overlay('licence-summary')!.textContent).toContain('personal use');
+      expect(overlay('licence-link')!.getAttribute('href')).toBe('https://example.invalid/licence');
+      expect((overlay('licence-confirm') as HTMLButtonElement).disabled).toBe(true);
+      expect(posts()).toHaveLength(0);
+    });
+
+    it('sends accept_licence with the download only after the person ticks it', async () => {
+      await open({ cat: [...catalog(), ideogram('ideogram-q4', 9e9)] });
+      await install('ideogram-q4');
+      (overlay('licence-accept')!.querySelector('input') as HTMLInputElement).click();
+      await settle();
+      const confirm = overlay('licence-confirm') as HTMLButtonElement;
+      expect(confirm.disabled).toBe(false);
+      confirm.click();
+      // the dialog answers when its closing animation ends
+      await new Promise((r) => setTimeout(r, 400));
+      await settle();
+      const req = http.expectOne('/api/downloads');
+      expect(req.request.body).toEqual({ id: 'ideogram-q4', accept_licence: 'ideogram-non-commercial' });
+      req.flush({ download: dl({ source: 'catalog:ideogram-q4' }) });
+      await settle();
+    });
+
+    it('requests nothing when the dialog is closed without accepting', async () => {
+      await open({ cat: [...catalog(), ideogram('ideogram-q4', 9e9)] });
+      await install('ideogram-q4');
+      overlay('licence-cancel')!.click();
+      await settle();
+      expect(posts()).toHaveLength(0);
+    });
+
+    it('installs without the step once the server has the acceptance, and sends no accept_licence for another entry', async () => {
+      await open({ cat: [...catalog(), ideogram('ideogram-q4', 9e9, true)] });
+      await install('ideogram-q4');
+      expect(overlay('licence-terms')).toBeNull();
+      const req = http.expectOne('/api/downloads');
+      expect(req.request.body).toEqual({ id: 'ideogram-q4' });
+      req.flush({ download: dl({ source: 'catalog:ideogram-q4' }) });
+      await settle();
+    });
+  });
+
+  describe('the whole terms of a licence (MiniMax H3, Krea 2, FLUX.1 Kontext)', () => {
+    const h3Terms = {
+      id: 'minimax-h3-community', name: 'MiniMax H3 Community License', version: '2026-08-02', commercial: 'conditions' as const, summary: 'Free use with conditions.', url: 'https://example.invalid/h3-licence',
+      territory: 'It applies in the world except the European Union, the United Kingdom, South Korea and the United States.',
+      policy: 'No use that breaks the law or harms people.', policy_url: 'https://example.invalid/h3-policy',
+      request: 'To ask MiniMax for a licence there, fill in https://platform.minimax.io/h3-license.',
+    };
+    const entry = (id: string, licence: CatalogEntry['licence'], extra: Partial<CatalogEntry> = {}): CatalogEntry => ({
+      id, kind: 'model', name: id, description: 'a model', size_bytes: 9e9, installed: false, commercial: 'conditions', licence_id: licence?.id, licence,
+      files: [{ name: `${id}.gguf`, role: 'model', url: 'https://h/m' }], ...extra,
+    });
+    const overlay = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+    // the tabs: 0 Image, 1 Retouch, 3 Video
+    const install = async (id: string, tab = 1) => {
+      await openTab(tab);
+      (root().querySelector(`[data-entry="${id}"] button`) as HTMLButtonElement).click();
+      await settle();
+    };
+    const tick = async () => {
+      (overlay('licence-accept')!.querySelector('input') as HTMLInputElement).click();
+      await settle();
+    };
+    const confirm = async () => {
+      (overlay('licence-confirm') as HTMLButtonElement).click();
+      await new Promise((r) => setTimeout(r, 400));
+      await settle();
+    };
+
+    afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((o) => (o.innerHTML = '')));
+
+    it('shows the licence with its version, the territory, the policy and the request with its form as a link, and one joint checkbox', async () => {
+      await open({ cat: [...catalog(), entry('video-minimax-h3-ref2va-q4', { ...h3Terms, accepted: false }, { kind: 'video' })] });
+      await install('video-minimax-h3-ref2va-q4', 3);
+      expect(overlay('licence-name')!.textContent).toContain('MiniMax H3 Community License');
+      expect(overlay('licence-version')!.textContent).toContain('2026-08-02');
+      expect(overlay('licence-link')!.getAttribute('href')).toBe('https://example.invalid/h3-licence');
+      expect(overlay('licence-territory')!.textContent).toContain('European Union');
+      expect(overlay('licence-policy')!.textContent).toContain('No use that breaks the law');
+      expect(overlay('licence-policy-link')!.getAttribute('href')).toBe('https://example.invalid/h3-policy');
+      expect(overlay('licence-request')!.textContent).toContain('To ask MiniMax');
+      expect(overlay('licence-request-link')!.getAttribute('href')).toBe('https://platform.minimax.io/h3-license');
+      expect(overlay('licence-request-link')!.textContent).toBe('https://platform.minimax.io/h3-license');
+      expect(overlay('licence-accept')!.textContent).toMatch(/pol[ií]tica de uso/);
+      expect((overlay('licence-confirm') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('sends the licence id of the entry only after the tick', async () => {
+      await open({ cat: [...catalog(), entry('video-minimax-h3-ref2va-q4', { ...h3Terms, accepted: false }, { kind: 'video' })] });
+      await install('video-minimax-h3-ref2va-q4', 3);
+      await tick();
+      await confirm();
+      const req = http.expectOne('/api/downloads');
+      expect(req.request.body).toEqual({ id: 'video-minimax-h3-ref2va-q4', accept_licence: 'minimax-h3-community' });
+      req.flush({ download: dl({ source: 'catalog:video-minimax-h3-ref2va-q4' }) });
+      await settle();
+    });
+
+    it('leaves out the parts the server did not send, and keeps the plain checkbox then', async () => {
+      await open({ cat: [...catalog(), entry('image-edit-flux-kontext-q4', { id: 'flux-dev-non-commercial', name: 'FLUX.1 dev non-commercial', commercial: 'no', summary: 'Non-commercial use only.', accepted: false })].map((e) => (e.id === 'image-edit-flux-kontext-q4' ? { ...e, edit: true } : e)) });
+      await install('image-edit-flux-kontext-q4', 1);
+      expect(overlay('licence-summary')).toBeTruthy();
+      expect(overlay('licence-version')).toBeNull();
+      expect(overlay('licence-territory')).toBeNull();
+      expect(overlay('licence-policy')).toBeNull();
+      expect(overlay('licence-request')).toBeNull();
+      expect(overlay('licence-accept')!.textContent).not.toMatch(/pol[ií]tica de uso/);
+    });
+
+    it.each([
+      ['image-krea2-turbo-q4', 'krea2-community', 0, false],
+      ['flux2-klein-lust-fp8', 'flux-non-commercial', 0, false],
+      ['image-edit-flux-kontext-q4', 'flux-dev-non-commercial', 1, true],
+    ])('opens the same dialog for %s and sends %s', async (id, licenceId, tab, edit) => {
+      await open({ cat: [...catalog(), entry(id, { id: licenceId, name: licenceId, commercial: 'no', summary: 'Non-commercial.', accepted: false }, { edit })] });
+      await install(id, tab);
+      await tick();
+      await confirm();
+      const req = http.expectOne('/api/downloads');
+      expect(req.request.body).toEqual({ id, accept_licence: licenceId });
+      req.flush({ download: dl({ source: `catalog:${id}` }) });
+      await settle();
+    });
+
+    it('installs an entry whose licence the server already has without the dialog', async () => {
+      await open({ cat: [...catalog(), entry('video-minimax-h3-fl2va-q4', { ...h3Terms, accepted: true }, { kind: 'video' })] });
+      await install('video-minimax-h3-fl2va-q4', 3);
+      expect(overlay('licence-terms')).toBeNull();
+      const req = http.expectOne('/api/downloads');
+      expect(req.request.body).toEqual({ id: 'video-minimax-h3-fl2va-q4' });
+      req.flush({ download: dl({ source: 'catalog:video-minimax-h3-fl2va-q4' }) });
+      await settle();
+    });
+  });
+
   describe('Imagen / Voz tabs', () => {
     const openVoiceTab = () => openTab(5);
 

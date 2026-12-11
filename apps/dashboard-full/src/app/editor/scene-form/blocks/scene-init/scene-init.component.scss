@@ -25,3 +25,25 @@ section {
   margin: 4px 0;
   max-width: 80ch;
 }
+
+.refs {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: var(--lab-space-3) 0 0;
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+
+  legend {
+    padding: 0 var(--lab-space-2);
+    font-size: var(--lab-fs-meta);
+    color: var(--lab-ink-dim);
+  }
+}
+
+.refs__thumb {
+  vertical-align: middle;
+  margin-right: var(--lab-space-2);
+  object-fit: cover;
+  border-radius: var(--lab-radius-control);
+}

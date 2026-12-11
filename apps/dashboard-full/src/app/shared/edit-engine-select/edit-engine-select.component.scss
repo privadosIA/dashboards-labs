@@ -20,3 +20,8 @@
   color: var(--lab-ink-dim);
   font-size: var(--lab-fs-meta);
 }
+
+.note--off {
+  margin-top: var(--lab-space-1);
+  color: var(--lab-warn);
+}

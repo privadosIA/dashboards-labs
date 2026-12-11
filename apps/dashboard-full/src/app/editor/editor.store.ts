@@ -17,9 +17,12 @@ import {
   EditEngine,
   editEngineOf,
   editEngineOfSet,
+  usableEditEntry,
+  dropRetouchRefs,
   pickEditEntry,
   applyStyleEntry,
   applyTier,
+  noAdultEntry,
   pickStyleEntry,
   clearSceneQuality,
   undoSceneTier,
@@ -133,12 +136,23 @@ export class EditorStore {
 
   /** The project's model is an editing one (FLUX.1 Kontext): the scenes' starting pictures are edited by instruction. */
   readonly editing = computed(() => !!this.config()?.defaults.model_set?.edit);
-  /** The installed editing models (Fast and Precise), when the catalog is read. */
-  readonly editEntries = computed(() => this.catalog().filter((e) => e.kind === 'model' && e.edit && e.installed));
-  /** The editing model a project switches to: the fast one, or the only one installed. */
-  readonly editEntry = computed(() => pickEditEntry(this.catalog()));
-  /** The engines of Retoque installed, to choose between when there are two. */
-  readonly editEngines = computed(() => this.editEntries().map(editEngineOf));
+  /** The installed editing models (Fast, Precise and Ideogram with its licence accepted), when the catalog is read; a project labelled for adults gets no Ideogram (the server never uses it for them). */
+  readonly editEntries = computed(() => this.catalog().filter((e) => usableEditEntry(e) && !(this.config()?.adult === true && noAdultEntry(e))));
+  /** The editing model a project switches to: Ideogram when it is ready, else the fast one, or the only one installed. */
+  readonly editEntry = computed(() => pickEditEntry(this.catalog(), null, this.config()?.adult === true));
+  /** The engines installed that the server says cannot run now (its licence not accepted, its program not built), each with the server's reason. */
+  readonly editUnavailable = computed(() => {
+    const adult = this.config()?.adult === true;
+    const seen = new Map<EditEngine, string>();
+    for (const e of this.catalog()) {
+      if (e.kind !== 'model' || !e.edit || !e.installed || !e.unavailable_reason || (adult && noAdultEntry(e))) continue;
+      const engine = editEngineOf(e);
+      if (!seen.has(engine)) seen.set(engine, e.unavailable_reason);
+    }
+    return [...seen].map(([engine, reason]) => ({ engine, reason }));
+  });
+  /** The engines of Retoque installed, to choose between when there are several. */
+  readonly editEngines = computed(() => [...new Set(this.editEntries().map(editEngineOf))]);
   /** The engine the project edits with now; null when it does not edit. */
   readonly editEngine = computed(() => editEngineOfSet(this.config()));
   /** What the project's image model was before it became an editing one, to go back to it. */
@@ -152,7 +166,7 @@ export class EditorStore {
     const cfg = this.config();
     if (!cfg || on === this.editing()) return;
     if (on) {
-      const entry = pickEditEntry(this.catalog(), engine);
+      const entry = pickEditEntry(this.catalog(), engine, this.config()?.adult === true);
       if (!entry) return;
       this.editBackup = structuredClone(cfg.defaults);
       this.presetApplied.set(null);
@@ -163,6 +177,7 @@ export class EditorStore {
     const back = this.editBackup;
     this.editBackup = null;
     this.mutate((c) => {
+      dropRetouchRefs(c);
       if (back) {
         c.defaults.model = back.model;
         if (back.model_set) c.defaults.model_set = back.model_set;
@@ -173,7 +188,8 @@ export class EditorStore {
       }
       // Nothing remembered (the page was reloaded while editing): the best generation model installed.
       const catalog = this.catalog();
-      const entry = pickStyleEntry(catalog, 'photo') ?? pickStyleEntry(catalog, 'general') ?? pickStyleEntry(catalog, 'anime');
+      const adult = c.adult === true;
+      const entry = pickStyleEntry(catalog, 'photo', adult) ?? pickStyleEntry(catalog, 'general', adult) ?? pickStyleEntry(catalog, 'anime', adult);
       return entry ? applyStyleEntry(c, entry) : c;
     });
   }
@@ -184,7 +200,7 @@ export class EditorStore {
    */
   setEditEngine(engine: EditEngine): void {
     if (!this.editing() || this.editEngine() === engine) return;
-    const entry = pickEditEntry(this.catalog(), engine);
+    const entry = pickEditEntry(this.catalog(), engine, this.config()?.adult === true);
     if (!entry || editEngineOf(entry) !== engine) return;
     this.mutate((c) => applyEditEntry(c, entry));
   }
@@ -194,7 +210,7 @@ export class EditorStore {
     if (this.catalogRequested) return;
     this.catalogRequested = true;
     try {
-      this.catalog.set((await firstValueFrom(this.api.getCatalog())).entries);
+      this.catalog.set((await firstValueFrom(this.api.getEditCatalog())).entries);
     } catch {
       this.catalog.set([]);
     }

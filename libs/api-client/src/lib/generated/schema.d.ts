@@ -3619,8 +3619,23 @@ export interface paths {
                          * @enum {string}
                          */
                         continuity?: "look" | "cast" | "continuous" | "keyframes";
+                        /**
+                         * @description With `continuity` other than `look`: the editing model that redraws the cast's references. Empty (the default): Ideogram 4.6 when it is ready (installed, `bin/sd-ideogram` built, it fits the machine and its non-commercial licence is accepted on this server), else the best of FLUX.1 Kontext and Qwen-Image-Edit that is installed; with `continuity: continuous` the default is Kontext or Qwen when one is installed, because only they refresh the chained clips with the reference. `ideogram`: Ideogram 4.6, which looks at up to four references at once, so a shot shows every member the director names (the first reference is `retouch`, the rest `retouch_refs`, and the prompt names each by the position of their picture and their look; `pieces[].cast` lists them comma separated); `422` says what is missing: not installed, `bin/sd-ideogram` not built, does not fit the machine, or its licence not accepted (`accept_licence` when its catalog entry is downloaded). With it `continuity: continuous` does not refresh the chained frames (a warning says so). `kontext`: the best of FLUX.1 Kontext and Qwen-Image-Edit, which edit ONE picture: a shot that shows several members redraws the first and `warnings` says who was left out.
+                         * @enum {string}
+                         */
+                        retouch_engine?: "" | "ideogram" | "kontext";
                         /** @description With `continuity: continuous`: how many clips a chain may have before the next piece starts again from its own picture (0 or absent: 4). A negative number is a `422`. */
                         chain_clips?: number;
+                        /**
+                         * @description Lip sync is experimental and the result is poor (the mouth is redrawn at low resolution and can look soft or pasted on). Leave it off unless you want to try it. EXPERIMENTAL, off by default: with `true` the scenes of the shots where the singer is on camera while a line is sung (`shots[].singer`) in a `close` or `medium` shot get `lipsync: true` (a `wide` or `detail` shot is not marked and a warning names its piece; a piece with no shot size is marked, with a warning), and the service leaves a clip as it is, a scene marked by hand included, when its face is under about 100 px tall in most frames or goes away for longer than its hold and a run re-syncs their mouth to the voice of the song (the vocal stem of the soundtrack, made once with demucs) after their clip is made. It needs the lip-sync service, installed and started from Environment, with its models made by `scripts/export-lipsync-models.sh`; the project is made all the same when it is not (the `warnings` say why) and a run keeps the plain clips, saying why, until it is: a lip sync never fails a run. The answer carries the sentence above once in `warnings` and `lipsync_scenes`, how many scenes were marked. `GET /api/music-motion/catalog` lists it in `experimental` with its availability.
+                         * @default false
+                         */
+                        lipsync?: boolean;
+                        /**
+                         * @description The colour grade of the clips, on unless `false`: the project gets `output.colour_grade` (with the singer's cast reference, or the first picture of the run when the cast has none, as the reference) and, before the clips are joined, a run measures the skin of each clip and brings its saturation down (`eq=saturation`, one factor for the whole clip, never below 0.5: the largest one with which the skin measured on the clip's frames falls to the limit) when its skin is more than 15 % more colourful than the reference's; what it measured is left in `cache/colour-grade.json` and the run says how many clips it brought down. The project's negative prompt, when it has none, is `oversaturated, red skin` (a model run without guidance, like Krea 2 turbo, does not read it: the grade is what corrects it), and the style every image prompt ends with says `natural skin tones`. Turn it off with `false`.
+                         * @default true
+                         */
+                        colour_grade?: boolean;
                         dry_run?: boolean;
                         /** @description Which model writes the prompts of the pieces that have none (empty: the one the assistant task is routed to). */
                         provider?: string;
@@ -3648,14 +3663,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description A dry run: `{yaml, pieces: [{n, kind, lyrics, scenes, frames?, parts?, seconds, singer?, cast?, continues?, ends_on?, chain_clips?, outro?}], warnings?, lyrics_file, shots?}`. */
+                /** @description A dry run: `{yaml, pieces: [{n, kind, lyrics, scenes, frames?, parts?, seconds, singer?, cast?, continues?, ends_on?, chain_clips?, outro?}], warnings?, lyrics_file, shots?, lipsync_scenes?}`. */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description `{id, yaml, pieces: [{n, kind, lyrics, scenes, frames?, parts?, seconds, singer?, cast?, continues?, ends_on?, chain_clips?, outro?}], warnings?, lyrics_file, shots?: [{scene, piece, start, end, singer?}]}`: the project that was made. In `pieces`, `scenes` are the ids of the scenes of the piece, `cast` the cast member whose reference picture the piece redraws (continuity `cast` or `continuous`; absent when it shows nobody), `continues` the scene whose last frame the first scene of the piece goes on from (continuity `continuous`, same section; absent when it starts from its own picture) and `outro` is true for the silent end kept as a piece. Real examples are in `docs/requests/samples/`. A `422` is `{error: {code: validation_failed, message}}`; the messages (no reference picture, cast not approved, no treatment, no editing model, unknown continuity) are listed in `docs/requests/samples/README.md`. `shots` are the clips of the generated pieces, each at its place in the song (seconds), and `singer` marks a shot (and its piece) where the singer is on camera while a line is sung as written; it is only a mark, nothing is made differently, and it is kept in the project's sources as `shots.json` so a later step (lip sync with the vocals of those seconds) can find each clip. A piece's clips can be sent to the video track of a music-motion piece of the same song with `POST /api/music-motion/pieces/{id}/video/from-project`. */
+                /** @description `{id, yaml, pieces: [{n, kind, lyrics, scenes, frames?, parts?, seconds, singer?, cast?, continues?, ends_on?, chain_clips?, outro?}], warnings?, lyrics_file, shots?: [{scene, piece, start, end, singer?}]}`: the project that was made. In `pieces`, `scenes` are the ids of the scenes of the piece, `cast` the cast member whose reference picture the piece redraws (continuity `cast` or `continuous`; absent when it shows nobody), `continues` the scene whose last frame the first scene of the piece goes on from (continuity `continuous`, same section; absent when it starts from its own picture) and `outro` is true for the silent end kept as a piece. Real examples are in `docs/requests/samples/`. A `422` is `{error: {code: validation_failed, message}}`; the messages (no reference picture, cast not approved, no treatment, no editing model, unknown continuity) are listed in `docs/requests/samples/README.md`. `shots` are the clips of the generated pieces, each at its place in the song (seconds), and `singer` marks a shot (and its piece) where the singer is on camera while a line is sung as written; it is only a mark, nothing is made differently unless `lipsync` asked for, and it is kept in the project's sources as `shots.json` so the lip-sync step can find each clip in the song. A piece's clips can be sent to the video track of a music-motion piece of the same song with `POST /api/music-motion/pieces/{id}/video/from-project`. */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -7927,15 +7942,15 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start a generator's service (or the LAION-CLAP service)
-         * @description Starts the `heartmula` or `diffrhythm2` service, or the LAION-CLAP service (`clap`, which is not a generator: it only serves to hear the sound of an audio), on the requested GPU (by default the one with the most free memory) and waits in the background for the service to say `ready`; the state is queried with `GET /api/music/engines`. The service stays up until it is stopped: neither a run nor the server shutdown stops it.
+         * Start a generator's service (or an auxiliary one: LAION-CLAP, video vision, lip sync)
+         * @description Starts the `heartmula` or `diffrhythm2` service, or an auxiliary one that is not a generator: `clap` (LAION-CLAP, which only serves to hear the sound of an audio), `videovision` (what the video-editing tools see in a clip) or `musetalk` (the experimental lip sync), on the requested GPU (by default the one with the most free memory) and waits in the background for the service to say `ready`; the state is queried with `GET /api/music/engines`. The service stays up until it is stopped: neither a run nor the server shutdown stops it.
          */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    engine: "heartmula" | "diffrhythm2" | "clap";
+                    engine: "heartmula" | "diffrhythm2" | "clap" | "videovision" | "musetalk";
                 };
                 cookie?: never;
             };
@@ -7990,15 +8005,15 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Stop a generator's service (or the LAION-CLAP service)
-         * @description Stops the `heartmula`, `diffrhythm2` or `clap` service. 409 if an active music run uses that generator.
+         * Stop a generator's service (or an auxiliary one: LAION-CLAP, video vision, lip sync)
+         * @description Stops the `heartmula`, `diffrhythm2`, `clap`, `videovision` or `musetalk` service. 409 if an active music run uses that generator.
          */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    engine: "heartmula" | "diffrhythm2" | "clap";
+                    engine: "heartmula" | "diffrhythm2" | "clap" | "videovision" | "musetalk";
                 };
                 cookie?: never;
             };
@@ -13867,7 +13882,7 @@ export interface paths {
         };
         /**
          * Recommended catalog, with whether each entry is installed
-         * @description Adapter entries (`kind: adapter`) name their files as `<folder>/<file>` (a single level). Music entries (`kind: music`) are packages of four files with `role` `lm`, `text_encoder`, `dit` and `vae` that are installed in `models/music/`; the supporting ones are shared between packages.
+         * @description An entry of a model that is not used for adult content (Krea 2 and its fine-tunes, Ideogram 4.6) has `no_adult: true`. An entry under a licence that needs the person's explicit acceptance has `licence_id` and `licence` (`LicenceTerms`, with `id` and `accepted`): `POST /api/downloads` with that entry needs `accept_licence`. Adapter entries (`kind: adapter`) name their files as `<folder>/<file>` (a single level). Music entries (`kind: music`) are packages of four files with `role` `lm`, `text_encoder`, `dit` and `vae` that are installed in `models/music/`; the supporting ones are shared between packages.
          */
         get: {
             parameters: {
@@ -15272,6 +15287,10 @@ export interface paths {
                         id?: string;
                         name?: string;
                         overwrite?: boolean;
+                        /** @description The `licence.id` of the catalog entry (`licence_id`), sent only after the person agreed to that licence. An entry whose licence has an `id` (Ideogram 4.6 dev, the Anime2Realism LoRA of MiniMax H3) is refused with `reason: licence_acceptance_required` until the request carries it; the server records the acceptance and never makes it for anyone. */
+                        accept_licence?: string;
+                        /** @description Label of the client that sends the acceptance (kept with it). */
+                        client?: string;
                     };
                 };
             };
@@ -16073,8 +16092,18 @@ export interface components {
             };
             /** @description `dark`, `light`. */
             modes: string[];
-            /** @description What this server's scripts support beyond the base format: `animate` (keyframes on a parameter, see `MusicScriptPiece.animate`) and `layers` (lanes of parts over the pieces, see `MusicScript.layers`). A dashboard checks it before it saves a script that needs it. `svg` is not about scripts: it says `POST /api/assist/svg` exists. `review` says part drafts and pieces can be graded by the vision model (`review` on `POST /part-drafts` and `/scenes`, `POST /pieces/{id}/review`, the setting `music_motion.review_drafts`). `theme` says a design may carry `theme` and `transition_seconds`, the pack of fonts is embedded and the built-in `hud-chrome` and `grain` parts exist. `blender-motion` says a piece of a script can be a 3D scene (`MusicScriptPiece.blender`) with `POST /pieces/{id}/script/{piece}/blender`; `blender-models` says such a piece can place the 3D models (`.glb`) of its piece (`PUT|GET|DELETE /pieces/{id}/models`); `blender` is a different entry: it says the datasets can have 3D scenes. `video-background` says a piece of a script can play a video behind it (`MusicScriptPiece.background`, `PUT|POST|GET|DELETE /pieces/{id}/backgrounds`, `GET /pieces/{id}/backgrounds/{name}/file`) and each part of the catalog says `over_video`. `video-track` says the script has a free video track (`MusicScript.video`, `GET /pieces/{id}/backgrounds/{name}/frame` and `/thumbs`, `POST /pieces/{id}/video/split` and `/join`, `verse_layout` in a design) and that `background` is a shorthand for an item of it. `verse-legibility` says the parts of the catalog list `bands` and that `GET /pieces/{id}` and `PUT /pieces/{id}/script` answer `verse_notes`. `scene` says scenes written for the verses of a piece exist: `scene` on `POST /part-drafts`, `verse: own`/`hit: own` in a part's manifest, `POST /pieces/{id}/scenes` and `include=scene`/`piece=` on the catalog. */
+            /** @description What this server's scripts support beyond the base format: `animate` (keyframes on a parameter, see `MusicScriptPiece.animate`) and `layers` (lanes of parts over the pieces, see `MusicScript.layers`). A dashboard checks it before it saves a script that needs it. `svg` is not about scripts: it says `POST /api/assist/svg` exists. `review` says part drafts and pieces can be graded by the vision model (`review` on `POST /part-drafts` and `/scenes`, `POST /pieces/{id}/review`, the setting `music_motion.review_drafts`). `theme` says a design may carry `theme` and `transition_seconds`, the pack of fonts is embedded and the built-in `hud-chrome` and `grain` parts exist. `blender-motion` says a piece of a script can be a 3D scene (`MusicScriptPiece.blender`) with `POST /pieces/{id}/script/{piece}/blender`; `blender-models` says such a piece can place the 3D models (`.glb`) of its piece (`PUT|GET|DELETE /pieces/{id}/models`); `blender` is a different entry: it says the datasets can have 3D scenes. `video-background` says a piece of a script can play a video behind it (`MusicScriptPiece.background`, `PUT|POST|GET|DELETE /pieces/{id}/backgrounds`, `GET /pieces/{id}/backgrounds/{name}/file`) and each part of the catalog says `over_video`. `video-track` says the script has a free video track (`MusicScript.video`, `GET /pieces/{id}/backgrounds/{name}/frame` and `/thumbs`, `POST /pieces/{id}/video/split` and `/join`, `verse_layout` in a design) and that `background` is a shorthand for an item of it. `verse-legibility` says the parts of the catalog list `bands` and that `GET /pieces/{id}` and `PUT /pieces/{id}/script` answer `verse_notes`. `scene` says scenes written for the verses of a piece exist: `scene` on `POST /part-drafts`, `verse: own`/`hit: own` in a part's manifest, `POST /pieces/{id}/scenes` and `include=scene`/`piece=` on the catalog. `lipsync` says the lip-sync step exists (`lipsync` on `POST .../chop/project`, `lipsync` on a scene): it is experimental and its result is poor, see `experimental`. */
             features: string[];
+            /** @description The features of this server that are offered knowing that their result is poor, and off unless asked for. Today only `lipsync`: its warning is the one sentence a client shows next to the control that turns it on (the same words as the `warnings` of `chop/project`), and `available` says whether the service can do it now (a dashboard disables the control, with `reason`, when it cannot). Only the server's own words are shown: the warning is not to be rewritten. */
+            experimental: {
+                /** @description `lipsync`. */
+                feature: string;
+                /** @description Lip sync is experimental and the result is poor (the mouth is redrawn at low resolution and can look soft or pasted on). Leave it off unless you want to try it. */
+                warning: string;
+                available: boolean;
+                /** @description Why it cannot be used now: the service is not installed or stopped (start it from Environment), a model file is missing (the command that makes it is named), or no card has the memory. Absent when it can. */
+                reason?: string;
+            }[];
         };
         /** @description The last batch of scenes written for the script of a piece (`POST /pieces/{id}/scenes`). */
         MusicSceneBatch: {
@@ -16366,7 +16395,7 @@ export interface components {
         };
         /** @description A licence as a client shows it, above the button that confirms an install: show `name`, `commercial` and `summary`, and link `url`. The server only describes the licence; it never accepts one for anyone. Where an acceptance is required (`id` is set) the install is refused until the request carries `accept_licence` with that `id`, which a client sends only after the person agreed. */
         LicenceTerms: {
-            /** @description Set where an explicit acceptance is required (`stability-community`): the value to send back as `accept_licence`. */
+            /** @description Set where an explicit acceptance is required (`stability-community`, `ideogram-non-commercial`, `minimax-h3-community`, `krea2-community`, `flux-dev-non-commercial`, `flux-non-commercial`): the value to send back as `accept_licence`. */
             id?: string;
             /** @description The licence's name. */
             name: string;
@@ -16381,6 +16410,16 @@ export interface components {
             commercial: "yes" | "conditions" | "no" | "unknown";
             /** @description An acceptance was recorded on this server; present only where one is required. */
             accepted?: boolean;
+            /** @description The version of the licence text the person accepts (its date); recorded with the acceptance. Present for a licence that has one (`minimax-h3-community`: `2026-08-02`). */
+            version?: string;
+            /** @description Where the licence applies, for a licence that limits it (MiniMax H3's excludes the European Union, the United Kingdom, South Korea and the United States). Show it with the licence. */
+            territory?: string;
+            /** @description The acceptable-use policy that comes with the licence, in a few lines. Show it with the licence: whoever passes the model on has to tell the person. */
+            policy?: string;
+            /** @description Where the acceptable-use policy is. */
+            policy_url?: string;
+            /** @description How a person in a place the licence does not cover can ask the licensor for one. */
+            request?: string;
         };
         Model3DInstall: {
             id: string;
@@ -17700,7 +17739,12 @@ export interface components {
             negative_prompt: boolean;
             max_variants: number;
             default: boolean;
+            /** @description The model is not used for anything labelled `adult` (Krea 2 and its fine-tunes, Ideogram 4.6): its licence or usage policy forbids it. Present and true only for those; the same flag is in the catalog entry. */
+            no_adult?: boolean;
+            /** @description `ideogram4` for Ideogram 4.6 (own model set, `bin/sd-ideogram`, non-commercial licence); absent for the others. `id` is the id of the entry in `GET /api/assets/catalog`; `available` and `default` already take into account that the program is built and that the licence is accepted: a model whose licence was not accepted is `available: false` with the licence to accept in `reason`, and the next model takes its place (Krea 2 and FLUX.1 Kontext too; a picture or video labelled `adult` is never made with Krea 2 or Ideogram). */
+            family?: string;
         };
+        /** @description The same list whatever the project: it does not leave out the models that are not used for adults, it marks them with `no_adult` in `image_models` (and in the catalog entry); a request labelled `adult` that names one is refused or goes to another model. */
         GenerationOptions: {
             video: components["schemas"]["VideoOption"][];
             image_models: components["schemas"]["ImageModel"][];
@@ -18161,6 +18205,8 @@ export interface components {
             edition: "private" | "public";
             /** @enum {string} */
             content_mode: "censored" | "strict" | "all";
+            /** @description One-line things the person should know about this server as it is set up: today, that Ideogram 4.6 is installed and the server answers to other hosts (`--allowed-host`), which its licence does not allow without a written agreement (programmatic access for other people). Absent when there is none. Show them as they come. */
+            notices?: string[];
             models_dir?: components["schemas"]["ModelsDirectory"];
             binaries: components["schemas"]["BinaryStatus"][];
             /** @description The image models. */

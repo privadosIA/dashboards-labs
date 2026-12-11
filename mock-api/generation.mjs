@@ -6,7 +6,12 @@ import { randomBytes } from 'node:crypto';
 import { clientFilter } from './listing.mjs';
 import { readClientPatch } from './clients.mjs';
 import * as fx from './fixtures.mjs';
+import { IDEOGRAM_MODEL_ID, imageModelsOf as ideogramModelsOf } from './ideogram.mjs';
+import { NO_ADULT_MODEL_IDS, imageModelsWithLicences, videoOptionsOf } from './licences.mjs';
 import { descriptionProblems } from './blender-descriptions.mjs';
+
+/** The image models as the server lists them: Ideogram first, then the others with the licences they still wait for. */
+const imageModelsOf = (db, models) => imageModelsWithLicences(db, ideogramModelsOf(db, models));
 
 const RUN_STEPS = 8;
 const err = (status, code, message) => [status, { error: { code, message } }];
@@ -141,7 +146,10 @@ export function generationHandlers({ db, save, ts, speed }) {
   const newest = (a, b) => (a.created_at === b.created_at ? (a.id < b.id ? 1 : -1) : a.created_at < b.created_at ? 1 : -1);
 
   return {
-    'GET /api/generation/options': () => [200, fx.generationOptions()],
+    'GET /api/generation/options': () => {
+      const options = fx.generationOptions();
+      return [200, { ...options, video: videoOptionsOf(db, options.video), image_models: imageModelsOf(db, fx.IMAGE_MODELS) }];
+    },
 
     'POST /api/generations': ({ body }) => {
       const read = readRequest(body);
@@ -254,8 +262,12 @@ export function generationHandlers({ db, save, ts, speed }) {
       if (!prompt) return invalid('the prompt is blank: say what to do with the picture');
       const client = clientOf(req);
       if (client.error) return client.error;
-      const model = req.model ? fx.IMAGE_MODELS.find((m) => m.id === req.model) : fx.IMAGE_MODELS.find((m) => m.default);
+      // an edit for adults never takes Ideogram: its default goes to Kontext, and by name it is refused (its usage policy does not allow lewd content)
+      const models = imageModelsOf(db, fx.IMAGE_MODELS);
+      const model = req.model ? models.find((m) => m.id === req.model) : req.adult === true ? fx.IMAGE_MODELS.find((m) => m.default) : models.find((m) => m.default);
       if (!model) return invalid(`model "${req.model}" is unknown: use one of the identifiers of GET /api/generation/options`);
+      if (model.id === IDEOGRAM_MODEL_ID && req.adult === true) return invalid('model image-edit-ideogram-4-6-q4 cannot make pictures for adults: its usage policy does not allow lewd content');
+      if (NO_ADULT_MODEL_IDS.includes(model.id) && req.adult === true) return invalid(`model ${model.id} cannot make pictures for adults: its acceptable-use policy does not allow obscene content`);
       if (!model.available) return unavailable(`model ${model.id} cannot run now: ${model.reason}${model.hint ? ` ${model.hint}` : ''}`, model.model_missing ? 'model_missing' : undefined);
       if (req.strength !== undefined && !model.strength) return invalid(`model ${model.id} does not take a strength: it changes the picture by its prompt`);
       if (req.negative_prompt && !model.negative_prompt) return invalid(`model ${model.id} does not take a negative prompt`);

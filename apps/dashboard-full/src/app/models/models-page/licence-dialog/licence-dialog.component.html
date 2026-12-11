@@ -1,0 +1,60 @@
+<h2 mat-dialog-title i18n="@@licence.title">Licence of {{ name() }}</h2>
+<mat-dialog-content>
+  <section class="licence" data-testid="licence-terms">
+    @if (licence().name) {
+      <p class="licence__name" data-testid="licence-name">
+        {{ licence().name }}
+        @if (licence().version) {
+          <span class="licence__version" data-testid="licence-version" i18n="@@licence.version">version {{ licence().version }}</span>
+        }
+      </p>
+    }
+    <p class="licence__commercial" [class.licence__commercial--no]="licence().commercial === 'no'" data-testid="licence-commercial">{{ commercial() }}</p>
+    @if (licence().summary) {
+      <p class="licence__summary" data-testid="licence-summary">{{ licence().summary }}</p>
+    }
+    @if (licence().url) {
+      <p class="licence__link"><a [href]="licence().url" target="_blank" rel="noopener noreferrer" data-testid="licence-link" i18n="@@licence.read">Read the licence</a></p>
+    }
+    @if (licence().territory) {
+      <div class="licence__part" data-testid="licence-territory">
+        <p class="licence__label" i18n="@@licence.territory">Where it applies</p>
+        <p>{{ licence().territory }}</p>
+      </div>
+    }
+    @if (licence().policy || licence().policy_url) {
+      <div class="licence__part" data-testid="licence-policy">
+        <p class="licence__label" i18n="@@licence.policy">Acceptable-use policy</p>
+        @if (licence().policy) {
+          <p>{{ licence().policy }}</p>
+        }
+        @if (licence().policy_url) {
+          <p class="licence__link"><a [href]="licence().policy_url" target="_blank" rel="noopener noreferrer" data-testid="licence-policy-link" i18n="@@licence.policy.read">Read the acceptable-use policy</a></p>
+        }
+      </div>
+    }
+    @if (request().length) {
+      <div class="licence__part" data-testid="licence-request">
+        <p class="licence__label" i18n="@@licence.request">Where it does not apply</p>
+        <p>
+          @for (part of request(); track $index) {
+            @if (part.href) {
+              <a [href]="part.href" target="_blank" rel="noopener noreferrer" data-testid="licence-request-link">{{ part.text }}</a>
+            } @else {
+              {{ part.text }}
+            }
+          }
+        </p>
+      </div>
+    }
+  </section>
+  @if (joint()) {
+    <mat-checkbox data-testid="licence-accept" [checked]="accepted()" (change)="accepted.set($event.checked)" i18n="@@licence.accept.joint">I accept the licence, its acceptable-use policy and the territory conditions</mat-checkbox>
+  } @else {
+    <mat-checkbox data-testid="licence-accept" [checked]="accepted()" (change)="accepted.set($event.checked)" i18n="@@licence.accept">I have read the licence and I accept it</mat-checkbox>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [mat-dialog-close]="null" data-testid="licence-cancel" i18n="@@confirm.cancel">Cancel</button>
+  <button mat-flat-button type="button" [disabled]="!accepted()" [mat-dialog-close]="confirmId()" data-testid="licence-confirm" i18n="@@licence.confirm">Accept and download</button>
+</mat-dialog-actions>

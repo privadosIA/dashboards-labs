@@ -12,7 +12,7 @@
           <mat-button-toggle value="edit" data-testid="init-mode-edit" i18n="@@scene.initModeEdit">Edit it with an instruction</mat-button-toggle>
         </mat-button-toggle-group>
         @if (store.editing()) {
-          <app-edit-engine-select testId="init-edit-engine" [engines]="store.editEngines()" [value]="store.editEngine()" (picked)="store.setEditEngine($event)" />
+          <app-edit-engine-select testId="init-edit-engine" [engines]="store.editEngines()" [unavailable]="store.editUnavailable()" [value]="store.editEngine()" (picked)="store.setEditEngine($event)" />
           <p class="note" data-testid="init-edit-note" i18n="@@scene.initEditNote">The prompt is the instruction ("put a red cap on him"): it only changes what you say. It changes the model of the whole project: all its scenes need their starting picture.</p>
         }
       }
@@ -26,6 +26,23 @@
         (picked)="patch({ init_image: $event })"
         (metadataFound)="onMetadata($event)"
       />
+      @if (canAddPictures()) {
+        <fieldset class="refs" data-testid="init-refs">
+          <legend i18n="@@scene.refsTitle">Also in this picture (up to three more)</legend>
+          @for (file of pictureChoices(); track file) {
+            <mat-checkbox class="refs__item" [attr.data-testid]="'init-ref-' + file" [checked]="refs().includes(file)" [disabled]="!refs().includes(file) && refs().length >= maxRefs" (change)="togglePicture(file, $event.checked)">
+              <img class="refs__thumb" [src]="thumb(file)" [alt]="file" width="40" height="40" />
+              <span class="mo-data">{{ file }}</span>
+            </mat-checkbox>
+          } @empty {
+            <p class="note" data-testid="init-refs-empty" i18n="@@scene.refsEmpty">There are no other pictures in the project: add them from the starting image's upload button, or from another scene.</p>
+          }
+          @if (refs().length >= maxRefs) {
+            <p class="note" data-testid="init-refs-full" i18n="@@scene.refsFull">Three pictures are the most it takes besides the starting image.</p>
+          }
+          <p class="note" data-testid="init-refs-note" i18n="@@scene.refsNote">Ideogram 4.6 looks at all the pictures together. Name each person in the prompt by the position of their picture and by something visible: "the girl in the blue dress from the first image and the man in the dark shirt from the second image". The starting image is the first one.</p>
+        </fieldset>
+      }
       @if (metaApplied(); as m) {
         @if (m.id === scene()?.id) {
           <p class="note" data-testid="meta-applied">

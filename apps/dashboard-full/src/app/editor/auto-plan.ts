@@ -17,6 +17,7 @@ import {
   miniMaxFirstFrameEntry,
   applyMiniMaxMode,
   pickEditEntry,
+  usableEditEntry,
   EditEngine,
   pickStyleEntry,
   pickWanEntry,
@@ -272,26 +273,27 @@ function styleOf(cfg: ProjectConfig, catalog: CatalogEntry[]): Style {
   return s ?? 'photo';
 }
 
-/** The installed editing models (FLUX.1 Kontext, Qwen-Image-Edit) that fit this machine. */
+/** The installed editing models (FLUX.1 Kontext, Qwen-Image-Edit, Ideogram 4.6 with its licence accepted) that fit this machine. */
 export function editEntriesFor(catalog: CatalogEntry[], m: AutoMachine): CatalogEntry[] {
-  return catalog.filter((e) => e.kind === 'model' && e.edit && e.installed && fitsMachine(e, m));
+  return catalog.filter((e) => usableEditEntry(e) && fitsMachine(e, m));
 }
 
-/** The installed editing model that fits this machine for an engine (the fast one when none is asked); null when there is none. */
+/** The installed editing model that fits this machine for an engine (Ideogram when it is ready and none is asked, else the fast one); null when there is none. */
 export function editEntryFor(catalog: CatalogEntry[], m: AutoMachine, engine?: EditEngine | null): CatalogEntry | null {
   return pickEditEntry(editEntriesFor(catalog, m), engine);
 }
 
 /** The looks (photo, anime, general and any other an installed model declares) with an image model that fits this machine. */
-export function availableStyles(catalog: CatalogEntry[], m: AutoMachine): Style[] {
+export function availableStyles(catalog: CatalogEntry[], m: AutoMachine, adult = false): Style[] {
   const fit = catalog.filter((e) => fitsMachine(e, m));
-  return stylesOf(fit).filter((s) => !!pickStyleEntry(fit, s));
+  return stylesOf(fit).filter((s) => !!pickStyleEntry(fit, s, adult));
 }
 
 /** The installed image model that fits the machine for the project's style (any style when that one has none). */
 export function imageEntryFor(cfg: ProjectConfig, catalog: CatalogEntry[], m: AutoMachine, style: Style | null = null): CatalogEntry | null {
   const fit = catalog.filter((e) => fitsMachine(e, m));
-  return pickStyleEntry(fit, style ?? styleOf(cfg, catalog)) ?? pickStyleEntry(fit, 'general') ?? pickStyleEntry(fit, 'photo') ?? pickStyleEntry(fit, 'anime');
+  const adult = cfg.adult === true;
+  return pickStyleEntry(fit, style ?? styleOf(cfg, catalog), adult) ?? pickStyleEntry(fit, 'general', adult) ?? pickStyleEntry(fit, 'photo', adult) ?? pickStyleEntry(fit, 'anime', adult);
 }
 
 /** The video choices the machine and the installed models allow, best first. */

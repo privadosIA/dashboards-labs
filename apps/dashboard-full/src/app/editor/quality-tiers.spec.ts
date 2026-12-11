@@ -1,6 +1,7 @@
 import { CatalogEntry, ProjectConfig } from '../core/api.models';
 import { fakeStorage } from '../core/storage-fake';
 import {
+  applyEditEntry,
   activeSceneTier,
   chosenModelEntry,
   activeTier,
@@ -20,6 +21,7 @@ import {
   fitResolution,
   loadOverrides,
   pickStyleEntry,
+  styleAvailable,
   stylesOf,
   styleLabel,
   styleHelp,
@@ -28,6 +30,12 @@ import {
   scaleResolution,
   tierValues,
   undoTier,
+  defaultEditEngine,
+  editEngineOf,
+  editEngineOfSet,
+  pickEditEntry,
+  usableEditEntry,
+  noAdultEntry,
 } from './quality-tiers';
 
 const entry = (over: Partial<CatalogEntry>): CatalogEntry => ({
@@ -651,5 +659,101 @@ describe('the model a project uses', () => {
     const out = applyStyleEntry(cfg, sdxl);
     expect(out.defaults.model).toBe('models/sd_xl_base_1.0.safetensors');
     expect(chosenModelEntry(out, [JUGG, sdxl])?.id).toBe('sdxl');
+  });
+});
+
+describe('the engines of Retouch', () => {
+  const file = (name: string, role: string) => ({ name, role, url: '' });
+  const KONTEXT = entry({ id: 'kontext', edit: true, size_bytes: 12, files: [file('k.gguf', 'model'), file('clip_l.safetensors', 'clip_l'), file('t5.safetensors', 't5xxl'), file('ae.safetensors', 'vae')] });
+  const QWEN = entry({ id: 'qwen', edit: true, size_bytes: 14, files: [file('q.gguf', 'model'), file('vl.gguf', 'llm'), file('mm.gguf', 'llm_vision'), file('qv.safetensors', 'vae')] });
+  const ideogram = (id: string, size: number, over: Partial<CatalogEntry> = {}) =>
+    entry({ id, edit: true, family: 'ideogram4', size_bytes: size, licence_id: 'ideogram-non-commercial', licence: { id: 'ideogram-non-commercial', accepted: true }, files: [file(`${id}.gguf`, 'model'), file('q3vl.gguf', 'llm'), file('f2.safetensors', 'vae')], ...over });
+  const Q4 = ideogram('ideogram-4-6-q4', 9);
+  const Q8 = ideogram('ideogram-4-6-q8', 15);
+
+  it('files an entry by the server\'s family, so Ideogram (no clip_l, t5xxl or llm_vision) is not taken for Fast', () => {
+    expect(editEngineOf(Q4)).toBe('ideogram');
+    expect(editEngineOf(KONTEXT)).toBe('fast');
+    expect(editEngineOf(QWEN)).toBe('precise');
+    // an older server that does not say the family: the entry is filed as before
+    expect(editEngineOf({ ...Q4, family: undefined })).toBe('fast');
+  });
+
+  it('reads the engine of a project from its model set', () => {
+    const cfg = (model_set: object) => ({ defaults: { model_set } }) as unknown as ProjectConfig;
+    expect(editEngineOfSet(cfg({ edit: true, ideogram: true, diffusion_model: 'a', vae: 'b', llm: 'c' }))).toBe('ideogram');
+    expect(editEngineOfSet(cfg({ edit: true, llm_vision: 'x', diffusion_model: 'a', vae: 'b' }))).toBe('precise');
+    expect(editEngineOfSet(cfg({ edit: true, diffusion_model: 'a', vae: 'b' }))).toBe('fast');
+    expect(editEngineOfSet(cfg({ ideogram: true, diffusion_model: 'a', vae: 'b' }))).toBeNull();
+  });
+
+  it('counts an Ideogram entry as usable only with its licence not refused', () => {
+    expect(usableEditEntry(Q4)).toBe(true);
+    expect(usableEditEntry(ideogram('x', 1, { licence: { id: 'ideogram-non-commercial', accepted: false } }))).toBe(false);
+    expect(usableEditEntry(ideogram('x', 1, { installed: false }))).toBe(false);
+    expect(usableEditEntry(KONTEXT)).toBe(true);
+  });
+
+  it('defaults to Ideogram when it is there, else to Fast, else to the first', () => {
+    expect(defaultEditEngine(['fast', 'precise', 'ideogram'])).toBe('ideogram');
+    expect(defaultEditEngine(['precise', 'fast'])).toBe('fast');
+    expect(defaultEditEngine(['precise'])).toBe('precise');
+  });
+
+  it('picks the entry of the engine: Ideogram by default with Q4 before Q8, and never Ideogram for an adult project', () => {
+    expect(pickEditEntry([KONTEXT, Q8, Q4, QWEN])?.id).toBe('ideogram-4-6-q4');
+    expect(pickEditEntry([KONTEXT, Q8, Q4, QWEN], 'precise')?.id).toBe('qwen');
+    expect(pickEditEntry([KONTEXT, Q4], null, true)?.id).toBe('kontext');
+    expect(pickEditEntry([Q4], null, true)).toBeNull();
+    expect(pickEditEntry([KONTEXT, ideogram('x', 1, { licence: { id: 'ideogram-non-commercial', accepted: false } })])?.id).toBe('kontext');
+  });
+});
+
+describe('an Ideogram entry the server says cannot run', () => {
+  it('is not usable for Retouch, so Fast is the default engine again', () => {
+    const base = { kind: 'model', installed: true, edit: true, size_bytes: 1, files: [] };
+    const ideogram = { ...base, id: 'i', family: 'ideogram4', unavailable_reason: 'needs the second build of sd' } as unknown as CatalogEntry;
+    const fast = { ...base, id: 'k', size_bytes: 2 } as unknown as CatalogEntry;
+    expect(usableEditEntry(ideogram)).toBe(false);
+    expect(pickEditEntry([ideogram, fast])?.id).toBe('k');
+    expect(usableEditEntry({ ...ideogram, unavailable_reason: undefined })).toBe(true);
+  });
+});
+
+describe('the pictures that go along with a scene (retouch_refs)', () => {
+  const cfg = () => ({ defaults: {}, scenes: [{ id: 'a', prompt: 'x', init_image: 'a.png', retouch_refs: ['b.png'] }] }) as unknown as ProjectConfig;
+  const entry = (family?: string) =>
+    ({ id: 'e', kind: 'model', installed: true, edit: true, size_bytes: 1, files: [], ...(family ? { family } : {}) }) as unknown as CatalogEntry;
+
+  it('are kept for Ideogram and taken out when the project edits with another engine', () => {
+    expect(applyEditEntry(cfg(), entry('ideogram4')).scenes[0].retouch_refs).toEqual(['b.png']);
+    expect(applyEditEntry(cfg(), entry()).scenes[0].retouch_refs).toBeUndefined();
+  });
+});
+
+describe('models that are not used for adults', () => {
+  const style = (id: string, rank: number, over: Partial<CatalogEntry> = {}) => entry({ id, installed: true, styles: ['photo'], style_rank: rank, ...over });
+  const KREA = style('krea2', 1, { no_adult: true });
+  const PLAIN = style('plain', 2);
+  const edit = (id: string, size: number, over: Partial<CatalogEntry> = {}) => entry({ id, edit: true, installed: true, size_bytes: size, files: [{ name: `${id}.gguf`, role: 'model', url: '' }], ...over });
+
+  it('names Krea 2 style entries (no_adult) and Ideogram as such, and nothing else', () => {
+    expect(noAdultEntry(KREA)).toBe(true);
+    expect(noAdultEntry(edit('i', 1, { family: 'ideogram4' }))).toBe(true);
+    expect(noAdultEntry(PLAIN)).toBe(false);
+  });
+
+  it('takes the best model of a style, skipping a no_adult one for a project for adults', () => {
+    expect(pickStyleEntry([KREA, PLAIN], 'photo')?.id).toBe('krea2');
+    expect(pickStyleEntry([KREA, PLAIN], 'photo', true)?.id).toBe('plain');
+    expect(pickStyleEntry([KREA], 'photo', true)).toBeNull();
+    expect(styleAvailable([KREA], 'photo', true)).toBe(false);
+  });
+
+  it('never picks a no_adult editing model for an adult project, and picks it otherwise', () => {
+    const lone = edit('kontext-no-adult', 5, { no_adult: true });
+    const other = edit('qwen', 9, { files: [{ name: 'q.gguf', role: 'model', url: '' }, { name: 'mm.gguf', role: 'llm_vision', url: '' }] });
+    expect(pickEditEntry([lone, other], null, true)?.id).toBe('qwen');
+    expect(pickEditEntry([lone, other], null, false)?.id).toBe('kontext-no-adult');
   });
 });

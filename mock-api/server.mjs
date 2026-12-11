@@ -33,6 +33,8 @@ import { pager, isPaged } from './listing.mjs';
 import { databaseHandlers } from './database.mjs';
 import { dataHandlers } from './data.mjs';
 import { catalogHandlers } from './catalog.mjs';
+import { ideogramHandlers, withIdeogram } from './ideogram.mjs';
+import { licenceHandlers, withLicences } from './licences.mjs';
 import { musicBackendHandlers } from './music-backend.mjs';
 import { modelsProblem, simulateModels, manifestOf, outFiles } from './models3d-project.mjs';
 import { makeGlb, models3dHandlers } from './models3d.mjs';
@@ -515,7 +517,7 @@ const handlers = {
     return [201, { id: body.id }];
   },
   'GET /api/assets': () => [200, fx.assets()],
-  'GET /api/assets/catalog': () => [200, fx.catalog()],
+  'GET /api/assets/catalog': () => [200, withLicences(db, withIdeogram(db, fx.catalog()))],
   'GET /api/downloads': () => [200, { downloads: db.downloads }],
   'GET /api/storage': ({ query }) => {
     const bad = listQuery(query);
@@ -550,6 +552,8 @@ const handlers = {
   ...database.handlers,
   ...dataHandlers({ db, save, ts, speed: SPEED }).handlers,
   ...catalogHandlers({ db, save, ts }).handlers,
+  ...ideogramHandlers({ db, save, ts }).handlers,
+  ...licenceHandlers({ db, save, ts, next: ideogramHandlers({ db, save, ts }).handlers['POST /api/downloads'] }).handlers,
   ...installHandlers(),
   ...videoclip.handlers,
   ...clientsHandlers({

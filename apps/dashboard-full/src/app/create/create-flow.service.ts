@@ -256,7 +256,7 @@ export class CreateFlowService {
 
   /** The catalog, the machine and the edition of the program, read once (and again after a failure). */
   private machineAndCatalog(): Promise<{ catalog: CatalogEntry[]; machine: AutoMachine; edition: string; music: AssetEntry[] }> {
-    this.machineCache ??= Promise.all([firstValueFrom(this.api.getCatalog()), firstValueFrom(this.api.getEnvironment())])
+    this.machineCache ??= Promise.all([firstValueFrom(this.api.getEditCatalog()), firstValueFrom(this.api.getEnvironment())])
       .then(([catalog, env]) => ({ catalog: catalog.entries, machine: machineOf(env.gpus, env.ram), edition: env.edition ?? 'public', music: env.music ?? [] }))
       .catch((err) => {
         this.machineCache = undefined;
@@ -278,7 +278,7 @@ export class CreateFlowService {
       item.styles.set(availableStyles(catalog, machine));
       const canEdit = !!editEntryFor(catalog, machine);
       item.canEdit.set(canEdit);
-      item.editEngines.set(editEntriesFor(catalog, machine).map(editEngineOf));
+      item.editEngines.set([...new Set(editEntriesFor(catalog, machine).map(editEngineOf))]);
       // Without an editing model a picture can only start a generation.
       // (read the draft again: the user may have changed the card while the catalog was loading)
       const now = item.draft();
@@ -705,7 +705,7 @@ export class CreateFlowService {
   private async configure(id: string, d: RequestDraft): Promise<{ yaml: string; lines: string[]; seconds: number }> {
     const [res, catalog, env] = await Promise.all([
       firstValueFrom(this.api.getConfig(id)),
-      firstValueFrom(this.api.getCatalog()),
+      firstValueFrom(this.api.getEditCatalog()),
       firstValueFrom(this.api.getEnvironment()),
     ]);
     const starter = res.parsed;

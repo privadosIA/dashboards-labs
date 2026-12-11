@@ -269,7 +269,7 @@ export class ProjectsListComponent implements OnInit {
     try {
       const [res, catalog] = await Promise.all([
         firstValueFrom(this.api.getConfig(id)),
-        firstValueFrom(this.api.getCatalog()),
+        firstValueFrom(this.api.getEditCatalog()),
       ]);
       let cfg = res.parsed;
       if (!cfg) return false;

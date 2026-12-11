@@ -159,6 +159,25 @@ describe('a video with speech', () => {
       expect(videoRequestPlan(previewStarter(), image({ style: 'edit' }), [SD, QWEN], m)!.editEngine).toBe('precise');
     });
 
+    it('takes Ideogram by default only when it is installed, fits and its licence is accepted, and writes its set', () => {
+      const IDEOGRAM = (licence: { accepted: boolean }) => entry({
+        id: 'ideogram-4-6-q4', edit: true, family: 'ideogram4', vram_mb: 10240, preset: { steps: 12, cfg_scale: 1, resolution: '1024x576' },
+        licence_id: 'ideogram-non-commercial', licence: { id: 'ideogram-non-commercial', ...licence },
+        files: [file('i.gguf', 'model'), file('q3vl.gguf', 'llm'), file('f2.safetensors', 'vae')],
+      });
+      const m = { ...machine, vramMb: 16384, ramGb: 32 };
+      const ask = (cat: ReturnType<typeof entry>[], editEngine?: 'fast' | 'precise' | 'ideogram') => videoRequestPlan(previewStarter(), image({ style: 'edit', editEngine }), cat, m)!;
+      const ready = ask([SD, KONTEXT, IDEOGRAM({ accepted: true })]);
+      expect(ready.editEngine).toBe('ideogram');
+      expect(ready.config.defaults.model_set).toMatchObject({ ideogram: true, edit: true, diffusion_model: 'models/i.gguf', llm: 'models/q3vl.gguf', vae: 'models/f2.safetensors', cfg_scale: 1 });
+      expect(ready.config.defaults.model_set?.clip_l).toBeUndefined();
+      expect(ready.config.defaults.steps).toBe(12);
+      expect(ask([SD, KONTEXT, IDEOGRAM({ accepted: false })]).editEngine).toBe('fast');
+      expect(ask([SD, KONTEXT, IDEOGRAM({ accepted: true })], 'fast').editEngine).toBe('fast');
+      // It needs 10 GB: on a smaller card it is not an option.
+      expect(videoRequestPlan(previewStarter(), image({ style: 'edit' }), [SD, KONTEXT, IDEOGRAM({ accepted: true })], { ...machine, vramMb: 8192 })!.editEngine).toBe('fast');
+    });
+
     it('starts a generation from the picture when asked, with the strength given', () => {
       const p = videoRequestPlan(previewStarter(), image({ strength: 0.3 }), [SD, KONTEXT], machine)!;
       expect(p.editing).toBeFalsy();

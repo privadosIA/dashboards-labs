@@ -89,7 +89,7 @@ describe('CreateFlowService.submit', () => {
 describe('CreateFlowService.submit when the model refuses', () => {
   const REFUSED = { error: { code: 'assist_refused', message: 'the model refused' } };
   const withEdition = (edition: 'private' | 'public', plan: () => unknown) => {
-    const api = { planRequest: vi.fn(() => plan()), getCatalog: vi.fn(() => of({ entries: [] })), getEnvironment: vi.fn(() => of({ gpus: [], ram: null, edition })) };
+    const api = { planRequest: vi.fn(() => plan()), getCatalog: vi.fn(() => of({ entries: [] })), getEditCatalog: vi.fn(() => of({ entries: [] })), getEnvironment: vi.fn(() => of({ gpus: [], ram: null, edition })) };
     TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: api }] });
     TestBed.inject(AvailabilityStore).data.set(ALL_AVAILABLE);
     return TestBed.inject(CreateFlowService);
@@ -174,6 +174,7 @@ describe('the code words', () => {
       uploadWithProgress: vi.fn(() => of({ progress: 1, name: 'foto-1.jpg' })),
       getConfig: vi.fn(() => of({ parsed: previewStarter() })),
       getCatalog: vi.fn(() => of({ entries: [], edition: 'public' })),
+      getEditCatalog: vi.fn(() => of({ entries: [], edition: 'public' })),
       getEnvironment: vi.fn(() => of({ gpus: [], ram: { total_bytes: 0, available_bytes: 0 } })),
       saveConfig: vi.fn(() => of({})),
       launchRun: vi.fn(() => throwError(() => new Error('stop here'))),

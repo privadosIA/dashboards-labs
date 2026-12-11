@@ -189,18 +189,26 @@ export function chosenModelEntry(cfg: ProjectConfig, catalog: CatalogEntry[]): C
   return entryForFile(catalog, baseName(d.model_set ? d.model_set.diffusion_model : d.model));
 }
 
-/** The installed model for a style with the lowest `style_rank`; null when none is installed. */
-export function pickStyleEntry(catalog: CatalogEntry[], style: Style): CatalogEntry | null {
+/**
+ * A model that is never used for anything labelled for adults: the server marks Krea 2 and its fine-tunes `no_adult`, and Ideogram 4.6
+ * (`family: "ideogram4"`) is the same by its usage policy.
+ */
+export function noAdultEntry(e: CatalogEntry): boolean {
+  return !!e.no_adult || e.family === 'ideogram4';
+}
+
+/** The installed model for a style with the lowest `style_rank`; null when none is installed. A project for adults never gets a `no_adult` model. */
+export function pickStyleEntry(catalog: CatalogEntry[], style: Style, adult = false): CatalogEntry | null {
   const candidates = catalog
     .map((e, i) => ({ e, i }))
-    .filter(({ e }) => e.kind === 'model' && e.installed && e.styles?.includes(style));
+    .filter(({ e }) => e.kind === 'model' && e.installed && e.styles?.includes(style) && !(adult && noAdultEntry(e)));
   candidates.sort((a, b) => (a.e.style_rank || 99) - (b.e.style_rank || 99) || a.i - b.i);
   return candidates[0]?.e ?? null;
 }
 
 /** Whether any installed model serves the style. */
-export function styleAvailable(catalog: CatalogEntry[], style: Style): boolean {
-  return pickStyleEntry(catalog, style) !== null;
+export function styleAvailable(catalog: CatalogEntry[], style: Style, adult = false): boolean {
+  return pickStyleEntry(catalog, style, adult) !== null;
 }
 
 /**
@@ -430,11 +438,15 @@ export function editLabel(): string {
   return $localize`:@@style.edit:Retouch (edit pictures)`;
 }
 
-/** The engines of Retoque: Fast (FLUX.1 Kontext) and Precise (Qwen-Image-Edit). */
-export type EditEngine = 'fast' | 'precise';
+/** The engines of Retoque: Fast (FLUX.1 Kontext), Precise (Qwen-Image-Edit) and Ideogram 4.6 (faces and clothes, not for commercial use). */
+export type EditEngine = 'fast' | 'precise' | 'ideogram';
 
-/** Which engine an editing catalog entry is: the Qwen family has a vision projector, FLUX.1 Kontext has not. */
+/** The engines in the order they are offered: Ideogram first, because it is the one the server takes when it is ready. */
+export const EDIT_ENGINES: readonly EditEngine[] = ['ideogram', 'fast', 'precise'];
+
+/** Which engine an editing catalog entry is: the server names Ideogram's family; the Qwen family has a vision projector, FLUX.1 Kontext has not. */
 export function editEngineOf(entry: CatalogEntry): EditEngine {
+  if (entry.family === 'ideogram4') return 'ideogram';
   return entry.files.some((f) => f.role === 'llm_vision') ? 'precise' : 'fast';
 }
 
@@ -442,42 +454,85 @@ export function editEngineOf(entry: CatalogEntry): EditEngine {
 export function editEngineOfSet(cfg: ProjectConfig | null): EditEngine | null {
   const ms = cfg?.defaults.model_set;
   if (!ms?.edit) return null;
-  return ms.llm_vision ? 'precise' : 'fast';
+  return ms.ideogram ? 'ideogram' : ms.llm_vision ? 'precise' : 'fast';
 }
 
 export function editEngineLabel(e: EditEngine): string {
-  return e === 'precise' ? $localize`:@@editEngine.precise:Precise (Qwen-Image-Edit)` : $localize`:@@editEngine.fast:Fast (FLUX.1 Kontext)`;
+  switch (e) {
+    case 'ideogram':
+      return $localize`:@@editEngine.ideogram:Faces and clothes (Ideogram 4.6)`;
+    case 'precise':
+      return $localize`:@@editEngine.precise:Precise (Qwen-Image-Edit)`;
+    default:
+      return $localize`:@@editEngine.fast:Fast (FLUX.1 Kontext)`;
+  }
 }
 
-/** What sets an engine of Retoque apart, in one line (the times are the ones measured on a 12 GB card). */
+/** What sets an engine of Retoque apart, in one line (the times are the ones measured on a 12 GB card; Ideogram's, on a 16 GB one). */
 export function editEngineHelp(e: EditEngine): string {
-  return e === 'precise'
-    ? $localize`:@@editEngineHelp.precise:Slower (about 2 min per picture) and with a licence that allows commercial use.`
-    : $localize`:@@editEngineHelp.fast:The fastest (about 40 s per picture); its licence does not allow commercial use.`;
-}
-
-/** The installed editing entry for an engine; without one asked, the fast one, or the only one there is. */
-export function pickEditEntry(entries: CatalogEntry[], engine?: EditEngine | null): CatalogEntry | null {
-  const edits = entries.filter((e) => e.kind === 'model' && e.edit && e.installed);
-  return (engine ? edits.find((e) => editEngineOf(e) === engine) : undefined) ?? edits.find((e) => editEngineOf(e) === 'fast') ?? edits[0] ?? null;
+  switch (e) {
+    case 'ideogram':
+      return $localize`:@@editEngineHelp.ideogram:Keeps the face, the hair and the clothes best (about 17 s per picture, 10 GB of video memory) and can look at up to four pictures; its licence does not allow commercial use.`;
+    case 'precise':
+      return $localize`:@@editEngineHelp.precise:Slower (about 2 min per picture) and with a licence that allows commercial use.`;
+    default:
+      return $localize`:@@editEngineHelp.fast:The fastest (about 40 s per picture); its licence does not allow commercial use.`;
+  }
 }
 
 /**
- * Writes an editing model (FLUX.1 Kontext or Qwen-Image-Edit) as the project's image model: its four files, its settings and no
- * strength (a scene's starting picture is then the picture to edit). The input is not modified.
+ * An editing entry the person can use: installed, with its licence (Ideogram) not refused and, when the server's generation options were read,
+ * not named by them as unable to run now (`unavailable_reason`).
+ */
+export function usableEditEntry(e: CatalogEntry): boolean {
+  return e.kind === 'model' && !!e.edit && e.installed && e.licence?.accepted !== false && !e.unavailable_reason;
+}
+
+/** The engine a person is offered first among those available: Ideogram when it is ready, else Fast, else the first there is. */
+export function defaultEditEngine(engines: readonly EditEngine[]): EditEngine {
+  return engines.includes('ideogram') ? 'ideogram' : engines.includes('fast') ? 'fast' : (engines[0] ?? 'fast');
+}
+
+/**
+ * The installed editing entry for an engine; without one asked, the default engine's (Ideogram when it is ready, else the fast one, else
+ * the only one there is). Of Ideogram's two sizes the smaller one (Q4) is taken. A project labelled for adults never gets Ideogram nor a `no_adult` model.
+ */
+export function pickEditEntry(entries: CatalogEntry[], engine?: EditEngine | null, adult = false): CatalogEntry | null {
+  const edits = entries
+    .filter((e) => usableEditEntry(e) && !(adult && noAdultEntry(e)))
+    .sort((a, b) => a.size_bytes - b.size_bytes);
+  const wanted = engine ?? defaultEditEngine(edits.map(editEngineOf));
+  return edits.find((e) => editEngineOf(e) === wanted) ?? edits[0] ?? null;
+}
+
+/**
+ * Writes an editing model (FLUX.1 Kontext, Qwen-Image-Edit or Ideogram 4.6) as the project's image model: its files, its settings and no
+ * strength (a scene's starting picture is then the picture to edit). Ideogram's set has `ideogram: true` and only the model, the language
+ * model and the VAE. The input is not modified.
  */
 export function applyEditEntry(cfg: ProjectConfig, entry: CatalogEntry): ProjectConfig {
   const c = structuredClone(cfg);
   const file = (role: string) => `models/${fileOf(entry, role)}`;
+  const engine = editEngineOf(entry);
   c.defaults.model = '';
   c.defaults.model_set =
-    editEngineOf(entry) === 'precise'
-      ? { edit: true, diffusion_model: file('model'), vae: file('vae'), llm: file('llm'), llm_vision: file('llm_vision'), cfg_scale: entry.preset?.cfg_scale ?? 2.5 }
-      : { edit: true, diffusion_model: file('model'), vae: file('vae'), clip_l: file('clip_l'), t5xxl: file('t5xxl'), cfg_scale: entry.preset?.cfg_scale ?? 1 };
-  c.defaults.steps = entry.preset?.steps ?? 20;
+    engine === 'ideogram'
+      ? { ideogram: true, edit: true, diffusion_model: file('model'), llm: file('llm'), vae: file('vae'), cfg_scale: entry.preset?.cfg_scale ?? 1 }
+      : engine === 'precise'
+        ? { edit: true, diffusion_model: file('model'), vae: file('vae'), llm: file('llm'), llm_vision: file('llm_vision'), cfg_scale: entry.preset?.cfg_scale ?? 2.5 }
+        : { edit: true, diffusion_model: file('model'), vae: file('vae'), clip_l: file('clip_l'), t5xxl: file('t5xxl'), cfg_scale: entry.preset?.cfg_scale ?? 1 };
+  c.defaults.steps = entry.preset?.steps ?? (engine === 'ideogram' ? 12 : 20);
   c.defaults.sampler = 'euler';
   for (const s of c.scenes) delete s.strength;
+  // The pictures that go along with a scene's own are Ideogram's alone.
+  if (engine !== 'ideogram') dropRetouchRefs(c);
   return c;
+}
+
+/** Takes `retouch_refs` out of every scene (only an Ideogram project has them); changes the config it is given. */
+export function dropRetouchRefs(cfg: ProjectConfig): ProjectConfig {
+  for (const s of cfg.scenes) delete s.retouch_refs;
+  return cfg;
 }
 
 export function styleLabel(s: Style): string {

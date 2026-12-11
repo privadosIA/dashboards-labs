@@ -80,6 +80,8 @@ export interface ModelSet {
   t5xxl?: string;
   /** The other family of editing models (Qwen-Image-Edit): `llm` with its vision projector instead of `clip_l` and `t5xxl`. */
   llm_vision?: string;
+  /** The third family (Ideogram 4.6): only `diffusion_model`, `llm` and `vae`; with `edit` it edits pictures, and its licence does not allow commercial use. */
+  ideogram?: boolean;
 }
 
 export type AnimateEngine = 'wan' | 'animatediff' | 'minimax-h3' | 'ltx-2.3';
@@ -158,6 +160,8 @@ export interface Scene {
   init_image?: string;
   /** How far the result may depart from init_image, 0 to 1 (default 0.6). */
   strength?: number;
+  /** More pictures Ideogram 4.6 looks at together with `init_image` (up to 3, files of the sources folder); only with an Ideogram project. */
+  retouch_refs?: string[];
   /** This scene's own render settings; absent = the project's. */
   render?: SceneRender;
   /** This scene's own Wan settings (only used when it animates); absent = the project's. */
@@ -1591,6 +1595,50 @@ export interface CatalogEntry {
   timing?: CatalogTiming;
   /** Where a Wan bundle sits on the quality scale (`low`, `medium`, `high`). */
   quality?: string;
+  /** The family of an editing model the server names (`ideogram4`); absent for Kontext and Qwen, and for an older server. */
+  family?: string;
+  /** The `id` of the licence the person must accept before this entry is downloaded (`ideogram-non-commercial`). */
+  licence_id?: string;
+  /** The licence as a client shows it above the confirm button (`LicenceTerms`); `accepted` is true once the server has the acceptance. */
+  licence?: CatalogLicence;
+  /** The model is never used for anything labelled for adults (Krea 2 and its fine-tunes); the server sends it on the entry. */
+  no_adult?: boolean;
+  /**
+   * Set by the client, not the server: why the server's generation options say this installed entry cannot run now (Ideogram without its
+   * second build of sd, or on a card under 12 GB). Present means the entry is not offered for Retouch.
+   */
+  unavailable_reason?: string;
+}
+
+/** An image model of `GET /api/generation/options`; of it the client reads whether it can run now (`available`, `reason`) and its `family`. */
+export interface GenerationImageModel {
+  /** The id of the catalog entry it comes from (the real server's Ideogram is `image-edit-ideogram-4-6-q4`). */
+  id: string;
+  available: boolean;
+  reason?: string;
+  family?: string;
+  /** Never used for anything labelled for adults (Krea 2 and its fine-tunes, Ideogram 4.6); the options list it all the same. */
+  no_adult?: boolean;
+  default?: boolean;
+}
+
+/** A licence a catalog entry carries (`LicenceTerms`): shown above the button that confirms the download. */
+export interface CatalogLicence {
+  id?: string;
+  name?: string;
+  url?: string;
+  summary?: string;
+  commercial?: 'yes' | 'conditions' | 'no' | 'unknown';
+  accepted?: boolean;
+  /** The version of the licence text (its date); recorded with the acceptance. */
+  version?: string;
+  /** Where the licence applies, for one that limits it (MiniMax H3's excludes the EU, the UK, South Korea and the US). */
+  territory?: string;
+  /** The acceptable-use policy that comes with the licence, and where it is. */
+  policy?: string;
+  policy_url?: string;
+  /** How a person where the licence does not apply can ask the licensor for one; it may end with an address. */
+  request?: string;
 }
 
 export interface CatalogPreset {
@@ -1625,6 +1673,8 @@ export interface DownloadRequest {
   revision?: string;
   name?: string;
   overwrite?: boolean;
+  /** The `licence.id` of the catalog entry, sent only after the person agreed to that licence. */
+  accept_licence?: string;
 }
 
 export interface DownloadProgressPayload {

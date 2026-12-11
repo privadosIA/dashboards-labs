@@ -1,8 +1,9 @@
 import { HttpClient, HttpContext, HttpEventType, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, filter, map, tap } from 'rxjs';
+import { Observable, catchError, filter, map, of, switchMap, tap } from 'rxjs';
 
 import { SKIP_ERROR_TOAST } from './api-error.interceptor';
+import { markUnavailable, readinessAskable } from './catalog-readiness';
 import { ConnectionService } from '@lab/server-connection';
 import { activeLang } from './language';
 import { TicketService } from '@lab/server-connection';
@@ -34,6 +35,7 @@ import {
   HeartMulaTestResult,
   CacheReport,
   CatalogEntry,
+  GenerationImageModel,
   CivitaiResolve,
   ConfigResponse,
   DownloadRecord,
@@ -1225,6 +1227,31 @@ export class ApiService {
 
   getCatalog(): Observable<{ entries: CatalogEntry[] }> {
     return this.http.get<{ entries: CatalogEntry[] }>(`${this.base}/assets/catalog`);
+  }
+
+  /** The image models of the generation options, with whether each can run now; silent, an older server or a failure just has none. */
+  getImageModels(): Observable<GenerationImageModel[]> {
+    return this.http
+      .get<{ image_models?: GenerationImageModel[] }>(`${this.base}/generation/options`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) })
+      .pipe(
+        map((o) => o.image_models ?? []),
+        catchError(() => of([] as GenerationImageModel[])),
+      );
+  }
+
+  /**
+   * The catalog as Retouch needs it: each entry the server's generation options say cannot run now (Ideogram's program not built, a card
+   * under 12 GB, a licence not accepted) carries `unavailable_reason`. Without an answer for an entry, nothing is marked: the catalog alone decides.
+   */
+  getEditCatalog(): Observable<{ entries: CatalogEntry[] }> {
+    return this.getCatalog().pipe(
+      // The options are asked only when an installed entry could lose its readiness there: Ideogram, or one that asks for a licence.
+      switchMap((cat) =>
+        (cat.entries ?? []).some(readinessAskable)
+          ? this.getImageModels().pipe(map((models) => ({ entries: markUnavailable(cat.entries, models) })))
+          : of(cat),
+      ),
+    );
   }
 
   /**

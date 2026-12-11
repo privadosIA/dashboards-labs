@@ -171,6 +171,17 @@ describe('validateConfig: model sets and animation (mirror of the Go rules)', ()
     expect(check({ ...qwen, t5xxl: 'models/t.safetensors' })).toContain('una sola familia');
   });
 
+  it('an Ideogram model set needs its llm and takes no vision projector nor FLUX encoders', () => {
+    const ideogram = { diffusion_model: 'models/i.gguf', vae: 'models/f2.safetensors', ideogram: true, edit: true, llm: 'models/q3vl.gguf', cfg_scale: 1 };
+    const check = (ms: object) => validateConfig(cfg({ defaults: { model: '', model_set: ms } as ProjectConfig['defaults'] }, [{}])).defaults.modelSet;
+    expect(check(ideogram)).toBeUndefined();
+    expect(check({ ...ideogram, edit: undefined })).toBeUndefined();
+    expect(check({ ...ideogram, llm: '' })).toContain('llm');
+    expect(check({ ...ideogram, llm_vision: 'models/mm.gguf' })).toContain('Ideogram');
+    expect(check({ ...ideogram, t5xxl: 'models/t.safetensors' })).toContain('Ideogram');
+    expect(check({ ...ideogram, vae: '' })).toContain('vae');
+  });
+
   it('rejects a negative cfg_scale in a model set', () => {
     const v = validateConfig(cfg({ defaults: { model: '', model_set: { ...SET, cfg_scale: -1 } } as ProjectConfig['defaults'] }, [{}]));
     expect(v.valid).toBe(false);

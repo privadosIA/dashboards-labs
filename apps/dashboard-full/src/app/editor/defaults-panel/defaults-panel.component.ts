@@ -323,7 +323,7 @@ export class DefaultsPanelComponent {
     stylesOf(this.catalog()).map((style) => ({
       style,
       label: styleLabel(style),
-      entry: pickStyleEntry(this.catalog(), style),
+      entry: pickStyleEntry(this.catalog(), style, this.store.config()?.adult === true),
     })),
   );
 
@@ -383,7 +383,7 @@ export class DefaultsPanelComponent {
   protected readonly loraChoices = computed(() => this.env.loras().map((l) => l.name));
 
   protected pickStyle(style: Style): void {
-    const entry = pickStyleEntry(this.catalog(), style);
+    const entry = pickStyleEntry(this.catalog(), style, this.store.config()?.adult === true);
     if (!entry) return;
     // Leaving the editing model gives the project back its own first, so the style is applied on that.
     if (this.store.editing()) this.store.setEditing(false);
