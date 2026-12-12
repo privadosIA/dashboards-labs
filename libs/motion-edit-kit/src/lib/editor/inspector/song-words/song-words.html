@@ -1,0 +1,45 @@
+<section class="song-words" data-testid="song-words">
+  <h3>{{ t.title }}</h3>
+  <p class="source" data-testid="words-source">{{ t.source(songMap().wordsSource, songMap().wordsEstimated) }}</p>
+  @if (counts(); as c) {
+    <p class="counts" data-testid="words-counts">{{ t.counts(c.heard, c.total, c.onAttack) }}</p>
+  }
+  <div class="actions">
+    @if (canHear()) {
+      <button type="button" class="ctl" data-testid="hear-again" [disabled]="locked() || hearing()" (click)="asking.set(true)">{{ hearing() ? t.hearing : t.hearAgain }}</button>
+    }
+    @if (timing() && undoable()) {
+      <button type="button" class="ctl" data-testid="undo-word" [disabled]="locked() || hearing()" (click)="undo.emit()">{{ t.undo }}</button>
+    }
+  </div>
+  <app-hear-dialog [open]="asking()" [seconds]="songMap().duration" [choice]="timing()" [scriptEdited]="scriptEdited()" (confirm)="confirm($event)" (dismissed)="asking.set(false)" />
+
+  @if (followsReference()) {
+    <div class="reference" data-testid="song-reference">
+      <h3>{{ t.reference.title }}</h3>
+      @if (referenceId(); as id) {
+        @if (referenceState() === 'loading') {
+          <p class="meta">{{ t.reference.loading }}</p>
+        } @else if (referenceState() === 'missing' || !reference()) {
+          <p class="meta" data-testid="reference-missing">{{ t.reference.missing }}</p>
+        } @else {
+          <p class="reference-title" data-testid="reference-title">{{ reference()!.title }}</p>
+          @if (reference()!.analysis?.rhythmText; as sheet) {
+            <figure class="sheet" data-testid="reference-sheet">
+              <figcaption>{{ t.reference.sheet }}</figcaption>
+              <blockquote lang="en">{{ sheet }}</blockquote>
+            </figure>
+          } @else {
+            <p class="meta" data-testid="reference-no-sheet">{{ t.reference.noSheet }}</p>
+          }
+          @if (reference()!.source; as source) {
+            <a class="link" data-testid="reference-link" [href]="source" target="_blank" rel="noopener noreferrer">{{ t.reference.open }}</a>
+          }
+        }
+      } @else {
+        <p class="meta" data-testid="reference-none">{{ t.reference.none }}</p>
+      }
+      <p class="meta">{{ t.reference.hint }}</p>
+    </div>
+  }
+</section>

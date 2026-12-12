@@ -1,0 +1,88 @@
+{
+  "version": "1.0",
+  "id": "piece-design",
+  "layout": {
+    "columns": 2
+  },
+  "fields": [
+    {
+      "key": "dark",
+      "type": "text",
+      "label": "Dark colour",
+      "validation": {
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "messages": {
+          "pattern": "Write the colour like #aabbcc."
+        }
+      }
+    },
+    {
+      "key": "light",
+      "type": "text",
+      "label": "Light colour",
+      "validation": {
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "messages": {
+          "pattern": "Write the colour like #aabbcc."
+        }
+      }
+    },
+    {
+      "key": "accent",
+      "type": "text",
+      "label": "Accent colour",
+      "validation": {
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "messages": {
+          "pattern": "Write the colour like #aabbcc."
+        }
+      }
+    },
+    {
+      "key": "display",
+      "type": "select",
+      "label": "Typeface for big words"
+    },
+    {
+      "key": "body",
+      "type": "select",
+      "label": "Typeface for the verse"
+    },
+    {
+      "key": "verse_style",
+      "type": "select",
+      "label": "Verse style"
+    },
+    {
+      "key": "hit_style",
+      "type": "select",
+      "label": "Word-hit style"
+    },
+    {
+      "key": "verse_position",
+      "type": "select",
+      "label": "Where the verse goes"
+    },
+    {
+      "key": "verse_scale",
+      "type": "number",
+      "label": "Size of the verse (0.6 to 1.6)",
+      "props": {
+        "step": 0.1
+      },
+      "validation": {
+        "min": 0.6,
+        "max": 1.6,
+        "messages": {
+          "min": "From 0.6 to 1.6.",
+          "max": "From 0.6 to 1.6."
+        }
+      }
+    },
+    {
+      "key": "verse_align",
+      "type": "select",
+      "label": "How the verse is aligned"
+    }
+  ]
+}

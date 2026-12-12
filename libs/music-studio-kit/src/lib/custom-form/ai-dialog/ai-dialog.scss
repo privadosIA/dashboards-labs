@@ -1,0 +1,131 @@
+.ai {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-3);
+  // the dialog scrolls inside only when the window is too short for it, and the button stays at the bottom
+  max-height: calc(100vh - 4rem);
+  overflow-y: auto;
+  padding: var(--lab-space-4);
+  color: var(--lab-ink);
+  scrollbar-width: thin;
+  scrollbar-color: var(--lab-control-line) transparent;
+}
+
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--lab-space-3);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--lab-fs-title);
+  font-weight: var(--lab-fw-title);
+}
+
+.lead,
+.notice {
+  margin: 0;
+  color: var(--lab-ink-dim);
+}
+
+.notice {
+  font-size: var(--lab-fs-meta);
+}
+
+.close {
+  width: var(--lab-control-h);
+  height: var(--lab-control-h);
+  border: 0;
+  border-radius: var(--lab-radius);
+  background: transparent;
+  color: var(--lab-ink-dim);
+  font-size: 1.5rem;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--lab-ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus);
+    outline-offset: 2px;
+  }
+}
+
+.error {
+  margin: 0;
+  color: var(--lab-danger);
+  font-size: var(--lab-fs-meta);
+}
+
+// the progress bar and the button stay together at the bottom, in sight whatever the scroll of the dialog
+.action {
+  position: sticky;
+  bottom: calc(-1 * var(--lab-space-4));
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--lab-space-2);
+  background: var(--lab-surface);
+}
+
+.progress {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+
+  &::after {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 35%;
+    border-radius: inherit;
+    background: var(--lab-accent);
+    content: '';
+    animation: slide 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress::after {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.submit {
+  flex: none;
+  height: 3rem;
+  border: 0;
+  border-radius: var(--lab-radius);
+  background: var(--lab-accent);
+  color: var(--lab-on-accent);
+  font-weight: var(--lab-fw-title);
+  cursor: pointer;
+
+  &:disabled {
+    background: var(--lab-surface-high);
+    color: var(--lab-ink-dim);
+    box-shadow: inset 0 0 0 1px var(--lab-control-line);
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus);
+    outline-offset: 3px;
+  }
+}

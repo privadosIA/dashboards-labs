@@ -479,6 +479,10 @@
         <mat-icon>library_add</mat-icon>
         <ng-container i18n="@@music.addOwnSong">Add a song of your own</ng-container>
       </button>
+      <button mat-stroked-button type="button" data-testid="add-own-video-empty" [disabled]="store.running()" (click)="addOwnVideo()">
+        <mat-icon>lyrics</mat-icon>
+        <ng-container i18n="@@music.addOwnVideo">Lyrics over your video</ng-container>
+      </button>
     </mo-empty-state>
   } @else {
     @if (service() && store.results().length > 0) {
@@ -609,6 +613,10 @@
       <button mat-stroked-button type="button" data-testid="add-own-song" [disabled]="store.running()" (click)="addOwnSong()">
         <mat-icon>library_add</mat-icon>
         <ng-container i18n="@@music.addOwnSong">Add a song of your own</ng-container>
+      </button>
+      <button mat-stroked-button type="button" data-testid="add-own-video" [disabled]="store.running()" (click)="addOwnVideo()">
+        <mat-icon>lyrics</mat-icon>
+        <ng-container i18n="@@music.addOwnVideo">Lyrics over your video</ng-container>
       </button>
     </div>
 

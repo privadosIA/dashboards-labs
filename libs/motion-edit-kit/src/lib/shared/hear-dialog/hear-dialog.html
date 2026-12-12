@@ -1,0 +1,25 @@
+<dialog #dialog class="modal" data-testid="hear-dialog" [attr.aria-label]="t.title" (cancel)="cancelled($event)" (click)="backdrop($event)">
+  @if (open()) {
+    <div class="box">
+      <h2>{{ t.title }}</h2>
+      <p>{{ t.text }}</p>
+      <p data-testid="hear-script">{{ scriptEdited() ? t.scriptKept : t.scriptRebuilt }}</p>
+      @if (choice()) {
+        <fieldset class="choice" data-testid="hear-separate">
+          <legend>{{ t.separate }}</legend>
+          @for (c of choices; track c) {
+            <label class="option">
+              <input type="radio" name="separate" [value]="c" [checked]="separate() === c" [attr.data-testid]="'hear-' + c" (change)="pick($event)" />
+              <span>{{ label(c) }}</span>
+            </label>
+          }
+        </fieldset>
+      }
+      <p class="time" data-testid="hear-time">{{ t.time(minutes().mix, minutes().voice) }}</p>
+      <div class="actions">
+        <button type="button" class="ctl primary" data-testid="hear-confirm" (click)="accept()">{{ t.confirm }}</button>
+        <button type="button" class="ctl" data-testid="hear-cancel" (click)="dismissed.emit()">{{ t.cancel }}</button>
+      </div>
+    </div>
+  }
+</dialog>

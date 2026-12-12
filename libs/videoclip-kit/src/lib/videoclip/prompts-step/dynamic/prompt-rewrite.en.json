@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "id": "prompt-rewrite",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "instruction",
+      "type": "textarea",
+      "label": "What to change, in your words (optional, up to 600 characters)",
+      "props": {
+        "rows": 2
+      },
+      "validation": {
+        "maxLength": 600,
+        "messages": {
+          "maxLength": "Up to 600 characters."
+        }
+      }
+    }
+  ]
+}

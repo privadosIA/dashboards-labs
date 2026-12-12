@@ -253,7 +253,7 @@ mat-sidenav-content {
   margin-inline: auto;
 }
 
-// The editors (a project's editor) use the whole width: a centred column would hide elements.
+// The editors (a piece in Motion Edit, the Vector editor, a project's editor) and the pages of Animation use the whole width: a centred column would hide elements.
 .content--wide {
   max-width: none;
   margin-inline: 0;

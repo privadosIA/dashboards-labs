@@ -1,0 +1,192 @@
+{
+  "version": "1.0",
+  "id": "chop-step",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "hasSilence",
+      "type": "hidden"
+    },
+    {
+      "key": "hasChop",
+      "type": "hidden"
+    },
+    {
+      "key": "way",
+      "type": "select",
+      "label": "Cómo cortar",
+      "defaultValue": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automático: piezas entre los límites"
+        },
+        {
+          "value": "line",
+          "label": "Una pieza por verso cantado"
+        },
+        {
+          "value": "section",
+          "label": "Una pieza por sección de la canción"
+        },
+        {
+          "value": "fixed",
+          "label": "Una pieza cada cierto número de segundos"
+        }
+      ]
+    },
+    {
+      "key": "minSeconds",
+      "type": "number",
+      "label": "Pieza más corta (segundos)",
+      "defaultValue": 4,
+      "props": {
+        "step": 0.5
+      },
+      "validation": {
+        "min": 1,
+        "messages": {
+          "min": "Al menos 1 segundo."
+        }
+      },
+      "logic": {
+        "showWhen": {
+          "field": "way",
+          "operator": "eq",
+          "value": "auto"
+        },
+        "resetOnHide": false
+      }
+    },
+    {
+      "key": "maxSeconds",
+      "type": "number",
+      "label": "Pieza más larga (segundos)",
+      "defaultValue": 8,
+      "props": {
+        "step": 0.5
+      },
+      "validation": {
+        "min": 1,
+        "messages": {
+          "min": "Al menos 1 segundo."
+        }
+      },
+      "logic": {
+        "showWhen": {
+          "field": "way",
+          "operator": "eq",
+          "value": "auto"
+        },
+        "resetOnHide": false
+      }
+    },
+    {
+      "key": "everySeconds",
+      "type": "number",
+      "label": "Duración de cada pieza (segundos)",
+      "defaultValue": 6,
+      "props": {
+        "step": 0.5
+      },
+      "validation": {
+        "required": true,
+        "min": 1,
+        "max": 600,
+        "messages": {
+          "required": "Indica cuánto dura cada pieza.",
+          "min": "De 1 a 600 segundos.",
+          "max": "De 1 a 600 segundos."
+        }
+      },
+      "logic": {
+        "showWhen": {
+          "field": "way",
+          "operator": "eq",
+          "value": "fixed"
+        },
+        "resetOnHide": false
+      }
+    },
+    {
+      "key": "tail",
+      "type": "select",
+      "label": "Final en silencio de la canción",
+      "defaultValue": "trim",
+      "options": [
+        {
+          "value": "trim",
+          "label": "Dejarlo fuera"
+        },
+        {
+          "value": "outro",
+          "label": "Conservarlo como última pieza"
+        }
+      ],
+      "logic": {
+        "showWhen": {
+          "field": "hasSilence",
+          "operator": "truthy"
+        },
+        "resetOnHide": false
+      }
+    },
+    {
+      "key": "keepEdits",
+      "type": "checkbox",
+      "label": "Conservar los cortes que hice a mano",
+      "defaultValue": false,
+      "logic": {
+        "showWhen": {
+          "field": "hasChop",
+          "operator": "truthy"
+        },
+        "resetOnHide": false
+      }
+    },
+    {
+      "key": "size",
+      "type": "text",
+      "label": "Tamaño de las imágenes (ancho x alto, los dos pares)",
+      "defaultValue": "1280x720",
+      "validation": {
+        "pattern": "^\\d+x\\d+$",
+        "messages": {
+          "pattern": "Como 1280x720."
+        }
+      }
+    },
+    {
+      "key": "fps",
+      "type": "number",
+      "label": "Fotogramas por segundo",
+      "defaultValue": 25,
+      "validation": {
+        "min": 1,
+        "max": 120,
+        "messages": {
+          "min": "De 1 a 120.",
+          "max": "De 1 a 120."
+        }
+      }
+    },
+    {
+      "key": "audio",
+      "type": "select",
+      "label": "Sonido de las piezas",
+      "defaultValue": "aac",
+      "options": [
+        {
+          "value": "aac",
+          "label": "AAC (archivos pequeños)"
+        },
+        {
+          "value": "pcm",
+          "label": "Sin comprimir (para programas de edición, archivos más grandes)"
+        }
+      ]
+    }
+  ]
+}

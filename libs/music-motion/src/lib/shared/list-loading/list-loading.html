@@ -1,0 +1,8 @@
+<div class="loading" role="status" data-testid="list-loading">
+  <p class="word">{{ label() }}</p>
+  <ul class="rows" aria-hidden="true">
+    @for (i of placeholders(rows()); track i) {
+      <li class="row"><span class="bar title"></span><span class="bar meta"></span></li>
+    }
+  </ul>
+</div>

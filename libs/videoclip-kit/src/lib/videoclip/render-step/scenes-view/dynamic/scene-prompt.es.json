@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "id": "scene-prompt",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "Prompt de la escena",
+      "props": {
+        "rows": 4
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Una escena necesita un prompt."
+        }
+      }
+    }
+  ]
+}

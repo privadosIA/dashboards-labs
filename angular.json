@@ -269,10 +269,126 @@
         "sourceLocale": "en"
       }
     },
+    "music-motion": {
+      "projectType": "library",
+      "root": "libs/music-motion",
+      "sourceRoot": "libs/music-motion/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "video-studio-kit": {
+      "projectType": "library",
+      "root": "libs/video-studio-kit",
+      "sourceRoot": "libs/video-studio-kit/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "music-studio-kit": {
+      "projectType": "library",
+      "root": "libs/music-studio-kit",
+      "sourceRoot": "libs/music-studio-kit/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
     "paged-list": {
       "projectType": "library",
       "root": "libs/paged-list",
       "sourceRoot": "libs/paged-list/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "dataset-import": {
+      "projectType": "library",
+      "root": "libs/dataset-import",
+      "sourceRoot": "libs/dataset-import/src",
       "prefix": "lab",
       "architect": {
         "build": {
@@ -327,10 +443,242 @@
         }
       }
     },
+    "vector-editor": {
+      "projectType": "library",
+      "root": "libs/vector-editor",
+      "sourceRoot": "libs/vector-editor/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "vector-studio-kit": {
+      "projectType": "library",
+      "root": "libs/vector-studio-kit",
+      "sourceRoot": "libs/vector-studio-kit/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "motion-edit-kit": {
+      "projectType": "library",
+      "root": "libs/motion-edit-kit",
+      "sourceRoot": "libs/motion-edit-kit/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "animation-core": {
+      "projectType": "library",
+      "root": "libs/animation-core",
+      "sourceRoot": "libs/animation-core/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "animation-dataset": {
+      "projectType": "library",
+      "root": "libs/animation-dataset",
+      "sourceRoot": "libs/animation-dataset/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "motion-editor": {
+      "projectType": "library",
+      "root": "libs/motion-editor",
+      "sourceRoot": "libs/motion-editor/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
     "motion-ui": {
       "projectType": "library",
       "root": "libs/motion-ui",
       "sourceRoot": "libs/motion-ui/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "assist-kit": {
+      "projectType": "library",
+      "root": "libs/assist-kit",
+      "sourceRoot": "libs/assist-kit/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "dataset-studio-kit": {
+      "projectType": "library",
+      "root": "libs/dataset-studio-kit",
+      "sourceRoot": "libs/dataset-studio-kit/src",
       "prefix": "lab",
       "architect": {
         "build": {
@@ -418,6 +766,35 @@
       "projectType": "library",
       "root": "libs/demo-notice",
       "sourceRoot": "libs/demo-notice/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "videoclip-kit": {
+      "projectType": "library",
+      "root": "libs/videoclip-kit",
+      "sourceRoot": "libs/videoclip-kit/src",
       "prefix": "lab",
       "architect": {
         "build": {

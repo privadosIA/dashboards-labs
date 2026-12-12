@@ -3,7 +3,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
+import { ANIMATION_LINKS } from '../../animation/animation-links';
 import { OwnSongDialogComponent } from '../own-song/own-song-dialog.component';
+import { OwnVideoDialogComponent } from '../own-video/own-video-dialog.component';
 import { OwnTrackComponent } from '../own-song/own-track/own-track.component';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -243,6 +245,21 @@ export class MusicPageComponent implements OnInit {
       width: 'min(640px, 96vw)',
       autoFocus: 'dialog',
     });
+  }
+
+  /** "Lyrics over your video": the dialog makes the piece and the page opens it in the editor, where the words are heard. */
+  protected addOwnVideo(): void {
+    this.dialog
+      .open<OwnVideoDialogComponent, void, string>(OwnVideoDialogComponent, {
+        viewContainerRef: this.vcr,
+        width: 'min(640px, 96vw)',
+        autoFocus: 'dialog',
+      })
+      .afterClosed()
+      .subscribe((pieceId) => {
+        const url = pieceId ? ANIMATION_LINKS.pieceEditor?.(pieceId) : undefined;
+        if (url) void this.router.navigateByUrl(url);
+      });
   }
 
   protected addTrack(): void {

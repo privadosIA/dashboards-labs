@@ -2,6 +2,7 @@ import { DownloadMenuComponent } from '../../shared/download-menu/download-menu.
 import { ShareMenuComponent } from '../../shared/share-menu/share-menu.component';
 import { stripUrl } from '../../shared/strip-url';
 import { AutoAnimateDirective } from '@lab/motion-ui';
+import { VideoGallery } from '@lab/video-studio-kit';
 import { ChangeDetectionStrategy, Component, Injector, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -61,6 +62,7 @@ import { clock, lyricsDiffer } from '../../music/music-options';
     MatProgressBarModule,
     ModeSelectComponent,
     AudioPlayerComponent,
+    VideoGallery,
     BytesPipe,
     GesturesDirective,
   ],

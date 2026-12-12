@@ -1,0 +1,84 @@
+// The small parts every screen of the videoclip draws the same way (buttons, notes, the refusal of the server, cards), from the host's `--lab-*` tokens only.
+// A component includes it once: `@use '../../styles/parts'; @include parts.parts();`.
+@mixin parts {
+  .vc-btn {
+    min-height: var(--lab-control-h, 2.5rem);
+    padding: 0 var(--lab-space-4);
+    border: 1px solid var(--lab-control-line);
+    border-radius: var(--lab-radius-pill, var(--lab-radius));
+    background: var(--lab-surface-high);
+    color: var(--lab-ink);
+    font: inherit;
+    font-weight: var(--lab-fw-control);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: var(--lab-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--lab-focus);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    &--primary {
+      border-color: var(--lab-accent);
+      background: var(--lab-accent);
+      color: var(--lab-on-accent);
+    }
+  }
+
+  .vc-note {
+    margin: 0;
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+  }
+
+  .vc-card {
+    padding: var(--lab-space-4);
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius-panel, var(--lab-radius));
+    background: var(--lab-surface);
+  }
+
+  .vc-title {
+    margin: 0;
+    font-size: var(--lab-fs-section);
+    font-weight: var(--lab-fw-title);
+  }
+
+  .vc-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lab-space-3);
+  }
+
+  .vc-stack {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+
+  .vc-badge {
+    padding: 0 var(--lab-space-2);
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius-pill, var(--lab-radius));
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+
+    &--ok {
+      border-color: var(--lab-success);
+      color: var(--lab-success);
+    }
+
+    &--warn {
+      border-color: var(--lab-warn);
+      color: var(--lab-warn);
+    }
+  }
+}

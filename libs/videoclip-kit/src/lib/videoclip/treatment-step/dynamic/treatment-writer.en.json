@@ -1,0 +1,28 @@
+{
+  "version": "1.0",
+  "id": "treatment-writer",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "idea",
+      "type": "textarea",
+      "label": "Your idea for the video (optional)",
+      "placeholder": "In your own words: the director follows it.",
+      "props": {
+        "rows": 3
+      }
+    },
+    {
+      "key": "provider",
+      "type": "text",
+      "label": "Provider (empty: the routed one)"
+    },
+    {
+      "key": "model",
+      "type": "text",
+      "label": "Model (empty: the provider's default)"
+    }
+  ]
+}

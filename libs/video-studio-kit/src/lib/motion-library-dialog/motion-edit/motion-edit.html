@@ -1,0 +1,14 @@
+<h3>{{ t.motionLibrary.editTitle }}</h3>
+@if (schema) {
+  <dynamic-form [schema]="schema" [(model)]="model" [showDefaultActions]="false" showErrors="always" />
+}
+@if (problem()) {
+  <p class="error" role="alert" data-testid="motion-edit-problem">{{ problem() }}</p>
+}
+@if (error()) {
+  <p class="error" role="alert" data-testid="motion-edit-error">{{ error() }}</p>
+}
+<div class="actions">
+  <button type="button" data-testid="motion-edit-cancel" [disabled]="saving()" (click)="dismissed.emit()">{{ t.motionLibrary.cancel }}</button>
+  <button type="button" class="primary" data-testid="motion-edit-save" [disabled]="saving()" (click)="submit()">{{ saving() ? t.motionLibrary.saving : t.motionLibrary.save }}</button>
+</div>

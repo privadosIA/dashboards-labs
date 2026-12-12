@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "id": "render-project",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "project",
+      "type": "text",
+      "label": "Proyecto a renderizar",
+      "placeholder": "mi-videoclip",
+      "validation": {
+        "required": true,
+        "pattern": "^[a-z0-9-]{1,64}$",
+        "messages": {
+          "required": "Indica el proyecto.",
+          "pattern": "Minúsculas, números y guiones."
+        }
+      }
+    }
+  ]
+}

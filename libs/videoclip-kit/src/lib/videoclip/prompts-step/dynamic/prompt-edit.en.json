@@ -1,0 +1,53 @@
+{
+  "version": "1.0",
+  "id": "prompt-edit",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "imagePrompt",
+      "type": "textarea",
+      "label": "Picture",
+      "props": {
+        "rows": 3
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "A piece needs an image prompt."
+        }
+      }
+    },
+    {
+      "key": "videoPrompt",
+      "type": "textarea",
+      "label": "Movement",
+      "props": {
+        "rows": 3
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "A piece needs a video prompt."
+        }
+      }
+    },
+    {
+      "key": "camera",
+      "type": "text",
+      "label": "Camera"
+    },
+    {
+      "key": "continuityNote",
+      "type": "text",
+      "label": "Continuity with the piece before"
+    },
+    {
+      "key": "singerOnCamera",
+      "type": "checkbox",
+      "label": "The singer is on camera",
+      "defaultValue": false
+    }
+  ]
+}

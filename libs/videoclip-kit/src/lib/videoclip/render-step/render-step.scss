@@ -1,0 +1,27 @@
+@use '../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.progress {
+  display: grid;
+  gap: var(--lab-space-1);
+  margin: 0;
+  padding-left: var(--lab-space-4);
+  font-size: var(--lab-fs-meta);
+}
+
+.video {
+  width: 100%;
+  max-width: 40rem;
+  border-radius: var(--lab-radius);
+}
+
+.refusal {
+  margin: 0;
+  color: var(--lab-danger);
+  white-space: pre-line;
+}

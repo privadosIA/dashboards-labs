@@ -1,0 +1,25 @@
+<section
+  class="panel"
+  role="dialog"
+  aria-modal="false"
+  [attr.aria-label]="title()"
+  [attr.data-testid]="testid()"
+  [class.expanded]="expanded()"
+  [style.left.px]="expanded() ? null : spot().x"
+  [style.top.px]="expanded() ? null : spot().y"
+  [style.width.px]="!expanded() && size() ? size()!.w : null"
+  [style.height.px]="!expanded() && size() ? size()!.h : null"
+  [style.max-height]="!expanded() && size() ? 'none' : null"
+>
+  <header class="bar" [class.dragging]="dragging()" (pointerdown)="press($event)" (pointermove)="move($event)" (pointerup)="release()" (pointercancel)="release()" (dblclick)="expanded.set(!expanded())">
+    <h2>{{ title() }}</h2>
+    <button type="button" class="icon" [attr.data-testid]="testid() + '-expand'" [attr.aria-label]="expanded() ? shrinkLabel() : expandLabel()" [attr.title]="expanded() ? shrinkLabel() : expandLabel()" [attr.aria-pressed]="expanded()" (click)="expanded.set(!expanded())"><mat-icon aria-hidden="true">{{ expanded() ? 'close_fullscreen' : 'open_in_full' }}</mat-icon></button>
+    <button type="button" class="icon" [attr.data-testid]="testid() + '-close'" [attr.aria-label]="closeLabel()" [attr.title]="closeLabel()" (click)="closed.emit()"><mat-icon aria-hidden="true">close</mat-icon></button>
+  </header>
+  <div class="body">
+    <ng-content />
+  </div>
+  @if (!expanded()) {
+    <span class="grip" [attr.data-testid]="testid() + '-grip'" aria-hidden="true" (pointerdown)="gripPress($event)" (pointermove)="gripMove($event)" (pointerup)="gripRelease()" (pointercancel)="gripRelease()"></span>
+  }
+</section>

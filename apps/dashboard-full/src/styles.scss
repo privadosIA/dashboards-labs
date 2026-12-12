@@ -8,6 +8,10 @@
 @use 'theme/forms';
 @use 'theme/interaction';
 @use '../../../libs/forms-kit/src/lib/styles/select';
+@use '../../../libs/video-studio-kit/src/lib/styles/studio';
+@use '../../../libs/music-studio-kit/src/lib/styles/studio' as song-studio;
+@use '../../../libs/vector-studio-kit/src/lib/styles/studio' as vector;
+@use '../../../libs/motion-edit-kit/src/lib/styles/editor' as motion-edit;
 
 html {
   height: 100%;
@@ -437,6 +441,18 @@ html.app-busy button[data-start] {
 :root {
   --studio-offset: 3rem;
 }
+
+// The rules the video studio of `@lab/video-studio-kit` needs outside its components (its settings menus, checkbox and text boxes).
+@include studio.studio();
+
+// The rules the song studio of `@lab/music-studio-kit` needs outside its components (its form fields, the Style panel and the structure tags menu).
+@include song-studio.studio();
+
+// The rules the vector studio of `@lab/vector-studio-kit` needs outside its components (the fields of the forms of its send and describe dialogs).
+@include vector.studio();
+
+// The rules the editor of pieces of `@lab/motion-edit-kit` needs outside its components (the fields of its forms and its small controls).
+@include motion-edit.editor();
 
 // The side navigation floats: its inner container is inset from the window with the panel radius, a fine border and a resting elevation.
 // The drawer keeps its width, so the content starts where it did.

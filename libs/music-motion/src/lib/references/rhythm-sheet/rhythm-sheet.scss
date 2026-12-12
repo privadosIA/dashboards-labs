@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--lab-space-3);
+  margin: 0;
+
+  dt {
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: var(--lab-fw-control);
+  }
+}
+
+.note {
+  display: block;
+  margin-top: var(--lab-space-1);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+  font-weight: normal;
+}

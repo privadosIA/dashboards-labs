@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 
+import { animationExtraRoutes } from './animation/animation.routes';
 import { blenderReadyGuard } from './core/blender-ready.guard';
 import { SimpleModeStore, allowedInSimple, allowedOnScreen } from './core/simple-mode.store';
 
@@ -90,6 +91,32 @@ const allRoutes: Routes = [
     path: 'api-docs',
     loadComponent: () => import('./api-docs/api-docs-page.component').then((m) => m.ApiDocsPageComponent),
   },
+  {
+    path: 'animation',
+    loadComponent: () => import('./animation/animation-shell.component').then((m) => m.AnimationShellComponent),
+    loadChildren: () => import('@lab/music-motion').then((m) => [...animationExtraRoutes, ...m.musicMotionRoutes({ base: '/animation' })]),
+  },
+  {
+    path: 'video',
+    loadChildren: () => import('@lab/video-studio-kit').then((m) => m.videoStudioRoutes()),
+  },
+  {
+    path: 'videoclip',
+    loadChildren: () => import('@lab/videoclip-kit').then((m) => m.videoclipRoutes({ base: '/videoclip' })),
+  },
+  {
+    path: 'dataset',
+    loadComponent: () => import('./dataset/dataset-shell.component').then((m) => m.DatasetShellComponent),
+    loadChildren: () => import('@lab/dataset-studio-kit').then((m) => m.datasetStudioRoutes({ base: '/dataset' })),
+  },
+  {
+    path: 'music',
+    loadComponent: () => import('./song-studio/song-studio-shell.component').then((m) => m.SongStudioShellComponent),
+    loadChildren: () => import('@lab/music-studio-kit').then((m) => m.musicStudioRoutes()),
+  },
+  // Motion Edit and Vector are tabs of the Animation section now: the old addresses lead to the new ones, keeping what follows them.
+  { path: 'motion-edit', redirectTo: 'animation/motion-edit' },
+  { path: 'vector', redirectTo: 'animation/vector' },
   { path: '**', redirectTo: 'projects' },
 ];
 

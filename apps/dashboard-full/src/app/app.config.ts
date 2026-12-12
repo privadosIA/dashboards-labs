@@ -13,11 +13,20 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
+import { provideDatasetImport } from '@lab/dataset-import';
+import { provideDatasetStudio } from '@lab/dataset-studio-kit';
+import { provideMotionEdit } from '@lab/motion-edit-kit';
 import { provideMotionParts } from '@lab/motion-parts';
+import { MUSIC_MOTION_LINKS, provideMusicMotion } from '@lab/music-motion';
+import { provideMusicStudio } from '@lab/music-studio-kit';
+import { provideVectorStudio } from '@lab/vector-studio-kit';
 import { provideServerConnection } from '@lab/server-connection';
 import { provideBlenderScene } from '@lab/blender-scene-kit';
 import { MODEL_LIBRARY_PORT, provideModelLibrary } from '@lab/model-library-kit';
+import { provideVideoclip } from '@lab/videoclip-kit';
+import { provideVideoStudio } from '@lab/video-studio-kit';
 
+import { ANIMATION_LINKS } from './animation/animation-links';
 import { apiErrorInterceptor } from './core/api-error.interceptor';
 import { authInterceptor } from './core/auth.interceptor';
 import { isDesktopShell } from './core/desktop-shell';
@@ -46,11 +55,22 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor, apiErrorInterceptor])),
     provideServerConnection({ lang: activeLang() }),
     provideMotionParts({ lang: activeLang() }),
+    provideMusicMotion({ lang: activeLang(), client: 'dashboard-full' }),
     provideBlenderScene({ lang: activeLang() }),
     provideBlenderGate(),
     provideModelLibrary({ lang: activeLang() }),
     { provide: MODEL_LIBRARY_PORT, useExisting: ServerModelLibrary },
     provideGenerationRelabel(),
+    provideVideoStudio({ lang: activeLang(), client: 'dashboard-full', allClients: true, modelsLink: '/models' }),
+    provideMusicStudio({ lang: activeLang(), client: 'dashboard-full', allClients: true, videoclipBase: '/videoclip' }),
+    provideVectorStudio({ lang: activeLang(), client: 'dashboard-full' }),
+    provideMotionEdit({ lang: activeLang(), client: 'dashboard-full', videoclipBase: '/videoclip' }),
+    // The videoclip of a song (chop, treatment, cast, prompts, project, render); its clips go into a piece of Motion Edit
+    provideVideoclip({ lang: activeLang(), client: 'dashboard-full', modelsLink: '/models', pieceLink: (id) => ['/animation', 'motion-edit', 'pieces', id] }),
+    // The Dataset section: the server's import (preview and creation) and the studio's own provider, at the start, as the other sections'.
+    provideDatasetImport({ lang: activeLang(), mode: 'video' }),
+    provideDatasetStudio({ lang: activeLang(), client: 'dashboard-full' }),
+    { provide: MUSIC_MOTION_LINKS, useValue: ANIMATION_LINKS },
     provideAppDynamicForms(),
     { provide: MatPaginatorIntl, useClass: PaginatorIntl },
     // Outlined fields with no reserved error gap: the default filled style rendered as a tinted block.

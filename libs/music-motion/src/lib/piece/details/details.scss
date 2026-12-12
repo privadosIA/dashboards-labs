@@ -1,0 +1,52 @@
+@use '../../shared/collapsible' as collapsible;
+
+@include collapsible.collapsible('.details');
+
+.details {
+  padding: var(--lab-space-3) var(--lab-space-4);
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--lab-fs-section);
+  font-weight: var(--lab-fw-title);
+}
+
+.note {
+  margin: 0 0 var(--lab-space-3);
+  color: var(--lab-ink-dim);
+}
+
+.problem {
+  margin: var(--lab-space-3) 0 0;
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-danger);
+  border-radius: var(--lab-radius);
+  color: var(--lab-danger);
+  overflow-wrap: anywhere;
+}
+
+.ok {
+  margin: var(--lab-space-3) 0 0;
+  color: var(--lab-success);
+}
+
+.save {
+  min-height: var(--lab-control-h);
+  margin-top: var(--lab-space-3);
+  padding: 0 var(--lab-space-4);
+  background: var(--lab-accent);
+  border: 1px solid var(--lab-accent);
+  border-radius: var(--lab-radius-pill);
+  color: var(--lab-on-accent);
+  font-weight: var(--lab-fw-control);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

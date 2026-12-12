@@ -1,0 +1,20 @@
+<details class="details" data-testid="details">
+  <summary>
+    <h2>{{ t.title }}</h2>
+  </summary>
+
+  @if (locked()) {
+    <p class="note" role="status" data-testid="details-locked">{{ t.locked }}</p>
+  }
+  <dynamic-form [schema]="schema()" [(model)]="model" [showDefaultActions]="false" showErrors="always" (statusChange)="valid.set($event === 'VALID')" (formSubmit)="save()" />
+
+  @if (refused()) {
+    <p class="problem" role="alert" data-testid="details-refused">{{ refused() }}</p>
+  }
+  @if (done() && !refused() && !changed()) {
+    <p class="ok" role="status" data-testid="details-saved">{{ t.saved }}</p>
+  }
+  <button type="button" class="save" data-testid="save-details" [disabled]="!valid() || working() || locked() || !changed()" (click)="save()">
+    {{ working() ? t.saving : t.save }}
+  </button>
+</details>

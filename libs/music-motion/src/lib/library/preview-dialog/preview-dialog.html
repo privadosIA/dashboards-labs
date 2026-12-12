@@ -1,0 +1,66 @@
+<h2 mat-dialog-title data-testid="preview-title">{{ t.title }} · {{ data.name }}</h2>
+<mat-dialog-content>
+  @if (error()) {
+    <p class="problem" role="alert" data-testid="preview-error">{{ error() }}</p>
+  } @else if (item()) {
+    <div class="mode" role="group" [attr.aria-label]="t.modeLabel">
+      <button type="button" data-testid="mode-dark" [attr.aria-pressed]="mode() === 'dark'" (click)="mode.set('dark')">{{ t.dark }}</button>
+      <button type="button" data-testid="mode-light" [attr.aria-pressed]="mode() === 'light'" (click)="mode.set('light')">{{ t.light }}</button>
+    </div>
+
+    <div class="stage" data-testid="preview-stage" [class.is-background]="!isCharacter()" [style.background]="canvas()">
+      @if (isCharacter() && backdrop(); as back) {
+        <img class="stage__back" [src]="back" alt="" data-testid="preview-backdrop" />
+      }
+      @if (picture(); as src) {
+        <img class="stage__item" [class.on-back]="isCharacter() && !!backdrop()" [src]="src" [alt]="data.name" data-testid="preview-picture" />
+      } @else {
+        <span class="none" data-testid="preview-none">{{ t.noPicture }}</span>
+      }
+    </div>
+
+    @if (isCharacter()) {
+      @if (poses().length) {
+        <div class="group" role="group" [attr.aria-label]="t.poses">
+          <span class="group__title">{{ t.poses }}</span>
+          @for (p of poses(); track p) {
+            <button type="button" [attr.data-testid]="'pose-' + p" [attr.aria-pressed]="pose() === p" (click)="choosePose(p)">{{ p }}</button>
+          }
+          @if (playing()) {
+            <button type="button" class="play" data-testid="preview-pause" (click)="pause()">{{ t.pause }}</button>
+          } @else {
+            <button type="button" class="play" data-testid="preview-play" [disabled]="reduced || poses().length < 2" (click)="play()">{{ t.play }}</button>
+          }
+        </div>
+        @if (reduced) {
+          <p class="note" data-testid="preview-reduced">{{ t.reduced }}</p>
+        }
+      }
+      @if (expressions().length) {
+        <div class="group" role="group" [attr.aria-label]="t.expressions">
+          <span class="group__title">{{ t.expressions }}</span>
+          @for (x of expressions(); track x) {
+            <button type="button" [attr.data-testid]="'expression-' + x" [attr.aria-pressed]="expression() === x" (click)="expression.set(x)">{{ x }}</button>
+          }
+        </div>
+      }
+      <div class="group">
+        <label class="group__title" for="backdrop">{{ t.backdrop }}</label>
+        <select id="backdrop" data-testid="preview-backdrop-select" [value]="backdropName()" (change)="chooseBackdrop($any($event.target).value)">
+          <option value="">{{ t.noBackdrop }}</option>
+          @for (b of backgrounds(); track b.name) {
+            <option [value]="b.name">{{ b.name }}</option>
+          }
+        </select>
+      </div>
+      @if (backdropName()) {
+        <p class="note" data-testid="preview-approx">{{ t.approximate }}</p>
+      }
+    }
+  } @else {
+    <p role="status">{{ texts.loading }}</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button type="button" mat-dialog-close data-testid="preview-close">{{ t.close }}</button>
+</mat-dialog-actions>

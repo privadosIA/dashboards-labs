@@ -1,0 +1,33 @@
+@use '../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.pieces {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.piece {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-3);
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+
+  &--outro {
+    border-style: dashed;
+  }
+}
+
+.piece__name {
+  font-weight: var(--lab-fw-control);
+}

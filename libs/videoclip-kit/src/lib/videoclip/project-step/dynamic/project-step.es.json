@@ -1,0 +1,153 @@
+{
+  "version": "1.0",
+  "id": "project-step",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "id",
+      "type": "text",
+      "label": "Nombre del proyecto nuevo",
+      "placeholder": "mi-videoclip",
+      "validation": {
+        "required": true,
+        "pattern": "^[a-z0-9-]{1,64}$",
+        "messages": {
+          "required": "El proyecto necesita un nombre.",
+          "pattern": "Minúsculas, números y guiones, hasta 64."
+        }
+      }
+    },
+    {
+      "key": "continuity",
+      "type": "radio",
+      "label": "Continuidad",
+      "defaultValue": "look",
+      "options": []
+    },
+    {
+      "key": "chainClips",
+      "type": "number",
+      "label": "Clips de una cadena antes de volver a empezar (vacío: 4)",
+      "props": {
+        "step": 1
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "Cero o más."
+        }
+      },
+      "logic": {
+        "showWhen": {
+          "field": "continuity",
+          "operator": "eq",
+          "value": "continuous"
+        },
+        "resetOnHide": true
+      }
+    },
+    {
+      "key": "retouchEngine",
+      "type": "select",
+      "label": "Motor de retoque (el modelo que redibuja el reparto)",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": "Automático"
+        },
+        {
+          "value": "ideogram",
+          "label": "Ideogram 4.6"
+        },
+        {
+          "value": "kontext",
+          "label": "Kontext o Qwen"
+        }
+      ],
+      "logic": {
+        "showWhen": {
+          "field": "continuity",
+          "operator": "neq",
+          "value": "look"
+        },
+        "resetOnHide": true
+      }
+    },
+    {
+      "key": "lyrics",
+      "type": "select",
+      "label": "Letra en el vídeo",
+      "defaultValue": "none",
+      "options": [
+        {
+          "value": "none",
+          "label": "Ninguna"
+        },
+        {
+          "value": "subtitle",
+          "label": "Subtítulos"
+        },
+        {
+          "value": "karaoke",
+          "label": "Karaoke"
+        }
+      ]
+    },
+    {
+      "key": "crossfade",
+      "type": "number",
+      "label": "Fundido entre piezas (segundos, 0: corte exacto)",
+      "defaultValue": 0,
+      "props": {
+        "step": 0.1
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "Cero o más."
+        }
+      }
+    },
+    {
+      "key": "maxClipSeconds",
+      "type": "number",
+      "label": "Clip más largo del motor (segundos, vacío: el del proyecto)",
+      "props": {
+        "step": 0.5
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "Cero o más."
+        }
+      }
+    },
+    {
+      "key": "provider",
+      "type": "text",
+      "label": "Proveedor que escribe los prompts que faltan (vacío: el configurado)"
+    },
+    {
+      "key": "model",
+      "type": "text",
+      "label": "Modelo (vacío: el del proveedor)"
+    },
+    {
+      "key": "yaml",
+      "type": "textarea",
+      "label": "El proyecto con el que se hace (YAML)",
+      "props": {
+        "rows": 8
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "El proyecto base no puede estar vacío."
+        }
+      }
+    }
+  ]
+}

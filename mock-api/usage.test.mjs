@@ -49,14 +49,11 @@ test('the filters narrow the report and the groups come ordered', async () => {
   assert.equal(provider.label, 'OpenAI');
 });
 
-test('what the compression shrank comes with its engines and results, and the address of its statistics', async () => {
+test('the public mock sends no compression: no count, no engines, no results and no address', async () => {
   const { compression } = (await usage()).body;
-  assert.ok(compression.count > 0 && compression.tokens_saved > 0);
-  assert.ok(compression.saved_pct > 0 && compression.saved_pct < 100);
-  assert.deepEqual(compression.by_engine.map((e) => e.key).sort(), ['extractive', 'learned']);
-  assert.deepEqual(compression.by_result.map((r) => r.key), ['shrunk', 'not_shrunk', 'down', 'refused', 'too_large']);
-  assert.match(compression.service_stats, /^http/);
-  assert.equal(typeof compression.saved_usd, 'number');
+  assert.equal(compression.count, 0);
+  assert.equal(compression.tokens_saved, 0);
+  for (const key of ['by_engine', 'by_result', 'service_stats']) assert.equal(compression[key], undefined, key);
 });
 
 test('what the server refuses: a bad day, a bad group, a bad task, a bad remote', async () => {

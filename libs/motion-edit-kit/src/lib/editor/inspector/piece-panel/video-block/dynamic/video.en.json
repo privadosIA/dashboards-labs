@@ -1,0 +1,84 @@
+{
+  "version": "1.0",
+  "id": "motion-edit-video",
+  "layout": {
+    "columns": 2
+  },
+  "fields": [
+    {
+      "key": "clip_start",
+      "type": "number",
+      "label": "Starts at (s)",
+      "props": {
+        "step": 0.1
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "Not below 0."
+        }
+      }
+    },
+    {
+      "key": "clip_end",
+      "type": "number",
+      "label": "Ends at (s)",
+      "props": {
+        "step": 0.1
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "Not below 0."
+        }
+      }
+    },
+    {
+      "key": "clip_speed",
+      "type": "number",
+      "label": "Speed (0.25 to 4)",
+      "props": {
+        "step": 0.05
+      },
+      "validation": {
+        "min": 0.25,
+        "max": 4,
+        "messages": {
+          "min": "From 0.25 to 4.",
+          "max": "From 0.25 to 4."
+        }
+      }
+    },
+    {
+      "key": "scrim",
+      "type": "number",
+      "label": "Scrim over the video (0 to 0.8)",
+      "defaultValue": 0.3,
+      "props": {
+        "step": 0.05
+      },
+      "validation": {
+        "min": 0,
+        "max": 0.8,
+        "messages": {
+          "min": "From 0 to 0.8.",
+          "max": "From 0 to 0.8."
+        }
+      }
+    },
+    {
+      "key": "transition_seconds",
+      "type": "number",
+      "label": "Crossfade into it (s)",
+      "props": {
+        "step": 0.1
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "Not below 0."
+        }
+      }
+    }
+  ]
+}

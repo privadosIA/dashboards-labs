@@ -1,0 +1,53 @@
+@use '../../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.list {
+  display: grid;
+  gap: var(--lab-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chained {
+  margin-left: var(--lab-space-5);
+  border-left: 2px solid var(--lab-line);
+}
+
+.thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: var(--lab-radius);
+}
+
+.prompt {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.refusal {
+  margin: 0;
+  padding-left: var(--lab-space-4);
+  color: var(--lab-danger);
+}
+
+.pictures {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+}
+
+.pictures__item {
+  display: flex;
+  align-items: center;
+  gap: var(--lab-space-2);
+}

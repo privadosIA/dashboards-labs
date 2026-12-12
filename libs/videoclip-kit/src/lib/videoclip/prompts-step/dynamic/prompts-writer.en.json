@@ -1,0 +1,19 @@
+{
+  "version": "1.0",
+  "id": "prompts-writer",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "provider",
+      "type": "text",
+      "label": "Provider (empty: the routed one)"
+    },
+    {
+      "key": "model",
+      "type": "text",
+      "label": "Model (empty: the provider's default)"
+    }
+  ]
+}

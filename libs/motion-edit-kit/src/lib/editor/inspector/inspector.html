@@ -1,0 +1,66 @@
+<app-collapsible look="panel" key="song-design" [title]="t.editing.songDesign" [open]="false">
+  <app-design-panel [design]="doc().design" [script]="doc().script" [tags]="tags()" [catalog]="catalog()" [locked]="locked()" [refused]="refusedDesign()" (edit)="edit.emit($event)" />
+</app-collapsible>
+<app-song-words
+  [songMap]="piece().songMap"
+  [catalog]="catalog()"
+  [scriptEdited]="scriptEdited()"
+  [locked]="locked()"
+  [hearing]="hearing()"
+  [undoable]="undoable()"
+  [referenceId]="piece().referenceId"
+  [reference]="reference()"
+  [referenceState]="referenceState()"
+  (hear)="hear.emit($event)"
+  (undo)="undoWord.emit()"
+/>
+@if (selectedItem(); as item) {
+  <app-floating-panel [title]="t.inspector.item.title(item.layer, item.item + 1)" [closeLabel]="t.inspector.window.close" [expandLabel]="t.inspector.window.expand" [shrinkLabel]="t.inspector.window.shrink" testid="details-window" (closed)="deselect.emit()">
+  <app-item-panel
+    [script]="doc().script"
+    [catalog]="catalog()"
+    [level]="piece().level"
+    [layer]="item.layer"
+    [item]="item.item"
+    [locked]="locked()"
+    [playhead]="playhead()"
+    [keyframe]="itemKeyframe()"
+    (pick)="pickItemKeyframe(item, $event)"
+    (edit)="edit.emit($event)"
+  />
+  </app-floating-panel>
+} @else if (selected(); as sel) {
+  <app-floating-panel [title]="t.inspector.window.piece(sel.piece)" [closeLabel]="t.inspector.window.close" [expandLabel]="t.inspector.window.expand" [shrinkLabel]="t.inspector.window.shrink" testid="details-window" (closed)="deselect.emit()">
+  <app-piece-panel
+    [script]="doc().script"
+    [songDesign]="doc().design"
+    [songMap]="piece().songMap"
+    [level]="piece().level"
+    [catalog]="catalog()"
+    [pieceId]="sel.piece"
+    [serverId]="piece().id"
+    [adult]="piece().adult === true"
+    [frame]="frame()"
+    [extra]="sel.extra"
+    [line]="sel.line"
+    [locked]="locked()"
+    [refused]="refusedPieces()[sel.piece] ?? ''"
+    [warnings]="warnings()"
+    [playhead]="playhead()"
+    [videoItem]="videoItem()"
+    [verseNotes]="verseNotes()"
+    [dirty]="dirty()"
+    [videoPreview]="videoPreview()"
+    (pickVideoItem)="pickVideoItem.emit($event)"
+    [keyframe]="keyframe()"
+    [review]="review()"
+    (pick)="pickKeyframe(sel, $event)"
+    (writeScene)="writeScene.emit($event)"
+    (editScene)="editScene.emit($event)"
+    (edit)="edit.emit($event)"
+    (moveLine)="moveText.emit($event)"
+  />
+  </app-floating-panel>
+} @else {
+  <p class="hint">{{ t.inspector.hint }}</p>
+}

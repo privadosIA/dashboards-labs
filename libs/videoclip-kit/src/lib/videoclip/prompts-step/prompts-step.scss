@@ -1,0 +1,36 @@
+@use '../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.list {
+  display: grid;
+  gap: var(--lab-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--lab-space-1) var(--lab-space-3);
+  margin: 0;
+
+  dt {
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.notice {
+  display: block;
+  padding: var(--lab-space-2) var(--lab-space-3);
+}

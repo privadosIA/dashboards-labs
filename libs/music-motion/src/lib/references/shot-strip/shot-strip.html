@@ -1,0 +1,18 @@
+<div class="strip" role="list" [attr.aria-label]="t.shots" data-testid="shot-strip">
+  @for (bar of bars(); track bar.index) {
+    <div class="shot" role="listitem" data-testid="shot" [class.beat]="bar.beatCut" [style.left.%]="bar.left" [style.width.%]="bar.width" [style.--shot-colour]="bar.colour" [attr.title]="bar.label" [attr.aria-label]="bar.label">
+      <span class="bar" [style.height.%]="bar.height"></span>
+      @if (bar.glyph) {
+        <span class="glyph" aria-hidden="true">{{ bar.glyph }}</span>
+      }
+    </div>
+  }
+</div>
+<p class="legend" data-testid="shot-legend">{{ t.legend }}</p>
+@if (read()) {
+  <ul class="glyphs" data-testid="glyph-legend">
+    @for (g of subjects; track g.subject) {
+      <li><span class="mark" aria-hidden="true">{{ g.glyph }}</span> {{ t.subject[g.subject] }}</li>
+    }
+  </ul>
+}

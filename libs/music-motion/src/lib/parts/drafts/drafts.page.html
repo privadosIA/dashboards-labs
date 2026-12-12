@@ -1,0 +1,48 @@
+<section class="drafts">
+  <header>
+    <h1>{{ t.draftsTitle }}</h1>
+    <p>{{ t.draftsIntro }}</p>
+  </header>
+
+  <app-ask-part [open]="drafts()?.length === 0" />
+
+  @if (refused()) {
+    <p class="refused" role="alert" data-testid="refused">{{ refused() }}</p>
+  }
+
+  @if (drafts() === null) {
+    <app-list-loading [label]="common.loading" />
+  } @else if (drafts()!.length === 0) {
+    <div class="notice" data-testid="empty">
+      <p>{{ t.empty }}</p>
+    </div>
+  } @else {
+    <app-draft-filters [(state)]="stateFilter" [(kind)]="kindFilter" [failed]="failedCount()" />
+    <lab-paged-list listId="motion-part-drafts" [data]="drafts()!" [filter]="draftFilter()" [emptyFilterText]="t.filters.noDraftMatches" [lang]="lang">
+      <ng-template let-page>
+        <ul class="list">
+          @for (d of page; track d.id) {
+            <li class="card" [class]="'state-' + d.state" [attr.data-testid]="'draft-' + d.id">
+              <div class="head">
+                <h2>{{ d.name ?? (d.request || t.fromText) }}</h2>
+                <span class="state" data-testid="state">{{ stateText(d) }}</span>
+              </div>
+              @if (d.name && d.request) {
+                <p class="meta" [attr.title]="d.request">{{ d.request }}</p>
+              }
+              @if (d.state === 'writing') {
+                <p class="meta" role="status" data-testid="writing">{{ t.writingNote }}</p>
+              } @else if (d.state === 'failed' && d.error) {
+                <p class="error" data-testid="error" [attr.title]="d.error">{{ t.failedReason }} {{ d.error }}</p>
+              }
+              <div class="actions">
+                <button type="button" class="open" data-testid="open" (click)="open(d)">{{ t.open }}</button>
+                <button type="button" data-testid="remove" (click)="remove(d)">{{ t.remove }}</button>
+              </div>
+            </li>
+          }
+        </ul>
+      </ng-template>
+    </lab-paged-list>
+  }
+</section>

@@ -1,0 +1,156 @@
+:host {
+  display: block;
+  color: var(--lab-ink);
+}
+
+.lane {
+  display: block;
+  border-bottom: 1px solid var(--lab-line);
+  touch-action: none;
+}
+
+.gap-body {
+  fill: color-mix(in srgb, var(--lab-ink) 3%, transparent);
+  stroke: var(--lab-line);
+  stroke-dasharray: 3 3;
+}
+
+.gap-add {
+  cursor: pointer;
+  outline: none;
+
+  circle {
+    fill: var(--lab-surface-high);
+    stroke: var(--lab-control-line);
+  }
+
+  path {
+    fill: none;
+    stroke: var(--lab-ink-dim);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+
+  &:hover circle,
+  &:focus-visible circle {
+    stroke: var(--lab-accent);
+  }
+}
+
+.block-body {
+  fill: color-mix(in srgb, var(--lab-accent) 12%, var(--lab-surface-high));
+  stroke: var(--lab-control-line);
+  cursor: grab;
+}
+
+.block-body:focus-visible {
+  outline: 2px solid var(--lab-focus);
+}
+
+.block.selected .block-body {
+  stroke: var(--lab-accent);
+  stroke-width: 2;
+}
+
+.block.refused .block-body {
+  stroke: var(--lab-danger);
+}
+
+.block.outside .block-body {
+  stroke: var(--lab-danger);
+  stroke-dasharray: 4 3;
+}
+
+.block-name {
+  fill: var(--lab-ink);
+  font-size: var(--lab-fs-meta);
+  font-weight: var(--lab-fw-control);
+  paint-order: stroke;
+  stroke: color-mix(in srgb, var(--lab-surface) 70%, transparent);
+  stroke-width: 3;
+}
+
+.mark {
+  fill: var(--lab-ink);
+  font-size: var(--lab-fs-meta);
+}
+
+.fade-mark {
+  fill: color-mix(in srgb, var(--lab-accent) 45%, transparent);
+}
+
+.item-handle {
+  fill: transparent;
+  cursor: ew-resize;
+
+  &:hover {
+    fill: color-mix(in srgb, var(--lab-accent) 35%, transparent);
+  }
+}
+
+.warn-mark path {
+  fill: none;
+  stroke: var(--lab-danger);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.close,
+.cut {
+  cursor: pointer;
+  outline: none;
+
+  circle {
+    fill: var(--lab-surface-high);
+    stroke: var(--lab-control-line);
+  }
+
+  path {
+    fill: none;
+    stroke: var(--lab-ink);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover circle,
+  &:focus-visible circle {
+    stroke: var(--lab-accent);
+  }
+}
+
+.advice-mark {
+  pointer-events: none;
+
+  circle {
+    fill: var(--lab-surface-high);
+    stroke: var(--lab-warn);
+    stroke-width: 1.4;
+  }
+
+  path {
+    fill: none;
+    stroke: var(--lab-warn);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+}
+
+.block.locked .block-body {
+  stroke: var(--lab-ink-dim);
+  stroke-dasharray: 5 3;
+}
+
+.lock-mark {
+  rect {
+    fill: var(--lab-surface-high);
+    stroke: var(--lab-ink);
+    stroke-width: 1.2;
+  }
+
+  path {
+    fill: none;
+    stroke: var(--lab-ink);
+    stroke-width: 1.4;
+  }
+}

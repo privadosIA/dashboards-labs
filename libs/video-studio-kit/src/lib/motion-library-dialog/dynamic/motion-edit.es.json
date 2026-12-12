@@ -1,0 +1,9 @@
+{
+  "version": "1.0",
+  "id": "motion-edit",
+  "layout": { "columns": 1 },
+  "fields": [
+    { "key": "title", "type": "text", "label": "Título", "placeholder": "Paseo lento" },
+    { "key": "tags", "type": "text", "label": "Etiquetas (separadas por comas)", "placeholder": "paseo, lento" }
+  ]
+}

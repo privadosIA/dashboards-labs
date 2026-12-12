@@ -1,0 +1,52 @@
+<section class="treatment vc-stack" data-testid="treatment-step">
+  <p class="vc-note">{{ t.treatment.intro }}</p>
+  @if (!hasChop()) {
+    <p class="vc-note" data-testid="treatment-needs-chop">{{ t.treatment.needsChop }}</p>
+  }
+
+  <div class="vc-card vc-stack">
+    <dynamic-form [schema]="writerSchema" [(model)]="writer" [showDefaultActions]="false" />
+    <p class="vc-note">{{ t.treatment.writerHint }}</p>
+    <div class="vc-row">
+      <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="treatment-write" [disabled]="!hasChop() || writing()" (click)="write()">
+        {{ writing() ? t.treatment.writing : treatment() ? t.treatment.writeAgain : t.treatment.write }}
+      </button>
+    </div>
+  </div>
+
+  @if (treatment(); as tr) {
+    <div class="vc-card vc-stack" data-testid="treatment-edit">
+      <div class="vc-row">
+        <h3 class="vc-title">{{ t.treatment.editTitle }}</h3>
+        <span class="vc-badge" [class.vc-badge--ok]="tr.approved" [class.vc-badge--warn]="!tr.approved" data-testid="treatment-state">{{ tr.approved ? t.treatment.approved : t.treatment.notApproved }}</span>
+        @if (tr.by) {
+          <span class="vc-note">{{ t.treatment.by(tr.by) }}</span>
+        }
+      </div>
+      @if (tr.note) {
+        <p class="vc-note" data-testid="treatment-note">{{ t.treatment.note }}: {{ tr.note }}</p>
+      }
+      <dynamic-form [schema]="editSchema" [(model)]="edit" [showDefaultActions]="false" (statusChange)="editValid.set($event === 'VALID')" />
+
+      <h4 class="vc-title">{{ t.treatment.cast }}</h4>
+      @if (rows().length === 0) {
+        <p class="vc-note">{{ t.treatment.castEmpty }}</p>
+      }
+      <div class="members vc-stack" appAutoAnimate>
+        @for (r of rows(); track r.key) {
+          <div class="member vc-card" data-testid="cast-row">
+            <dynamic-form [schema]="memberSchema" [model]="r.model" (modelChange)="changeMember(r.key, $event)" [showDefaultActions]="false" />
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-remove" (click)="removeMember(r.key)">{{ t.treatment.removeMember }}</button>
+          </div>
+        }
+      </div>
+      <div class="vc-row">
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-add" (click)="addMember()">{{ t.treatment.addMember }}</button>
+      </div>
+      <div class="vc-row">
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="treatment-save" [disabled]="!canSave()" (click)="save(false)">{{ t.treatment.save }}</button>
+        <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="treatment-approve" [disabled]="!canSave()" (click)="save(true)">{{ t.treatment.saveApprove }}</button>
+      </div>
+    </div>
+  }
+</section>

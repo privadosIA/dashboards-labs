@@ -1,0 +1,107 @@
+<svg class="lane video-lane" data-testid="video-lane" [attr.width]="width()" [attr.height]="height" [attr.aria-label]="t.video.lane" role="group" (pointermove)="move($event)" (pointerup)="up()" (pointercancel)="up()">
+  @for (g of gaps(); track g.start) {
+    <g class="gap" data-testid="video-gap">
+      <rect class="gap-body" [attr.x]="g.x" y="2" [attr.width]="g.w" [attr.height]="height - 4" rx="4">
+        <title>{{ t.video.gap }}</title>
+      </rect>
+      @if (!locked() && g.w > 28) {
+        <g class="gap-add" role="button" tabindex="0" data-testid="video-gap-add" [attr.aria-label]="t.video.addHere" (pointerdown)="gapPress($event, g)" (keydown.enter)="gapPress($event, g)">
+          <title>{{ t.video.addHere }}</title>
+          <circle [attr.cx]="g.x + g.w / 2" [attr.cy]="height / 2" r="9" />
+          <path [attr.d]="'M' + (g.x + g.w / 2 - 4) + ',' + height / 2 + ' h8 M' + (g.x + g.w / 2) + ',' + (height / 2 - 4) + ' v8'" />
+        </g>
+      }
+    </g>
+  }
+
+  @for (b of blocks(); track b.item.id) {
+    <g class="block video-block" data-testid="video-item-block" [attr.data-item]="b.item.id" [class.selected]="selected() === b.item.id" [class.locked]="b.locked" [class.outside]="b.outside" [class.refused]="b.refused !== ''">
+      <svg [attr.x]="b.x" [attr.width]="b.w" [attr.height]="height">
+        <rect
+          class="block-body"
+          role="button"
+          tabindex="0"
+          [attr.aria-pressed]="selected() === b.item.id"
+          [attr.aria-label]="label(b) + '. ' + t.video.keys"
+          x="1"
+          y="2"
+          [attr.width]="b.w - 2"
+          [attr.height]="height - 4"
+          rx="4"
+          (pointerdown)="down($event, b.item.id, 'move')"
+          (keydown)="key($event, b.item.id)"
+        >
+          <title>{{ label(b) }}. {{ b.locked ? t.video.lockedEnd : t.video.moveHint }}</title>
+        </rect>
+        @if (b.strip; as s) {
+          <svg class="strip" [attr.x]="1" y="2" [attr.width]="b.w - 2" [attr.height]="height - 4" pointer-events="none">
+            <image data-testid="video-strip" [attr.href]="s.href" [attr.x]="s.x" y="0" [attr.width]="s.width" [attr.height]="height - 4" preserveAspectRatio="none" (error)="stripFailed(b.item.clip)" />
+          </svg>
+        }
+        <text class="block-name" x="6" y="15" pointer-events="none">{{ b.item.clip }}</text>
+        @if (b.locked) {
+          <g class="lock-mark" data-testid="video-locked" [attr.transform]="'translate(' + (b.w - 32) + ', 5)'" pointer-events="none">
+            <title>{{ t.video.locked }}</title>
+            <rect x="1" y="6" width="10" height="7" rx="1.5" />
+            <path d="M3 6 V4 a3 3 0 0 1 6 0 V6" />
+          </g>
+        } @else if (b.repeats) {
+          <text class="mark" data-testid="video-repeats" [attr.x]="b.w - 18" y="15" pointer-events="none">↻<title>{{ t.video.repeats }}</title></text>
+        }
+        @if (b.fade > 0) {
+          <path class="fade-mark" data-testid="video-fade" [attr.d]="fadePath(b)" pointer-events="none">
+            <title>{{ t.video.crossfade(b.fade) }}</title>
+          </path>
+        }
+        @if (b.note) {
+          <g class="advice-mark" data-testid="video-advice-mark" [attr.transform]="'translate(' + (b.w - 52) + ', ' + (height - 19) + ')'">
+            <title>{{ b.note }}</title>
+            <circle cx="7" cy="7" r="7" />
+            <path d="M7 6 v4 M7 3.5 v.5" />
+          </g>
+        }
+        @if (b.outside) {
+          <g class="warn-mark" data-testid="video-outside" [attr.transform]="'translate(' + (b.w - 34) + ', ' + (height - 18) + ')'">
+            <title>{{ t.video.outside }}</title>
+            <path d="M7 1 L13 12 H1 Z M7 5 v3 M7 10 v.5" />
+          </g>
+        } @else if (b.refused) {
+          <g class="warn-mark refused" data-testid="video-refused" [attr.transform]="'translate(' + (b.w - 34) + ', ' + (height - 18) + ')'">
+            <title>{{ t.video.refused(b.refused) }}</title>
+            <path d="M7 1 L13 12 H1 Z M7 5 v3 M7 10 v.5" />
+          </g>
+        }
+      </svg>
+      @if (!locked() && !b.locked) {
+        <rect class="item-handle" data-testid="video-start" [attr.x]="b.x - 3" y="0" width="6" [attr.height]="height" (pointerdown)="down($event, b.item.id, 'start')"><title>{{ t.video.startHint }}</title></rect>
+        <rect class="item-handle" data-testid="video-end" [attr.x]="b.x + b.w - 3" y="0" width="6" [attr.height]="height" (pointerdown)="down($event, b.item.id, 'end')"><title>{{ t.video.endHint }}</title></rect>
+      }
+      @if (!locked() && b.locked) {
+        <rect class="item-handle" data-testid="video-end" [attr.x]="b.x + b.w - 3" y="0" width="6" [attr.height]="height" (pointerdown)="down($event, b.item.id, 'end')"><title>{{ t.video.lockedEnd }}</title></rect>
+      }
+      @if (selected() === b.item.id && !locked() && !b.locked) {
+        <g class="tools">
+          @if (canCut(b.item.id)) {
+            <g class="cut" role="button" tabindex="0" data-testid="video-cut" [attr.aria-label]="t.video.cut" (click)="cutAtPlayhead(b.item.id)" (keydown.enter)="cutAtPlayhead(b.item.id)">
+              <title>{{ t.video.cut }}</title>
+              <circle [attr.cx]="b.x + b.w - 44" cy="11" r="8" />
+              <path [attr.d]="'M' + (b.x + b.w - 48) + ',7 l8,8 m0,-8 l-8,8'" />
+            </g>
+          }
+          @if (b.join) {
+            <g class="cut" role="button" tabindex="0" data-testid="video-join" [attr.aria-label]="t.video.join" (click)="joinNext(b.item.id)" (keydown.enter)="joinNext(b.item.id)">
+              <title>{{ t.video.join }}</title>
+              <circle [attr.cx]="b.x + b.w - 30" cy="11" r="8" />
+              <path [attr.d]="'M' + (b.x + b.w - 34) + ',11 h8 m-3,-3 l3,3 l-3,3'" />
+            </g>
+          }
+          <g class="close" role="button" tabindex="0" data-testid="video-remove" [attr.aria-label]="t.video.remove" (click)="removeItem($event, b.item.id)" (keydown.enter)="removeItem($event, b.item.id)">
+            <title>{{ t.video.remove }}</title>
+            <circle [attr.cx]="b.x + b.w - 14" cy="11" r="8" />
+            <path [attr.d]="'M' + (b.x + b.w - 17) + ',8 l6,6 m0,-6 l-6,6'" />
+          </g>
+        </g>
+      }
+    </g>
+  }
+</svg>

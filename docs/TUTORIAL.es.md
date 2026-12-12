@@ -151,7 +151,7 @@ Todo se hace desde la pantalla **Modelos**, sin tocar la terminal.
 
 1. **Guía**: un desplegable corto que explica para qué sirve cada tipo de archivo y por cuál empezar.
 2. **Claves de descarga**: Hugging Face. Algunas descargas exigen una cuenta (la clave se pega aquí y se guarda en tu máquina). Verás un candado/aviso solo en los modelos que la necesitan.
-3. **Pestañas**: separan Imagen, Retoque (los modelos que editan una imagen con una instrucción), LoRA, Vídeo, Música y Voz.
+3. **Pestañas**: separan Imagen, Retoque (los modelos que editan una imagen con una instrucción), LoRA, Vídeo, Música y Voz (la de música se explica [más abajo](#música-crear-canciones)).
 
 ### Instalado y catálogo
 
@@ -236,7 +236,7 @@ El editor tiene varias tarjetas apiladas, plegadas al abrirlo: Salida, Estilo y 
 
 ### Salida
 
-Elige el **modo**: `video` (todo el pipeline), `images` (solo imágenes, sin narración) o `music` (canciones) y el archivo de salida (`out/live.mp4` en el ejemplo).
+Elige el **modo**: `video` (todo el pipeline), `images` (solo imágenes, sin narración) o `music` (canciones; ver [Música](#música-crear-canciones)) y el archivo de salida (`out/live.mp4` en el ejemplo).
 
 **Contenido.** Debajo del modo dices si el proyecto es para adultos: **Sin revisar** (por omisión), **Revisado: apto para todos** o **Para mayores de 18**. El servidor arranca *censurado*: los proyectos marcados para mayores de 18 no aparecen en ningún sitio (lista, galería, runs, estadísticas) y no se pueden abrir. Si lo arrancas con `--strict`, también oculta los que no están marcados como revisados. La pantalla Entorno dice en qué modo está el servidor.
 

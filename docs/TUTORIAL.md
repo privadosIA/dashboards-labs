@@ -148,7 +148,7 @@ Everything is done from the **Models** screen, without touching the terminal.
 
 1. **Guide**: a short drop-down explaining what each type of file is for and which one to start with.
 2. **Download keys**: Hugging Face. Some downloads require an account (paste the key here and it is stored on your machine). You will see a lock/warning only on the models that need it.
-3. **Tabs**: they separate Image, Retouch (the models that edit a picture by instruction), LoRA, Video, Music and Voice.
+3. **Tabs**: they separate Image, Retouch (the models that edit a picture by instruction), LoRA, Video, Music and Voice (the music one is explained [below](#music-creating-songs)).
 
 ### Installed and catalog
 
@@ -233,7 +233,7 @@ The editor has several stacked cards, folded when you open it: Output, Style and
 
 ### Output
 
-Choose the **mode**: `video` (the whole pipeline), `images` (images only, no narration) or `music` (songs) and the output file (`out/live.mp4` in the example).
+Choose the **mode**: `video` (the whole pipeline), `images` (images only, no narration) or `music` (songs; see [Music](#music-creating-songs)) and the output file (`out/live.mp4` in the example).
 
 **Content.** Below the mode you can say whether the project is for adults: **Not reviewed** (the default), **Reviewed: fine for everyone** or **For people over 18**. The server starts *censored*: projects marked for people over 18 do not appear anywhere (list, gallery, runs, statistics) and cannot be opened. Starting it with `--strict` also hides the ones that are not marked as reviewed. The Environment screen says which mode the server is in.
 

@@ -1,0 +1,97 @@
+<section class="video" data-testid="video-block">
+  <p class="meta">{{ t().hint }}</p>
+
+  @if (loadProblem()) {
+    <p class="refused" role="alert" data-testid="video-load-problem">{{ loadProblem() }}</p>
+  }
+
+  @if (touching().length > 1) {
+    <div class="items" role="group" data-testid="video-items" [attr.aria-label]="t().items">
+      <span>{{ t().items }}</span>
+      @for (x of touching(); track x.id) {
+        <button type="button" class="ctl transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="video-item" [attr.aria-pressed]="x.id === item()?.id" [class.on]="x.id === item()?.id" (click)="pickItem.emit(x.id)">{{ t().itemLabel(x.id, secondsText(x.start), secondsText(x.end)) }}</button>
+      }
+    </div>
+  }
+
+  <label class="field">
+    <span>{{ t().clip }}</span>
+    <select class="ctl clip-select" data-testid="video-clip" [disabled]="locked() || own()" (change)="useClip($any($event.target).value)">
+      <option value="" [selected]="!item()">{{ item() ? t().clear : t().chooseClip }}</option>
+      @for (c of clips(); track c.name) {
+        <option [value]="c.name" [selected]="c.name === item()?.clip">{{ c.name }}</option>
+      }
+    </select>
+  </label>
+
+  @if (noRoom()) {
+    <p class="warn" role="alert" data-testid="video-no-room">{{ t().noRoom }}</p>
+  }
+
+  @if (pending()) {
+    <div class="hides" role="alert" data-testid="video-hides">
+      <p>{{ t().hides(hides().join(', ')) }}</p>
+      @if (mainHides()) {
+        <label class="field">
+          <span>{{ t().chooseOver }}</span>
+          <select class="ctl over" data-testid="video-over" (change)="useOver($any($event.target).value)">
+            <option value="">…</option>
+            @for (name of overParts(); track name) {
+              <option [value]="name">{{ name }}</option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+  }
+
+  @if (item(); as it) {
+    @if (hides().length > 0 && !pending()) {
+      <p class="warn" role="alert" data-testid="video-warn">{{ t().hides(hides().join(', ')) }}</p>
+    }
+    @if (own()) {
+      <p class="meta" role="note" data-testid="video-locked-note">{{ t().lockedNote }}</p>
+    }
+    @if (advice(); as words) {
+      <p class="advice" role="note" data-testid="video-advice">{{ words }}</p>
+    }
+    @if (fieldProblem()) {
+      <p class="warn" data-testid="video-field-problem">{{ fieldProblem() }}</p>
+    }
+    <dynamic-form [schema]="formSchema()" [(model)]="model" [showDefaultActions]="false" showErrors="always" (valueChange)="changed($event)" />
+    @if (repeats() > 1.02) {
+      <p class="meta" data-testid="video-repeats">{{ t().repeatsNote(repeatsText()) }}</p>
+    }
+    <div class="row">
+      <button type="button" class="ctl transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="video-clear" [disabled]="locked() || own()" [attr.title]="t().clearHint" (click)="clear()">{{ t().clear }}</button>
+      @if (canFrame()) {
+        <button type="button" class="ctl transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="video-frame" [disabled]="framing()" (click)="showFrame()">{{ framing() ? t().frame.working : t().frame.show }}</button>
+      }
+    </div>
+    @if (suggestKaraoke()) {
+      <div class="karaoke" data-testid="video-karaoke">
+        <span>{{ t().karaokeAsk }}</span>
+        <button type="button" class="ctl transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="video-karaoke-use" [disabled]="locked()" (click)="useKaraoke()">{{ t().karaokeYes }}</button>
+      </div>
+    }
+    @if (frameProblem()) {
+      <p class="refused" role="alert" data-testid="video-frame-problem">{{ frameProblem() }}</p>
+    }
+    @if (frameUrl()) {
+      <figure class="frame" data-testid="video-frame-image">
+        <img [src]="frameUrl()" [alt]="t().frame.at(secondsText(frameAt()))" />
+        <figcaption>
+          {{ t().frame.at(secondsText(frameAt())) }} · {{ t().frame.savedNote }}
+          <button type="button" class="ctl" data-testid="video-frame-close" (click)="closeFrame()">{{ t().frame.close }}</button>
+        </figcaption>
+      </figure>
+    }
+  } @else {
+    <p class="meta" data-testid="video-none">{{ t().none }}</p>
+  }
+
+  <app-backgrounds [pieceId]="serverId()" [clips]="clips()" [current]="item()?.clip ?? ''" [locked]="locked() || own()" (use)="useClip($event)" (changed)="reload()" />
+
+  <h4>{{ t().maker.title }}</h4>
+  <app-clip-maker [pieceId]="serverId()" [scriptPiece]="piece().id" [seconds]="seconds()" [aspect]="aspect()" [locked]="locked() || own()" (made)="made($event)" />
+</section>

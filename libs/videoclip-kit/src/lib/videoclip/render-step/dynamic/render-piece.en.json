@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "id": "render-piece",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "piece",
+      "type": "select",
+      "label": "Piece of the song",
+      "options": [],
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Choose a piece."
+        }
+      }
+    },
+    {
+      "key": "replace",
+      "type": "checkbox",
+      "label": "Clear the other items of the track first",
+      "defaultValue": false
+    }
+  ]
+}

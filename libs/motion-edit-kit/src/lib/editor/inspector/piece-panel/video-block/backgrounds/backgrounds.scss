@@ -1,0 +1,119 @@
+:host {
+  display: block;
+}
+
+.clips {
+  display: grid;
+  gap: var(--lab-field-gap);
+}
+
+h4 {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+  font-weight: var(--lab-fw-control);
+}
+
+ul {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  gap: var(--lab-space-1);
+  padding: var(--lab-space-2);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+
+  &.current {
+    border-color: var(--lab-accent);
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--lab-space-2);
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.row,
+.upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+}
+
+.badge {
+  padding: 0 var(--lab-space-2);
+  border: 1px solid var(--lab-accent);
+  border-radius: var(--lab-radius-pill);
+  color: var(--lab-accent);
+  font-size: var(--lab-fs-meta);
+}
+
+.player {
+  width: 100%;
+  max-height: 14rem;
+  border-radius: var(--lab-radius);
+  background: var(--lab-bg);
+}
+
+// A label that looks like the editor's buttons (`button.ctl`): outlined, text centred in its height, lifting on hover.
+.pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(.off) {
+    background: var(--lab-surface-high);
+  }
+
+  input {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &.off {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lab-space-1);
+  font-size: var(--lab-fs-meta);
+}
+
+.refused {
+  margin: 0;
+  padding: var(--lab-space-2);
+  border: 1px solid var(--lab-danger);
+  border-radius: var(--lab-radius);
+  color: var(--lab-danger);
+  font-size: var(--lab-fs-body);
+}

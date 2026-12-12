@@ -18,7 +18,8 @@ const apps = await import('./audit-screens.apps.mjs').catch(() => ({}));
 export const PLAN = {
   ...(apps.APP_PLAN ?? {}),
   // `/api-docs` is left out: under the dev server's `/api` proxy that address is answered by the mock, not by the dashboard
-  'dashboard-full': { screens: ['/projects', '/runs', '/statistics', '/gallery', '/library', '/models', '/environment', '/settings/assistant', '/settings/music', '/settings/data', '/settings/system'].map((p) => ({ name: p.slice(1).replace(/\//g, '-'), path: p })), mock: true },
+  // The section windows (Animation, Video, Music, Dataset) are screens of their own, with their header and no side navigation.
+  'dashboard-full': { screens: ['/projects', '/runs', '/statistics', '/gallery', '/library', '/models', '/environment', '/settings/assistant', '/settings/music', '/settings/data', '/settings/system', '/animation', '/video', '/music', '/dataset'].map((p) => ({ name: p.slice(1).replace(/\//g, '-'), path: p })), mock: true },
 };
 
 /**
@@ -32,6 +33,9 @@ export const FORM_PLAN = {
   'dashboard-full': {
     mock: true,
     screens: [
+      { name: 'flow', path: '/animation/motion-edit/flow' },
+      { name: 'video', path: '/video' },
+      { name: 'music', path: '/music' },
       // the Details dialog of a project: three fields one under the other
       { name: 'project-details', path: '/projects', steps: [{ click: '[data-testid="details-demo"]' }, { wait: 700 }] },
       // the colour of a client label: one field, so nothing to measure between fields, but it must open and draw without errors
@@ -42,6 +46,9 @@ export const FORM_PLAN = {
       { name: 'generate-model', path: '/models/3d', steps: [{ click: '[data-testid="making-open"]' }, { wait: 700 }] },
       // the entries of a project of 3D models: id, text, engine, detail, variants, seed and the adult mark
       { name: 'model-entry', path: '/projects/demo-modelos/models3d', steps: [{ wait: 900 }] },
+      // the videoclip of a song of the library: the Chop step and, once chopped, the Project step with a row for each piece
+      { name: 'videoclip-chop', path: '/videoclip/song/demo-musica/track-1/0', steps: [{ wait: 700 }, { click: '[data-testid="step-chop"]' }, { wait: 400 }] },
+      { name: 'videoclip-project', path: '/videoclip/song/demo-musica/track-1/0', steps: [{ wait: 700 }, { click: '[data-testid="step-chop"]' }, { wait: 400 }, { click: '[data-testid="chop-run"]' }, { wait: 900 }, { click: '[data-testid="step-project"]' }, { wait: 900 }] },
     ],
   },
 };

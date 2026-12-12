@@ -1,0 +1,21 @@
+@if (notes().length > 0) {
+  <section class="notes" data-testid="verse-notes" role="note" [attr.aria-label]="t().title" appAutoAnimate>
+    @for (n of notes(); track n.piece + n.band) {
+      <div class="note" data-testid="verse-note">
+        <p class="words" data-testid="verse-note-words">{{ words(n) }}</p>
+        <button
+          type="button"
+          class="ctl transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+          data-testid="verse-note-move"
+          [disabled]="locked()"
+          (click)="move.emit(n.free)"
+        >
+          {{ t().move[n.free] }}
+        </button>
+      </div>
+    }
+    @if (dirty()) {
+      <p class="meta" data-testid="verse-notes-saved">{{ t().saved }}</p>
+    }
+  </section>
+}

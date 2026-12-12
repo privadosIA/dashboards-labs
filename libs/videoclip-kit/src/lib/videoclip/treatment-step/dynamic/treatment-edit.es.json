@@ -1,0 +1,63 @@
+{
+  "version": "1.0",
+  "id": "treatment-edit",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "logline",
+      "type": "textarea",
+      "label": "De qué trata el vídeo",
+      "props": {
+        "rows": 2
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "El tratamiento necesita una idea central."
+        }
+      }
+    },
+    {
+      "key": "palette",
+      "type": "text",
+      "label": "Paleta",
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "El tratamiento necesita una paleta."
+        }
+      }
+    },
+    {
+      "key": "lens",
+      "type": "text",
+      "label": "Objetivo"
+    },
+    {
+      "key": "era",
+      "type": "text",
+      "label": "Época"
+    },
+    {
+      "key": "grain",
+      "type": "text",
+      "label": "Textura"
+    },
+    {
+      "key": "arc",
+      "type": "textarea",
+      "label": "Arco, de las estrofas a los estribillos",
+      "props": {
+        "rows": 3
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "El tratamiento necesita un arco."
+        }
+      }
+    }
+  ]
+}

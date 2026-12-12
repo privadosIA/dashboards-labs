@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "id": "library-item",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "manifest",
+      "type": "textarea",
+      "label": "manifest.json",
+      "props": {
+        "rows": 14
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "manifest.json"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "version": "1.0",
+  "id": "motion-edit-video",
+  "layout": {
+    "columns": 2
+  },
+  "fields": [
+    {
+      "key": "clip_start",
+      "type": "number",
+      "label": "Empieza en (s)",
+      "props": {
+        "step": 0.1
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "No menos de 0."
+        }
+      }
+    },
+    {
+      "key": "clip_end",
+      "type": "number",
+      "label": "Acaba en (s)",
+      "props": {
+        "step": 0.1
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "No menos de 0."
+        }
+      }
+    },
+    {
+      "key": "clip_speed",
+      "type": "number",
+      "label": "Velocidad (de 0,25 a 4)",
+      "props": {
+        "step": 0.05
+      },
+      "validation": {
+        "min": 0.25,
+        "max": 4,
+        "messages": {
+          "min": "De 0,25 a 4.",
+          "max": "De 0,25 a 4."
+        }
+      }
+    },
+    {
+      "key": "scrim",
+      "type": "number",
+      "label": "Velo sobre el vídeo (de 0 a 0,8)",
+      "defaultValue": 0.3,
+      "props": {
+        "step": 0.05
+      },
+      "validation": {
+        "min": 0,
+        "max": 0.8,
+        "messages": {
+          "min": "De 0 a 0,8.",
+          "max": "De 0 a 0,8."
+        }
+      }
+    },
+    {
+      "key": "transition_seconds",
+      "type": "number",
+      "label": "Fundido desde el tramo anterior (s)",
+      "props": {
+        "step": 0.1
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "No menos de 0."
+        }
+      }
+    }
+  ]
+}

@@ -412,6 +412,24 @@ describe('LibraryPageComponent', () => {
   });
 
   describe('songs', () => {
+    it('offers Animar on each song, which opens the new piece of the Animación section for it, and not on one whose file is gone', async () => {
+      await open();
+      const animate = q<HTMLAnchorElement>('[data-testid="song-rock/anthem/1"] [data-testid="animate"]');
+      const href = new URL(animate.href, 'http://x');
+      expect(href.pathname).toBe('/animation/new');
+      expect(Object.fromEntries(href.searchParams)).toEqual({ project: 'rock', track: 'anthem', variant: '0' });
+      q('[data-testid="song-rock/anthem/1"] audio').dispatchEvent(new Event('error'));
+      await settle();
+      expect(q('[data-testid="song-rock/anthem/1"] [data-testid="animate"]')).toBeNull();
+      expect(q('[data-testid="song-rock/ballad/2"] [data-testid="animate"]')).not.toBeNull();
+    });
+
+    it('offers the videoclip on each song, which opens the page of that song in the videoclip with its triple', async () => {
+      await open();
+      const link = q<HTMLAnchorElement>('[data-testid="song-rock/anthem/1"] [data-testid="videoclip"]');
+      expect(new URL(link.href, 'http://x').pathname).toBe('/videoclip/song/rock/anthem/0');
+    });
+
     it('marks a song whose file cannot be loaded and skips it', async () => {
       await open();
       q('[data-testid="song-rock/anthem/1"] audio').dispatchEvent(new Event('error'));

@@ -1,0 +1,153 @@
+{
+  "version": "1.0",
+  "id": "project-step",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "id",
+      "type": "text",
+      "label": "Name of the new project",
+      "placeholder": "my-videoclip",
+      "validation": {
+        "required": true,
+        "pattern": "^[a-z0-9-]{1,64}$",
+        "messages": {
+          "required": "The project needs a name.",
+          "pattern": "Lowercase letters, numbers and dashes, up to 64."
+        }
+      }
+    },
+    {
+      "key": "continuity",
+      "type": "radio",
+      "label": "Continuity",
+      "defaultValue": "look",
+      "options": []
+    },
+    {
+      "key": "chainClips",
+      "type": "number",
+      "label": "Clips in a chain before it starts again (empty: 4)",
+      "props": {
+        "step": 1
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "Zero or more."
+        }
+      },
+      "logic": {
+        "showWhen": {
+          "field": "continuity",
+          "operator": "eq",
+          "value": "continuous"
+        },
+        "resetOnHide": true
+      }
+    },
+    {
+      "key": "retouchEngine",
+      "type": "select",
+      "label": "Retouch engine (the model that redraws the cast)",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": "Automatic"
+        },
+        {
+          "value": "ideogram",
+          "label": "Ideogram 4.6"
+        },
+        {
+          "value": "kontext",
+          "label": "Kontext or Qwen"
+        }
+      ],
+      "logic": {
+        "showWhen": {
+          "field": "continuity",
+          "operator": "neq",
+          "value": "look"
+        },
+        "resetOnHide": true
+      }
+    },
+    {
+      "key": "lyrics",
+      "type": "select",
+      "label": "Lyrics on the video",
+      "defaultValue": "none",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "subtitle",
+          "label": "Subtitles"
+        },
+        {
+          "value": "karaoke",
+          "label": "Karaoke"
+        }
+      ]
+    },
+    {
+      "key": "crossfade",
+      "type": "number",
+      "label": "Dissolve between pieces (seconds, 0: cut exactly)",
+      "defaultValue": 0,
+      "props": {
+        "step": 0.1
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "Zero or more."
+        }
+      }
+    },
+    {
+      "key": "maxClipSeconds",
+      "type": "number",
+      "label": "Longest clip of the engine (seconds, empty: the project's)",
+      "props": {
+        "step": 0.5
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "Zero or more."
+        }
+      }
+    },
+    {
+      "key": "provider",
+      "type": "text",
+      "label": "Provider that writes the missing prompts (empty: the routed one)"
+    },
+    {
+      "key": "model",
+      "type": "text",
+      "label": "Model (empty: the provider's default)"
+    },
+    {
+      "key": "yaml",
+      "type": "textarea",
+      "label": "The project it is made like (YAML)",
+      "props": {
+        "rows": 8
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "The base project cannot be empty."
+        }
+      }
+    }
+  ]
+}

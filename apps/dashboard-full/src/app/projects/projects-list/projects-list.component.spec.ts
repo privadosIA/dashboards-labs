@@ -955,6 +955,28 @@ describe('ProjectsListComponent', () => {
     const buttons = (f: { nativeElement: unknown }) =>
       ['animation', 'video', 'music'].map((s) => (f.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(`[data-testid=open-${s}]`));
 
+    it('offers Animation, Video and Music as links that open a new tab, from a script so that the tab can close itself', async () => {
+      const f = await create();
+      const [animation, video, music] = buttons(f);
+      expect([animation?.getAttribute('href'), video?.getAttribute('href'), music?.getAttribute('href')]).toEqual(['/animation', '/video', '/music']);
+      for (const a of [animation, video, music]) {
+        expect(a?.getAttribute('target')).toBe('_blank');
+        expect(a?.getAttribute('rel')).toBeNull();
+        expect(a?.getAttribute('aria-label')).toBeTruthy();
+      }
+    });
+
+    it('has them in the header with the other actions, named as the sections', async () => {
+      const f = await create();
+      const [animation, video, music] = buttons(f);
+      expect([animation, video, music].map((a) => a?.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+        expect.stringContaining('Animación'),
+        expect.stringContaining('Vídeo'),
+        expect.stringContaining('Música'),
+      ]);
+      expect(animation?.closest('mo-page-header')).toBeTruthy();
+    });
+
     it('does not offer them in the simple version', async () => {
       TestBed.inject(SimpleModeStore).set(true);
       const f = await create();
@@ -1066,12 +1088,47 @@ describe('ProjectsListComponent', () => {
       expect(full?.getAttribute('aria-label')).toBe('Importar proyecto completo');
     });
 
+    it('has a Guided flow button beside Animation, Video and Music, which opens the guided flow in a new tab, in the simple version too hidden like them', async () => {
+      const f = await create();
+      const flow = (f.nativeElement as HTMLElement).querySelector('[data-testid=open-flow]');
+      expect(flow?.getAttribute('href')).toBe('/animation/motion-edit/flow');
+      expect(flow?.getAttribute('target')).toBe('_blank');
+      expect(flow?.textContent).toContain('Flujo guiado');
+      expect(flow?.getAttribute('aria-label')).toBe('Flujo guiado, se abre en una pestaña nueva');
+      expect(flow?.querySelector('mat-icon.new-tab')).toBeTruthy();
+    });
+
+    it('has a Dataset button after Guided flow, which opens the dataset studio in a new tab', async () => {
+      const f = await create();
+      const el = f.nativeElement as HTMLElement;
+      const dataset = el.querySelector('[data-testid=open-dataset]');
+      expect(dataset?.getAttribute('href')).toBe('/dataset');
+      expect(dataset?.getAttribute('target')).toBe('_blank');
+      expect(dataset?.textContent).toContain('Dataset');
+      expect(dataset?.getAttribute('aria-label')).toBe('Dataset, se abre en una pestaña nueva');
+      expect(dataset?.querySelector('mat-icon')?.textContent?.trim()).toBe('dataset');
+      expect(dataset?.querySelector('mat-icon.new-tab')).toBeTruthy();
+      const order = [...el.querySelectorAll('[data-testid=open-animation], [data-testid=open-video], [data-testid=open-music], [data-testid=open-flow], [data-testid=open-dataset]')].map((b) => b.getAttribute('data-testid'));
+      expect(order).toEqual(['open-animation', 'open-video', 'open-music', 'open-flow', 'open-dataset']);
+    });
+
     it('does not offer the Dataset button in the simple version', async () => {
       TestBed.inject(SimpleModeStore).set(true);
       const f = await create();
       expect((f.nativeElement as HTMLElement).querySelector('[data-testid=open-dataset]')).toBeNull();
     });
 
+    it('tell the two Music buttons apart by their icon: one creates a music project, the other opens the Music section in a new tab', async () => {
+      const f = await create();
+      const create_ = (f.nativeElement as HTMLElement).querySelector('[data-testid=create-music-project]');
+      const open = (f.nativeElement as HTMLElement).querySelector('[data-testid=open-music]');
+      const icon = (el: Element | null) => el?.querySelector('mat-icon')?.textContent?.trim();
+      expect(icon(create_)).toBe('library_music');
+      expect(icon(open)).toBe('music_note');
+      expect(open?.querySelector('mat-icon.new-tab')).toBeTruthy();
+      expect(create_?.querySelector('mat-icon.new-tab')).toBeNull();
+      expect(create_?.getAttribute('aria-label')).not.toBe(open?.getAttribute('aria-label'));
+    });
   });
 });
 

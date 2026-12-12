@@ -54,20 +54,6 @@ const CALLS = [
   [13, 'assistant', 'ollama', 'gemma4:26b', 1300, 0, 310, false, 5000, 'ok', 'demo-musica'],
 ];
 
-/** What the text compression service shrank: `[days ago, engine, result, chars in, chars out, ms, model it went to, remote]`. */
-const COMPRESSIONS = [
-  [0, 'learned', 'shrunk', 12000, 5200, 380, 'gpt-4.1', true],
-  [0, 'learned', 'shrunk', 9000, 4100, 310, 'gemma4:26b', false],
-  [1, 'extractive', 'shrunk', 8000, 3900, 90, 'gpt-4.1', true],
-  [1, 'learned', 'not_shrunk', 6000, 6000, 260, 'gemma4:26b', false],
-  [2, 'extractive', 'shrunk', 15000, 6100, 120, 'claude-sonnet-5-5', true],
-  [3, 'learned', 'down', 0, 0, 40, 'gemma4:26b', false],
-  [4, 'extractive', 'refused', 0, 0, 20, 'gpt-4.1', true],
-  [5, 'learned', 'too_large', 0, 0, 15, 'gemma4:26b', false],
-  [6, 'extractive', 'shrunk', 7000, 3300, 85, 'some-new-model', true],
-  [9, 'learned', 'shrunk', 11000, 4900, 350, 'gpt-4.1', true],
-];
-
 /** The sort of a table of groups: by calls, the biggest first; the days in order. */
 const byCalls = (a, b) => b.calls - a.calls || (a.key < b.key ? -1 : 1);
 
@@ -89,9 +75,7 @@ export function usageHandlers({ db, save }) {
           cost_source: provider === 'ollama' ? 'local' : null,
         };
       }),
-      compressions: mode === 'none' || mode === 'local' ? [] : COMPRESSIONS.map(([ago, engine, result, charsIn, charsOut, ms, model, remote], i) => ({
-        time: `${day(ago)}T${String(9 + (i % 8)).padStart(2, '0')}:30:00Z`, engine, result, chars_in: charsIn, chars_out: charsOut, duration_ms: ms, model, remote,
-      })),
+      compressions: [],
     };
     // The calls the table priced when they were made keep that price (what `recalculate` can change later).
     for (const c of db.usage.calls) {

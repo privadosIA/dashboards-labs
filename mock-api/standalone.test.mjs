@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const freePort = () => new Promise((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 
-test('copied out of the repository, without its sample folder, the mock starts without the animation sample', async () => {
+test('copied out of the repository, without libs/music-motion/sample, the mock starts without the animation sample', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'mock-standalone-'));
   const copy = join(dir, 'mock-api');
   mkdirSync(copy);

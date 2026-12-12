@@ -1,0 +1,203 @@
+.drafts {
+  display: grid;
+  // One column that may be narrower than its content (a long name is cut, it does not widen the page).
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lab-space-4);
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+h1 {
+  margin: 0 0 var(--lab-space-1);
+  font-size: var(--lab-fs-title);
+  font-weight: var(--lab-fw-title);
+}
+
+header p {
+  margin: 0;
+  color: var(--lab-ink-dim);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lab-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  --state: var(--lab-ink-dim);
+
+  // Name, state, request (or why it failed) and buttons share one row; the long text is cut with an ellipsis, and the row wraps only on a narrow screen.
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--lab-space-1) var(--lab-space-3);
+  padding: var(--lab-space-2) var(--lab-space-3);
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
+
+  &.state-writing {
+    --state: var(--lab-accent);
+  }
+
+  &.state-ready {
+    --state: var(--lab-success);
+  }
+
+  &.state-failed {
+    --state: var(--lab-danger);
+  }
+}
+
+.head {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: baseline;
+  gap: var(--lab-space-2);
+  min-width: 0;
+}
+
+h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--lab-fs-section);
+  font-weight: var(--lab-fw-title);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.state {
+  padding: 0 var(--lab-space-2);
+  border: 1px solid var(--state);
+  border-radius: var(--lab-radius-pill);
+  color: var(--state);
+  font-size: var(--lab-fs-meta);
+  font-weight: var(--lab-fw-control);
+  white-space: nowrap;
+}
+
+.meta,
+.error {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--lab-fs-meta);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  color: var(--lab-ink-dim);
+}
+
+.error {
+  color: var(--lab-danger);
+}
+
+@media (max-width: 40rem) {
+  .card {
+    flex-wrap: wrap;
+  }
+
+  .meta,
+  .error {
+    flex-basis: 100%;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: var(--lab-space-2);
+  margin-left: auto;
+}
+
+button {
+  min-height: var(--lab-control-h);
+  padding: 0 var(--lab-space-4);
+  border: 1px solid var(--lab-control-line);
+  border-radius: var(--lab-radius-pill);
+  background: transparent;
+  color: var(--lab-ink);
+  font-weight: var(--lab-fw-control);
+  cursor: pointer;
+}
+
+.open {
+  background: var(--lab-accent);
+  border-color: var(--lab-accent);
+  color: var(--lab-on-accent);
+}
+
+.notice {
+  padding: var(--lab-space-4);
+  background: var(--lab-surface);
+  border: 1px dashed var(--lab-control-line);
+  border-radius: var(--lab-radius-panel);
+
+  p {
+    margin: 0;
+  }
+}
+
+.refused {
+  margin: 0;
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-danger);
+  border-radius: var(--lab-radius);
+  color: var(--lab-danger);
+  overflow-wrap: anywhere;
+}
+
+.scratch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lab-space-1) var(--lab-space-4);
+  margin: 0;
+}
+
+.new {
+  color: var(--lab-accent);
+  font-weight: var(--lab-fw-control);
+}
+
+.mine {
+  display: grid;
+  gap: var(--lab-space-3);
+}
+
+.mine-title {
+  font-size: var(--lab-fs-title);
+}
+
+// The link looks like the other links of the page: the host styles links.
+.edit-link {
+  white-space: nowrap;
+}
+
+.search {
+  display: grid;
+  gap: var(--lab-space-1);
+  max-width: 24rem;
+
+  label {
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+  }
+
+  input {
+    min-height: var(--lab-control-h);
+    padding: 0 var(--lab-space-3);
+    border: 1px solid var(--lab-control-line);
+    border-radius: var(--lab-radius);
+    background: var(--lab-surface);
+    color: var(--lab-ink);
+    font: inherit;
+  }
+}

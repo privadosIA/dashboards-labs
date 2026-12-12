@@ -1,0 +1,90 @@
+{
+  "version": "1.0",
+  "id": "chop-step",
+  "layout": { "columns": 1 },
+  "fields": [
+    { "key": "hasSilence", "type": "hidden" },
+    { "key": "hasChop", "type": "hidden" },
+    {
+      "key": "way",
+      "type": "select",
+      "label": "How to cut",
+      "defaultValue": "auto",
+      "options": [
+        { "value": "auto", "label": "Automatic: pieces between the limits" },
+        { "value": "line", "label": "One piece per sung line" },
+        { "value": "section", "label": "One piece per section of the song" },
+        { "value": "fixed", "label": "A piece every so many seconds" }
+      ]
+    },
+    {
+      "key": "minSeconds",
+      "type": "number",
+      "label": "Shortest piece (seconds)",
+      "defaultValue": 4,
+      "props": { "step": 0.5 },
+      "validation": { "min": 1, "messages": { "min": "At least 1 second." } },
+      "logic": { "showWhen": { "field": "way", "operator": "eq", "value": "auto" }, "resetOnHide": false }
+    },
+    {
+      "key": "maxSeconds",
+      "type": "number",
+      "label": "Longest piece (seconds)",
+      "defaultValue": 8,
+      "props": { "step": 0.5 },
+      "validation": { "min": 1, "messages": { "min": "At least 1 second." } },
+      "logic": { "showWhen": { "field": "way", "operator": "eq", "value": "auto" }, "resetOnHide": false }
+    },
+    {
+      "key": "everySeconds",
+      "type": "number",
+      "label": "Length of each piece (seconds)",
+      "defaultValue": 6,
+      "props": { "step": 0.5 },
+      "validation": { "required": true, "min": 1, "max": 600, "messages": { "required": "Say how long each piece is.", "min": "From 1 to 600 seconds.", "max": "From 1 to 600 seconds." } },
+      "logic": { "showWhen": { "field": "way", "operator": "eq", "value": "fixed" }, "resetOnHide": false }
+    },
+    {
+      "key": "tail",
+      "type": "select",
+      "label": "Silent end of the song",
+      "defaultValue": "trim",
+      "options": [
+        { "value": "trim", "label": "Leave it out" },
+        { "value": "outro", "label": "Keep it as a last piece" }
+      ],
+      "logic": { "showWhen": { "field": "hasSilence", "operator": "truthy" }, "resetOnHide": false }
+    },
+    {
+      "key": "keepEdits",
+      "type": "checkbox",
+      "label": "Keep the cuts I made by hand",
+      "defaultValue": false,
+      "logic": { "showWhen": { "field": "hasChop", "operator": "truthy" }, "resetOnHide": false }
+    },
+    {
+      "key": "size",
+      "type": "text",
+      "label": "Size of the pictures (width x height, both even)",
+      "defaultValue": "1280x720",
+      "validation": { "pattern": "^\\d+x\\d+$", "messages": { "pattern": "Like 1280x720." } }
+    },
+    {
+      "key": "fps",
+      "type": "number",
+      "label": "Frames per second",
+      "defaultValue": 25,
+      "validation": { "min": 1, "max": 120, "messages": { "min": "From 1 to 120.", "max": "From 1 to 120." } }
+    },
+    {
+      "key": "audio",
+      "type": "select",
+      "label": "Sound of the pieces",
+      "defaultValue": "aac",
+      "options": [
+        { "value": "aac", "label": "AAC (small files)" },
+        { "value": "pcm", "label": "Uncompressed (for editing programs, bigger files)" }
+      ]
+    }
+  ]
+}

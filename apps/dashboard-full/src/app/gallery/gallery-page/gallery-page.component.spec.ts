@@ -1,3 +1,4 @@
+import { provideVideoStudio } from '@lab/video-studio-kit';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -66,7 +67,7 @@ describe('GalleryPageComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GalleryPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideVideoStudio({ lang: 'en', memory: true })],
     }).compileComponents();
     TestBed.inject(ModeFilterStore).showAll(); // these tests are about the other behaviours, with every mode listed
     TestBed.inject(RunStreamService).esFactory = () => {
@@ -181,7 +182,7 @@ describe('GalleryPageComponent preselection (?project=)', () => {
   async function open(project: string | undefined) {
     await TestBed.configureTestingModule({
       imports: [GalleryPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideVideoStudio({ lang: 'en', memory: true })],
     }).compileComponents();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(GalleryPageComponent);
@@ -234,7 +235,7 @@ describe('GalleryPageComponent: music projects', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GalleryPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideVideoStudio({ lang: 'en', memory: true })],
     }).compileComponents();
     TestBed.inject(ModeFilterStore).showAll();
     http = TestBed.inject(HttpTestingController);
@@ -334,7 +335,7 @@ describe('GalleryPageComponent: video projects', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GalleryPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideVideoStudio({ lang: 'en', memory: true })],
     }).compileComponents();
     TestBed.inject(ModeFilterStore).showAll();
     http = TestBed.inject(HttpTestingController);
@@ -412,7 +413,7 @@ describe('GalleryPageComponent: the modes the user chose', () => {
   async function create(project?: string): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [GalleryPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideVideoStudio({ lang: 'en', memory: true })],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(GalleryPageComponent);
@@ -492,7 +493,7 @@ describe('GalleryPageComponent: the modes the user chose', () => {
     TestBed.configureTestingModule({});
     await TestBed.configureTestingModule({
       imports: [GalleryPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideVideoStudio({ lang: 'en', memory: true })],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(GalleryPageComponent);

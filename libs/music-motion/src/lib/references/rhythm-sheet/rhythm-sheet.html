@@ -1,0 +1,13 @@
+<dl class="sheet" data-testid="rhythm-numbers">
+  @for (row of rows(); track row.id) {
+    <div [attr.data-testid]="'rhythm-' + row.id">
+      <dt>{{ row.label }}</dt>
+      <dd>
+        {{ row.value }}
+        @if (row.note) {
+          <small class="note">{{ row.note }}</small>
+        }
+      </dd>
+    </div>
+  }
+</dl>

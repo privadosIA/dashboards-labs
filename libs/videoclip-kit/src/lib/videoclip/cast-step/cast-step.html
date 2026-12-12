@@ -1,0 +1,60 @@
+<section class="cast vc-stack" data-testid="cast-step">
+  <p class="vc-note">{{ t.cast.intro }}</p>
+  <p class="vc-note">{{ t.cast.optional }}</p>
+
+  @if (!treatment()) {
+    <p class="vc-note" data-testid="cast-needs-treatment">{{ t.cast.needsTreatment }}</p>
+  } @else if (members().length === 0) {
+    <p class="vc-note" data-testid="cast-empty">{{ t.cast.noMembers }}</p>
+  } @else {
+    <div class="cards" appAutoAnimate>
+      @for (m of members(); track m.name) {
+        <article class="card vc-card vc-stack" data-testid="cast-card" [attr.data-member]="m.name">
+          <div class="vc-row">
+            <h3 class="vc-title">{{ m.name }}</h3>
+            @if (m.singer) {
+              <span class="vc-badge">{{ t.cast.singer }}</span>
+            }
+            @if (m.referenceSource) {
+              <span class="vc-badge" data-testid="cast-source">{{ m.referenceSource === 'own' ? t.cast.own : t.cast.generated }}</span>
+            }
+          </div>
+          <p class="vc-note">{{ m.description }}</p>
+          @if (m.reference) {
+            @for (src of [picture(m.name)]; track src) {
+              <img class="card__picture" data-testid="cast-picture" [src]="src" [alt]="t.cast.pictureOf(m.name)" />
+            }
+          } @else {
+            <p class="card__none vc-note" data-testid="cast-no-picture">{{ t.cast.noPicture }}</p>
+          }
+          @if (drawing(m.name)) {
+            <p class="vc-note" role="status" data-testid="cast-drawing">{{ t.cast.drawing }}</p>
+          }
+          <div class="vc-row">
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-draw" [disabled]="store.busy() !== null" (click)="draw(m.name)">
+              {{ m.reference ? t.cast.drawAgain : t.cast.draw }}
+            </button>
+            <label class="vc-btn upload transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" [class.upload--off]="store.busy() !== null">
+              <span>{{ t.cast.upload }}</span>
+              <input #file type="file" accept="image/png,image/jpeg,image/webp" data-testid="cast-upload" [disabled]="store.busy() !== null" (change)="choose(m.name, file)" />
+            </label>
+          </div>
+          @if (refused() && refusedFor() === m.name) {
+            <p class="refused" role="alert" data-testid="cast-refused">{{ refused() === 'tooBig' ? t.cast.tooBig : t.cast.notAPicture }}</p>
+          }
+        </article>
+      }
+    </div>
+
+    <p class="vc-note">{{ t.cast.drawNote }} {{ t.cast.changeNote }}</p>
+    @if (missing().length) {
+      <p class="vc-note" data-testid="cast-missing">{{ t.cast.missing(missing().join(', ')) }}</p>
+    }
+    <div class="vc-row">
+      <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-approve" [disabled]="!canApprove()" (click)="approve()">{{ t.cast.approve }}</button>
+      <span class="vc-badge" [class.vc-badge--ok]="approved()" [class.vc-badge--warn]="!approved()" data-testid="cast-state">
+        {{ approved() ? t.cast.approved : again() ? t.cast.toApproveAgain : t.cast.toApprove }}
+      </span>
+    </div>
+  }
+</section>

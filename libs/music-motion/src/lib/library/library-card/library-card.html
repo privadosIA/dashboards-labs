@@ -1,0 +1,35 @@
+<article class="card" [class.mine]="mine()" [attr.data-testid]="'item-' + item().name" [attr.data-source]="item().source">
+  <div class="picture" [style.background]="backdrop">
+    @if (picture(); as src) {
+      <img [src]="src" alt="" data-testid="picture" />
+    } @else {
+      <span class="none" data-testid="no-picture">{{ t.noPicture }}</span>
+    }
+  </div>
+  <div class="body">
+    <h3>
+      {{ item().name }}
+      <span class="mark" data-testid="source">{{ t.sources[item().source] }}</span>
+    </h3>
+    @if (item().description) {
+      <p class="description">{{ item().description }}</p>
+    }
+    @if (counts().length) {
+      <p class="meta">{{ counts().join(' · ') }}</p>
+    }
+    @if (mine()) {
+      <div class="actions">
+        <button type="button" class="open" data-testid="edit" (click)="edit.emit()">{{ t.edit }}</button>
+        <button type="button" data-testid="preview" (click)="preview.emit()">{{ t.previewAction }}</button>
+        <button type="button" data-testid="duplicate" (click)="duplicate.emit()">{{ t.duplicate }}</button>
+        <button type="button" data-testid="remove" (click)="remove.emit()">{{ t.remove }}</button>
+      </div>
+    } @else {
+      <p class="note" data-testid="builtin-note">{{ t.builtinNote }}</p>
+      <div class="actions">
+        <button type="button" class="open" data-testid="preview" (click)="preview.emit()">{{ t.previewAction }}</button>
+        <button type="button" data-testid="duplicate" (click)="duplicate.emit()">{{ t.duplicate }}</button>
+      </div>
+    }
+  </div>
+</article>

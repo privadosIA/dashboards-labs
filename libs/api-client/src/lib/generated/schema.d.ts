@@ -16974,7 +16974,7 @@ export interface components {
                     [key: string]: unknown;
                 };
             };
-            /** @description The name of the dashboard making the request, its own (for example `my-dashboard`): 1 to 32 lowercase letters, digits or hyphens. Without it, `unknown` applies; if it does not match the pattern, `422` and nothing is created. It is saved in the project's `scenes.yaml` and in the run, and is used to group in the statistics and the metrics. */
+            /** @description The name of the dashboard making the request, its own (for example `video-studio`): 1 to 32 lowercase letters, digits or hyphens. Without it, `unknown` applies; if it does not match the pattern, `422` and nothing is created. It is saved in the project's `scenes.yaml` and in the run, and is used to group in the statistics and the metrics. */
             client?: string;
         };
         Generation: {
@@ -18717,7 +18717,7 @@ export interface components {
             variants?: number;
             /** @description The label the client puts on the retouch. */
             adult?: boolean;
-            /** @description The name of the dashboard making the request, its own (for example `my-dashboard`): 1 to 32 lowercase letters, digits or hyphens. Without it, `unknown` applies; if it does not match the pattern, `422` and nothing is created. It is saved in the project's `scenes.yaml` and in the run, and is used to group in the statistics and the metrics. */
+            /** @description The name of the dashboard making the request, its own (for example `video-studio`): 1 to 32 lowercase letters, digits or hyphens. Without it, `unknown` applies; if it does not match the pattern, `422` and nothing is created. It is saved in the project's `scenes.yaml` and in the run, and is used to group in the statistics and the metrics. */
             client?: string;
         };
         ImageEditResult: {

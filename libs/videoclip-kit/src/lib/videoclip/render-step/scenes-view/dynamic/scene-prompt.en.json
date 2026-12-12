@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "id": "scene-prompt",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "Prompt of the scene",
+      "props": {
+        "rows": 4
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "A scene needs a prompt."
+        }
+      }
+    }
+  ]
+}

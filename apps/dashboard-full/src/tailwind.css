@@ -10,9 +10,17 @@
 
 /* Only the templates of this dashboard and of the libraries it shows. Add a line when it starts to show another library. */
 @source './app';
+@source '../../../libs/motion-edit-kit/src';
+@source '../../../libs/motion-editor/src';
 @source '../../../libs/motion-parts/src';
+@source '../../../libs/music-motion/src';
+@source '../../../libs/music-studio-kit/src';
 @source '../../../libs/paged-list/src';
 @source '../../../libs/server-connection/src';
+@source '../../../libs/vector-editor/src';
+@source '../../../libs/vector-studio-kit/src';
+@source '../../../libs/video-studio-kit/src';
+@source '../../../libs/videoclip-kit/src';
 
 @theme inline {
   /* Tailwind's defaults for these go away: a class from them must not draw a colour, size, corner or shadow that is not a token. */

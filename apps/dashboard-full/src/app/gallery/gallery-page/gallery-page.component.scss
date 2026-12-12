@@ -212,3 +212,8 @@
     color: var(--lab-accent);
   }
 }
+
+// The videos the generation API made (every dashboard's): a section of their own under the projects' media.
+.api-videos {
+  margin-top: var(--lab-space-5, 2rem);
+}

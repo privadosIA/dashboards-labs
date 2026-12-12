@@ -1,0 +1,119 @@
+<section class="project vc-stack" data-testid="project-step">
+  <p class="vc-note">{{ t.project.intro }}</p>
+  @if (!store.chop()) {
+    <p class="vc-note" data-testid="project-needs-chop">{{ t.project.needsChop }}</p>
+  } @else {
+    <div class="vc-card vc-stack">
+      <h3 class="vc-title">{{ t.project.continuityTitle }}</h3>
+      <dynamic-form [schema]="topSchema()" [(model)]="top" [showDefaultActions]="false" (statusChange)="topValid.set($event === 'VALID')" />
+      @if (!castApproved()) {
+        <div class="vc-row">
+          <p class="vc-note" data-testid="project-needs-cast">{{ t.project.continuityNeedsCast }}</p>
+          <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="project-go-cast" (click)="store.go('cast')">{{ t.project.goToCast }}</button>
+        </div>
+      }
+      @if (continuity() === 'continuous') {
+        <p class="vc-note" data-testid="project-continuous-note">{{ t.project.continuousNote }}</p>
+      }
+      @if (continuity() === 'keyframes') {
+        <p class="vc-note" data-testid="project-keyframes-note">{{ t.project.keyframesNote }}</p>
+      }
+      @if (continuity() !== 'look') {
+        <p class="vc-note" data-testid="project-retouch-note">{{ t.project.retouchEngineNote(retouchEngine(), continuity()) }}</p>
+      }
+      <p class="vc-note">{{ t.project.writersNote }}</p>
+      <p class="vc-note">{{ t.project.baseHint }}</p>
+    </div>
+
+    <div class="vc-card vc-stack">
+      <h3 class="vc-title">{{ t.project.piecesTitle }}</h3>
+      <ol class="list" appAutoAnimate>
+        @for (p of pieces(); track p.n) {
+          <li class="piece vc-stack" data-testid="project-piece" [attr.data-piece]="p.n">
+            <div class="vc-row">
+              <strong>{{ t.project.piece(p.n) }}</strong>
+              <span class="vc-note">{{ format(p.seconds) }}</span>
+              @if (p.outro) {
+                <span class="vc-badge" data-testid="project-outro">{{ t.project.outroNote }}</span>
+              }
+              @if (plannedOf(p.n); as planned) {
+                <span class="vc-badge">{{ t.project.scenes(planned.scenes.length) }}</span>
+                @if (planned.cast) {
+                  <span class="vc-badge vc-badge--ok" data-testid="project-cast">{{ t.project.castShows(planned.cast) }}</span>
+                }
+                @if (planned.chainClips !== undefined) {
+                  <span class="vc-badge" data-testid="project-chain">{{ t.project.chain(planned.chainClips) }}</span>
+                }
+                @if (planned.continues) {
+                  <span class="vc-badge" data-testid="project-continues">{{ continuity() === 'keyframes' ? t.project.closedBy(planned.continues) : t.project.continues(planned.continues) }}</span>
+                }
+                @if (planned.endsOn) {
+                  <span class="vc-badge" data-testid="project-ends-on">{{ t.project.endsOnPiece(planned.endsOn) }}</span>
+                }
+              }
+            </div>
+            <dynamic-form [schema]="schemaFor(p)" [model]="rowOf(p)" (modelChange)="changeRow(p, $event)" [showDefaultActions]="false" />
+            @switch (kindOf(p)) {
+              @case ('picture') {
+                <p class="vc-note" data-testid="project-picture-note">{{ t.project.pictureNote }}</p>
+              }
+              @case ('motion') {
+                <p class="vc-note" data-testid="project-motion-note" [attr.title]="t.project.motionNote">{{ t.project.motionNote }}</p>
+              }
+              @case ('clip') {
+                <p class="vc-note">{{ t.project.clipAudioNote }}</p>
+              }
+            }
+            @if (shotsOf(p.n).length) {
+              <ul class="shots" [attr.aria-label]="t.project.shots">
+                @for (s of shotsOf(p.n); track s.scene) {
+                  <li data-testid="project-shot">
+                    {{ t.project.shot(s.scene, format(s.start), format(s.end)) }}
+                    @if (s.singer) {
+                      <span class="vc-badge" data-testid="project-singer">{{ t.project.singerMark }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ol>
+    </div>
+
+    @if (plan()?.warnings?.length) {
+      <div class="vc-card vc-stack" data-testid="project-warnings">
+        <h3 class="vc-title">{{ t.project.warnings }}</h3>
+        <ul class="warnings">
+          @for (w of plan()!.warnings; track w) {
+            <li>{{ w }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <div class="vc-row" appAutoAnimate>
+      @switch (check().state) {
+        @case ('checking') {
+          <span class="vc-note" role="status" data-testid="project-checking">{{ t.project.checking }}</span>
+        }
+        @case ('refused') {
+          <p class="refusal" role="alert" data-testid="project-refused">{{ t.project.checkFailed }} {{ refusal() }}</p>
+        }
+        @default {
+          <span class="vc-badge vc-badge--ok" data-testid="project-ok">{{ t.project.ready }}</span>
+        }
+      }
+    </div>
+
+    <div class="vc-row">
+      <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="project-make" [disabled]="!canMake()" (click)="make()">
+        {{ making() ? t.project.making : t.project.make }}
+      </button>
+      @if (made(); as m) {
+        <span class="vc-badge vc-badge--ok" data-testid="project-made">{{ t.project.made(m.id) }}</span>
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="project-go-render" (click)="store.go('render')">{{ t.project.goToRender }}</button>
+      }
+    </div>
+  }
+</section>

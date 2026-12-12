@@ -14,6 +14,7 @@ import { RepaintDialogComponent } from '../wave/repaint-dialog.component';
 import { SeparateDialogComponent } from '../wave/separate-dialog.component';
 import { MixDialogComponent } from '../mix/mix-dialog.component';
 import { OwnSongDialogComponent } from '../own-song/own-song-dialog.component';
+import { OwnVideoDialogComponent } from '../own-video/own-video-dialog.component';
 import { MusicStore } from '../music.store';
 import { MusicPageComponent } from './music-page.component';
 import { AvailabilityStore } from '../../core/availability.store';
@@ -354,6 +355,26 @@ describe('MusicPageComponent', () => {
       await click('[data-testid="add-own-song"]');
       expect(dialogOpen).toHaveBeenCalledTimes(1);
       expect(dialogOpen.mock.calls[0][0]).toBe(OwnSongDialogComponent);
+    });
+
+    it('opens the dialog of lyrics over your video, and opens the piece it made in the editor', async () => {
+      await open();
+      expect(q<HTMLButtonElement>('[data-testid="add-own-video"]').textContent).toContain('vídeo');
+      const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      dialogOpen.mockClear();
+      dialogOpen.mockReturnValueOnce({ afterClosed: () => of('api-mm-9') });
+      await click('[data-testid="add-own-video"]');
+      expect(dialogOpen).toHaveBeenCalledTimes(1);
+      expect(dialogOpen.mock.calls[0][0]).toBe(OwnVideoDialogComponent);
+      expect(go).toHaveBeenCalledWith('/animation/motion-edit/pieces/api-mm-9');
+    });
+
+    it('opens nothing when the dialog of lyrics over your video is closed without making one', async () => {
+      await open();
+      const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      dialogOpen.mockReturnValueOnce({ afterClosed: () => of(undefined) });
+      await click('[data-testid="add-own-video"]');
+      expect(go).not.toHaveBeenCalled();
     });
 
     it('adds, reorders and removes tracks', async () => {

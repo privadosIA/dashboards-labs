@@ -37,6 +37,86 @@
   </div>
   @if (!simple.simple()) {
     <div moActions class="section-links" data-testid="section-links">
+      @if (links.shown('animation')) {
+        <a
+          mat-stroked-button
+          class="mo-compact"
+          routerLink="/animation"
+          target="_blank"
+          (click)="openSection($event)"
+          data-testid="open-animation"
+          i18n-aria-label="@@projects.openAnimationAria"
+          aria-label="Animation, opens in a new tab"
+        >
+          <mat-icon>animation</mat-icon>
+          <ng-container i18n="@@projects.openAnimation">Animation</ng-container>
+          <mat-icon iconPositionEnd class="new-tab" aria-hidden="true">open_in_new</mat-icon>
+        </a>
+      }
+      @if (links.shown('video')) {
+        <a
+          mat-stroked-button
+          class="mo-compact"
+          routerLink="/video"
+          target="_blank"
+          (click)="openSection($event)"
+          data-testid="open-video"
+          i18n-aria-label="@@projects.openVideoAria"
+          aria-label="Video, opens in a new tab"
+        >
+          <mat-icon>movie</mat-icon>
+          <ng-container i18n="@@projects.openVideo">Video</ng-container>
+          <mat-icon iconPositionEnd class="new-tab" aria-hidden="true">open_in_new</mat-icon>
+        </a>
+      }
+      @if (links.shown('music')) {
+        <a
+          mat-stroked-button
+          class="mo-compact"
+          routerLink="/music"
+          target="_blank"
+          (click)="openSection($event)"
+          data-testid="open-music"
+          i18n-aria-label="@@projects.openMusicAria"
+          aria-label="Music, opens in a new tab"
+        >
+          <mat-icon>music_note</mat-icon>
+          <ng-container i18n="@@projects.openMusic">Music</ng-container>
+          <mat-icon iconPositionEnd class="new-tab" aria-hidden="true">open_in_new</mat-icon>
+        </a>
+      }
+      @if (links.shown('flow')) {
+        <a
+          mat-stroked-button
+          class="mo-compact"
+          routerLink="/animation/motion-edit/flow"
+          target="_blank"
+          (click)="openSection($event)"
+          data-testid="open-flow"
+          i18n-aria-label="@@projects.openFlowAria"
+          aria-label="Guided flow, opens in a new tab"
+        >
+          <mat-icon>route</mat-icon>
+          <ng-container i18n="@@projects.openFlow">Guided flow</ng-container>
+          <mat-icon iconPositionEnd class="new-tab" aria-hidden="true">open_in_new</mat-icon>
+        </a>
+      }
+      @if (links.shown('dataset')) {
+        <a
+          mat-stroked-button
+          class="mo-compact"
+          routerLink="/dataset"
+          target="_blank"
+          (click)="openSection($event)"
+          data-testid="open-dataset"
+          i18n-aria-label="@@projects.openDatasetAria"
+          aria-label="Dataset, opens in a new tab"
+        >
+          <mat-icon>dataset</mat-icon>
+          <ng-container i18n="@@projects.openDataset">Dataset</ng-container>
+          <mat-icon iconPositionEnd class="new-tab" aria-hidden="true">open_in_new</mat-icon>
+        </a>
+      }
       @if (links.shown('models3d') && library3dAvailable()) {
         <a
           mat-stroked-button

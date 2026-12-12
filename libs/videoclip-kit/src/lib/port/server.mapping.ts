@@ -1,0 +1,240 @@
+import type { Estimate, ProjectScenes, RunProgress, RunState, Scene, SceneProgress, CacheFreed, CacheFreedAll, CastMember, Chop, ChopPiece, ChopSilence, Direction, PiecePrompts, PlannedPiece, ProjectChoices, ProjectPlan, Shot, Treatment } from './model';
+
+/** The server's words for what the videoclip answers. The contract describes these answers in prose, so they are typed here, field by field, as the screens use them. */
+export interface RawLine {
+  text: string;
+  start: number;
+  end: number;
+  heard?: 'yes' | 'missing' | 'doubtful' | 'squeezed';
+}
+export interface RawPiece {
+  n: number;
+  start: number;
+  end: number;
+  seconds: number;
+  frames: number;
+  section?: string;
+  outro?: boolean;
+  doubtful?: boolean;
+  lines?: RawLine[];
+}
+export interface RawManifest {
+  seconds: number;
+  fps: number;
+  size: string;
+  cut?: { notes?: string[]; silence?: { head_seconds?: number; tail_seconds?: number; trimmed?: boolean } };
+  pieces: RawPiece[];
+}
+export interface RawCast {
+  name: string;
+  description?: string;
+  singer?: boolean;
+  reference?: string;
+  reference_source?: 'generated' | 'own';
+}
+export interface RawTreatment {
+  logline: string;
+  look?: { palette?: string; lens?: string; era?: string; grain?: string };
+  arc: string;
+  cast?: RawCast[];
+  cast_approved?: boolean;
+  by?: string;
+  approved?: boolean;
+  note?: string;
+  provider?: string;
+  model?: string;
+}
+export interface RawPrompt {
+  image_prompt: string;
+  video_prompt: string;
+  camera?: string;
+  shot_size?: string;
+  energy?: string;
+  cast?: string[];
+  singer_on_camera?: boolean;
+  continuity_note?: string;
+  by?: string;
+  note?: string;
+}
+export interface RawDirection {
+  folder?: string;
+  direction?: { treatment?: RawTreatment; pieces?: RawPrompt[] };
+  fallback?: number;
+  review?: number;
+  suggestion?: string;
+}
+export interface RawPlanned {
+  n: number;
+  kind: PlannedPiece['kind'];
+  lyrics: PlannedPiece['lyrics'];
+  scenes: string[];
+  seconds: number;
+  frames?: number;
+  singer?: boolean;
+  outro?: boolean;
+  cast?: string;
+  continues?: string;
+  ends_on?: string;
+  chain_clips?: number;
+}
+export interface RawProject {
+  id?: string;
+  yaml: string;
+  pieces?: RawPlanned[];
+  warnings?: string[];
+  shots?: { scene: string; piece: number; start: number; end: number; singer?: boolean }[];
+}
+
+export const toChop = (raw: RawManifest, folder: string): Chop => {
+  const silence = raw.cut?.silence;
+  const pieces: ChopPiece[] = raw.pieces.map((p) => ({
+    n: p.n,
+    start: p.start,
+    end: p.end,
+    seconds: p.seconds,
+    frames: p.frames,
+    ...(p.section ? { section: p.section } : {}),
+    outro: p.outro === true,
+    doubtful: p.doubtful === true,
+    lines: p.lines ?? [],
+  }));
+  const found: ChopSilence | null = silence
+    ? { trimmed: silence.trimmed === true, ...(silence.head_seconds !== undefined ? { headSeconds: silence.head_seconds } : {}), ...(silence.tail_seconds !== undefined ? { tailSeconds: silence.tail_seconds } : {}) }
+    : null;
+  return { folder, seconds: raw.seconds, fps: raw.fps, size: raw.size, notes: raw.cut?.notes ?? [], silence: found, pieces };
+};
+
+const toMember = (m: RawCast): CastMember => ({ name: m.name, description: m.description ?? '', singer: m.singer === true, reference: m.reference ?? null, referenceSource: m.reference_source ?? null });
+
+export const toTreatment = (raw: RawTreatment): Treatment => ({
+  logline: raw.logline,
+  look: { palette: raw.look?.palette ?? '', ...(raw.look?.lens ? { lens: raw.look.lens } : {}), ...(raw.look?.era ? { era: raw.look.era } : {}), ...(raw.look?.grain ? { grain: raw.look.grain } : {}) },
+  arc: raw.arc,
+  cast: (raw.cast ?? []).map(toMember),
+  castApproved: raw.cast_approved === true,
+  by: raw.by ?? '',
+  approved: raw.approved === true,
+  ...(raw.note ? { note: raw.note } : {}),
+  ...(raw.provider ? { provider: raw.provider } : {}),
+  ...(raw.model ? { model: raw.model } : {}),
+});
+
+const toPrompts = (raw: RawPrompt, n: number): PiecePrompts => ({
+  n,
+  imagePrompt: raw.image_prompt,
+  videoPrompt: raw.video_prompt,
+  camera: raw.camera ?? '',
+  ...(raw.shot_size ? { shotSize: raw.shot_size } : {}),
+  ...(raw.energy ? { energy: raw.energy } : {}),
+  cast: raw.cast ?? [],
+  singerOnCamera: raw.singer_on_camera === true,
+  continuityNote: raw.continuity_note ?? '',
+  by: raw.by ?? '',
+  ...(raw.note ? { note: raw.note } : {}),
+});
+
+/** What the director wrote: the treatment (if any) and the prompts of the pieces, numbered from 1 in the order the server keeps them. */
+export const toDirection = (raw: RawDirection | null | undefined): Direction => ({
+  treatment: raw?.direction?.treatment ? toTreatment(raw.direction.treatment) : null,
+  prompts: (raw?.direction?.pieces ?? []).map((p, i) => toPrompts(p, i + 1)),
+  ...(raw?.fallback ? { fallback: raw.fallback } : {}),
+  ...(raw?.review ? { review: raw.review } : {}),
+  ...(raw?.suggestion ? { suggestion: raw.suggestion } : {}),
+});
+
+export const toPlan = (raw: RawProject): ProjectPlan => ({
+  ...(raw.id ? { id: raw.id } : {}),
+  yaml: raw.yaml,
+  pieces: (raw.pieces ?? []).map((p) => ({
+    n: p.n,
+    kind: p.kind,
+    lyrics: p.lyrics,
+    scenes: p.scenes,
+    seconds: p.seconds,
+    ...(p.frames !== undefined ? { frames: p.frames } : {}),
+    singer: p.singer === true,
+    outro: p.outro === true,
+    ...(p.cast ? { cast: p.cast } : {}),
+    ...(p.continues ? { continues: p.continues } : {}),
+    ...(p.ends_on ? { endsOn: p.ends_on } : {}),
+    ...(p.chain_clips !== undefined ? { chainClips: p.chain_clips } : {}),
+  })),
+  warnings: raw.warnings ?? [],
+  shots: (raw.shots ?? []).map((s): Shot => ({ scene: s.scene, piece: s.piece, start: s.start, end: s.end, singer: s.singer === true })),
+});
+
+/** The body of `chop/project`, in the server's words. */
+export function projectBody(choices: ProjectChoices, dryRun: boolean): Record<string, unknown> {
+  const pieces: Record<string, Record<string, unknown>> = {};
+  for (const [n, c] of Object.entries(choices.pieces ?? {})) {
+    pieces[n] = {
+      ...(c.kind ? { kind: c.kind } : {}),
+      ...(c.lyrics ? { lyrics: c.lyrics } : {}),
+      ...(c.clip ? { clip: c.clip } : {}),
+      ...(c.clipStart !== undefined ? { clip_start: c.clipStart } : {}),
+      ...(c.clipAudio !== undefined ? { clip_audio: c.clipAudio } : {}),
+    };
+  }
+  return {
+    ...(choices.id ? { id: choices.id } : {}),
+    yaml: choices.yaml,
+    ...(choices.lyrics ? { lyrics: choices.lyrics } : {}),
+    ...(choices.crossfade !== undefined ? { crossfade: choices.crossfade } : {}),
+    ...(choices.maxClipSeconds !== undefined ? { max_clip_seconds: choices.maxClipSeconds } : {}),
+    ...(choices.continuity ? { continuity: choices.continuity } : {}),
+    ...(choices.chainClips ? { chain_clips: choices.chainClips } : {}),
+    ...(choices.retouchEngine ? { retouch_engine: choices.retouchEngine } : {}),
+    ...(choices.provider ? { provider: choices.provider } : {}),
+    ...(choices.model ? { model: choices.model } : {}),
+    ...(Object.keys(pieces).length ? { pieces } : {}),
+    ...(dryRun ? { dry_run: true } : {}),
+  };
+}
+
+export const toFreed = (raw: { freed_bytes: number; cache_bytes: number }): CacheFreed => ({ freedBytes: raw.freed_bytes, cacheBytes: raw.cache_bytes });
+
+export const toFreedAll = (raw: { freed_bytes: number; projects: { id: string; freed_bytes: number }[]; skipped: { id: string; reason: string }[] }): CacheFreedAll => ({
+  freedBytes: raw.freed_bytes,
+  projects: raw.projects.map((p) => ({ id: p.id, freedBytes: p.freed_bytes })),
+  skipped: raw.skipped,
+});
+
+type RawScene = Record<string, unknown>;
+
+/** The scenes of `GET /api/projects/{id}/config` (`parsed.scenes[]` is prose in the contract): the fields the view uses, read with a guard. */
+export function toScenes(raw: { yaml?: unknown; parsed?: { scenes?: unknown; defaults?: unknown } } | null): ProjectScenes {
+  const list = Array.isArray(raw?.parsed?.scenes) ? (raw?.parsed?.scenes as unknown[]) : [];
+  const scenes: Scene[] = list
+    .filter((x): x is RawScene => !!x && typeof x === 'object' && typeof (x as RawScene)['id'] === 'string')
+    .map((x) => ({
+      id: x['id'] as string,
+      prompt: typeof x['prompt'] === 'string' ? x['prompt'] : '',
+      ...(typeof x['depends_on'] === 'string' && x['depends_on'] ? { dependsOn: x['depends_on'] } : {}),
+      ...(typeof x['retouch'] === 'string' && x['retouch'] ? { retouch: x['retouch'] } : {}),
+      ...(Array.isArray(x['retouch_refs']) && x['retouch_refs'].some((r) => typeof r === 'string') ? { retouchRefs: (x['retouch_refs'] as unknown[]).filter((r): r is string => typeof r === 'string' && r !== '') } : {}),
+      ...(typeof x['end_from'] === 'string' && x['end_from'] ? { endFrom: x['end_from'] } : {}),
+    }));
+  const defaults = raw?.parsed?.defaults as { retouch?: { model_set?: { ideogram?: unknown } } } | undefined;
+  return { yaml: typeof raw?.yaml === 'string' ? raw.yaml : '', scenes, ...(defaults?.retouch?.model_set?.ideogram === true ? { ideogram: true } : {}) };
+}
+
+export const toEstimate = (raw: { seconds: number; source: Estimate['source']; cached_phases?: number }): Estimate => ({ seconds: raw.seconds, source: raw.source, cachedPhases: raw.cached_phases ?? 0 });
+
+/** What the run's events say of the scenes: the last phase each was seen in, and whether it ended. `_global` is the join of the scenes, not a scene. */
+export function sceneProgress(events: readonly { type?: string; scene_id?: string; phase?: string }[]): SceneProgress[] {
+  const seen = new Map<string, SceneProgress>();
+  for (const e of events) {
+    if (!e.scene_id || e.scene_id === '_global' || !e.phase) continue;
+    if (e.type === 'phase_start') seen.set(e.scene_id, { id: e.scene_id, phase: e.phase, done: false });
+    else if (e.type === 'phase_end') seen.set(e.scene_id, { id: e.scene_id, phase: e.phase, done: true });
+  }
+  return [...seen.values()];
+}
+
+export const toRun = (raw: { run: { id: string; state: RunState; error?: string; artifact?: string } }, scenes: readonly SceneProgress[]): RunProgress => ({
+  id: raw.run.id,
+  state: raw.run.state,
+  ...(raw.run.error ? { error: raw.run.error } : {}),
+  ...(raw.run.artifact ? { artifact: raw.run.artifact } : {}),
+  scenes,
+});

@@ -1,0 +1,34 @@
+{
+  "version": "1.0",
+  "id": "cast-member",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "name",
+      "type": "text",
+      "label": "Nombre",
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Cada personaje necesita un nombre."
+        }
+      }
+    },
+    {
+      "key": "description",
+      "type": "textarea",
+      "label": "Descripción",
+      "props": {
+        "rows": 2
+      }
+    },
+    {
+      "key": "singer",
+      "type": "checkbox",
+      "label": "Es el cantante",
+      "defaultValue": false
+    }
+  ]
+}

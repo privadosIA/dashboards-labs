@@ -1,0 +1,41 @@
+<section class="library">
+  <header>
+    <h1>{{ t.title }}</h1>
+    <p>{{ t.intro }}</p>
+    <p class="used" data-testid="used-in">{{ t.usedIn }}</p>
+  </header>
+
+  @if (refused()) {
+    <p class="refused" role="alert" data-testid="refused">{{ refused() }}</p>
+  }
+
+  @for (s of sections; track s.kind) {
+    <section class="kind" [attr.data-testid]="'section-' + s.kind">
+      <div class="head">
+        <h2>{{ t.lists[s.kind] }}</h2>
+        <a class="new" [attr.data-testid]="'new-' + s.kind" [routerLink]="link('library', s.kind, 'new')">{{ t.newItem[s.kind] }}</a>
+      </div>
+      @if (s.items(); as items) {
+        @if (items.length === 0) {
+          <div class="notice" [attr.data-testid]="'empty-' + s.kind">
+            <p>{{ t.empty[s.kind] }}</p>
+          </div>
+        } @else {
+          <lab-paged-list [listId]="'library-' + s.kind" [data]="items" [lang]="lang">
+            <ng-template let-page>
+              <ul class="list" appAutoAnimate>
+                @for (item of page; track item.name) {
+                  <li>
+                    <app-library-card [kind]="s.kind" [item]="item" (edit)="edit(s.kind, item)" (duplicate)="duplicate(s.kind, item)" (preview)="preview(s.kind, item)" (remove)="remove(s.kind, item)" />
+                  </li>
+                }
+              </ul>
+            </ng-template>
+          </lab-paged-list>
+        }
+      } @else {
+        <app-list-loading [label]="common.loading" [rows]="2" />
+      }
+    </section>
+  }
+</section>

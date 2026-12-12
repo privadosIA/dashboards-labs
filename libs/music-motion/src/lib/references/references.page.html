@@ -1,0 +1,31 @@
+<section class="references">
+  <header>
+    <h1>{{ t.title }}</h1>
+    <p>{{ t.intro }}</p>
+  </header>
+
+  <app-add-reference />
+
+  @if (refused()) {
+    <p class="refused" role="alert" data-testid="refused">{{ refused() }}</p>
+  }
+
+  @if (references() === null) {
+    <app-list-loading [label]="common.loading" />
+  } @else if (references()!.length === 0) {
+    <div class="notice" data-testid="empty">
+      <p>{{ t.empty }}</p>
+    </div>
+  } @else {
+    <app-list-filter [label]="common.filters.state" [options]="chips()" [(value)]="state" [searchLabel]="common.filters.searchReferences" [(query)]="query" />
+    <lab-paged-list listId="motion-references" [data]="references()!" [lang]="lang" [filter]="match()" [emptyFilterText]="common.filters.none">
+      <ng-template let-page>
+        <ul class="list">
+          @for (r of page; track r.id) {
+            <li><app-reference-card [reference]="r" [taught]="taught()[r.id] ?? null" (open)="open($event)" (remove)="remove($event)" /></li>
+          }
+        </ul>
+      </ng-template>
+    </lab-paged-list>
+  }
+</section>

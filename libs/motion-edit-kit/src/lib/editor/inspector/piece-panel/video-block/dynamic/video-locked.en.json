@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "id": "motion-edit-video-locked",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "scrim",
+      "type": "number",
+      "label": "Scrim over the video (0 to 0.8)",
+      "defaultValue": 0.3,
+      "props": {
+        "step": 0.05
+      },
+      "validation": {
+        "min": 0,
+        "max": 0.8,
+        "messages": {
+          "min": "From 0 to 0.8.",
+          "max": "From 0 to 0.8."
+        }
+      }
+    }
+  ]
+}

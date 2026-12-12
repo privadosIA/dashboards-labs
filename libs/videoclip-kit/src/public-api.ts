@@ -1,0 +1,11 @@
+export { LanguageService } from './lib/core/language';
+export { VIDEOCLIP_BASE, VIDEOCLIP_OPTIONS, type VideoclipOptions } from './lib/core/options';
+export { textsFor, type Texts } from './lib/core/texts';
+export { provideVideoclip } from './lib/provide-videoclip';
+export { videoclipRoutes, type VideoclipRoutesOptions } from './lib/routes';
+export { songRefOf, videoclipCommands, type SongRef, type SongSource } from './lib/song/song-ref';
+export { InMemoryVideoclip } from './lib/port/in-memory.adapter';
+export * from './lib/port/model';
+export { VideoclipFailed, type FailureKind, type PromptsEdit, type TreatmentEdit, type VideoclipPort, type Writer } from './lib/port/port';
+export { ServerVideoclip } from './lib/port/server.adapter';
+export { VIDEOCLIP } from './lib/port/tokens';

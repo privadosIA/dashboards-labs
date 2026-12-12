@@ -1,0 +1,63 @@
+{
+  "version": "1.0",
+  "id": "treatment-edit",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "logline",
+      "type": "textarea",
+      "label": "What the video is about",
+      "props": {
+        "rows": 2
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "The treatment needs a logline."
+        }
+      }
+    },
+    {
+      "key": "palette",
+      "type": "text",
+      "label": "Palette",
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "The treatment needs a palette."
+        }
+      }
+    },
+    {
+      "key": "lens",
+      "type": "text",
+      "label": "Lens"
+    },
+    {
+      "key": "era",
+      "type": "text",
+      "label": "Era"
+    },
+    {
+      "key": "grain",
+      "type": "text",
+      "label": "Texture"
+    },
+    {
+      "key": "arc",
+      "type": "textarea",
+      "label": "Arc, from verses to choruses",
+      "props": {
+        "rows": 3
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "The treatment needs an arc."
+        }
+      }
+    }
+  ]
+}

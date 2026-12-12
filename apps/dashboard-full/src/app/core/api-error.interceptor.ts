@@ -22,11 +22,16 @@ export const SKIP_ERROR_TOAST = new HttpContextToken<boolean>(() => false);
  * can attach field-level handling (e.g. the editor's save flow).
  */
 /**
- * Whatever goes through `@lab/api-client` says what failed beside the form it is about, with the server's own reason, and `ApiClient`
- * marks its requests so that no second notice opens. The prefixes below are the routes of screens that explain their own failures,
- * kept for the calls that do not go through the client (this edition has none).
+ * Whatever goes through `@lab/api-client` (the Animation, Video and Music sections) says what failed beside the piece, the
+ * form or the song it is about, with the server's own reason, and `ApiClient` marks its requests so that no second notice opens.
+ * The prefixes below are the same screens' own routes, kept for the calls that do not go through the client.
+ *
+ * The screens of the Animation section (`@lab/music-motion`), of the Video section (`@lab/video-studio-kit`), of the Vector section
+ * (`@lab/vector-studio-kit`, which sends and lists parts through the same `/api/music-motion/` routes) and of the Motion Edit section (`@lab/motion-edit-kit`, which reads and saves pieces through them too) say what
+ * failed beside the piece or the form they are about, with the server's own reason, so a failure of their routes does not
+ * also open a snackbar.
  */
-const EXPLAINED_BY_THE_SCREEN: string[] = [];
+const EXPLAINED_BY_THE_SCREEN = ['/api/music-motion/', '/api/generation', '/api/video-edits', '/api/motions', '/api/image-edits'];
 
 export const apiErrorInterceptor: HttpInterceptorFn = (req, next) => {
   const snack = inject(MatSnackBar);

@@ -1,0 +1,29 @@
+<section class="maker" data-testid="clip-maker">
+  <p class="meta">{{ t().hint }}</p>
+  @if (!loaded()) {
+    <p class="meta" role="status">…</p>
+  } @else if (available().length === 0) {
+    <p class="meta" data-testid="clip-nothing">{{ t().nothing }}</p>
+  } @else {
+    <dynamic-form [schema]="schema()" [(model)]="value" [showDefaultActions]="false" showErrors="touched" (statusChange)="valid.set($event === 'VALID')" />
+    <p class="meta" data-testid="clip-seconds">{{ t().seconds(askedText()) }}</p>
+    @if (longer()) {
+      <p class="warn" data-testid="clip-too-long">{{ t().tooLong(seconds().toFixed(2), option()!.maxSeconds) }}</p>
+    }
+    <div class="actions">
+      <button type="button" class="ctl primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="clip-make" [disabled]="!canMake()" (click)="make()">{{ making() ? t().making : t().make }}</button>
+      @if (making()) {
+        <button type="button" class="ctl transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="clip-stop" (click)="stop()">{{ t().cancel }}</button>
+      }
+    </div>
+    @if (progress()) {
+      <p class="status" role="status" data-testid="clip-progress">{{ progress() }}</p>
+      @if (step()?.state === 'running') {
+        <progress class="bar" max="100" [value]="$any(step()).progress"></progress>
+      }
+    }
+  }
+  @if (problem()) {
+    <p class="refused" role="alert" data-testid="clip-problem">{{ problem() }}</p>
+  }
+</section>

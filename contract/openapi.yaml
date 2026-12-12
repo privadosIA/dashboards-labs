@@ -8549,7 +8549,7 @@ components:
       in: query
       required: false
       description: "Comma-separated list of clients (client names, `embedded` or `unknown`): only the items of those clients appear. A name that is not valid is a 400."
-      schema: { type: string, example: "my-dashboard,embedded" }
+      schema: { type: string, example: "video-studio,embedded" }
     ProjectId:
       name: id
       in: path
@@ -9340,7 +9340,7 @@ components:
           description: "The 3D scene of the option `blender`: `description` is the JSON of a scene, checked like a hand-written one for the request's `duration` (`422` naming each fault by its place). Only that option takes it. A generation reports `blender: {}`: the description is one of its `inputs` (`kind: scene`)."
           properties:
             description: { type: object, additionalProperties: true }
-        client: { type: string, pattern: '^[a-z0-9-]{1,32}$', description: "The name of the dashboard making the request, its own (for example `my-dashboard`): 1 to 32 lowercase letters, digits or hyphens. Without it, `unknown` applies; if it does not match the pattern, `422` and nothing is created. It is saved in the project's `scenes.yaml` and in the run, and is used to group in the statistics and the metrics." }
+        client: { type: string, pattern: '^[a-z0-9-]{1,32}$', description: "The name of the dashboard making the request, its own (for example `video-studio`): 1 to 32 lowercase letters, digits or hyphens. Without it, `unknown` applies; if it does not match the pattern, `422` and nothing is created. It is saved in the project's `scenes.yaml` and in the run, and is used to group in the statistics and the metrics." }
     Generation:
       type: object
       required: [id, state, progress, request, client, run_id, clip_seconds, created_at, size_bytes, inputs]
@@ -10826,7 +10826,7 @@ components:
         strength: { type: number, description: "How far it departs from the image, greater than 0 and at most 1; only `img2img` models take it." }
         variants: { type: integer, description: "From 1 to the model's `max_variants`." }
         adult: { type: boolean, description: "The label the client puts on the retouch." }
-        client: { type: string, pattern: '^[a-z0-9-]{1,32}$', description: "The name of the dashboard making the request, its own (for example `my-dashboard`): 1 to 32 lowercase letters, digits or hyphens. Without it, `unknown` applies; if it does not match the pattern, `422` and nothing is created. It is saved in the project's `scenes.yaml` and in the run, and is used to group in the statistics and the metrics." }
+        client: { type: string, pattern: '^[a-z0-9-]{1,32}$', description: "The name of the dashboard making the request, its own (for example `video-studio`): 1 to 32 lowercase letters, digits or hyphens. Without it, `unknown` applies; if it does not match the pattern, `422` and nothing is created. It is saved in the project's `scenes.yaml` and in the run, and is used to group in the statistics and the metrics." }
     ImageEditResult:
       type: object
       required: [variant, seed, image]

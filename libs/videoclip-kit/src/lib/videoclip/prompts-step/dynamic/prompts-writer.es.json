@@ -1,0 +1,19 @@
+{
+  "version": "1.0",
+  "id": "prompts-writer",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "provider",
+      "type": "text",
+      "label": "Proveedor (vacío: el configurado)"
+    },
+    {
+      "key": "model",
+      "type": "text",
+      "label": "Modelo (vacío: el del proveedor)"
+    }
+  ]
+}

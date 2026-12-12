@@ -1,0 +1,61 @@
+@use '../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.videoclip {
+  display: grid;
+  gap: var(--lab-space-4);
+  padding: var(--lab-space-4);
+  color: var(--lab-ink);
+}
+
+.videoclip__head h1 {
+  margin: 0;
+  font-size: var(--lab-fs-title);
+  font-weight: var(--lab-fw-title);
+}
+
+.videoclip__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  gap: var(--lab-space-2);
+  align-items: baseline;
+
+  &--open {
+    border-color: var(--lab-accent);
+  }
+}
+
+.step__state {
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.failure {
+  border-color: var(--lab-danger);
+}
+
+.failure__words {
+  margin: 0;
+  color: var(--lab-danger);
+  white-space: pre-line;
+}
+
+// A field with nothing to say under it takes no room (Material keeps a line free for hints and errors): the space between two stacked fields is then the dashboard's
+// own `--lab-field-gap` and nothing adds to it. The forms of every step are drawn inside this page, so the rule reaches them all.
+:host ::ng-deep .df-form .mat-mdc-form-field-subscript-wrapper:empty,
+:host ::ng-deep .df-form .mat-mdc-form-field:not(.mat-form-field-invalid) .mat-mdc-form-field-subscript-wrapper {
+  display: none;
+}

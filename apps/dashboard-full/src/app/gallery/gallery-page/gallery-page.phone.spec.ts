@@ -1,3 +1,4 @@
+import { provideVideoStudio } from '@lab/video-studio-kit';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -43,6 +44,7 @@ describe('GalleryPageComponent on a phone', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideVideoStudio({ lang: 'en', memory: true }),
         provideRouter([]),
         { provide: PhoneService, useValue: { phone } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
@@ -154,6 +156,7 @@ describe('GalleryPageComponent on a phone: songs', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideVideoStudio({ lang: 'en', memory: true }),
         provideRouter([]),
         { provide: PhoneService, useValue: { phone } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },

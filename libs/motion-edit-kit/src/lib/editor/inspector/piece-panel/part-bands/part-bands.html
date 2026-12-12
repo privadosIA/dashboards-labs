@@ -1,0 +1,11 @@
+@if (rows().length > 0) {
+  <div class="bands" data-testid="part-bands" role="img" [attr.aria-label]="t().title + ': ' + summary()" [attr.title]="summary()">
+    @for (r of rows(); track r.band) {
+      <span class="row" [attr.data-band]="r.band">
+        <span class="name">{{ r.label }}</span>
+        <span class="track"><span class="fill" data-testid="part-band-fill" [style.width.%]="r.percent"></span></span>
+        <span class="value">{{ r.percent }}%</span>
+      </span>
+    }
+  </div>
+}

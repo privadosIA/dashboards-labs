@@ -1,0 +1,57 @@
+<section class="parts">
+  <header>
+    <h1>{{ t.title }}</h1>
+    <p>{{ t.intro }}</p>
+  </header>
+
+  <p class="scratch">
+    <a class="new" data-testid="new-scratch" [routerLink]="link('parts', 'new')">{{ t.newFromScratch }}</a>
+    <a class="edit-link" data-testid="to-drafts" [routerLink]="link('drafts')">{{ t.toDrafts }}</a>
+    @if (vectorCatalog) {
+      <a class="edit-link" data-testid="vector-catalog" [routerLink]="vectorCatalog">{{ links.vectorCatalog }}</a>
+    }
+  </p>
+
+  @if (saved) {
+    <p class="ok" role="status" data-testid="saved">{{ t.savedPart(saved) }}</p>
+  }
+  @if (refused()) {
+    <p class="refused" role="alert" data-testid="refused">{{ refused() }}</p>
+  }
+
+  <section class="mine" data-testid="mine">
+    @if (mine() === null) {
+      <app-list-loading [label]="common.loading" />
+    } @else if (mine()!.length === 0) {
+      <div class="notice" data-testid="mine-empty">
+        <p>{{ t.mineEmpty }}</p>
+      </div>
+    } @else {
+      <app-list-filter [searchLabel]="t.filters.searchMinePlaceholder" [(query)]="search" />
+      <lab-paged-list listId="motion-parts-mine" [data]="mine()!" [filter]="mineFilter()" [emptyFilterText]="t.filters.noMineMatches" [lang]="lang">
+        <ng-template let-page>
+          <ul class="list">
+            @for (p of page; track p.name) {
+              <li class="card state-ready" [attr.data-testid]="'mine-' + p.name">
+                <div class="head">
+                  <h2>{{ p.name }}</h2>
+                </div>
+                <p class="meta">{{ p.description }}</p>
+                @if (p.fixedCopy) {
+                  <p class="copy" data-testid="fixed-copy" [attr.title]="notes.fixedCopyNote">
+                    <span class="mark">{{ notes.fixedCopy }}</span>
+                    <span class="meta">{{ notes.fixedCopyNote }}</span>
+                  </p>
+                }
+                <div class="actions">
+                  <button type="button" class="open" data-testid="mine-edit" (click)="edit(p)">{{ t.mineEdit }}</button>
+                  <button type="button" data-testid="mine-remove" (click)="removePart(p)">{{ t.mineRemove }}</button>
+                </div>
+              </li>
+            }
+          </ul>
+        </ng-template>
+      </lab-paged-list>
+    }
+  </section>
+</section>

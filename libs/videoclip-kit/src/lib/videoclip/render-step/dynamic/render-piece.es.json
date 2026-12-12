@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "id": "render-piece",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "piece",
+      "type": "select",
+      "label": "Pieza de la canción",
+      "options": [],
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Elige una pieza."
+        }
+      }
+    },
+    {
+      "key": "replace",
+      "type": "checkbox",
+      "label": "Vaciar antes los demás elementos de la pista",
+      "defaultValue": false
+    }
+  ]
+}

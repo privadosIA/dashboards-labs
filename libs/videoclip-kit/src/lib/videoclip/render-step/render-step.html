@@ -1,0 +1,103 @@
+<section class="render vc-stack" data-testid="render-step">
+  <p class="vc-note">{{ t.render.intro }}</p>
+  <p class="vc-note" data-testid="render-sound">{{ t.render.soundNote }}</p>
+
+  <div class="vc-card vc-stack">
+    <dynamic-form [schema]="projectSchema" [(model)]="form" [showDefaultActions]="false" (statusChange)="formValid.set($event === 'VALID')" />
+    <div class="vc-row">
+      <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-open" [disabled]="!formValid() || store.busy() !== null" (click)="open()">{{ t.render.open }}</button>
+    </div>
+  </div>
+
+  @if (generalFailure(); as f) {
+    <p class="refusal" role="alert" data-testid="render-failure">{{ t.failed }} {{ f.message }}</p>
+  }
+
+  @if (!store.opened()) {
+    <p class="vc-note" data-testid="render-needs-project">{{ t.render.needsProject }}</p>
+  } @else {
+    <lab-scenes-view />
+
+    <div class="vc-card vc-stack">
+      <h3 class="vc-title">{{ t.render.estimateTitle }}</h3>
+      <div class="vc-row">
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-estimate" [disabled]="!idle()" (click)="store.askEstimate()">{{ t.render.estimate }}</button>
+        <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-run" [disabled]="!idle()" (click)="store.start()">{{ store.running() ? t.render.running : t.render.run }}</button>
+      </div>
+      @if (store.estimate(); as e) {
+        <p class="vc-note" data-testid="render-estimated">{{ t.render.estimateOf(duration(e.seconds), e.source) }}</p>
+        @if (e.cachedPhases > 0) {
+          <p class="vc-note" data-testid="render-cached">{{ t.render.estimateCached(e.cachedPhases) }}</p>
+        }
+      }
+      @if (store.run(); as r) {
+        <p class="vc-note" role="status" data-testid="render-state">
+          {{ r.state === 'queued' ? t.render.queued : r.state === 'running' ? t.render.running : t.render.runEnded(r.state, r.error ?? '') }}
+        </p>
+        <ul class="progress" appAutoAnimate>
+          @for (s of sceneLines(); track s.id) {
+            <li data-testid="render-scene" [attr.data-done]="s.done">{{ t.render.sceneProgress(s.id, s.phase, s.done) }}</li>
+          }
+        </ul>
+      }
+      @if (store.videoUrl(); as url) {
+        <h3 class="vc-title">{{ t.render.video }}</h3>
+        <video class="video" controls [src]="url" data-testid="render-video"></video>
+      }
+    </div>
+
+    <div class="vc-card vc-stack">
+      <h3 class="vc-title">{{ t.render.clipsTitle }}</h3>
+      @if (store.pieces().length === 0) {
+        <p class="vc-note" data-testid="render-no-pieces">{{ t.render.noPieces }}</p>
+      } @else {
+        <dynamic-form [schema]="pieceSchema()" [(model)]="choice" [showDefaultActions]="false" (statusChange)="choiceValid.set($event === 'VALID')" />
+        <div class="vc-row">
+          <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-use" [disabled]="!choiceValid() || !idle()" (click)="use()">{{ t.render.useClips }}</button>
+          @if (store.clipsUsed()) {
+            <span class="vc-badge vc-badge--ok" role="status" data-testid="render-used">{{ t.render.clipsUsed }}</span>
+            @if (pieceLink(); as link) {
+              <a class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" [routerLink]="link" data-testid="render-open-piece">{{ t.render.openPiece }}</a>
+            }
+          }
+        </div>
+      }
+    </div>
+
+    <div class="vc-card vc-stack">
+      <h3 class="vc-title">{{ t.render.cacheTitle }}</h3>
+      @if (store.cacheBytes() !== null) {
+        <p class="vc-note" data-testid="render-cache">{{ t.render.cacheSize(bytes(store.cacheBytes() ?? 0)) }}</p>
+      } @else {
+        <p class="vc-note" data-testid="render-cache">{{ t.render.cacheUnknown }}</p>
+      }
+      @if (asking(); as what) {
+        <div class="vc-stack" role="alertdialog" data-testid="render-free-confirm">
+          <p>{{ t.render.confirmFree(what) }}</p>
+          <div class="vc-row">
+            <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-free-yes" (click)="confirm()">{{ t.render.confirmYes }}</button>
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" (click)="asking.set(null)">{{ t.render.cancel }}</button>
+          </div>
+        </div>
+      } @else {
+        <div class="vc-row">
+          <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-free" [disabled]="!idle()" (click)="asking.set('all')">{{ t.render.free }}</button>
+          <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-free-unused" [disabled]="!idle()" (click)="asking.set('unused')">{{ t.render.freeUnused }}</button>
+          <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-free-all" [disabled]="!idle()" (click)="asking.set('every')">{{ t.render.freeAll }}</button>
+        </div>
+      }
+      @if (busyRefusal()) {
+        <p class="refusal" role="alert" data-testid="render-has-run">{{ t.render.hasRun }}</p>
+      }
+      @if (store.freed(); as f) {
+        <p class="vc-note" role="status" data-testid="render-freed">{{ t.render.freed(bytes(f.freedBytes), bytes(f.cacheBytes)) }}</p>
+      }
+      @if (store.freedAll(); as f) {
+        <p class="vc-note" role="status" data-testid="render-freed-all">{{ t.render.freedAll(f.projects.length, bytes(f.freedBytes)) }}</p>
+        @if (f.skipped.length) {
+          <p class="vc-note" data-testid="render-skipped">{{ t.render.skipped(skipped()) }}</p>
+        }
+      }
+    </div>
+  }
+</section>

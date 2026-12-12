@@ -110,6 +110,61 @@ describe('apiErrorInterceptor', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('leaves the failures of the music-in-motion routes to the screens that show them, and still rethrows them', async () => {
+    const open = vi.fn();
+    const dialogOpen = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([apiErrorInterceptor])),
+        provideHttpClientTesting(),
+        { provide: MatSnackBar, useValue: { open } },
+        { provide: ConnectionDialogService, useValue: { open: dialogOpen } },
+      ],
+    });
+    const http = TestBed.inject(HttpClient);
+    const ctrl = TestBed.inject(HttpTestingController);
+    const failed = new Promise<unknown>((resolve) => http.get('/api/music-motion/pieces').subscribe({ error: resolve }));
+    ctrl.expectOne('/api/music-motion/pieces').flush({ error: { code: 'bad_gateway', message: 'no chrome' } }, { status: 502, statusText: 'Bad Gateway' });
+    expect(((await failed) as HttpErrorResponse).status).toBe(502);
+    expect(open).not.toHaveBeenCalled();
+    // A wrong token is still fixed in one step.
+    const refused = new Promise<unknown>((resolve) => http.get('/api/music-motion/catalog').subscribe({ error: resolve }));
+    ctrl.expectOne('/api/music-motion/catalog').flush({ error: { code: 'unauthorized', message: 'no' } }, { status: 401, statusText: 'Unauthorized' });
+    await refused;
+    expect(dialogOpen).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('leaves the failures of the video studio routes to the studio, and a 401 still opens the connection box', async () => {
+    const open = vi.fn();
+    const dialogOpen = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([apiErrorInterceptor])),
+        provideHttpClientTesting(),
+        { provide: MatSnackBar, useValue: { open } },
+        { provide: ConnectionDialogService, useValue: { open: dialogOpen } },
+      ],
+    });
+    const http = TestBed.inject(HttpClient);
+    const ctrl = TestBed.inject(HttpTestingController);
+    const rejected = new Promise<unknown>((resolve) => http.post('/api/generations', {}).subscribe({ error: resolve }));
+    ctrl.expectOne('/api/generations').flush({ error: { code: 'invalid_request', message: 'prompt too long' } }, { status: 422, statusText: 'Unprocessable Entity' });
+    expect(((await rejected) as HttpErrorResponse).status).toBe(422);
+    expect(open).not.toHaveBeenCalled();
+    for (const route of ['/api/generation/options', '/api/video-edits', '/api/motions', '/api/image-edits']) {
+      const failed = new Promise<unknown>((resolve) => http.get(route).subscribe({ error: resolve }));
+      ctrl.expectOne(route).flush({ error: { code: 'bad_gateway', message: 'no' } }, { status: 502, statusText: 'Bad Gateway' });
+      await failed;
+    }
+    expect(open).not.toHaveBeenCalled();
+    const refused = new Promise<unknown>((resolve) => http.get('/api/video-edits/options').subscribe({ error: resolve }));
+    ctrl.expectOne('/api/video-edits/options').flush({ error: { code: 'unauthorized', message: 'no' } }, { status: 401, statusText: 'Unauthorized' });
+    await refused;
+    expect(dialogOpen).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it('leaves the failures of the calls made through the API client to the screen that made them, and a 401 still opens the connection box', async () => {
     const open = vi.fn();
     const dialogOpen = vi.fn();
@@ -197,4 +252,39 @@ describe('apiErrorInterceptor', () => {
     });
   });
 
+  it('leaves a rejected part of the Vector section to its send dialog: a 422 on a draft opens no snackbar', async () => {
+    const open = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([apiErrorInterceptor])),
+        provideHttpClientTesting(),
+        { provide: MatSnackBar, useValue: { open } },
+        { provide: ConnectionDialogService, useValue: { open: vi.fn() } },
+      ],
+    });
+    const http = TestBed.inject(HttpClient);
+    const ctrl = TestBed.inject(HttpTestingController);
+    const rejected = new Promise<unknown>((resolve) => http.post('/api/music-motion/part-drafts', { manifest: '{}', fragment: '' }).subscribe({ error: resolve }));
+    ctrl.expectOne('/api/music-motion/part-drafts').flush({ error: { code: 'invalid_request', message: 'the part does not move' } }, { status: 422, statusText: 'Unprocessable' });
+    expect(((await rejected) as HttpErrorResponse).status).toBe(422);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('leaves a failed call of the Motion Edit section to the editor: a 422 on a piece\'s script opens no snackbar', async () => {
+    const open = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([apiErrorInterceptor])),
+        provideHttpClientTesting(),
+        { provide: MatSnackBar, useValue: { open } },
+        { provide: ConnectionDialogService, useValue: { open: vi.fn() } },
+      ],
+    });
+    const http = TestBed.inject(HttpClient);
+    const ctrl = TestBed.inject(HttpTestingController);
+    const rejected = new Promise<unknown>((resolve) => http.put('/api/music-motion/pieces/p1/script', {}).subscribe({ error: resolve }));
+    ctrl.expectOne('/api/music-motion/pieces/p1/script').flush({ error: { code: 'invalid_request', message: 'the script has a gap' } }, { status: 422, statusText: 'Unprocessable' });
+    expect(((await rejected) as HttpErrorResponse).status).toBe(422);
+    expect(open).not.toHaveBeenCalled();
+  });
 });

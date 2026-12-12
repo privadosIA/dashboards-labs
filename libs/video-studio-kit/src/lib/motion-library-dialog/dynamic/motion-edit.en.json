@@ -1,0 +1,9 @@
+{
+  "version": "1.0",
+  "id": "motion-edit",
+  "layout": { "columns": 1 },
+  "fields": [
+    { "key": "title", "type": "text", "label": "Title", "placeholder": "Slow walk" },
+    { "key": "tags", "type": "text", "label": "Tags (separated by commas)", "placeholder": "walk, slow" }
+  ]
+}

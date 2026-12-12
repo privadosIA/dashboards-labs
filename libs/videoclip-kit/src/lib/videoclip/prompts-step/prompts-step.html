@@ -1,0 +1,92 @@
+<section class="prompts vc-stack" data-testid="prompts-step">
+  <p class="vc-note">{{ t.prompts.intro }}</p>
+  @if (!approved()) {
+    <p class="vc-note" data-testid="prompts-needs-approved">{{ t.prompts.needsApproved }}</p>
+  }
+
+  <div class="vc-card vc-stack">
+    <h3 class="vc-title">{{ t.prompts.writer }}</h3>
+    <dynamic-form [schema]="writerSchema" [(model)]="writer" [showDefaultActions]="false" />
+    <p class="vc-note">{{ t.prompts.writerHint }}</p>
+    <div class="vc-row">
+      <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-write" [disabled]="!approved() || !idle()" (click)="writeAll(false)">
+        {{ writing() ? t.prompts.writing : t.prompts.writeAll }}
+      </button>
+      @if (someMissing()) {
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-write-missing" [disabled]="!approved() || !idle()" (click)="writeAll(true)">{{ t.prompts.writeMissing }}</button>
+      }
+    </div>
+  </div>
+
+  @if (fallback() > 0) {
+    <p class="notice vc-badge vc-badge--warn" role="status" data-testid="prompts-fallback">{{ t.prompts.fallback(fallback()) }}</p>
+  }
+  @if (review() > 0) {
+    <p class="notice vc-badge vc-badge--warn" role="status" data-testid="prompts-review">{{ t.prompts.review(review()) }}</p>
+  }
+  @if (suggestion()) {
+    <p class="vc-note" data-testid="prompts-suggestion">{{ suggestion() }}</p>
+  }
+
+  @if (store.failure()?.kind === 'unavailable') {
+    <p class="vc-note" data-testid="prompts-kept">{{ t.prompts.rewriteKept }}</p>
+  }
+
+  @if (prompts().length === 0) {
+    <p class="vc-note" data-testid="prompts-none">{{ t.prompts.none }}</p>
+  }
+  <ol class="list" appAutoAnimate>
+    @for (p of prompts(); track p.n) {
+      <li class="vc-card vc-stack" data-testid="prompts-piece" [attr.data-piece]="p.n">
+        <div class="vc-row">
+          <h3 class="vc-title">{{ t.prompts.piece(p.n) }}</h3>
+          <span class="vc-badge" [class.vc-badge--warn]="p.by === 'fallback'" data-testid="prompts-by">{{ t.prompts.by(p.by) }}</span>
+          @if (p.cast.length) {
+            <span class="vc-badge">{{ p.cast.join(', ') }}</span>
+          }
+          @if (p.singerOnCamera) {
+            <span class="vc-badge">{{ t.prompts.singerOn }}</span>
+          }
+        </div>
+        @if (p.note) {
+          <p class="vc-note">{{ p.note }}</p>
+        }
+        @if (open()?.n === p.n && open()?.mode === 'edit') {
+          <dynamic-form [schema]="editSchema" [(model)]="edit" [showDefaultActions]="false" (statusChange)="editValid.set($event === 'VALID')" />
+          <div class="vc-row">
+            <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-save" [disabled]="!editValid() || !idle()" (click)="saveEdit(p.n)">{{ t.prompts.save }}</button>
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" (click)="close()">{{ t.prompts.cancel }}</button>
+          </div>
+        } @else if (open()?.n === p.n && open()?.mode === 'rewrite') {
+          <dynamic-form [schema]="rewriteSchema" [(model)]="rewrite" [showDefaultActions]="false" (statusChange)="rewriteValid.set($event === 'VALID')" />
+          <div class="vc-row">
+            <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-rewrite-send" [disabled]="!rewriteValid() || !idle()" (click)="sendRewrite(p.n)">{{ t.prompts.rewrite }}</button>
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" (click)="close()">{{ t.prompts.cancel }}</button>
+          </div>
+        } @else {
+          <dl class="fields">
+            <dt>{{ t.prompts.image }}</dt>
+            <dd data-testid="prompts-image">{{ p.imagePrompt }}</dd>
+            <dt>{{ t.prompts.video }}</dt>
+            <dd>{{ p.videoPrompt }}</dd>
+            @if (p.camera) {
+              <dt>{{ t.prompts.camera }}</dt>
+              <dd>{{ p.camera }}</dd>
+            }
+            @if (p.continuityNote) {
+              <dt>{{ t.prompts.continuity }}</dt>
+              <dd>{{ p.continuityNote }}</dd>
+            }
+          </dl>
+          @if (rewriting(p.n)) {
+            <p class="vc-note" role="status" data-testid="prompts-rewriting">{{ t.prompts.rewriting }}</p>
+          }
+          <div class="vc-row">
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-edit" [disabled]="!idle()" (click)="openEdit(p)">{{ t.prompts.edit }}</button>
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-rewrite" [disabled]="!idle()" (click)="openRewrite(p)">{{ t.prompts.rewrite }}</button>
+          </div>
+        }
+      </li>
+    }
+  </ol>
+</section>

@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+.bands {
+  display: grid;
+  gap: var(--lab-space-1);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr 2.5rem;
+  align-items: center;
+  gap: var(--lab-space-2);
+}
+
+.track {
+  height: 0.5rem;
+  border-radius: var(--lab-radius-pill);
+  background: color-mix(in srgb, var(--lab-ink) 8%, transparent);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--lab-radius-pill);
+  background: var(--lab-accent);
+}
+
+.value {
+  text-align: right;
+}

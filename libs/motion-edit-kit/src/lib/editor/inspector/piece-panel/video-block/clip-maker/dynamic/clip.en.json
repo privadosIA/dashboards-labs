@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "id": "motion-edit-clip",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "What it shows",
+      "props": {
+        "rows": 3
+      },
+      "validation": {
+        "required": true,
+        "maxLength": 2000,
+        "messages": {
+          "required": "Say what the video shows.",
+          "maxLength": "Up to 2000 characters."
+        }
+      }
+    },
+    {
+      "key": "option",
+      "type": "select",
+      "label": "Model"
+    },
+    {
+      "key": "adult",
+      "type": "checkbox",
+      "label": "It is for adults",
+      "defaultValue": false
+    }
+  ]
+}

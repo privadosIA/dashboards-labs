@@ -1,0 +1,45 @@
+<section class="chop vc-stack" data-testid="chop-step">
+  <p class="vc-note">{{ t.chop.intro }}</p>
+  <p class="vc-note">{{ t.shared }}</p>
+
+  <dynamic-form [schema]="schema" [(model)]="model" [showDefaultActions]="false" (statusChange)="valid.set($event === 'VALID')" (formSubmit)="run()" />
+
+  <div class="vc-row">
+    <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="chop-run" [disabled]="!valid() || running()" (click)="run()">
+      {{ running() ? t.chop.running : chop() ? t.chop.again : t.chop.run }}
+    </button>
+    @if (chop()) {
+      <span class="vc-note" data-testid="chop-replaces">{{ t.chop.replaces }}</span>
+    }
+  </div>
+
+  @if (chop(); as c) {
+    <div class="vc-card vc-stack" data-testid="chop-found">
+      <h3 class="vc-title">{{ t.chop.found }}</h3>
+      <p data-testid="chop-length">{{ t.chop.length(format(c.seconds)) }} {{ t.chop.pieces(c.pieces.length) }}.</p>
+      @for (note of c.notes; track note) {
+        <p class="vc-note">{{ note }}</p>
+      }
+      @if (head() !== undefined) {
+        <p class="vc-note" data-testid="chop-silent-start">{{ t.chop.silentStart(format(head()!)) }}</p>
+      }
+      @if (tail() !== undefined) {
+        <p class="vc-note" data-testid="chop-silent-end">{{ t.chop.silentEnd(format(tail()!)) }} {{ c.silence?.trimmed ? t.chop.trimmedEnd : t.chop.keptEnd }}</p>
+      }
+      <ol class="pieces" appAutoAnimate>
+        @for (p of c.pieces; track p.n) {
+          <li class="piece" [class.piece--outro]="p.outro" [attr.data-testid]="p.outro ? 'chop-outro' : 'chop-piece'">
+            <span class="piece__name">{{ p.outro ? t.chop.outro : t.chop.piece(p.n) }}</span>
+            <span class="vc-note">{{ t.chop.span(format(p.start), format(p.end)) }}</span>
+            @if (p.outro) {
+              <span class="vc-badge">{{ t.chop.outroNote }}</span>
+            }
+            @if (p.doubtful) {
+              <span class="vc-badge vc-badge--warn">{{ t.chop.doubtful }}</span>
+            }
+          </li>
+        }
+      </ol>
+    </div>
+  }
+</section>

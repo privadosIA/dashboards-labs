@@ -257,6 +257,31 @@
                 <button mat-icon-button type="button" (click)="playAll(s.key)" aria-label="Play from here" i18n-aria-label="@@library.playFrom" data-testid="play-from">
                   <mat-icon>play_circle</mat-icon>
                 </button>
+                @if (!missing().has(s.key)) {
+                  <a
+                    mat-icon-button
+                    routerLink="/animation/new"
+                    [queryParams]="{ project: s.project, track: s.track_id, variant: s.variant }"
+                    aria-label="Animate"
+                    i18n-aria-label="@@library.animate"
+                    matTooltip="Animate this song"
+                    i18n-matTooltip="@@library.animateTip"
+                    data-testid="animate"
+                  >
+                    <mat-icon>animation</mat-icon>
+                  </a>
+                  <a
+                    mat-icon-button
+                    [routerLink]="['/videoclip', 'song', s.project, s.track_id, s.variant]"
+                    aria-label="Videoclip"
+                    i18n-aria-label="@@library.videoclip"
+                    matTooltip="Make the videoclip of this song"
+                    i18n-matTooltip="@@library.videoclipTip"
+                    data-testid="videoclip"
+                  >
+                    <mat-icon>movie</mat-icon>
+                  </a>
+                }
                 <button mat-icon-button type="button" [matMenuTriggerFor]="listMenu" [matMenuTriggerData]="{ key: s.key }" (menuOpened)="store.ensureAllKeys()" aria-label="Add to a playlist" i18n-aria-label="@@library.addToList" data-testid="add-to-list">
                   <mat-icon>playlist_add</mat-icon>
                 </button>

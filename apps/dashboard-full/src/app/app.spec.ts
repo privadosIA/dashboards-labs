@@ -56,7 +56,7 @@ describe('App shell', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(hrefsOf(el)).toEqual(NAV);
-    for (const gone of ['/animation', '/video', '/music']) expect(hrefsOf(el)).not.toContain(gone);
+    for (const gone of ['/animation', '/video', '/music', '/vector', '/motion-edit']) expect(hrefsOf(el)).not.toContain(gone);
   });
 
   it('shows only Create and Gallery in the simple version', () => {
@@ -184,6 +184,14 @@ describe('App shell: section windows', () => {
     TestBed.inject(MatDialog).closeAll();
   });
 
+  it('draws a section with the slim header and without the side navigation', async () => {
+    for (const url of ['/video', '/music', '/animation/songs']) {
+      TestBed.resetTestingModule();
+      const { el } = await openAt(url);
+      expect(frame(el), url).toEqual({ header: true, rail: false, brand: false, topbar: false, tabBar: false });
+    }
+  });
+
   it('draws the other areas with the side navigation and without the header', async () => {
     for (const url of ['/projects', '/runs']) {
       TestBed.resetTestingModule();
@@ -192,10 +200,59 @@ describe('App shell: section windows', () => {
     }
   });
 
+  it('names the section in the header and in the title of the browser tab', async () => {
+    const { el } = await openAt('/video');
+    expect(el.querySelector('[data-testid="section-title"]')?.textContent?.trim()).toBe('Vídeo');
+    expect(TestBed.inject(Title).getTitle()).toBe('Vídeo · Veritmo');
+  });
+
+  it('has no drawer, no menu button and no tab bar on a phone', async () => {
+    const { el } = await openAt('/music', true);
+    expect(frame(el)).toEqual({ header: true, rail: false, brand: false, topbar: false, tabBar: false });
+    expect(el.querySelector('button[aria-label="Open navigation"]')).toBeNull();
+  });
+
   it('keeps the side navigation and the drawer button of a phone outside the sections', async () => {
     const { el } = await openAt('/projects', true);
     expect(frame(el)).toMatchObject({ header: false, topbar: true });
   });
 
+  it('follows the address: the frame changes when the person moves between a section and another area', async () => {
+    const { fixture, el } = await openAt('/projects');
+    expect(frame(el).header).toBe(false);
+    await TestBed.inject(Router).navigateByUrl('/video');
+    fixture.detectChanges();
+    expect(frame(el)).toMatchObject({ header: true, rail: false });
+    await TestBed.inject(Router).navigateByUrl('/runs');
+    fixture.detectChanges();
+    expect(frame(el)).toMatchObject({ header: false, rail: true });
+  });
+
+  it('draws the old addresses of Motion Edit and Vector as a window of the Animation section', async () => {
+    for (const [old, now] of [
+      ['/motion-edit', '/animation/motion-edit'],
+      ['/vector', '/animation/vector'],
+    ]) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([
+            { path: 'motion-edit', redirectTo: 'animation/motion-edit' },
+            { path: 'vector', redirectTo: 'animation/vector' },
+            { path: 'animation', children: [{ path: 'motion-edit', children: [] }, { path: 'vector', children: [] }] },
+          ]),
+          provideServerConnection({ lang: 'en' }),
+          { provide: PhoneService, useValue: { phone: signal(false) } },
+        ],
+      });
+      const fixture = TestBed.createComponent(App);
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl(old);
+      fixture.detectChanges();
+      expect(router.url).toBe(now);
+      expect(frame(fixture.nativeElement as HTMLElement), old).toEqual({ header: true, rail: false, brand: false, topbar: false, tabBar: false });
+      expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="section-title"]')?.textContent?.trim()).toBe('Animación');
+    }
+  });
 });
 

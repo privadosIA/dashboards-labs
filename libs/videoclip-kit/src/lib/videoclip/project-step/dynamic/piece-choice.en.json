@@ -1,0 +1,117 @@
+{
+  "version": "1.0",
+  "id": "piece-choice",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "kind",
+      "type": "select",
+      "label": "What it shows",
+      "defaultValue": "generated",
+      "options": [
+        {
+          "value": "generated",
+          "label": "A generated clip"
+        },
+        {
+          "value": "picture",
+          "label": "A picture with a slow camera move"
+        },
+        {
+          "value": "clip",
+          "label": "A clip of mine"
+        },
+        {
+          "value": "motion",
+          "label": "A page of typography"
+        },
+        {
+          "value": "black",
+          "label": "Black"
+        }
+      ]
+    },
+    {
+      "key": "lyrics",
+      "type": "select",
+      "label": "Lyrics",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": "Like the default"
+        },
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "subtitle",
+          "label": "Subtitles"
+        },
+        {
+          "value": "karaoke",
+          "label": "Karaoke"
+        }
+      ]
+    },
+    {
+      "key": "clip",
+      "type": "text",
+      "label": "Clip (a video of the song's sources)",
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Name the clip."
+        }
+      },
+      "logic": {
+        "showWhen": {
+          "field": "kind",
+          "operator": "eq",
+          "value": "clip"
+        },
+        "resetOnHide": false
+      }
+    },
+    {
+      "key": "clipStart",
+      "type": "number",
+      "label": "Starts at second",
+      "defaultValue": 0,
+      "props": {
+        "step": 0.5
+      },
+      "validation": {
+        "min": 0,
+        "messages": {
+          "min": "Zero or more."
+        }
+      },
+      "logic": {
+        "showWhen": {
+          "field": "kind",
+          "operator": "eq",
+          "value": "clip"
+        },
+        "resetOnHide": false
+      }
+    },
+    {
+      "key": "clipAudio",
+      "type": "checkbox",
+      "label": "Keep the clip's sound",
+      "defaultValue": false,
+      "logic": {
+        "showWhen": {
+          "field": "kind",
+          "operator": "eq",
+          "value": "clip"
+        },
+        "resetOnHide": true
+      }
+    }
+  ]
+}

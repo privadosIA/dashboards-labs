@@ -977,7 +977,7 @@ test('the mock starts with the animation dataset: songs, pieces in three states,
 test('every finished piece of the dataset plays the sample video, and any other done piece plays the placeholder', async () => {
   const mock = await start([], { sample: true });
   try {
-    const sampleBytes = readFileSync(resolve(here, './sample/sample.mp4'));
+    const sampleBytes = readFileSync(resolve(here, '../libs/music-motion/sample/sample.mp4'));
     const pieces = await (await mock.json('GET', P)).json();
     for (const p of pieces.filter((x) => x.state === 'done')) {
       const got = Buffer.from(await (await fetch(mock.base + p.video)).arrayBuffer());

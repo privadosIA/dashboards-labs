@@ -1,0 +1,83 @@
+<section class="scenes vc-stack" data-testid="scenes-view">
+  <h3 class="vc-title">{{ t.render.scenesTitle }}</h3>
+  @if (store.scenes().length === 0) {
+    <p class="vc-note" data-testid="scenes-none">{{ t.render.scenesNone }}</p>
+  }
+  @if (pending(); as p) {
+    <div class="vc-card vc-stack" role="alertdialog" data-testid="scenes-warning">
+      @if (losing(p.scene)) {
+        <p data-testid="scenes-loses-start">{{ t.render.losesStart(losing(p.scene)) }}</p>
+      }
+      @if (losingEnd(p.scene)) {
+        <p data-testid="scenes-loses-end">{{ t.render.losesEnd(losingEnd(p.scene)) }}</p>
+      }
+      <div class="vc-row">
+        <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scenes-confirm" (click)="confirm()">{{ t.render.confirmAnyway }}</button>
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scenes-keep" (click)="pending.set(null)">{{ t.render.keep }}</button>
+      </div>
+    </div>
+  }
+  @if (lines().length) {
+    <ul class="refusal" role="alert" data-testid="scenes-refused">
+      @for (line of lines(); track $index) {
+        <li>{{ line }}</li>
+      }
+    </ul>
+  }
+  @if (store.saved()) {
+    <p class="vc-note" role="status" data-testid="scenes-saved">{{ t.render.saved }}</p>
+  }
+  <ol class="list" appAutoAnimate>
+    @for (s of store.scenes(); track s.id) {
+      <li class="scene vc-card vc-stack" data-testid="scene" [attr.data-scene]="s.id" [class.chained]="s.dependsOn">
+        <div class="vc-row">
+          <strong>{{ s.id }}</strong>
+          @if (s.dependsOn) {
+            <span class="vc-badge" data-testid="scene-goes-on">↳ {{ t.render.goesOn(s.dependsOn) }}</span>
+          }
+          @if (s.endFrom) {
+            <span class="vc-badge" data-testid="scene-ends-on">⇥ {{ t.render.endsOn(s.endFrom) }}</span>
+          }
+          @if (s.retouch) {
+            <span class="vc-badge" data-testid="scene-retouch">{{ t.render.redrawn(s.retouch) }}</span>
+            <img class="thumb" [src]="pictureUrl(s)" [alt]="s.retouch" width="48" height="48" />
+          }
+        </div>
+        @if (s.dependsOn) {
+          <p class="vc-note" data-testid="scene-no-picture">{{ t.render.noPicture }}</p>
+        }
+        @if (editing() === s.id) {
+          <dynamic-form [schema]="promptSchema" [(model)]="prompt" [showDefaultActions]="false" (statusChange)="promptValid.set($event === 'VALID')" />
+          @if (canAddPictures(s)) {
+            <fieldset class="pictures" data-testid="scene-refs">
+              <legend>{{ t.render.retouchRefsTitle }}</legend>
+              @for (file of pictureChoices(s); track file) {
+                <label class="pictures__item">
+                  <input type="checkbox" [attr.data-testid]="'scene-ref-' + file" [checked]="refs().includes(file)" [disabled]="!refs().includes(file) && refs().length >= maxRefs" (change)="togglePicture(file, $any($event.target).checked)" />
+                  <img class="thumb" [src]="store.fileOf('sources/' + file)" [alt]="file" width="48" height="48" />
+                  <span>{{ file }}</span>
+                </label>
+              }
+              @if (refs().length >= maxRefs) {
+                <p class="vc-note" data-testid="scene-refs-full">{{ t.render.retouchRefsFull }}</p>
+              }
+              <p class="vc-note" data-testid="scene-refs-note">{{ t.render.retouchRefsNote }}</p>
+            </fieldset>
+          }
+          <div class="vc-row">
+            <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scene-save" [disabled]="!promptValid() || !idle()" (click)="savePrompt(s.id)">{{ t.render.savePrompt }}</button>
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" (click)="editing.set(null)">{{ t.render.cancel }}</button>
+          </div>
+        } @else {
+          <p class="prompt" data-testid="scene-prompt">{{ s.prompt }}</p>
+          <div class="vc-row">
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scene-edit" [disabled]="!idle()" (click)="edit(s)">{{ t.render.editPrompt }}</button>
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scene-up" [disabled]="!idle() || $first" (click)="ask('up', s.id)">{{ t.render.moveUp }}</button>
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scene-down" [disabled]="!idle() || $last" (click)="ask('down', s.id)">{{ t.render.moveDown }}</button>
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scene-remove" [disabled]="!idle()" (click)="ask('remove', s.id)">{{ t.render.remove }}</button>
+          </div>
+        }
+      </li>
+    }
+  </ol>
+</section>

@@ -1,0 +1,88 @@
+{
+  "version": "1.0",
+  "id": "piece-design",
+  "layout": {
+    "columns": 2
+  },
+  "fields": [
+    {
+      "key": "dark",
+      "type": "text",
+      "label": "Color oscuro",
+      "validation": {
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "messages": {
+          "pattern": "Escribe el color como #aabbcc."
+        }
+      }
+    },
+    {
+      "key": "light",
+      "type": "text",
+      "label": "Color claro",
+      "validation": {
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "messages": {
+          "pattern": "Escribe el color como #aabbcc."
+        }
+      }
+    },
+    {
+      "key": "accent",
+      "type": "text",
+      "label": "Color de acento",
+      "validation": {
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "messages": {
+          "pattern": "Escribe el color como #aabbcc."
+        }
+      }
+    },
+    {
+      "key": "display",
+      "type": "select",
+      "label": "Tipografía de las palabras grandes"
+    },
+    {
+      "key": "body",
+      "type": "select",
+      "label": "Tipografía del verso"
+    },
+    {
+      "key": "verse_style",
+      "type": "select",
+      "label": "Estilo del verso"
+    },
+    {
+      "key": "hit_style",
+      "type": "select",
+      "label": "Estilo del golpe de palabra"
+    },
+    {
+      "key": "verse_position",
+      "type": "select",
+      "label": "Dónde va el verso"
+    },
+    {
+      "key": "verse_scale",
+      "type": "number",
+      "label": "Tamaño del verso (0,6 a 1,6)",
+      "props": {
+        "step": 0.1
+      },
+      "validation": {
+        "min": 0.6,
+        "max": 1.6,
+        "messages": {
+          "min": "De 0,6 a 1,6.",
+          "max": "De 0,6 a 1,6."
+        }
+      }
+    },
+    {
+      "key": "verse_align",
+      "type": "select",
+      "label": "Cómo se alinea el verso"
+    }
+  ]
+}

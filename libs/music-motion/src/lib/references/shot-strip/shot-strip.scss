@@ -1,0 +1,75 @@
+:host {
+  display: block;
+}
+
+.strip {
+  position: relative;
+  height: 6rem;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface);
+  overflow: hidden;
+}
+
+.shot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 1px;
+  border-left: 1px solid var(--lab-line);
+  cursor: default;
+
+  // A cut on the beat has a notch at its start, which is not a colour.
+  &.beat::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -1px;
+    width: 0.4rem;
+    height: 0.4rem;
+    background: var(--lab-ink);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+}
+
+.bar {
+  display: block;
+  background: var(--shot-colour, var(--lab-accent));
+  opacity: 0.85;
+}
+
+.glyph {
+  position: absolute;
+  top: var(--lab-space-1);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--lab-ink);
+  font-size: var(--lab-fs-meta);
+  line-height: 1;
+}
+
+.legend {
+  margin: var(--lab-space-2) 0 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.glyphs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lab-space-2) var(--lab-space-4);
+  margin: var(--lab-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--lab-fs-meta);
+}
+
+.mark {
+  display: inline-block;
+  min-width: 1.2em;
+  font-weight: var(--lab-fw-title);
+  text-align: center;
+}

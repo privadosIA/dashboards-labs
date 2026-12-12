@@ -1,0 +1,35 @@
+<div class="filters" role="group" [attr.aria-label]="f.drafts" data-testid="filters-group">
+  <div class="row" role="group" [attr.aria-label]="f.state">
+    <span class="label" aria-hidden="true">{{ f.state }}</span>
+    @for (c of stateChips(); track c.value) {
+      <button
+        type="button"
+        class="chip"
+        [class.on]="state() === c.value"
+        [attr.aria-pressed]="state() === c.value"
+        [attr.data-testid]="'state-' + c.value"
+        (click)="state.set(c.value)"
+      >
+        {{ c.label }}
+        @if (c.value === 'failed' && failed() > 0) {
+          <span class="count" data-testid="failed-count">{{ failed() }}</span>
+        }
+      </button>
+    }
+  </div>
+  <div class="row" role="group" [attr.aria-label]="f.kind">
+    <span class="label" aria-hidden="true">{{ f.kind }}</span>
+    @for (c of kindChips(); track c.value) {
+      <button
+        type="button"
+        class="chip"
+        [class.on]="kind() === c.value"
+        [attr.aria-pressed]="kind() === c.value"
+        [attr.data-testid]="'kind-' + c.value"
+        (click)="kind.set(c.value)"
+      >
+        {{ c.label }}
+      </button>
+    }
+  </div>
+</div>

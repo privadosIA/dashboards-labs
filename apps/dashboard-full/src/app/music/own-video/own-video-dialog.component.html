@@ -1,0 +1,109 @@
+<h2 mat-dialog-title i18n="@@ownVideo.title">Lyrics over your video</h2>
+<mat-dialog-content class="own" data-testid="own-video-dialog">
+  <p i18n="@@ownVideo.intro">
+    Use a video you already have. The server keeps its sound as the song and makes a piece with your video behind the lyrics, at its size and frame rate; the video does not move or change. When it is made you hear the words in the editor, where you can review them, change the design and draw the video, which keeps your video's own sound.
+  </p>
+
+  <div class="own__file">
+    <input i18n-aria-label="@@file.chooseLabel" aria-label="Choose a file" #file type="file" accept=".mp4,.mov,.webm,.mkv,video/mp4,video/quicktime,video/webm,video/x-matroska" hidden (change)="choose(file)" />
+    <button mat-stroked-button type="button" data-testid="own-video-upload" [disabled]="video.busy()" (click)="file.click()">
+      <mat-icon>video_file</mat-icon>
+      <ng-container i18n="@@ownVideo.choose">Choose the video (mp4, mov, webm or mkv)</ng-container>
+    </button>
+    @if (video.uploading()) {
+      <mat-spinner diameter="20" />
+    } @else if (video.clip()) {
+      <span class="own__name mo-data" data-testid="own-video-clip"><mat-icon inline>movie</mat-icon>{{ video.clip() }}</span>
+    }
+  </div>
+
+  @if (video.error(); as message) {
+    <p class="own__error" role="alert" data-testid="own-video-error">
+      <mat-icon inline>error</mat-icon>
+      <span class="mo-data">{{ message }}</span>
+    </p>
+  }
+
+  <mat-form-field class="own__field">
+    <mat-label i18n="@@ownVideo.songTitle">Title</mat-label>
+    <input matInput data-testid="own-video-title" [value]="video.title()" (input)="video.title.set($any($event.target).value)" maxlength="200" [disabled]="video.adding()" />
+  </mat-form-field>
+
+  <mat-checkbox class="own__field" data-testid="own-video-instrumental" [checked]="video.instrumental()" (change)="video.instrumental.set($event.checked)" [disabled]="video.adding()">
+    <ng-container i18n="@@ownVideo.instrumental">It has no lyrics (instrumental)</ng-container>
+  </mat-checkbox>
+
+  <mat-form-field class="own__field">
+    <mat-label i18n="@@ownVideo.language">Language of the voice</mat-label>
+    <mat-select data-testid="own-video-language" [value]="video.language()" (selectionChange)="video.language.set($event.value)" [disabled]="video.adding() || video.instrumental()">
+      <mat-option value="" i18n="@@ownVideo.languageAuto">— detect it —</mat-option>
+      @for (l of languages; track l.value) {
+        <mat-option [value]="l.value">{{ l.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field class="own__field">
+    <mat-label i18n="@@ownVideo.lyrics">Lyrics</mat-label>
+    <textarea matInput rows="8" data-testid="own-video-lyrics" [value]="video.lyrics()" (input)="video.lyrics.set($any($event.target).value)" [disabled]="video.adding() || video.instrumental()"></textarea>
+    <mat-hint i18n="@@ownVideo.lyricsHint">Optional. Without them the words are what is heard in the video, in the editor.</mat-hint>
+  </mat-form-field>
+
+  <mat-form-field class="own__field">
+    <mat-label i18n="@@ownVideo.verseStyle">How the lyrics are marked</mat-label>
+    <mat-select data-testid="own-video-style" [value]="video.verseStyle()" (selectionChange)="video.verseStyle.set($event.value)" [disabled]="video.adding()">
+      @for (s of styles; track s) {
+        <mat-option [value]="s">{{ styleLabel(s) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-expansion-panel class="own__advanced" data-testid="own-video-advanced">
+    <mat-expansion-panel-header>
+      <mat-panel-title i18n="@@ownVideo.advanced">Advanced</mat-panel-title>
+    </mat-expansion-panel-header>
+    <div class="own">
+      @if (video.presets().length > 0) {
+        <mat-form-field class="own__field">
+          <mat-label i18n="@@ownVideo.preset">Style of the piece</mat-label>
+          <mat-select data-testid="own-video-preset" [value]="video.preset()" (selectionChange)="video.preset.set($event.value)" [disabled]="video.adding()">
+            <mat-option value="" i18n="@@ownVideo.presetNone">— the usual one —</mat-option>
+            @for (p of video.presets(); track p.id) {
+              <mat-option [value]="p.id">{{ p.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint i18n="@@ownVideo.presetHint">The design and the parts of the piece start as the style's.</mat-hint>
+        </mat-form-field>
+      }
+      <mat-form-field class="own__field">
+        <mat-label i18n="@@ownVideo.scrim">Veil over the video (0 to 0.8)</mat-label>
+        <input matInput type="number" min="0" [max]="scrimMax" step="0.05" data-testid="own-video-scrim" [value]="video.scrim()" (input)="setScrim($any($event.target).value)" [disabled]="video.adding()" />
+        <mat-hint i18n="@@ownVideo.scrimHint">A light veil of the design's background colour so that the lyrics read; 0.15 by default.</mat-hint>
+        @if (!video.scrimOk()) {
+          <mat-error data-testid="own-video-scrim-error" i18n="@@ownVideo.scrimError">From 0 to 0.8.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+  </mat-expansion-panel>
+
+  <fieldset class="own__rights" data-testid="own-video-rights">
+    <legend i18n="@@ownVideo.rightsTitle">The rights are yours</legend>
+    <p i18n="@@ownVideo.rightsNote">
+      You answer for the video, the music in it and its lyrics. Veritmo does not check them and never confirms them for you. The lyric video carries them, so what you publish carries them too.
+    </p>
+    <mat-checkbox data-testid="own-video-rights-tick" [checked]="video.rights()" (change)="video.rights.set($event.checked)" [disabled]="video.adding()">
+      <ng-container i18n="@@ownVideo.rights">The video, its music and its lyrics are mine, or I have permission to use them</ng-container>
+    </mat-checkbox>
+  </fieldset>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close data-testid="own-video-cancel" [disabled]="video.adding()" i18n="@@ownVideo.cancel">Cancel</button>
+  <button mat-flat-button type="button" data-testid="own-video-add" [disabled]="!video.canAdd()" (click)="add()">
+    @if (video.adding()) {
+      <mat-spinner diameter="18" />
+    } @else {
+      <mat-icon>lyrics</mat-icon>
+    }
+    <ng-container i18n="@@ownVideo.add">Make the lyric video</ng-container>
+  </button>
+</mat-dialog-actions>

@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "id": "motion-edit-clip",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "Qué se ve",
+      "props": {
+        "rows": 3
+      },
+      "validation": {
+        "required": true,
+        "maxLength": 2000,
+        "messages": {
+          "required": "Di qué se ve en el vídeo.",
+          "maxLength": "Hasta 2000 caracteres."
+        }
+      }
+    },
+    {
+      "key": "option",
+      "type": "select",
+      "label": "Modelo"
+    },
+    {
+      "key": "adult",
+      "type": "checkbox",
+      "label": "Es para adultos",
+      "defaultValue": false
+    }
+  ]
+}

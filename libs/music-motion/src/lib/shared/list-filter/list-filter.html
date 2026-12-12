@@ -1,0 +1,17 @@
+<div class="filters" role="group" [attr.aria-label]="label()" data-testid="list-filter">
+  @if (options().length > 1) {
+    <div class="row">
+      @for (o of options(); track o.value) {
+        <button type="button" class="chip" [class.on]="value() === o.value" [attr.aria-pressed]="value() === o.value" [attr.data-testid]="'filter-' + o.value" (click)="value.set(o.value)">
+          {{ o.label }}
+          @if (o.count !== undefined) {
+            <span class="count">{{ o.count }}</span>
+          }
+        </button>
+      }
+    </div>
+  }
+  @if (searchLabel(); as s) {
+    <input type="search" class="search" data-testid="filter-search" [attr.aria-label]="s" [placeholder]="s" [value]="query()" (input)="onSearch($event)" />
+  }
+</div>

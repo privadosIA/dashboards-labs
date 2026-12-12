@@ -1,0 +1,76 @@
+{
+  "version": "1.0",
+  "id": "piece-details",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "title",
+      "type": "text",
+      "label": "Title",
+      "validation": {
+        "required": true,
+        "maxLength": 200,
+        "messages": {
+          "required": "A title is needed.",
+          "maxLength": "The title can have up to 200 characters."
+        }
+      }
+    },
+    {
+      "key": "client",
+      "type": "text",
+      "label": "Client",
+      "validation": {
+        "maxLength": 32,
+        "messages": {
+          "maxLength": "Up to 32 characters."
+        }
+      }
+    },
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "Direction for the animation (prompt)",
+      "props": {
+        "rows": 4
+      },
+      "validation": {
+        "maxLength": 2000,
+        "messages": {
+          "maxLength": "The text can have up to 2000 characters."
+        }
+      }
+    },
+    {
+      "key": "world",
+      "type": "text",
+      "label": "World: where the video happens",
+      "validation": {
+        "maxLength": 300,
+        "messages": {
+          "maxLength": "One line of up to 300 characters."
+        }
+      }
+    },
+    {
+      "key": "hook",
+      "type": "text",
+      "label": "Hook: what the first two seconds show",
+      "validation": {
+        "maxLength": 300,
+        "messages": {
+          "maxLength": "One line of up to 300 characters."
+        }
+      }
+    },
+    {
+      "key": "device",
+      "type": "select",
+      "label": "Device: what carries the video",
+      "defaultValue": "",
+      "options": []
+    }
+  ]
+}

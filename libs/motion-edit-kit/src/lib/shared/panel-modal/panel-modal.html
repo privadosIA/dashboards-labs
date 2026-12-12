@@ -1,0 +1,9 @@
+<dialog #dialog class="modal" [attr.aria-label]="title()" [attr.data-testid]="testid()" (close)="open.set(false)" (click)="backdrop($event)">
+  <div class="box">
+    <header class="bar">
+      <h2>{{ title() }}</h2>
+      <button type="button" class="close" [attr.data-testid]="testid() + '-close'" [attr.aria-label]="closeLabel()" [attr.title]="closeLabel()" (click)="open.set(false)">×</button>
+    </header>
+    <ng-content />
+  </div>
+</dialog>

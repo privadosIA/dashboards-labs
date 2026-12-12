@@ -1,0 +1,66 @@
+<section class="item-editor">
+  <a class="back" data-testid="back" [routerLink]="link('library')">← {{ e.back }}</a>
+
+  @if (state() === undefined) {
+    <p role="status">{{ common.loading }}</p>
+  } @else if (state() === 'ready' && kind) {
+    <header>
+      <h1>{{ isNew ? e.titleNew[kind] : e.titleEdit[kind] + ': ' + name }}</h1>
+      <p data-testid="intro">{{ isNew ? (from ? e.introCopy(from) : e.introNew) : e.introEdit }}</p>
+    </header>
+
+    @if (names() === null) {
+      <p class="note" role="status" data-testid="not-json">{{ e.notJson }}</p>
+    } @else if (names()!.length === 0) {
+      <p class="note" role="status" data-testid="no-drawings">{{ e.noDrawings }}</p>
+    }
+
+    <dynamic-form [schema]="schema()" [(model)]="model" [showDefaultActions]="false" showErrors="always" (statusChange)="valid.set($event === 'VALID')" />
+
+    @if (pictures().length) {
+      <section class="pictures" data-testid="pictures">
+        <h2>{{ e.drawingsTitle }}</h2>
+        <ul>
+          @for (p of pictures(); track p.file) {
+            <li class="picture" [attr.data-testid]="'picture-' + p.file">
+              @if (p.src; as src) {
+                <span class="canvas" [style.background]="backdrop"><img [src]="src" [alt]="e.pictureOf(p.file)" (error)="markBroken(src)" /></span>
+              } @else if (!p.empty) {
+                <span class="not-svg" role="status" data-testid="not-svg">{{ e.notSvg }}</span>
+              }
+              <span class="file">{{ p.file }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (problems().length) {
+      <div class="problem" role="alert" data-testid="problems">
+        <p>{{ e.problems }}</p>
+        <ul>
+          @for (p of problems(); track $index) {
+            <li>{{ p }}</li>
+          }
+        </ul>
+      </div>
+    }
+    @if (refused()) {
+      <p class="problem" role="alert" data-testid="refused">{{ refused() }}</p>
+    }
+    @if (saved() && !problems().length) {
+      <p class="ok" role="status" data-testid="saved">{{ e.saved }}</p>
+    }
+    <div class="actions">
+      <button type="button" class="save" data-testid="save" [disabled]="!valid() || saving() || names() === null" (click)="save()">{{ saving() ? e.saving : e.save }}</button>
+    </div>
+  } @else {
+    <div class="panel" role="alert" data-testid="unavailable">
+      <p>{{ state() === 'builtin' ? e.builtin : state() === 'failed' ? e.loadFailed : e.missing }}</p>
+      @if (error()) {
+        <p class="reason" data-testid="reason">{{ error() }}</p>
+      }
+      <a [routerLink]="link('library')">{{ common.back }}</a>
+    </div>
+  }
+</section>

@@ -1,0 +1,29 @@
+<section class="new-part">
+  <a class="back" [routerLink]="link('parts')">← {{ t.back }}</a>
+  <header>
+    <h1>{{ t.newTitle }}</h1>
+    <p>{{ t.newIntro }}</p>
+  </header>
+
+  <dynamic-form [schema]="schema" [(model)]="model" [showDefaultActions]="false" showErrors="always" (statusChange)="valid.set($event === 'VALID')" />
+  <app-part-preview [manifest]="manifestText()" [fragment]="fragmentText()" />
+
+  @if (problems().length) {
+    <div class="problem" role="alert" data-testid="problems">
+      <p>{{ t.newProblems }}</p>
+      <ul>
+        @for (p of problems(); track $index) {
+          <li>{{ p }}</li>
+        }
+      </ul>
+    </div>
+  }
+  @if (refused()) {
+    <p class="problem" role="alert" data-testid="refused">{{ refused() }}</p>
+  }
+
+  <div class="actions">
+    <button type="button" class="create" data-testid="create" [disabled]="!valid() || creating() || keeping()" (click)="create()">{{ creating() ? t.newCreating : t.newCreate }}</button>
+    <button type="button" class="keep" data-testid="save-part" [disabled]="!valid() || creating() || keeping()" (click)="savePart()">{{ keeping() ? t.newSavingPart : t.newSavePart }}</button>
+  </div>
+</section>

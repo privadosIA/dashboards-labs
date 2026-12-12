@@ -1,0 +1,61 @@
+@use '../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--lab-space-4);
+}
+
+.card__picture {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+}
+
+.card__none {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  border: 1px dashed var(--lab-line);
+  border-radius: var(--lab-radius);
+}
+
+.upload {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &--off {
+    opacity: 0.55;
+    cursor: not-allowed;
+
+    input {
+      cursor: not-allowed;
+    }
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--lab-focus);
+    outline-offset: 2px;
+  }
+}
+
+.refused {
+  margin: 0;
+  color: var(--lab-danger);
+}

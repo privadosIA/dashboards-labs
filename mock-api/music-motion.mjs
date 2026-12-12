@@ -21,21 +21,21 @@ import { listOf, placedBy, putFile } from './models3d.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 
 /**
- * The animation dataset, `mock-api/sample/sample.json`. A mock
- * that is not next to its `sample/` folder (a packed one) starts without it: no sample pieces, references, styles or parts, and a note.
+ * The animation dataset, shared with the in-memory adapter of the screens: `libs/music-motion/sample/sample.json`. A mock
+ * that is not next to `libs/` (a packed one) starts without it: no sample pieces, references, styles or parts, and a note.
  */
 const EMPTY_SAMPLE = { songs: [], pieces: [], references: [], presets: [], parts: [], video: { file: '' } };
 export const SAMPLE = (() => {
   try {
-    return JSON.parse(readFileSync(resolve(here, './sample/sample.json'), 'utf8'));
+    return JSON.parse(readFileSync(resolve(here, '../libs/music-motion/sample/sample.json'), 'utf8'));
   } catch (e) {
     if (e?.code !== 'ENOENT') throw e;
-    console.warn('music-motion: sample/sample.json is not here, so the mock starts without the animation sample');
+    console.warn('music-motion: libs/music-motion/sample/sample.json is not here, so the mock starts without the animation sample');
     return EMPTY_SAMPLE;
   }
 })();
 /** The video of the dataset: every finished piece of the dataset plays this file instead of the placeholder. */
-export const SAMPLE_VIDEO_FILE = resolve(here, './sample', SAMPLE.video.file);
+export const SAMPLE_VIDEO_FILE = resolve(here, '../libs/music-motion/sample', SAMPLE.video.file);
 const SAMPLE_VIDEO_PATHS = new Set(SAMPLE.pieces.filter((p) => p.state === 'done').map((p) => `/api/projects/${p.id}/artifacts/out/${p.id}.mp4`));
 export const isSampleVideo = (pathname) => SAMPLE_VIDEO_PATHS.has(pathname);
 

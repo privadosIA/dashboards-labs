@@ -1,0 +1,230 @@
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideLabForms } from '@lab/forms-kit';
+import { firstValueFrom, throwError } from 'rxjs';
+
+import { InMemoryVideoclip } from '../../port/in-memory.adapter';
+import type { ChopPiece } from '../../port/model';
+import { VideoclipFailed } from '../../port/port';
+import { VIDEOCLIP } from '../../port/tokens';
+import { provideVideoclip } from '../../provide-videoclip';
+import { VideoclipPage } from '../videoclip.page';
+import { VideoclipStore } from '../videoclip.store';
+import { DEFAULT_BASE, ProjectStep, choiceOf, choicesOf, startingRow } from './project-step';
+
+const SONG = { project: 'lluvia', track: 't', variant: 0 };
+const q = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+const all = (el: HTMLElement, id: string) => [...el.querySelectorAll(`[data-testid="${id}"]`)] as HTMLElement[];
+const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+async function settle(fixture: ComponentFixture<unknown>) {
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+}
+/** The dry run answers a moment after the last change. */
+async function checked(fixture: ComponentFixture<unknown>) {
+  await settle(fixture);
+  await wait(300);
+  await settle(fixture);
+}
+
+async function open(prepare: (port: InMemoryVideoclip) => Promise<void>, tweak: (port: InMemoryVideoclip) => void = () => undefined) {
+  const port = new InMemoryVideoclip();
+  await prepare(port);
+  tweak(port);
+  TestBed.configureTestingModule({ providers: [provideLabForms(), provideVideoclip({ lang: 'en', memory: true }), { provide: VIDEOCLIP, useValue: port }] });
+  const fixture = TestBed.createComponent(VideoclipPage);
+  for (const [k, v] of Object.entries({ project: SONG.project, track: SONG.track, variant: '0' })) fixture.componentRef.setInput(k, v);
+  await settle(fixture);
+  const store = fixture.debugElement.injector.get(VideoclipStore);
+  store.go('project');
+  await checked(fixture);
+  return { fixture, el: fixture.nativeElement as HTMLElement, store, port };
+}
+const chopped = async (port: InMemoryVideoclip) => void (await firstValueFrom(port.chop(SONG, {})));
+const withCast = async (port: InMemoryVideoclip) => {
+  await firstValueFrom(port.chop(SONG, {}));
+  await firstValueFrom(port.writeTreatment(SONG, '', {}));
+  await firstValueFrom(port.drawReference(SONG, 'Evan'));
+  await firstValueFrom(port.drawReference(SONG, 'Mara'));
+  await firstValueFrom(port.approveCast(SONG));
+};
+const piece = (n: number, outro = false): ChopPiece => ({ n, start: 0, end: 4, seconds: 4, frames: 100, outro, doubtful: false, lines: [] });
+
+describe('choicesOf', () => {
+  const pieces = [piece(1), piece(2), piece(3, true)];
+  const rows = Object.fromEntries(pieces.map((p) => [p.n, startingRow(p)]));
+
+  it('sends nothing per piece while every piece is what the server would make anyway', () => {
+    expect(choicesOf({ id: ' clip ', yaml: 'y', lyrics: 'none', continuity: 'look' }, rows, pieces, true)).toEqual({ id: 'clip', yaml: 'y', lyrics: 'none', continuity: 'look' });
+  });
+
+  it('sends the choices that differ: a clip with its start and its sound, a lyric, a picture', () => {
+    const changed = { ...rows, 1: { kind: 'clip', lyrics: 'karaoke', clip: ' a.mp4 ', clipStart: 2, clipAudio: true }, 2: { kind: 'picture', lyrics: '' } };
+    const out = choicesOf({ yaml: 'y', crossfade: 0.5, maxClipSeconds: '', provider: ' p ', continuity: 'continuous' }, changed, pieces, false);
+    expect(out.pieces).toEqual({ 1: { kind: 'clip', lyrics: 'karaoke', clip: 'a.mp4', clipStart: 2, clipAudio: true }, 2: { kind: 'picture' } });
+    expect(out).toMatchObject({ crossfade: 0.5, provider: 'p', continuity: 'continuous' });
+    expect(out.maxClipSeconds).toBeUndefined();
+    expect(out.id).toBeUndefined();
+  });
+
+  it('with the cast approved, key frames shows its cost and trade-off, hides the chain field and shows where each piece ends', async () => {
+    const { el, fixture } = await open(withCast);
+    const radio = el.querySelector('input[type="radio"][value="keyframes"]') as HTMLInputElement;
+    expect(radio.disabled).toBe(false);
+    radio.click();
+    await checked(fixture);
+    const note = q(el, 'project-keyframes-note')?.textContent ?? '';
+    expect(note).toContain('one editing-model picture for each clip');
+    expect(note).toContain('cut-free shot');
+    expect(note).toContain('dissolves from one to the other in mid-clip');
+    expect(note).toContain('Kontext and Qwen redraw only the first; Ideogram 4.6 redraws them all');
+    expect(q(el, 'project-continuous-note')).toBeNull();
+    expect(Array.from(el.querySelectorAll('input[type="number"]')).some((n) => (n.closest('mat-form-field')?.textContent ?? '').includes('chain'))).toBe(false);
+    expect(all(el, 'project-chain')).toHaveLength(0);
+    expect(all(el, 'project-ends-on').length).toBeGreaterThan(0);
+    expect(all(el, 'project-ends-on')[0].textContent).toMatch(/Ends on p\d{3}[a-z]/);
+    expect(all(el, 'project-continues')[0].textContent).toMatch(/Its first picture closes p\d{3}[a-z]/);
+  });
+
+  it('sends chain_clips only with continuity continuous and a number above zero', () => {
+    const rows = Object.fromEntries(pieces.map((q) => [q.n, startingRow(q)]));
+    expect(choicesOf({ yaml: 'y', continuity: 'continuous', chainClips: '3' }, rows, pieces, false).chainClips).toBe(3);
+    expect(choicesOf({ yaml: 'y', continuity: 'continuous', chainClips: 0 }, rows, pieces, false).chainClips).toBeUndefined();
+    expect(choicesOf({ yaml: 'y', continuity: 'cast', chainClips: 3 }, rows, pieces, false).chainClips).toBeUndefined();
+    expect(choicesOf({ yaml: 'y', continuity: 'keyframes', chainClips: 3 }, rows, pieces, false)).toMatchObject({ continuity: 'keyframes' });
+    expect(choicesOf({ yaml: 'y', continuity: 'keyframes', chainClips: 3 }, rows, pieces, false).chainClips).toBeUndefined();
+  });
+
+  it('sends retouch_engine only with a continuity other than look and an engine chosen', () => {
+    const rows = Object.fromEntries(pieces.map((q) => [q.n, startingRow(q)]));
+    expect(choicesOf({ yaml: 'y', continuity: 'cast', retouchEngine: 'ideogram' }, rows, pieces, false).retouchEngine).toBe('ideogram');
+    expect(choicesOf({ yaml: 'y', continuity: 'continuous', retouchEngine: 'kontext' }, rows, pieces, false).retouchEngine).toBe('kontext');
+    expect(choicesOf({ yaml: 'y', continuity: 'cast', retouchEngine: '' }, rows, pieces, false).retouchEngine).toBeUndefined();
+    expect(choicesOf({ yaml: 'y', continuity: 'look', retouchEngine: 'ideogram' }, rows, pieces, false).retouchEngine).toBeUndefined();
+  });
+
+  it('offers the Retouch engine with the cast approved: Automatic by default, its note says what each engine does, and Look has no such field', async () => {
+    const { el, fixture } = await open(withCast);
+    expect(q(el, 'project-retouch-note')).toBeNull();
+    (el.querySelector('input[type="radio"][value="cast"]') as HTMLInputElement).click();
+    await checked(fixture);
+    expect(q(el, 'project-retouch-note')?.textContent).toContain('The server takes Ideogram 4.6 when it is ready');
+    const select = () => Array.from(el.querySelectorAll('mat-select')).find((m) => (m.closest('mat-form-field')?.textContent ?? '').includes('Retouch engine')) as HTMLElement;
+    expect(select()).toBeTruthy();
+    select().click();
+    await settle(fixture);
+    const options = Array.from(document.querySelectorAll('mat-option')).map((o) => o.textContent?.trim());
+    expect(options).toEqual(expect.arrayContaining(['Automatic', 'Ideogram 4.6', 'Kontext or Qwen']));
+    (Array.from(document.querySelectorAll('mat-option')).find((o) => o.textContent?.includes('Ideogram 4.6')) as HTMLElement).click();
+    await checked(fixture);
+    expect(q(el, 'project-retouch-note')?.textContent).toContain('licence does not allow commercial use');
+    (el.querySelector('input[type="radio"][value="continuous"]') as HTMLInputElement).click();
+    await checked(fixture);
+    expect(q(el, 'project-retouch-note')?.textContent).toContain('does not refresh the first frame of the chained clips');
+  });
+
+  it('starts an outro as black, and sends the clip sound only for a clip', () => {
+    expect(startingRow(piece(3, true))['kind']).toBe('black');
+    expect(choiceOf({ kind: 'picture', clipAudio: true }, piece(1))).toEqual({ kind: 'picture' });
+  });
+});
+
+describe('ProjectStep', () => {
+  it('asks for the chop first when the song was not chopped', async () => {
+    const { el } = await open(async () => undefined);
+    expect(q(el, 'project-needs-chop')).toBeTruthy();
+  });
+
+  it('checks the project by itself and enables Make the project only when the dry run answers 200 and the name is valid', async () => {
+    const { el, fixture } = await open(chopped);
+    expect(q(el, 'project-ok')).toBeTruthy();
+    const make = q(el, 'project-make') as HTMLButtonElement;
+    expect(make.disabled).toBe(true);
+    const id = el.querySelector('input[type="text"]') as HTMLInputElement;
+    id.value = 'my-clip';
+    id.dispatchEvent(new Event('input'));
+    await checked(fixture);
+    expect(make.disabled).toBe(false);
+  });
+
+  it('shows the words of the server when the dry run is refused, and keeps the button off', async () => {
+    const { el } = await open(chopped, (p) => {
+      p.project = () => throwError(() => new VideoclipFailed('refused', 422, 'size 1281x720: width and height must be even'));
+    });
+    expect(q(el, 'project-refused')?.textContent).toContain('size 1281x720: width and height must be even');
+    expect((q(el, 'project-make') as HTMLButtonElement).disabled).toBe(true);
+    expect(q(el, 'project-ok')).toBeNull();
+  });
+
+  it('lists each piece with its scenes and its shots, with a mark where the singer is on camera', async () => {
+    const { el, store } = await open(chopped);
+    expect(all(el, 'project-piece')).toHaveLength(store.chop()?.pieces.length ?? -1);
+    expect(all(el, 'project-shot').length).toBeGreaterThan(all(el, 'project-piece').length - 1);
+    expect(q(el, 'project-picture-note')).toBeNull();
+  });
+
+  it('turns Cast and Continuous off until the cast is approved, and says where to approve it', async () => {
+    const { el, fixture, store } = await open(chopped);
+    const radio = (v: string) => el.querySelector(`input[type="radio"][value="${v}"]`) as HTMLInputElement;
+    expect(radio('look').disabled).toBe(false);
+    expect(radio('cast').disabled).toBe(true);
+    expect(radio('continuous').disabled).toBe(true);
+    expect(radio('keyframes').disabled).toBe(true);
+    expect(q(el, 'project-needs-cast')).toBeTruthy();
+    q(el, 'project-go-cast')?.click();
+    await settle(fixture);
+    expect(store.step()).toBe('cast');
+  });
+
+  it('with the cast approved, continuous shows who each piece redraws and what it goes on from', async () => {
+    const { el, fixture } = await open(withCast);
+    const radio = el.querySelector('input[type="radio"][value="continuous"]') as HTMLInputElement;
+    expect(radio.disabled).toBe(false);
+    radio.click();
+    await checked(fixture);
+    expect(q(el, 'project-continuous-note')?.textContent).toContain('until the chain has the clips');
+    expect(q(el, 'project-continuous-note')?.textContent).toContain('4 by default');
+    expect(q(el, 'project-continuous-note')?.textContent).toContain('one extra editing-model picture');
+    // with the default of 4 clips the first chain is already full: the pieces go on from each other only when the person lets the chain grow
+    const numbers = Array.from(el.querySelectorAll('input[type="number"]')) as HTMLInputElement[];
+    const field = numbers.find((n) => (n.closest('mat-form-field')?.textContent ?? '').includes('chain'))!;
+    field.value = '20';
+    field.dispatchEvent(new Event('input'));
+    await checked(fixture);
+    expect(all(el, 'project-cast')[0].textContent).toContain('Shows Evan');
+    expect(all(el, 'project-continues')[0].textContent).toMatch(/Goes on from p\d{3}[a-z]/);
+    expect(all(el, 'project-chain')[0].textContent).toMatch(/Chain of \d+ clips?/);
+  });
+
+  it('shows the warnings as they come, and makes the project, then leads to the render', async () => {
+    const { el, fixture, store } = await open(chopped);
+    expect(q(el, 'project-warnings')?.textContent).toContain('the treatment is not approved');
+    const id = el.querySelector('input[type="text"]') as HTMLInputElement;
+    id.value = 'my-clip';
+    id.dispatchEvent(new Event('input'));
+    await checked(fixture);
+    q(el, 'project-make')?.click();
+    await settle(fixture);
+    expect(store.made()?.id).toBe('my-clip');
+    expect(q(el, 'project-made')?.textContent).toContain('my-clip');
+    q(el, 'project-go-render')?.click();
+    await settle(fixture);
+    expect(store.step()).toBe('render');
+  });
+
+  it('offers Black only for the outro, and starts a motion piece with no lyrics on top', async () => {
+    const { fixture, el, store } = await open(async (port) => void (await firstValueFrom(port.chop(SONG, { tail: 'outro' }))));
+    const step = fixture.debugElement.query(By.directive(ProjectStep)).componentInstance as unknown as { schemaFor(p: ChopPiece): { fields: { key?: string; options?: { value: string }[] }[] }; changeRow(p: ChopPiece, m: Record<string, unknown>): void; rowOf(p: ChopPiece): Record<string, unknown> };
+    const kinds = (p: ChopPiece) => step.schemaFor(p).fields.find((f) => f.key === 'kind')?.options?.map((o) => o.value);
+    const pieces = store.chop()?.pieces ?? [];
+    expect(kinds(pieces[0])).not.toContain('black');
+    expect(kinds(pieces.at(-1) as ChopPiece)).toContain('black');
+    expect(step.rowOf(pieces.at(-1) as ChopPiece)['kind']).toBe('black');
+    step.changeRow(pieces[0], { ...step.rowOf(pieces[0]), kind: 'motion' });
+    await settle(fixture);
+    expect(step.rowOf(pieces[0])['lyrics']).toBe('none');
+    expect(q(el, 'project-motion-note')).toBeTruthy();
+    expect(DEFAULT_BASE).toContain('engine: ltx-2.3');
+  });
+});

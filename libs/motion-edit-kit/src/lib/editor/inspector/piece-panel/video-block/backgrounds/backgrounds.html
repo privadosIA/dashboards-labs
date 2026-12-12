@@ -1,0 +1,45 @@
+<section class="clips" data-testid="clips">
+  <h4>{{ t().title }}</h4>
+  @if (clips().length === 0) {
+    <p class="meta" data-testid="clips-empty">{{ t().empty }}</p>
+  }
+  <ul appAutoAnimate>
+    @for (c of clips(); track c.name) {
+      <li data-testid="clip" [class.current]="c.name === current()">
+        <div class="head">
+          <strong class="name">{{ c.name }}</strong>
+          <span class="meta">{{ t().meta(seconds(c), c.width, c.height) }} · {{ sourceText(c) }}</span>
+        </div>
+        <p class="meta" data-testid="clip-used">{{ c.usedBy.length ? t().usedBy(c.usedBy.join(', ')) : t().unused }}</p>
+        <div class="row">
+          @if (c.name === current()) {
+            <span class="badge" data-testid="clip-current">{{ t().inUse }}</span>
+          } @else {
+            <button type="button" class="ctl transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="clip-use" [disabled]="locked()" (click)="use.emit(c.name)">{{ t().use }}</button>
+          }
+          @if (playable()) {
+            <button type="button" class="ctl transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="clip-play" (click)="toggle(c.name)">{{ playing() === c.name ? t().stop : t().play }}</button>
+          }
+          <button type="button" class="ctl danger transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="clip-delete" [disabled]="locked() || busy() || c.usedBy.length > 0" [attr.title]="c.usedBy.length ? t().playedBy(c.usedBy.join(', ')) : t().deleteHint" (click)="remove(c.name)">{{ t().delete }}</button>
+        </div>
+        @if (playing() === c.name) {
+          <video class="player" data-testid="clip-player" controls muted playsinline preload="metadata" [src]="address(c.name)"></video>
+        }
+      </li>
+    }
+  </ul>
+
+  <div class="upload">
+    <label class="ctl pick transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" [class.off]="locked() || busy()">
+      {{ busy() ? t().uploading : t().upload }}
+      <input type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,.mp4,.mov,.webm,.mkv" data-testid="clip-upload" [disabled]="locked() || busy()" (change)="upload($event)" />
+    </label>
+    <label class="check" [attr.title]="t().adultHint">
+      <input type="checkbox" data-testid="clip-adult" [checked]="adult()" [disabled]="locked() || busy()" (change)="setAdult($event)" />
+      <span>{{ t().adult }}</span>
+    </label>
+  </div>
+  @if (problem()) {
+    <p class="refused" role="alert" data-testid="clips-problem">{{ problem() }}</p>
+  }
+</section>

@@ -1,0 +1,76 @@
+{
+  "version": "1.0",
+  "id": "piece-details",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "title",
+      "type": "text",
+      "label": "Título",
+      "validation": {
+        "required": true,
+        "maxLength": 200,
+        "messages": {
+          "required": "Hace falta un título.",
+          "maxLength": "El título puede tener hasta 200 caracteres."
+        }
+      }
+    },
+    {
+      "key": "client",
+      "type": "text",
+      "label": "Cliente",
+      "validation": {
+        "maxLength": 32,
+        "messages": {
+          "maxLength": "Hasta 32 caracteres."
+        }
+      }
+    },
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "Dirección de la animación (prompt)",
+      "props": {
+        "rows": 4
+      },
+      "validation": {
+        "maxLength": 2000,
+        "messages": {
+          "maxLength": "El texto puede tener hasta 2000 caracteres."
+        }
+      }
+    },
+    {
+      "key": "world",
+      "type": "text",
+      "label": "Mundo: dónde ocurre el vídeo",
+      "validation": {
+        "maxLength": 300,
+        "messages": {
+          "maxLength": "Una línea de hasta 300 caracteres."
+        }
+      }
+    },
+    {
+      "key": "hook",
+      "type": "text",
+      "label": "Gancho: lo que muestran los dos primeros segundos",
+      "validation": {
+        "maxLength": 300,
+        "messages": {
+          "maxLength": "Una línea de hasta 300 caracteres."
+        }
+      }
+    },
+    {
+      "key": "device",
+      "type": "select",
+      "label": "Recurso: lo que lleva el vídeo",
+      "defaultValue": "",
+      "options": []
+    }
+  ]
+}
