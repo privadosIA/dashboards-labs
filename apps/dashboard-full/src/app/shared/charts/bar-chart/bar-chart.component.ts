@@ -11,10 +11,14 @@ export interface BarDatum {
 
 const W = 420;
 const ROW = 26;
+const ROW_DENSE = 20;
 const LEFT = 104;
 const RIGHT = 100;
+/** Dense bars are narrower in the page, so the label gets more of the width (a model's name) and the value a little less. */
+const LEFT_DENSE = 142;
+const RIGHT_DENSE = 84;
 
-/** Horizontal bars, one per category, on a common scale starting at zero. */
+/** Horizontal bars, one per category, on a common scale starting at zero. `dense` draws them in less height, with the readout as a tooltip instead of a line under the chart. */
 @Component({
   selector: 'mo-bar-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,20 +31,25 @@ export class BarChartComponent {
   readonly max = input<number>();
   readonly format = input<(v: number) => string>((v) => fmtNumber(v, 1));
   readonly ariaLabel = input.required<string>();
+  /** Thinner rows and no readout line: for a page that holds many charts. */
+  readonly dense = input(false);
 
   protected readonly W = W;
-  protected readonly LEFT = LEFT;
-  protected readonly ROW = ROW;
+  protected readonly left = computed(() => (this.dense() ? LEFT_DENSE : LEFT));
+  protected readonly rowH = computed(() => (this.dense() ? ROW_DENSE : ROW));
+  protected readonly barH = computed(() => (this.dense() ? 11 : 14));
+  protected readonly barY = computed(() => (this.dense() ? 4 : 3));
+  protected readonly textY = computed(() => (this.dense() ? 13 : 14));
   protected readonly active = signal<number | null>(null);
 
-  protected readonly height = computed(() => this.data().length * ROW + 8);
+  protected readonly height = computed(() => this.data().length * this.rowH() + 8);
   protected readonly bars = computed(() => {
     const d = this.data();
     const top = this.max() ?? Math.max(0, ...d.map((x) => x.value));
-    const span = W - LEFT - RIGHT;
+    const span = W - this.left() - (this.dense() ? RIGHT_DENSE : RIGHT);
     return d.map((x, i) => ({
       ...x,
-      y: 4 + i * ROW,
+      y: 4 + i * this.rowH(),
       w: top > 0 ? Math.max(x.value > 0 ? 2 : 0, (Math.min(x.value, top) / top) * span) : 0,
       text: this.format()(x.value),
     }));

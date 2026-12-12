@@ -35,6 +35,7 @@ import { ActionSheetService } from './shared/action-sheet/action-sheet.service';
 import { NavItem, navItemActive } from './shell/nav-item';
 import { SectionHeaderComponent } from './shell/section-header/section-header.component';
 import { SectionWindow, sectionWindowFor, usesFullWidth } from './shell/section-windows';
+import { ScrollTopComponent } from './shared/scroll-top/scroll-top.component';
 import { StatusBannerComponent } from './shell/status-banner/status-banner.component';
 import { Tab, TabBarComponent } from './shell/tab-bar/tab-bar.component';
 
@@ -70,6 +71,7 @@ function readRailOpen(): boolean {
     MatSlideToggleModule,
     SectionHeaderComponent,
     StatusBannerComponent,
+    ScrollTopComponent,
     DemoNoticeComponent,
     TabBarComponent,
     DropOverlayComponent,

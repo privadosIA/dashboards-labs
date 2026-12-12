@@ -55,7 +55,7 @@ describe('UsageTilesComponent', () => {
     expect(q('usage-tile-cost')!.textContent).not.toMatch(/0,00/);
     expect(q('usage-without-price')!.textContent).toContain('some-new-model');
     (q('usage-price-link-some-new-model') as HTMLButtonElement).click();
-    expect(store.priceFocus()).toEqual({ model: 'some-new-model', provider: 'openai' });
+    expect(store.priceFocus()).toEqual({ model: 'some-new-model', provider: 'openai', wasClosed: true });
   });
 
   it('shows what the compression saved only when it ran', () => {

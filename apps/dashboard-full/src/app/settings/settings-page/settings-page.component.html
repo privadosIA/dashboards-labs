@@ -1,7 +1,7 @@
 <mo-page-header
   title="Settings"
   i18n-title="@@settings.title"
-  description="The server's settings, in sections: the assistant (Ollama, providers, which model does each job), the music engines, the data (database and imports) and the system (the browser, the monitoring tools and what a file carries)."
+  description="The server's settings, in sections: the assistant (Ollama, providers, which model does each job), the costs of the language models, the music engines, the data (database and imports) and the system (the browser, the monitoring tools and what a file carries)."
   i18n-description="@@settings.desc"
 />
 
@@ -118,6 +118,8 @@
     <app-providers-card (changed)="providersVersion.set(providersVersion() + 1)" />
     <app-tasks-card [version]="providersVersion()" />
     <app-motion-model-card [model]="motionModel()" (changed)="motionModel.set($event); providersVersion.set(providersVersion() + 1)" />
+  }
+  @case ('costs') {
     <app-usage-card />
   }
   @case ('music') {

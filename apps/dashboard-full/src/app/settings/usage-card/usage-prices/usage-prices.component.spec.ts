@@ -21,7 +21,7 @@ const prices: UsagePrices = {
   ],
 };
 
-function mount(confirm = true) {
+function mount(confirm = true, list: UsagePrices = prices) {
   const open = vi.fn(() => ({ afterClosed: () => of(confirm) }));
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -29,7 +29,7 @@ function mount(confirm = true) {
   });
   TestBed.overrideComponent(UsagePricesComponent, { add: { providers: [{ provide: MatDialog, useValue: { open } }] } });
   const store = TestBed.inject(UsageStore);
-  store.prices.set(prices);
+  store.prices.set(list);
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(UsagePricesComponent);
   fixture.detectChanges();
@@ -138,5 +138,64 @@ describe('UsagePricesComponent', () => {
     const no = mount(false);
     no.q('usage-recalculate')!.click();
     no.http.expectNone('/api/usage/recalculate');
+  });
+  describe('paging', () => {
+    /** Twenty-three shipped prices (model-00 to model-22) and one of the person's own, last: 24 rows, three pages of ten. */
+    const many: UsagePrices = {
+      ...prices,
+      effective: [
+        ...Array.from({ length: 23 }, (_, i) => ({ provider: 'openai', model: `model-${String(i).padStart(2, '0')}`, input: 1, output: 2 })),
+        { model: 'mine', input: 1, output: 2, custom: true },
+      ],
+    };
+    const rowsOf = (el: HTMLElement) => Array.from(el.querySelectorAll('[data-testid^=usage-price-row-]')).map((r) => r.getAttribute('data-model'));
+    const next = (fixture: { detectChanges(): void }, el: HTMLElement) => {
+      (el.querySelector('.mat-mdc-paginator-navigation-next') as HTMLButtonElement).click();
+      fixture.detectChanges();
+    };
+
+    it('draws ten prices at a time, with a paginator, like the other lists', () => {
+      const { fixture, el } = mount(true, many);
+      expect(rowsOf(el)).toHaveLength(10);
+      expect(rowsOf(el)[0]).toBe('model-00');
+      expect(el.querySelector('mat-paginator')).not.toBeNull();
+      next(fixture, el);
+      expect(rowsOf(el)[0]).toBe('model-10');
+      next(fixture, el);
+      expect(rowsOf(el)).toEqual(['model-20', 'model-21', 'model-22', 'mine']);
+    });
+
+    it('has no paginator while the table fits in a page', () => {
+      const { el } = mount();
+      expect(el.querySelector('mat-paginator')).toBeNull();
+      expect(rowsOf(el)).toHaveLength(3);
+    });
+
+    it('goes to the last page to show the model just added', () => {
+      const { fixture, q, el } = mount(true, many);
+      expect(el.querySelector('[data-testid=usage-price-model]')).toBeNull();
+      q('usage-price-add')!.click();
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid=usage-price-model]')).not.toBeNull();
+      expect(rowsOf(el)).toEqual(['model-20', 'model-21', 'model-22', 'mine', '']);
+    });
+
+    it('goes to the page of the model the "No price" tile asks for', () => {
+      const { fixture, store, el } = mount(true, many);
+      store.focusPrice('model-15', 'openai');
+      fixture.detectChanges();
+      expect(rowsOf(el)).toContain('model-15');
+      expect(rowsOf(el)[0]).toBe('model-10');
+    });
+
+    it('goes back a page when the last price of the last page is removed', () => {
+      const { fixture, el } = mount(true, { ...many, effective: [...many.effective.slice(0, 10), { model: 'mine', input: 1, output: 2, custom: true }] });
+      next(fixture, el);
+      expect(rowsOf(el)).toEqual(['mine']);
+      (el.querySelector('[data-testid=usage-price-remove]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(rowsOf(el)).toHaveLength(10);
+      expect(rowsOf(el)[0]).toBe('model-00');
+    });
   });
 });

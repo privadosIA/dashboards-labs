@@ -33,7 +33,7 @@ describe('UsageFiltersComponent', () => {
 
   it('asks the report with the last 7 days when that period is picked', () => {
     const { fixture, store, http, el, settle } = mount();
-    store.toggle();
+    store.open();
     settle();
     (el.querySelector('[data-testid=usage-period-7d] button') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -46,7 +46,7 @@ describe('UsageFiltersComponent', () => {
 
   it('shows the two days only for a custom period, and asks with them', () => {
     const { fixture, store, http, el, settle } = mount();
-    store.toggle();
+    store.open();
     settle();
     expect(el.querySelector('[data-testid=usage-from]')).toBeNull();
     (el.querySelector('[data-testid=usage-period-custom] button') as HTMLButtonElement).click();
@@ -63,7 +63,7 @@ describe('UsageFiltersComponent', () => {
 
   it('asks nothing and says so when the first day is after the last one', () => {
     const { fixture, store, http, el, settle } = mount();
-    store.toggle();
+    store.open();
     settle();
     store.filters.update((f) => ({ ...f, period: 'custom', from: '2026-12-09', to: '2026-12-01' }));
     fixture.detectChanges();

@@ -10,10 +10,6 @@
   font-size: var(--lab-fs-meta);
 }
 
-.toggle {
-  margin-bottom: var(--lab-space-3);
-}
-
 // The bar's place is kept whether it shows or not, so what is under it does not jump when a request starts and ends.
 .loading {
   height: 4px;

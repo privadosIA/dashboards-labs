@@ -1,24 +1,7 @@
 <mo-panel heading="Costs" i18n-heading="@@usage.title">
   <p class="note" i18n="@@usage.intro">
-    What the calls to the language models add up to: tokens, time and, for the remote ones, money. Nothing of what was written to the model is kept, only the counts. Closed until you open it.
+    What the calls to the language models add up to: tokens, time and, for the remote ones, money. Nothing of what was written to the model is kept, only the counts.
   </p>
-  <button
-    mat-stroked-button
-    type="button"
-    class="toggle"
-    (click)="store.toggle()"
-    [attr.aria-expanded]="store.opened()"
-    aria-controls="usage-body"
-    data-testid="usage-toggle"
-  >
-    <mat-icon>{{ store.opened() ? 'expand_less' : 'expand_more' }}</mat-icon>
-    @if (store.opened()) {
-      <ng-container i18n="@@usage.hide">Hide the costs</ng-container>
-    } @else {
-      <ng-container i18n="@@usage.show">Show the costs</ng-container>
-    }
-  </button>
-
   <div id="usage-body" appAutoAnimate>
     @if (store.opened()) {
       <div class="body" data-testid="usage-body">
@@ -46,13 +29,19 @@
             <p class="empty" data-testid="usage-empty" i18n="@@usage.empty">No call to a language model in this period.</p>
           } @else {
             <app-usage-tiles />
-            <app-usage-charts />
-            <app-usage-tables />
+            <app-usage-section key="charts" heading="Charts" i18n-heading="@@usage.section.charts">
+              <app-usage-charts />
+            </app-usage-section>
+            <app-usage-section key="data" heading="Data of the charts" i18n-heading="@@usage.section.data">
+              <app-usage-tables />
+            </app-usage-section>
           }
         }
 
         @if (store.report() || store.prices()) {
-          <app-usage-prices />
+          <app-usage-section key="prices" heading="Prices" i18n-heading="@@usage.prices.title">
+            <app-usage-prices />
+          </app-usage-section>
           <div class="tools">
             <button mat-stroked-button type="button" (click)="store.downloadCsv()" [disabled]="store.exporting()" data-testid="usage-csv">
               <mat-icon>download</mat-icon>

@@ -91,11 +91,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">129</context>
+          <context context-type="linenumber">131</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">165</context>
+          <context context-type="linenumber">167</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/shell/section-header/section-header.component.html</context>
@@ -121,7 +121,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">173</context>
+          <context context-type="linenumber">175</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.lightTheme" datatype="html">
@@ -132,7 +132,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">170</context>
+          <context context-type="linenumber">172</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/shell/section-header/section-header.component.html</context>
@@ -165,88 +165,88 @@
         <source>Create</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">99</context>
+          <context context-type="linenumber">101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.projects" datatype="html">
         <source>Projects</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">100</context>
+          <context context-type="linenumber">102</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">212</context>
+          <context context-type="linenumber">214</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.runs" datatype="html">
         <source>Runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">101</context>
+          <context context-type="linenumber">103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.stats" datatype="html">
         <source>Statistics</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.gallery" datatype="html">
         <source>Gallery</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.library" datatype="html">
         <source>Library</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">104</context>
+          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.models" datatype="html">
         <source>Models</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">105</context>
+          <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.environment" datatype="html">
         <source>Environment</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">106</context>
+          <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.api" datatype="html">
         <source>API</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">107</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.settings" datatype="html">
         <source>Settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">108</context>
+          <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.more" datatype="html">
         <source>More</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">158</context>
+          <context context-type="linenumber">160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.darkTheme" datatype="html">
         <source>Dark theme</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/app.ts</context>
-          <context context-type="linenumber">170</context>
+          <context context-type="linenumber">172</context>
         </context-group>
       </trans-unit>
       <trans-unit id="activity.wait" datatype="html">
@@ -18617,7 +18617,7 @@ Vuelvo a casa, vuelvo a ti</source>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.desc" datatype="html">
-        <source>The server&apos;s settings, in sections: the assistant (Ollama, providers, which model does each job), the music engines, the data (database and imports) and the system (the browser, the monitoring tools and what a file carries).</source>
+        <source>The server&apos;s settings, in sections: the assistant (Ollama, providers, which model does each job), the costs of the language models, the music engines, the data (database and imports) and the system (the browser, the monitoring tools and what a file carries).</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.html</context>
           <context context-type="linenumber">4,9</context>
@@ -18718,21 +18718,21 @@ Vuelvo a casa, vuelvo a ti</source>
         <source>Installation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.html</context>
-          <context context-type="linenumber">137,138</context>
+          <context context-type="linenumber">139,140</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.installation.desc" datatype="html">
         <source>See what this installation holds and remove the models or everything. Nothing is removed until you confirm.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.html</context>
-          <context context-type="linenumber">138,139</context>
+          <context context-type="linenumber">140,141</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.installation.manage" datatype="html">
         <source>Manage the installation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.html</context>
-          <context context-type="linenumber">141,146</context>
+          <context context-type="linenumber">143,148</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.section.assistant" datatype="html">
@@ -18742,53 +18742,60 @@ Vuelvo a casa, vuelvo a ti</source>
           <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="settings.section.costs" datatype="html">
+        <source>Costs</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="settings.section.music" datatype="html">
         <source>Music</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.section.data" datatype="html">
         <source>Data</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.section.system" datatype="html">
         <source>System</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.sourceSetting" datatype="html">
         <source>setting saved here</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">117</context>
+          <context context-type="linenumber">118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.sourceEnv" datatype="html">
         <source>OLLAMA_HOST variable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">119</context>
+          <context context-type="linenumber">120</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.sourceDefault" datatype="html">
         <source>default</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">121</context>
+          <context context-type="linenumber">122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.errorGeneric" datatype="html">
         <source>The operation could not be completed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">179</context>
+          <context context-type="linenumber">180</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.title" datatype="html">
@@ -18939,56 +18946,63 @@ Vuelvo a casa, vuelvo a ti</source>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.intro" datatype="html">
-        <source> What the calls to the language models add up to: tokens, time and, for the remote ones, money. Nothing of what was written to the model is kept, only the counts. Closed until you open it. </source>
+        <source> What the calls to the language models add up to: tokens, time and, for the remote ones, money. Nothing of what was written to the model is kept, only the counts. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-card.component.html</context>
-          <context context-type="linenumber">3,9</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="usage.hide" datatype="html">
-        <source>Hide the costs</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-card.component.html</context>
-          <context context-type="linenumber">16,18</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="usage.show" datatype="html">
-        <source>Show the costs</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-card.component.html</context>
-          <context context-type="linenumber">18,23</context>
+          <context context-type="linenumber">3,7</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.loadFailed" datatype="html">
         <source>The costs could not be read.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-card.component.html</context>
-          <context context-type="linenumber">35,36</context>
+          <context context-type="linenumber">18,19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.retry" datatype="html">
         <source>Try again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-card.component.html</context>
-          <context context-type="linenumber">36,41</context>
+          <context context-type="linenumber">19,24</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">90,94</context>
+          <context context-type="linenumber">93,97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.empty" datatype="html">
         <source>No call to a language model in this period.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-card.component.html</context>
-          <context context-type="linenumber">46,49</context>
+          <context context-type="linenumber">29,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.section.charts" datatype="html">
+        <source>Charts</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-card.component.html</context>
+          <context context-type="linenumber">32,34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.section.data" datatype="html">
+        <source>Data of the charts</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-card.component.html</context>
+          <context context-type="linenumber">35,37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.prices.title" datatype="html">
+        <source>Prices</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-card.component.html</context>
+          <context context-type="linenumber">42,44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.csv" datatype="html">
         <source>Download CSV</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-card.component.html</context>
-          <context context-type="linenumber">59,62</context>
+          <context context-type="linenumber">48,51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.chart.costModel" datatype="html">
@@ -19030,88 +19044,176 @@ Vuelvo a casa, vuelvo a ti</source>
           <context context-type="linenumber">16,18</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="usage.chart.costProject" datatype="html">
+        <source>Cost per project</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
+          <context context-type="linenumber">27,28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.chart.costProjectAria" datatype="html">
+        <source>Cost per project</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
+          <context context-type="linenumber">28,32</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="usage.chart.tokensModel" datatype="html">
         <source>Tokens per model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
-          <context context-type="linenumber">27,28</context>
+          <context context-type="linenumber">33,34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.chart.tokensModelAria" datatype="html">
         <source>Tokens per model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
-          <context context-type="linenumber">28,31</context>
+          <context context-type="linenumber">34,37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.chart.providersFailed" datatype="html">
         <source>The providers could not be read: their chart is left out.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
-          <context context-type="linenumber">31,34</context>
+          <context context-type="linenumber">37,40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.chart.tokensProvider" datatype="html">
         <source>Tokens per provider</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
-          <context context-type="linenumber">34,35</context>
+          <context context-type="linenumber">40,41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.chart.tokensProviderAria" datatype="html">
         <source>Tokens per provider</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
-          <context context-type="linenumber">35,39</context>
+          <context context-type="linenumber">41,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.chart.projectsFailed" datatype="html">
+        <source>The projects could not be read: their charts are left out.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
+          <context context-type="linenumber">45,48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.chart.tokensProject" datatype="html">
+        <source>Tokens per project</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
+          <context context-type="linenumber">48,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.chart.tokensProjectAria" datatype="html">
+        <source>Tokens per project</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
+          <context context-type="linenumber">49,53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.chart.daysFailed" datatype="html">
         <source>The days could not be read: their chart is left out.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
-          <context context-type="linenumber">39,42</context>
+          <context context-type="linenumber">53,56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.chart.days" datatype="html">
         <source>Calls per day</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
-          <context context-type="linenumber">42,43</context>
+          <context context-type="linenumber">56,57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.chart.daysAria" datatype="html">
         <source>Calls per day</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
-          <context context-type="linenumber">43,47</context>
+          <context context-type="linenumber">57,61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.chart.tasksFailed" datatype="html">
         <source>The tasks could not be read: their chart is left out.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
-          <context context-type="linenumber">47,50</context>
+          <context context-type="linenumber">61,64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.chart.timeTask" datatype="html">
         <source>Time per task</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
-          <context context-type="linenumber">50,51</context>
+          <context context-type="linenumber">64,65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.chart.timeTaskAria" datatype="html">
         <source>Time per task</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
-          <context context-type="linenumber">51,55</context>
+          <context context-type="linenumber">65,69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.chart.compressionEngine" datatype="html">
+        <source>Compression: tokens saved per engine</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
+          <context context-type="linenumber">70,71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.chart.compressionEngineAria" datatype="html">
+        <source>Tokens saved by the compression, per engine</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
+          <context context-type="linenumber">71,73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.chart.compressionResult" datatype="html">
+        <source>Compression: texts per result</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
+          <context context-type="linenumber">74,75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.chart.compressionResultAria" datatype="html">
+        <source>Texts per result of the compression</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.html</context>
+          <context context-type="linenumber">75,79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.callsShort" datatype="html">
         <source>calls</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.textsShort" datatype="html">
+        <source>texts</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.tokensSavedShort" datatype="html">
+        <source>tokens saved</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.ts</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.noProject" datatype="html">
+        <source>(no project)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-charts/usage-charts.component.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.period" datatype="html">
@@ -19336,51 +19438,64 @@ Vuelvo a casa, vuelvo a ti</source>
           <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="usage.prices.title" datatype="html">
-        <source>Prices</source>
+      <trans-unit id="usage.result.shrunk" datatype="html">
+        <source>Shrunk</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">2,5</context>
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-format.ts</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.result.notShrunk" datatype="html">
+        <source>Not smaller</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-format.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.result.down" datatype="html">
+        <source>Service down</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-format.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.result.refused" datatype="html">
+        <source>Refused</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-format.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.result.tooLarge" datatype="html">
+        <source>Too large</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-format.ts</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.asOf" datatype="html">
         <source>USD per million tokens. The table that ships is dated <x id="INTERPOLATION" equiv-text="{{ p.as_of }}"/>: check it against the provider&apos;s page.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">5,6</context>
+          <context context-type="linenumber">4,5</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.model" datatype="html">
         <source>Model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">14,16</context>
+          <context context-type="linenumber">15,17</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">27,28</context>
+          <context context-type="linenumber">28,29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.input" datatype="html">
         <source>Input</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">15,17</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">38,39</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">64</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="usage.prices.cached" datatype="html">
-        <source>Cached input</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">16,18</context>
+          <context context-type="linenumber">16,17</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
@@ -19388,11 +19503,11 @@ Vuelvo a casa, vuelvo a ti</source>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="usage.prices.output" datatype="html">
-        <source>Output</source>
+      <trans-unit id="usage.prices.cached" datatype="html">
+        <source>Cached input</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
           <context context-type="linenumber">17,19</context>
@@ -19403,161 +19518,176 @@ Vuelvo a casa, vuelvo a ti</source>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">65</context>
+          <context context-type="linenumber">84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.prices.output" datatype="html">
+        <source>Output</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
+          <context context-type="linenumber">18,20</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
+          <context context-type="linenumber">41,42</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
+          <context context-type="linenumber">83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.origin" datatype="html">
         <source>Origin</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">18,19</context>
+          <context context-type="linenumber">19,20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.actions" datatype="html">
         <source>Actions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">19,23</context>
+          <context context-type="linenumber">20,24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.intro" datatype="html">
         <source>introductory price until <x id="INTERPOLATION" equiv-text="{{ i.until }}"/>, then <x id="INTERPOLATION_1" equiv-text="{{ i.then }}"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">35,36</context>
+          <context context-type="linenumber">36,37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.mine" datatype="html">
         <source>yours</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">43,45</context>
+          <context context-type="linenumber">44,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.ships" datatype="html">
         <source>ships with the program</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">45,49</context>
+          <context context-type="linenumber">46,50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.remove" datatype="html">
         <source>Remove this price</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">50,51</context>
+          <context context-type="linenumber">51,52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.add" datatype="html">
         <source>Add a model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">77,79</context>
+          <context context-type="linenumber">80,82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.save" datatype="html">
         <source>Save prices</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">79,80</context>
+          <context context-type="linenumber">82,83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.recalc.button" datatype="html">
         <source>Recalculate the history</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">82,85</context>
+          <context context-type="linenumber">85,88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.recalc.hint" datatype="html">
         <source>Saving a price changes the calls made from now on and shows the models that had none; the history keeps the costs it has until you recalculate it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">85,87</context>
+          <context context-type="linenumber">88,90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.loadFailed" datatype="html">
         <source>The prices could not be read.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.html</context>
-          <context context-type="linenumber">89,90</context>
+          <context context-type="linenumber">92,93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.noModel" datatype="html">
         <source>Every price needs the name of its model.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.missing" datatype="html">
         <source><x id="model" equiv-text="r.model"/>: the <x id="field" equiv-text="label"/> price is missing.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.range" datatype="html">
         <source><x id="model" equiv-text="r.model"/>: the <x id="field" equiv-text="label"/> price has to be a number from 0 to <x id="max" equiv-text="MAX"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.twice" datatype="html">
         <source><x id="model" equiv-text="r.model"/> is twice in the list.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">73</context>
+          <context context-type="linenumber">91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.saved" datatype="html">
         <source>The prices were saved. The calls already recorded keep their cost until you recalculate the history.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">153</context>
+          <context context-type="linenumber">191</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.prices.saveFailed" datatype="html">
         <source>The prices could not be saved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">157</context>
+          <context context-type="linenumber">195</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.recalc.title" datatype="html">
         <source>Recalculate the history</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">164</context>
+          <context context-type="linenumber">202</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.recalc.message" datatype="html">
         <source>Changing a price does not rewrite the costs already recorded. This computes the cost of the remote calls again at the prices now in use, for the ones whose cost came from the price table or had none. The cost a provider itself reported is never changed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">165</context>
+          <context context-type="linenumber">203</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.recalc.confirm" datatype="html">
         <source>Recalculate</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">166</context>
+          <context context-type="linenumber">204</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.recalc.done" datatype="html">
         <source><x id="count" equiv-text="recalculated"/> calls changed their cost.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">173</context>
+          <context context-type="linenumber">211</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.recalc.failed" datatype="html">
         <source>The history could not be recalculated.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-prices/usage-prices.component.ts</context>
-          <context context-type="linenumber">178</context>
+          <context context-type="linenumber">216</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.col.calls" datatype="html">
@@ -19679,102 +19809,60 @@ Vuelvo a casa, vuelvo a ti</source>
           <context context-type="linenumber">80,84</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="usage.result.shrunk" datatype="html">
-        <source>Shrunk</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">20</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="usage.result.notShrunk" datatype="html">
-        <source>Not smaller</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">22</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="usage.result.down" datatype="html">
-        <source>Service down</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">24</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="usage.result.refused" datatype="html">
-        <source>Refused</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">26</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="usage.result.tooLarge" datatype="html">
-        <source>Too large</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">28</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="usage.table.provider" datatype="html">
         <source>Per provider</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.col.provider" datatype="html">
         <source>Provider</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.table.model" datatype="html">
         <source>Per model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.col.model" datatype="html">
         <source>Model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.table.task" datatype="html">
         <source>Per task</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.col.task" datatype="html">
         <source>Task</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.table.project" datatype="html">
         <source>Per project</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.col.project" datatype="html">
         <source>Project</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">63</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="usage.noProject" datatype="html">
-        <source>(no project)</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage-tables/usage-tables.component.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.allLocal" datatype="html">
@@ -19893,7 +19981,7 @@ Vuelvo a casa, vuelvo a ti</source>
         <source>The calls could not be exported.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/usage-card/usage.store.ts</context>
-          <context context-type="linenumber">201</context>
+          <context context-type="linenumber">205</context>
         </context-group>
       </trans-unit>
       <trans-unit id="chart.showChart" datatype="html">
@@ -20213,6 +20301,17 @@ Vuelvo a casa, vuelvo a ti</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/shared/provider-badge/provider-badge.component.ts</context>
           <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scrollTop.label" datatype="html">
+        <source>Back to the top</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/shared/scroll-top/scroll-top.component.html</context>
+          <context context-type="linenumber">8,11</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/shared/scroll-top/scroll-top.component.html</context>
+          <context context-type="linenumber">10,14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="lightbox.share" datatype="html">

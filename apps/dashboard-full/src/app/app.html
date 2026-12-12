@@ -121,6 +121,7 @@
     <main class="content" [class.content--tabs]="mobileShell()" [class.content--section]="!!section()" [class.content--wide]="wide()">
       <router-outlet />
     </main>
+    <app-scroll-top />
     @if (mobileShell() && !section()) {
       <app-tab-bar [tabs]="tabs()" [moreLabel]="moreLabel" (more)="openMore()" />
     }

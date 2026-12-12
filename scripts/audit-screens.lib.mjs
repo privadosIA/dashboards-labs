@@ -19,7 +19,7 @@ export const PLAN = {
   ...(apps.APP_PLAN ?? {}),
   // `/api-docs` is left out: under the dev server's `/api` proxy that address is answered by the mock, not by the dashboard
   // The section windows (Animation, Video, Music, Dataset) are screens of their own, with their header and no side navigation.
-  'dashboard-full': { screens: ['/projects', '/runs', '/statistics', '/gallery', '/library', '/models', '/environment', '/settings/assistant', '/settings/music', '/settings/data', '/settings/system', '/animation', '/video', '/music', '/dataset'].map((p) => ({ name: p.slice(1).replace(/\//g, '-'), path: p })), mock: true },
+  'dashboard-full': { screens: ['/projects', '/runs', '/statistics', '/gallery', '/library', '/models', '/environment', '/settings/assistant', '/settings/costs', '/settings/music', '/settings/data', '/settings/system', '/animation', '/video', '/music', '/dataset'].map((p) => ({ name: p.slice(1).replace(/\//g, '-'), path: p })), mock: true },
 };
 
 /**

@@ -1,4 +1,4 @@
-<svg class="chart" [attr.viewBox]="'0 0 ' + W + ' ' + height()" role="group" [attr.aria-label]="ariaLabel()" data-testid="bar-chart">
+<svg class="chart" [class.chart--dense]="dense()" [attr.viewBox]="'0 0 ' + W + ' ' + height()" role="group" [attr.aria-label]="ariaLabel()" data-testid="bar-chart">
   @for (b of bars(); track b.label; let i = $index) {
     <g
       class="row"
@@ -11,11 +11,14 @@
       (focus)="active.set(i)"
       (blur)="active.set(null)"
     >
-      <rect class="hit" x="0" [attr.y]="b.y" [attr.width]="W" [attr.height]="ROW - 2" />
-      <text class="label" [attr.x]="LEFT - 8" [attr.y]="b.y + 14" text-anchor="end">{{ b.label }}</text>
-      <rect class="bar" [attr.x]="LEFT" [attr.y]="b.y + 3" [attr.width]="b.w" height="14" rx="2" />
-      <text class="value" [attr.x]="LEFT + b.w + 6" [attr.y]="b.y + 14">{{ b.text }}</text>
+      <title>{{ ariaOf(b) }}</title>
+      <rect class="hit" x="0" [attr.y]="b.y" [attr.width]="W" [attr.height]="rowH() - 2" />
+      <text class="label" [attr.x]="left() - 8" [attr.y]="b.y + textY()" text-anchor="end">{{ b.label }}</text>
+      <rect class="bar" [attr.x]="left()" [attr.y]="b.y + barY()" [attr.width]="b.w" [attr.height]="barH()" rx="2" />
+      <text class="value" [attr.x]="left() + b.w + 6" [attr.y]="b.y + textY()">{{ b.text }}</text>
     </g>
   }
 </svg>
-<p class="readout mo-data" role="status" aria-live="polite" data-testid="chart-readout">{{ readout() }}</p>
+@if (!dense()) {
+  <p class="readout mo-data" role="status" aria-live="polite" data-testid="chart-readout">{{ readout() }}</p>
+}

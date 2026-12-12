@@ -31,6 +31,7 @@ import { AvailabilityStore } from '../../core/availability.store';
 /** The sections of the settings, in order: each has its address (`/settings/<key>`) and the cards it draws. */
 export const SETTINGS_SECTIONS = [
   { key: 'assistant', label: () => $localize`:@@settings.section.assistant:Assistant` },
+  { key: 'costs', label: () => $localize`:@@settings.section.costs:Costs` },
   { key: 'music', label: () => $localize`:@@settings.section.music:Music` },
   { key: 'data', label: () => $localize`:@@settings.section.data:Data` },
   { key: 'system', label: () => $localize`:@@settings.section.system:System` },
@@ -39,7 +40,7 @@ export const SETTINGS_SECTIONS = [
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['key'];
 
 /**
- * The server's settings, in sections (assistant, music, data, system). In the assistant: the address of Ollama, which the prompt the address of Ollama, which the prompt
+ * The server's settings, in sections (assistant, costs, music, data, system). In the assistant: the address of Ollama, which the prompt the address of Ollama, which the prompt
  * assistant, "describe a reference" and the quality check use. The address in
  * use and where it comes from are always shown; the typed one can be tested
  * before it is saved, and a saved one takes effect without a restart. The

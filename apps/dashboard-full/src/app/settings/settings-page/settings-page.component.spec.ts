@@ -9,6 +9,8 @@ import { AvailabilityStore } from '../../core/availability.store';
 import { EnginesStore } from '../../core/engines.store';
 import { fakeEngines } from '../../core/engines.fake';
 
+const USAGE = { totals: { calls: 0, tokens_in: 0, tokens_cached: 0, tokens_out: 0, duration_ms: 0, errors: 0, cost_usd: null, estimated_calls: 0, remote_calls: 0, local_calls: 0 }, groups: [], without_price: [], compression: { count: 0, chars_in: 0, chars_out: 0, tokens_in: 0, tokens_out: 0, tokens_saved: 0, saved_pct: 0, saved_usd: 0, duration_ms: 0 }, all_local: true, prices_as_of: '2026-12-01' };
+const USAGE_PRICES = { as_of: '2026-12-01', defaults: [], overrides: [], effective: [] };
 const LOCAL = { ollama: { host: 'http://127.0.0.1:11434', source: 'default', remote: false, saved: '' } };
 const REMOTE_SAVED = { ollama: { host: 'http://192.168.1.50:11434', source: 'setting', remote: true, saved: 'http://192.168.1.50:11434' } };
 
@@ -31,6 +33,13 @@ describe('SettingsPageComponent', () => {
 
   let section: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
+  /** The Costs card asks the model grouping, then the other four, and the prices: answer them until it asks no more. */
+  const flushUsage = () => {
+    for (let pending = http.match((r) => r.url.startsWith('/api/usage')); pending.length; pending = http.match((r) => r.url.startsWith('/api/usage'))) {
+      pending.forEach((r) => r.flush(r.request.url.endsWith('prices') ? USAGE_PRICES : USAGE));
+    }
+  };
+
   async function open(initial = LOCAL, named = 'assistant') {
     section = new BehaviorSubject(convertToParamMap({ section: named }));
     await TestBed.configureTestingModule({
@@ -45,6 +54,8 @@ describe('SettingsPageComponent', () => {
     // the providers and tasks cards have their own specs
     http.match('/api/providers').forEach((r) => r.flush({ providers: [] }));
     http.match('/api/settings/monitoring').forEach((r) => r.flush({ tools: [] }));
+    // the Costs section reads its report when it opens; its own specs cover what it draws
+    flushUsage();
     http.match('/api/settings/database').forEach((r) => r.flush({ saved: { driver: 'sqlite', password_set: false }, active: { driver: 'sqlite', password_set: false }, restart_required: false, source: 'default', server_name: 'x', servers: [] }));
     http.match('/api/data/status').forEach((r) => r.flush({ engine: 'sqlite', migrations: { applied: [], pending: [] }, tables: [], imports: [], legacy_files: [] }));
     http.match('/api/routing').forEach((r) => r.flush({ routing: { assistant: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, describe_image: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, describe_video: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, quality: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, motion_graphics: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' } }, max_calls: 60 }));
@@ -153,7 +164,7 @@ describe('SettingsPageComponent', () => {
   });
 
   describe('the sections', () => {
-    const cards = (el: HTMLElement) => [...el.querySelectorAll('app-providers-card, app-tasks-card, app-motion-model-card, app-heartmula-card, app-diffrhythm2-card, app-clap-card, app-database-card, app-data-card, app-browser-card, app-monitoring-card, app-metadata-card, app-import-hosts-card')].map((c) => c.tagName.toLowerCase().replace('app-', '').replace('-card', ''));
+    const cards = (el: HTMLElement) => [...el.querySelectorAll('app-providers-card, app-tasks-card, app-motion-model-card, app-heartmula-card, app-diffrhythm2-card, app-clap-card, app-database-card, app-data-card, app-browser-card, app-monitoring-card, app-metadata-card, app-import-hosts-card, app-usage-card')].map((c) => c.tagName.toLowerCase().replace('app-', '').replace('-card', ''));
 
     it('draws only the cards of the section: Assistant has Ollama, Providers, Tasks and the motion model', async () => {
       await open(LOCAL, 'assistant');
@@ -162,6 +173,7 @@ describe('SettingsPageComponent', () => {
     });
 
     it.each([
+      ['costs', ['usage']],
       ['music', ['heartmula', 'diffrhythm2', 'clap']],
       ['data', ['database', 'data']],
       ['system', ['browser', 'monitoring', 'metadata', 'import-hosts']],
@@ -179,16 +191,30 @@ describe('SettingsPageComponent', () => {
       expect(el.querySelector('[data-testid="settings-sections"] a[aria-current="page"]')?.getAttribute('href')).toBe('/settings/assistant');
     });
 
-    it('marks the open section with aria-current, and links the four sections', async () => {
+    it('the costs are read when the Costs section opens, and not from the Assistant one', async () => {
+      await open(LOCAL, 'assistant');
+      expect(el.querySelector('app-usage-card')).toBeNull();
+      http.expectNone((r) => r.url.startsWith('/api/usage'));
+      section.next(convertToParamMap({ section: 'costs' }));
+      await settle();
+      const asked = http.match((r) => r.url === '/api/usage' && r.params.get('group') === 'model');
+      expect(asked).toHaveLength(1);
+      asked[0].flush(USAGE);
+      flushUsage();
+      await settle();
+      expect(el.querySelector('app-usage-card')).not.toBeNull();
+    });
+
+    it('marks the open section with aria-current, and links the five sections', async () => {
       await open(LOCAL, 'music');
       const links = [...el.querySelectorAll<HTMLAnchorElement>('[data-testid="settings-sections"] a')];
-      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/settings/assistant', '/settings/music', '/settings/data', '/settings/system']);
-      expect(links.map((a) => a.getAttribute('aria-current'))).toEqual([null, 'page', null, null]);
+      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/settings/assistant', '/settings/costs', '/settings/music', '/settings/data', '/settings/system']);
+      expect(links.map((a) => a.getAttribute('aria-current'))).toEqual([null, null, 'page', null, null]);
     });
 
     it('names the sections in the language of the tests (Spanish)', async () => {
       await open(LOCAL, 'data');
-      expect([...el.querySelectorAll('[data-testid="settings-sections"] a')].map((a) => a.textContent!.trim())).toEqual(['Asistente', 'Música', 'Datos', 'Sistema']);
+      expect([...el.querySelectorAll('[data-testid="settings-sections"] a')].map((a) => a.textContent!.trim())).toEqual(['Asistente', 'Costes', 'Música', 'Datos', 'Sistema']);
     });
 
     it('opens Assistant, and puts it in the address, for a section that does not exist', async () => {

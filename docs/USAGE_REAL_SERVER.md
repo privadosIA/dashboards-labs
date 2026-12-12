@@ -6,8 +6,8 @@ Use `dashboard-full` against a server of that version, with Ollama and at least 
 
 ## Path
 
-1. **Closed on arrival.** Settings › Assistant: the *Costs* block is closed and the network tab shows no `/api/usage` call. *Show the costs* loads it: one `group=model`, then four more
-   (`provider`, `day`, `task`, `project`) with the same filters; closing and opening again asks nothing.
+1. **Its own tab.** Settings › Assistant makes no `/api/usage` call in the network tab. The *Costs* tab (`/settings/costs`) loads the report on arrival, with nothing to press: one `group=model`, then four more
+   (`provider`, `day`, `task`, `project`) with the same filters; leaving the tab and coming back asks again, a change of filter too.
 2. **A local call.** Use the prompt assistant once with Ollama: the calls and tokens grow, the cost of the call is 0 (money format, never "No price").
 3. **A priced remote call.** Do the same with a provider whose model is in the shipped table: its row has a cost, the cost tile adds only the remote calls, and the date of the table is
    beside *Prices*. Compare a call with the provider's own page. A model with an introductory price shows "introductory price until …, then …".

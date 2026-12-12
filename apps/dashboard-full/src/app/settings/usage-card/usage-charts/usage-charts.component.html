@@ -1,8 +1,8 @@
 <div class="charts" data-testid="usage-charts">
   @if (!allLocal()) {
     <section class="chart" data-testid="usage-chart-cost-model">
-      <h3 i18n="@@usage.chart.costModel">Cost per model</h3>
-      <mo-bar-chart [data]="costByModel()" [format]="usd" ariaLabel="Cost per model" i18n-ariaLabel="@@usage.chart.costModelAria" />
+      <h4 i18n="@@usage.chart.costModel">Cost per model</h4>
+      <mo-bar-chart [dense]="true" [data]="costByModel()" [format]="usd" ariaLabel="Cost per model" i18n-ariaLabel="@@usage.chart.costModelAria" />
       @if (unpricedModels().length) {
         <p class="chart__note" data-testid="usage-chart-cost-model-unpriced">
           <span i18n="@@usage.chart.noPriceFor">No price:</span>
@@ -12,8 +12,8 @@
     </section>
     @if (!providersFailed()) {
       <section class="chart" data-testid="usage-chart-cost-provider">
-        <h3 i18n="@@usage.chart.costProvider">Cost per provider</h3>
-        <mo-bar-chart [data]="costByProvider()" [format]="usd" ariaLabel="Cost per provider" i18n-ariaLabel="@@usage.chart.costProviderAria" />
+        <h4 i18n="@@usage.chart.costProvider">Cost per provider</h4>
+        <mo-bar-chart [dense]="true" [data]="costByProvider()" [format]="usd" ariaLabel="Cost per provider" i18n-ariaLabel="@@usage.chart.costProviderAria" />
         @if (unpricedProviders().length) {
           <p class="chart__note" data-testid="usage-chart-cost-provider-unpriced">
             <span i18n="@@usage.chart.noPriceFor">No price:</span>
@@ -22,33 +22,57 @@
         }
       </section>
     }
+    @if (!projectsFailed()) {
+      <section class="chart" data-testid="usage-chart-cost-project">
+        <h4 i18n="@@usage.chart.costProject">Cost per project</h4>
+        <mo-bar-chart [dense]="true" [data]="costByProject()" [format]="usd" ariaLabel="Cost per project" i18n-ariaLabel="@@usage.chart.costProjectAria" />
+      </section>
+    }
   }
   <section class="chart" data-testid="usage-chart-tokens-model">
-    <h3 i18n="@@usage.chart.tokensModel">Tokens per model</h3>
-    <mo-bar-chart [data]="tokensByModel()" [format]="count" ariaLabel="Tokens per model" i18n-ariaLabel="@@usage.chart.tokensModelAria" />
+    <h4 i18n="@@usage.chart.tokensModel">Tokens per model</h4>
+    <mo-bar-chart [dense]="true" [data]="tokensByModel()" [format]="count" ariaLabel="Tokens per model" i18n-ariaLabel="@@usage.chart.tokensModelAria" />
   </section>
   @if (providersFailed()) {
     <p class="chart__failed" role="status" data-testid="usage-chart-providers-failed" i18n="@@usage.chart.providersFailed">The providers could not be read: their chart is left out.</p>
   } @else {
     <section class="chart" data-testid="usage-chart-tokens-provider">
-      <h3 i18n="@@usage.chart.tokensProvider">Tokens per provider</h3>
-      <mo-bar-chart [data]="tokensByProvider()" [format]="count" ariaLabel="Tokens per provider" i18n-ariaLabel="@@usage.chart.tokensProviderAria" />
+      <h4 i18n="@@usage.chart.tokensProvider">Tokens per provider</h4>
+      <mo-bar-chart [dense]="true" [data]="tokensByProvider()" [format]="count" ariaLabel="Tokens per provider" i18n-ariaLabel="@@usage.chart.tokensProviderAria" />
+    </section>
+  }
+  @if (projectsFailed()) {
+    <p class="chart__failed" role="status" data-testid="usage-chart-projects-failed" i18n="@@usage.chart.projectsFailed">The projects could not be read: their charts are left out.</p>
+  } @else {
+    <section class="chart" data-testid="usage-chart-tokens-project">
+      <h4 i18n="@@usage.chart.tokensProject">Tokens per project</h4>
+      <mo-bar-chart [dense]="true" [data]="tokensByProject()" [format]="count" ariaLabel="Tokens per project" i18n-ariaLabel="@@usage.chart.tokensProjectAria" />
     </section>
   }
   @if (daysFailed()) {
     <p class="chart__failed" role="status" data-testid="usage-chart-days-failed" i18n="@@usage.chart.daysFailed">The days could not be read: their chart is left out.</p>
   } @else {
     <section class="chart" data-testid="usage-chart-days">
-      <h3 i18n="@@usage.chart.days">Calls per day</h3>
-      <mo-bar-chart [data]="callsByDay()" [format]="count" ariaLabel="Calls per day" i18n-ariaLabel="@@usage.chart.daysAria" />
+      <h4 i18n="@@usage.chart.days">Calls per day</h4>
+      <mo-bar-chart [dense]="true" [data]="callsByDay()" [format]="count" ariaLabel="Calls per day" i18n-ariaLabel="@@usage.chart.daysAria" />
     </section>
   }
   @if (tasksFailed()) {
     <p class="chart__failed" role="status" data-testid="usage-chart-tasks-failed" i18n="@@usage.chart.tasksFailed">The tasks could not be read: their chart is left out.</p>
   } @else {
     <section class="chart" data-testid="usage-chart-time-task">
-      <h3 i18n="@@usage.chart.timeTask">Time per task</h3>
-      <mo-bar-chart [data]="timeByTask()" [format]="seconds" ariaLabel="Time per task" i18n-ariaLabel="@@usage.chart.timeTaskAria" />
+      <h4 i18n="@@usage.chart.timeTask">Time per task</h4>
+      <mo-bar-chart [dense]="true" [data]="timeByTask()" [format]="seconds" ariaLabel="Time per task" i18n-ariaLabel="@@usage.chart.timeTaskAria" />
+    </section>
+  }
+  @if (compressionRan()) {
+    <section class="chart" data-testid="usage-chart-compression-engine">
+      <h4 i18n="@@usage.chart.compressionEngine">Compression: tokens saved per engine</h4>
+      <mo-bar-chart [dense]="true" [data]="savedByEngine()" [format]="count" ariaLabel="Tokens saved by the compression, per engine" i18n-ariaLabel="@@usage.chart.compressionEngineAria" />
+    </section>
+    <section class="chart" data-testid="usage-chart-compression-result">
+      <h4 i18n="@@usage.chart.compressionResult">Compression: texts per result</h4>
+      <mo-bar-chart [dense]="true" [data]="textsByResult()" [format]="count" ariaLabel="Texts per result of the compression" i18n-ariaLabel="@@usage.chart.compressionResultAria" />
     </section>
   }
 </div>

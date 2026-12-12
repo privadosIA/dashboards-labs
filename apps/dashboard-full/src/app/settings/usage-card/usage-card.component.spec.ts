@@ -30,18 +30,19 @@ function mount() {
 describe('UsageCardComponent', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('is closed on arrival and asks nothing of the server', () => {
-    const { q, http } = mount();
-    expect(q('usage-toggle')!.getAttribute('aria-expanded')).toBe('false');
-    expect(q('usage-body')).toBeNull();
-    http.expectNone((r) => r.url.startsWith('/api/usage'));
+  it('opens on arrival, with no button to press, and reads the report once', () => {
+    const { q, http, settle } = mount();
+    expect(q('usage-toggle')).toBeNull();
+    expect(q('usage-body')).not.toBeNull();
+    const asks = http.match((r) => r.url === '/api/usage' && r.params.get('group') === 'model');
+    expect(asks).toHaveLength(1);
+    asks[0].flush(report());
+    settle();
+    http.expectNone((r) => r.url === '/api/usage' && r.params.get('group') === 'model');
   });
 
-  it('reads the report once when it is opened and draws the tiles, charts, tables and prices', () => {
-    const { fixture, q, http, settle } = mount();
-    q('usage-toggle')!.click();
-    fixture.detectChanges();
-    expect(q('usage-toggle')!.getAttribute('aria-expanded')).toBe('true');
+  it('draws the tiles, charts, tables and prices', () => {
+    const { http, q, settle } = mount();
     http.expectOne((r) => r.url === '/api/usage' && r.params.get('group') === 'model').flush(report());
     settle();
     expect(q('usage-tiles')).not.toBeNull();
@@ -53,27 +54,52 @@ describe('UsageCardComponent', () => {
   });
 });
 
-describe('UsageCardComponent: coming and going', () => {
+describe('UsageCardComponent: sections', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('does not ask again when it is closed and opened again', () => {
-    const { fixture, q, http, settle } = mount();
-    q('usage-toggle')!.click();
-    fixture.detectChanges();
+  it('starts with the charts open and the data behind them and the prices folded, and each one folds on its own', () => {
+    const { fixture, http, q, settle } = mount();
+    http.expectOne((r) => r.url === '/api/usage' && r.params.get('group') === 'model').flush(report());
     settle();
-    q('usage-toggle')!.click();
+    const open = (k: string) => q(`usage-section-toggle-${k}`)!.getAttribute('aria-expanded');
+    expect([open('charts'), open('data'), open('prices')]).toEqual(['true', 'false', 'false']);
+    q('usage-section-toggle-prices')!.click();
+    q('usage-section-toggle-charts')!.click();
     fixture.detectChanges();
-    expect(q('usage-body')).toBeNull();
-    q('usage-toggle')!.click();
-    fixture.detectChanges();
-    expect(q('usage-tiles')).not.toBeNull();
-    http.expectNone((r) => r.url.startsWith('/api/usage'));
+    expect([open('charts'), open('data'), open('prices')]).toEqual(['false', 'false', 'true']);
   });
+
+  it('keeps the prices in the page when they are folded, so what was typed and not saved is not lost', () => {
+    const { fixture, http, q, settle } = mount();
+    http.expectOne((r) => r.url === '/api/usage' && r.params.get('group') === 'model').flush(report());
+    settle();
+    q('usage-section-toggle-prices')!.click();
+    fixture.detectChanges();
+    q('usage-price-add')!.click();
+    fixture.detectChanges();
+    q('usage-section-toggle-prices')!.click();
+    fixture.detectChanges();
+    expect(q('usage-prices-save')).not.toBeNull();
+    expect((q('usage-prices-save') as HTMLButtonElement).disabled).toBe(true); // a row added and still empty: nothing to save yet
+    q('usage-section-toggle-prices')!.click();
+    fixture.detectChanges();
+    expect(q('usage-prices')!.querySelectorAll('[data-testid=usage-price-model]')).toHaveLength(1);
+  });
+
+  it('has the prices section even when the period has no calls, and no charts or data then', () => {
+    const { q, settle } = mount();
+    settle(() => report(0));
+    expect(q('usage-section-toggle-prices')).not.toBeNull();
+    expect(q('usage-section-toggle-charts')).toBeNull();
+    expect(q('usage-section-toggle-data')).toBeNull();
+  });
+});
+
+describe('UsageCardComponent: failing and empty', () => {
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('shows a failure in the block, without a toast, with a way to try again', () => {
     const { fixture, q, http, settle } = mount();
-    q('usage-toggle')!.click();
-    fixture.detectChanges();
     http.expectOne((r) => r.url === '/api/usage').flush({ error: { code: 'x', message: 'boom' } }, { status: 500, statusText: 'x' });
     http.match((r) => r.url === '/api/usage/prices').forEach((r) => r.flush(prices));
     fixture.detectChanges();
@@ -86,9 +112,7 @@ describe('UsageCardComponent: coming and going', () => {
   });
 
   it('says there is nothing in the period instead of drawing empty charts', () => {
-    const { fixture, q, settle } = mount();
-    q('usage-toggle')!.click();
-    fixture.detectChanges();
+    const { q, settle } = mount();
     settle(() => report(0));
     expect(q('usage-empty')).not.toBeNull();
     expect(q('usage-charts')).toBeNull();

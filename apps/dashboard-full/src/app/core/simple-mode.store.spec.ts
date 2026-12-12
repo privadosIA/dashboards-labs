@@ -41,7 +41,7 @@ describe('allowedOnScreen', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('keeps every section of the settings away from a phone, and lets a wider screen have them', () => {
-    const urls = ['/settings', '/settings/assistant', '/settings/music', '/settings/data', '/settings/system', '/settings/music?x=1'];
+    const urls = ['/settings', '/settings/assistant', '/settings/costs', '/settings/music', '/settings/data', '/settings/system', '/settings/music?x=1'];
     matchMedia(true);
     for (const url of urls) expect(allowedOnScreen(url), url).toBe(false);
     matchMedia(false);

@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 
 import { UsageGroup } from '../../../core/api.models';
 import { UsageStore } from '../usage.store';
-import { cost, count, percent, taskLabel, time } from '../usage-format';
+import { cost, count, percent, resultLabel, taskLabel, time } from '../usage-format';
 
 interface UsageTable {
   id: 'provider' | 'model' | 'task' | 'project';
@@ -11,24 +11,6 @@ interface UsageTable {
   /** What the first column holds. */
   first: string;
   rows: (UsageGroup & { name: string })[];
-}
-
-/** What each result of the compression is called (`shrunk`, `not_shrunk`, `down`, `refused`, `too_large`); an unknown one is shown as the server wrote it. */
-function resultLabel(key: string): string {
-  switch (key) {
-    case 'shrunk':
-      return $localize`:@@usage.result.shrunk:Shrunk`;
-    case 'not_shrunk':
-      return $localize`:@@usage.result.notShrunk:Not smaller`;
-    case 'down':
-      return $localize`:@@usage.result.down:Service down`;
-    case 'refused':
-      return $localize`:@@usage.result.refused:Refused`;
-    case 'too_large':
-      return $localize`:@@usage.result.tooLarge:Too large`;
-    default:
-      return key;
-  }
 }
 
 /**

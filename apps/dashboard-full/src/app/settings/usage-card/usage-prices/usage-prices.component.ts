@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, LOCALE_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { AutoAnimateDirective } from '@lab/motion-ui';
+import { PagedList, PageSizeStore } from '@lab/paged-list';
 
 import { UsagePrice } from '../../../core/api.models';
 import { openConfirm } from '../../../shared/confirm-dialog/confirm-dialog.component';
@@ -27,15 +28,23 @@ interface PriceRow {
 }
 
 const MAX = 10_000;
+/** How long a folded section takes to open (see `usage-section`): scrolling to a row waits for it. */
+const SECTION_OPENING_MS = 320;
+
+/** The id of the list for `PageSizeStore`: the size the person chose is kept for the session. */
+const LIST_ID = 'usage-prices';
+const FIRST_SIZE = 10;
 
 /**
  * The prices a remote call is costed with, in USD per million tokens: the table in use with its date, the person's own prices over the ones that ship, and a button that
  * computes the history again. Saving sends the person's own list whole (the server replaces it); the server's reason for a 400 is shown as it wrote it.
+ * The table is drawn ten rows at a time like the other lists (`lab-paged-list` in its host-owned mode): the component keeps the page, so a row that is added, or that the
+ * "No price" tile asks for, is shown by moving to its page.
  */
 @Component({
   selector: 'app-usage-prices',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, AutoAnimateDirective],
+  imports: [MatButtonModule, MatIconModule, AutoAnimateDirective, PagedList],
   templateUrl: './usage-prices.component.html',
   styleUrl: './usage-prices.component.scss',
 })
@@ -54,6 +63,15 @@ export class UsagePricesComponent {
   protected readonly allLocal = this.store.allLocal;
   protected readonly count = count;
   private nextId = 1;
+  protected readonly listId = LIST_ID;
+  protected readonly lang = inject(LOCALE_ID).startsWith('es') ? 'es' : 'en';
+  private readonly sizes = inject(PageSizeStore);
+  private readonly pageSize = signal(this.sizes.get(LIST_ID, FIRST_SIZE));
+  private readonly requestedPage = signal(0);
+  /** The page shown: the one asked for, or the last one when the rows shrank under it (a price removed). */
+  protected readonly pageIndex = computed(() => Math.min(this.requestedPage(), Math.max(0, Math.ceil(this.rows().length / this.pageSize()) - 1)));
+  /** The rows of the page shown. */
+  protected readonly page = computed(() => this.rows().slice(this.pageIndex() * this.pageSize(), (this.pageIndex() + 1) * this.pageSize()));
 
   /** Why the rows cannot be sent yet, in the person's words; null when they can. */
   protected readonly invalid = computed(() => {
@@ -92,18 +110,24 @@ export class UsagePricesComponent {
       if (!focus || !this.store.prices()) return;
       untracked(() => {
         const row = this.rows().find((r) => r.model === focus.model && (!focus.provider || !r.provider || r.provider === focus.provider));
-        if (!row) {
-          this.rows.update((list) => [...list, { id: this.nextId++, model: focus.model, provider: focus.provider, input: '', cached: '', output: '', custom: true, fresh: !focus.model }]);
+        if (row) {
+          this.showRow(row.id);
+        } else {
+          const id = this.nextId++;
+          this.rows.update((list) => [...list, { id, model: focus.model, provider: focus.provider, input: '', cached: '', output: '', custom: true, fresh: !focus.model }]);
           this.dirty.set(true);
+          this.showRow(id);
         }
         this.store.priceFocus.set(null);
+        // A section that was folded takes a moment to open: the row is looked for once it has its place.
+        const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         setTimeout(() => {
           // the page may be gone when the timer fires (a test that ended, a closed tab): nothing to scroll to then
           if (!globalThis.CSS) return;
           const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
           this.host.nativeElement.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
           this.host.nativeElement.querySelector<HTMLInputElement>(`[data-model="${CSS.escape(focus.model)}"] input`)?.focus();
-        });
+        }, focus.wasClosed && !reducedMotion ? SECTION_OPENING_MS : 0);
       });
     });
   }
@@ -123,8 +147,22 @@ export class UsagePricesComponent {
   }
 
   protected add(): void {
-    this.rows.update((list) => [...list, { id: this.nextId++, model: '', input: '', cached: '', output: '', custom: true, fresh: true }]);
+    const id = this.nextId++;
+    this.rows.update((list) => [...list, { id, model: '', input: '', cached: '', output: '', custom: true, fresh: true }]);
     this.dirty.set(true);
+    this.showRow(id);
+  }
+
+  /** The person asked for another page or size in the paginator. */
+  protected goTo(e: { pageIndex: number; pageSize: number }): void {
+    this.pageSize.set(e.pageSize);
+    this.requestedPage.set(e.pageIndex);
+  }
+
+  /** Moves to the page that holds a row, so that a row just added, or the one a tile points at, is on screen. */
+  private showRow(id: number): void {
+    const at = this.rows().findIndex((r) => r.id === id);
+    if (at >= 0) this.requestedPage.set(Math.floor(at / this.pageSize()));
   }
 
   protected remove(row: PriceRow): void {

@@ -1,7 +1,7 @@
 <div class="tables" data-testid="usage-tables">
   @for (t of tables(); track t.id) {
     <section class="table" [attr.data-testid]="'usage-table-' + t.id">
-      <h3>{{ t.title }}</h3>
+      <h4>{{ t.title }}</h4>
       @if (t.rows.length) {
         <div class="scroll">
           <table>
@@ -49,7 +49,7 @@
   @if (compression(); as c) {
     @if (c.count > 0) {
       <section class="table" data-testid="usage-compression">
-        <h3 i18n="@@usage.compression.title">What the compression shrank</h3>
+        <h4 i18n="@@usage.compression.title">What the compression shrank</h4>
         <p class="hint">
           <ng-container i18n="@@usage.compression.summary">{{ count(c.count) }} texts, {{ count(c.tokens_saved) }} tokens saved ({{ percent(c.saved_pct) }}).</ng-container>
           @if (c.service_stats; as href) {

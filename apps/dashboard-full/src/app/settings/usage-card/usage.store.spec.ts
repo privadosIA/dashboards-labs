@@ -29,24 +29,35 @@ function settle(http: HttpTestingController, answer: (group: string | null) => o
 describe('UsageStore', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('asks nothing until the block is opened, and opens once', () => {
+  it('asks nothing until the card is opened, and opens once', () => {
     const { store, http } = setup();
     expect(usageCalls(http)).toHaveLength(0);
-    store.toggle();
+    store.open();
     const first = http.expectOne((r) => r.url === '/api/usage' && r.params.get('group') === 'model');
     first.flush(report([{ key: 'gpt-4.1', ...totals }]));
     for (const g of ['provider', 'day', 'task', 'project']) http.expectOne((r) => r.url === '/api/usage' && r.params.get('group') === g).flush(report([{ key: g + '-x', ...totals }]));
     http.expectOne('/api/usage/prices').flush(prices);
     expect(store.loading()).toBe(false);
-    store.toggle();
-    store.toggle();
+    store.open();
     expect(usageCalls(http)).toHaveLength(0);
     expect(store.opened()).toBe(true);
   });
 
+  it('opens the prices section when a tile points at a model, and says it was folded only the first time', () => {
+    const { store } = setup();
+    expect(store.sections()).toEqual({ charts: true, data: false, prices: false });
+    store.focusPrice('some-new-model', 'openai');
+    expect(store.sections().prices).toBe(true);
+    expect(store.priceFocus()).toEqual({ model: 'some-new-model', provider: 'openai', wasClosed: true });
+    store.focusPrice('another');
+    expect(store.priceFocus()?.wasClosed).toBe(false);
+    store.toggleSection('prices');
+    expect(store.sections().prices).toBe(false);
+  });
+
   it('asks again with the matching parameters when a filter changes', () => {
     const { store, http } = setup();
-    store.toggle();
+    store.open();
     settle(http);
     store.setFilters({ period: '7d', provider: 'openai', task: 'assistant' });
     const asks = usageCalls(http);
@@ -70,7 +81,7 @@ describe('UsageStore', () => {
 
   it('keeps the options of the selects when a narrowed report shows fewer', () => {
     const { store, http } = setup();
-    store.toggle();
+    store.open();
     settle(http, (g) =>
       g === 'model' ? report([{ key: 'a', ...totals }, { key: 'b', ...totals }])
       : g === 'project' ? report([{ key: 'p1', ...totals }, { key: 'p2', ...totals }])
@@ -85,7 +96,7 @@ describe('UsageStore', () => {
 
   it('shows a failure of the report with a way to try again, and a failing secondary call only leaves its own chart out', () => {
     const { store, http } = setup();
-    store.toggle();
+    store.open();
     http.expectOne((r) => r.url === '/api/usage').flush({ error: {} }, { status: 500, statusText: 'x' });
     http.expectOne('/api/usage/prices').flush(prices);
     expect(store.failed()).toBe(true);
@@ -103,7 +114,7 @@ describe('UsageStore', () => {
 
   it('ignores an answer that a newer ask has replaced', () => {
     const { store, http } = setup();
-    store.toggle();
+    store.open();
     const old = http.expectOne((r) => r.url === '/api/usage');
     store.load();
     const fresh = http.match((r) => r.url === '/api/usage');

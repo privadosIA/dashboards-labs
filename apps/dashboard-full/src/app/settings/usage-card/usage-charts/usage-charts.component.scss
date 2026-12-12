@@ -4,15 +4,19 @@
 }
 
 .charts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-  gap: var(--lab-space-4);
+  // Columns that fill from the top, not a grid with rows: the chart of the days is much taller than the others, and a row would leave a gap under them.
+  column-width: 300px;
+  column-gap: var(--lab-space-4);
 }
 
 .chart {
-  h3 {
-    margin: 0 0 var(--lab-space-2);
-    font-size: var(--lab-fs-section);
+  break-inside: avoid;
+  margin-bottom: var(--lab-space-3);
+
+  h4 {
+    margin: 0 0 var(--lab-space-1);
+    font-size: var(--lab-fs-meta);
+    font-weight: 600;
   }
 
   &__note,

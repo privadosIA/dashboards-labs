@@ -48,3 +48,21 @@ export function taskLabel(task: string): string {
       return task;
   }
 }
+
+/** What each result of the compression is called (`shrunk`, `not_shrunk`, `down`, `refused`, `too_large`); an unknown one is shown as the server wrote it. */
+export function resultLabel(key: string): string {
+  switch (key) {
+    case 'shrunk':
+      return $localize`:@@usage.result.shrunk:Shrunk`;
+    case 'not_shrunk':
+      return $localize`:@@usage.result.notShrunk:Not smaller`;
+    case 'down':
+      return $localize`:@@usage.result.down:Service down`;
+    case 'refused':
+      return $localize`:@@usage.result.refused:Refused`;
+    case 'too_large':
+      return $localize`:@@usage.result.tooLarge:Too large`;
+    default:
+      return key;
+  }
+}

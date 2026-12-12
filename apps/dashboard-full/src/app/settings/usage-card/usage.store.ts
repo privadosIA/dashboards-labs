@@ -31,10 +31,13 @@ export interface UsageOption {
 
 /** The groupings besides the model one (which also gives totals, `without_price` and the compression). */
 type Secondary = 'provider' | 'day' | 'task' | 'project';
+/** The parts of the card the person can fold. */
+export type UsageSection = 'charts' | 'data' | 'prices';
+
 const SECONDARY: readonly Secondary[] = ['provider', 'day', 'task', 'project'];
 
 /**
- * What the language models cost, for the "Costs" block of Settings. The block is closed on arrival and nothing is asked until it is opened: opening loads the report
+ * What the language models cost, for the "Costs" section of Settings. Nothing is asked until the card is opened, which the section does on arrival: opening loads the report
  * once (the model grouping, then the other four in parallel, a failing one only leaving its own chart out), and only a change of filter asks again. The options of the
  * selects are what any report has shown, so narrowing the report never takes a choice away.
  */
@@ -57,7 +60,9 @@ export class UsageStore {
   readonly prices = signal<UsagePrices | null>(null);
   readonly pricesFailed = signal(false);
   /** A model the "No price" tile sent to the prices block: its row is added there, ready to fill. */
-  readonly priceFocus = signal<{ model: string; provider?: string } | null>(null);
+  readonly priceFocus = signal<{ model: string; provider?: string; wasClosed?: boolean } | null>(null);
+  /** Which sections of the card are open: the charts, the data behind them and the prices. The data and the prices start closed, which keeps the page short. */
+  readonly sections = signal<Record<UsageSection, boolean>>({ charts: true, data: false, prices: false });
 
   readonly exporting = signal(false);
   readonly notice = signal<{ kind: 'info' | 'error'; text: string } | null>(null);
@@ -91,11 +96,10 @@ export class UsageStore {
   /** No call went to a remote provider: everything was free, only tokens, calls and time are worth showing. */
   readonly allLocal = computed(() => this.report()?.all_local === true);
 
-  /** Opening the block loads the report the first time; closing and reopening it asks nothing again. */
-  toggle(): void {
-    const next = !this.opened();
-    this.opened.set(next);
-    if (next && !this.report() && !this.loading()) this.load();
+  /** Opens the card and loads the report the first time; opening it again asks nothing. */
+  open(): void {
+    this.opened.set(true);
+    if (!this.report() && !this.loading()) this.load();
   }
 
   setFilters(patch: Partial<UsageFilters>): void {
@@ -205,6 +209,16 @@ export class UsageStore {
 
   /** The "No price" tile sends the person to the prices block with that model's row ready to fill. */
   focusPrice(model: string, provider?: string): void {
-    this.priceFocus.set({ model, provider });
+    const wasClosed = !this.sections().prices;
+    this.openSection('prices');
+    this.priceFocus.set({ model, provider, wasClosed });
+  }
+
+  toggleSection(key: UsageSection): void {
+    this.sections.update((s) => ({ ...s, [key]: !s[key] }));
+  }
+
+  openSection(key: UsageSection): void {
+    if (!this.sections()[key]) this.sections.update((s) => ({ ...s, [key]: true }));
   }
 }
