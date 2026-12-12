@@ -1,0 +1,32 @@
+.sources {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+}
+
+.source__title {
+  color: var(--lab-ink);
+}
+
+.source__meta {
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.source__why {
+  flex-basis: 100%;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}

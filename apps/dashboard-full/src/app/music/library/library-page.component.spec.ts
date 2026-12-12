@@ -149,6 +149,14 @@ describe('LibraryPageComponent', () => {
       expect(q('[data-testid="song-lofi/rain/3"]').textContent).toContain('ACE-Step');
     });
 
+    it('tells a song of your own with a chip and names no generator for it', async () => {
+      await open([song('rock/mia/1', { title: 'Mía', origin: 'own', generator: '' }), ...THREE()]);
+      const own = q('[data-testid="song-rock/mia/1"]');
+      expect(own.querySelector('[data-testid="song-own"]')!.textContent).toContain('Tuya');
+      expect(own.textContent).not.toContain('ACE-Step');
+      expect(q('[data-testid="song-rock/anthem/1"]').querySelector('[data-testid="song-own"]')).toBeNull();
+    });
+
     it('has a generator selector, and no origin scope: the contract cannot filter by it', async () => {
       await open();
       expect(q('[data-testid="generator"]')).not.toBeNull();

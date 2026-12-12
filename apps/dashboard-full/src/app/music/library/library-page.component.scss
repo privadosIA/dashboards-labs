@@ -265,3 +265,12 @@
   color: var(--lab-ink-dim);
   font-size: var(--lab-fs-meta);
 }
+
+.song__own {
+  padding: 0 var(--lab-space-2);
+  border: 1px solid var(--lab-line, currentColor);
+  border-radius: var(--lab-radius-pill);
+  background: var(--lab-surface-high, transparent);
+  color: var(--lab-ink);
+  font-size: var(--lab-fs-meta);
+}

@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 import { EnvironmentReport, ImportPreview } from '../../core/api.models';
 import { EnvironmentStore } from '../../core/environment.store';
@@ -163,5 +163,58 @@ describe('ImportWizardComponent', () => {
       fixture.detectChanges();
       expect(toggles()).toEqual(['video', 'motion', 'music', 'models3d']);
     });
+  });
+});
+
+describe('ImportWizardComponent opened on a report that was already made', () => {
+  const close = vi.fn();
+
+  async function mount() {
+    close.mockClear();
+    await TestBed.configureTestingModule({
+      imports: [ImportWizardComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: MatDialogRef, useValue: { close } },
+        { provide: MAT_DIALOG_DATA, useValue: { content: '[["intro","t","","prompt"]]', name: 'cat.png', projectId: 'gato', preview: PREVIEW, outputMode: 'images' } },
+      ],
+    }).compileComponents();
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(ImportWizardComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { http, fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows the report without asking for a file and creates nothing before the person confirms', async () => {
+    const { http, el, fixture } = await mount();
+    expect(el.textContent).toContain('tts_text ← Dialogue');
+    expect((fixture.componentInstance as unknown as { projectId: { value: string } }).projectId.value).toBe('gato');
+    http.expectNone('/api/import/preview');
+    http.expectNone('/api/import/confirm');
+    http.verify();
+  });
+
+  it('confirms with the yaml of the report it was given', async () => {
+    const { http, fixture } = await mount();
+    const done = (fixture.componentInstance as unknown as { confirm(): Promise<void> }).confirm();
+    await Promise.resolve();
+    const req = http.expectOne('/api/import/confirm');
+    expect(req.request.body).toEqual({ id: 'gato', yaml: PREVIEW.yaml });
+    req.flush({ id: 'gato' });
+    await done;
+    expect(close).toHaveBeenCalledWith({ id: 'gato', mode: 'video' });
+  });
+
+  it('asks the preview for the same output mode when the report is made again', async () => {
+    const { http, fixture } = await mount();
+    const done = (fixture.componentInstance as unknown as { runPreview(): Promise<void> }).runPreview();
+    await Promise.resolve();
+    const req = http.expectOne('/api/import/preview');
+    expect(req.request.body).toMatchObject({ project: 'gato', output_mode: 'images' });
+    req.flush(PREVIEW);
+    await done;
   });
 });

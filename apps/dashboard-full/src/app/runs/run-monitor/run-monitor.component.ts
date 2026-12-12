@@ -1,3 +1,4 @@
+import { DownloadMenuComponent } from '../../shared/download-menu/download-menu.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import {
@@ -40,6 +41,7 @@ import { PageHeaderComponent } from '../../shared/page-header/page-header.compon
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     PhaseStripComponent,
+    DownloadMenuComponent,
     ScrollingModule,
     MatButtonModule,
     MatIconModule,

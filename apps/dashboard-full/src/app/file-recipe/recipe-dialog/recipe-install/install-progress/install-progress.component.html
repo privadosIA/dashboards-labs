@@ -1,0 +1,26 @@
+<ul class="lines" data-testid="install-progress">
+  @for (line of lines(); track line.id) {
+    <li class="line" [attr.data-testid]="'install-line-' + line.item" [attr.data-state]="line.record?.state ?? 'starting'">
+      <mat-icon aria-hidden="true">{{ view(line.record?.state).icon }}</mat-icon>
+      <span class="line__name">{{ line.item }}</span>
+      <span class="line__state">{{ view(line.record?.state).text }}</span>
+      @if (line.record?.state === 'running') {
+        <mat-progress-bar class="line__bar" [mode]="line.percent === null ? 'indeterminate' : 'determinate'" [value]="line.percent ?? 0" />
+      }
+      @if (line.record?.error; as why) {
+        <span class="line__why" data-testid="install-line-error">{{ why }}</span>
+      }
+    </li>
+  }
+  @for (s of started().skipped; track s.item) {
+    <li class="line line--skipped" [attr.data-testid]="'install-skipped-' + s.item">
+      <mat-icon aria-hidden="true">skip_next</mat-icon>
+      <span class="line__name">{{ s.item }}</span>
+      <span class="line__state" i18n="@@recipe.progress.skipped">Not installed</span>
+      <span class="line__why">{{ s.reason }}</span>
+      @if (isProgram(s.item)) {
+        <a class="line__link" routerLink="/environment" (click)="leave.emit()" data-testid="install-environment-link" i18n="@@recipe.progress.environment">Install it from the Environment page</a>
+      }
+    </li>
+  }
+</ul>

@@ -3,6 +3,7 @@
 // contract's, the rest (what the server checks) is a simplification. The state lives in `db` (defaulted here, so an old
 // `--persist` file still loads): `db.versions` (by project), `db.updated` (the last change of a project), `db.ratings`
 // (by song key) and `db.playlists`.
+import { ownSongs } from './own-song.mjs';
 import * as fx from './fixtures.mjs';
 
 const err = (status, code, message) => [status, { error: { code, message } }];
@@ -13,7 +14,7 @@ const MAX_SONGS = 2000;
 const MAX_NAME = 80;
 
 /** The songs of the library: the ones of the fixtures and, with `MOCK_BULK`, the generated ones. */
-export const allSongs = (db) => [...fx.LIBRARY_SONGS, ...(db.bulk?.songs ?? [])];
+export const allSongs = (db) => [...fx.LIBRARY_SONGS, ...(db.bulk?.songs ?? []), ...ownSongs(db)];
 
 /** Where the label of each kind of item is changed: its own route, not the one of projects. */
 const OWN_CLIENT_ROUTE = {

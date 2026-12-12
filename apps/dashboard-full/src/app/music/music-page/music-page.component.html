@@ -475,6 +475,10 @@
         <mat-icon>add</mat-icon>
         <ng-container i18n="@@music.addTrack">Add track</ng-container>
       </button>
+      <button mat-stroked-button type="button" data-testid="add-own-song-empty" [disabled]="store.running()" (click)="addOwnSong()">
+        <mat-icon>library_add</mat-icon>
+        <ng-container i18n="@@music.addOwnSong">Add a song of your own</ng-container>
+      </button>
     </mo-empty-state>
   } @else {
     @if (service() && store.results().length > 0) {
@@ -576,6 +580,7 @@
           >
             <mat-icon>delete</mat-icon>
           </button>
+          @if (!t.own_song) {
           <button
             mat-flat-button
             type="button"
@@ -586,15 +591,26 @@
             <mat-icon>music_note</mat-icon>
             <ng-container i18n="@@music.createTrack">Create this track</ng-container>
           </button>
+          }
         </header>
-        <app-track-form [index]="i" />
+        @if (t.own_song) {
+          <app-own-track [track]="t" />
+        } @else {
+          <app-track-form [index]="i" />
+        }
         <app-track-results [trackId]="t.id" (extended)="showTrack($event)" />
       </mat-expansion-panel>
     }
-    <button mat-stroked-button type="button" data-testid="add-track" (click)="addTrack()">
-      <mat-icon>add</mat-icon>
-      <ng-container i18n="@@music.addTrack">Add track</ng-container>
-    </button>
+    <div class="track-adders">
+      <button mat-stroked-button type="button" data-testid="add-track" (click)="addTrack()">
+        <mat-icon>add</mat-icon>
+        <ng-container i18n="@@music.addTrack">Add track</ng-container>
+      </button>
+      <button mat-stroked-button type="button" data-testid="add-own-song" [disabled]="store.running()" (click)="addOwnSong()">
+        <mat-icon>library_add</mat-icon>
+        <ng-container i18n="@@music.addOwnSong">Add a song of your own</ng-container>
+      </button>
+    </div>
 
     <mat-expansion-panel class="panel" data-testid="mixes" [expanded]="store.mixes().length > 0">
       <mat-expansion-panel-header>

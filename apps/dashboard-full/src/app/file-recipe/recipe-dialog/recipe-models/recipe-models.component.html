@@ -1,0 +1,50 @@
+<ul class="models" data-testid="recipe-models">
+  @for (m of models(); track m.file) {
+    <li class="model" [attr.data-state]="m.state" [attr.data-file]="m.file">
+      <div class="model__main">
+        <span class="model__file mo-data">{{ m.file }}</span>
+        @if (m.role) {
+          <span class="model__role">{{ m.role }}</span>
+        }
+      </div>
+      <span class="model__state" data-testid="model-state"><mat-icon aria-hidden="true">{{ view(m.state).icon }}</mat-icon>{{ view(m.state).text }}</span>
+      <div class="model__action">
+        @switch (m.state) {
+          @case ('missing') {
+            @if (m.catalog_id) {
+              <a mat-stroked-button class="mo-compact" [routerLink]="['/models']" [queryParams]="{ entry: m.catalog_id }" (click)="leave.emit()" data-testid="model-link">
+                <mat-icon>open_in_new</mat-icon>
+                <ng-container i18n="@@recipe.models.install">Install {{ m.name || m.catalog_id }}</ng-container>
+              </a>
+            } @else {
+              <span class="model__note" i18n="@@recipe.models.missingNoEntry">The catalog has it but did not say which entry.</span>
+            }
+          }
+          @case ('unknown') {
+            <span class="model__note" i18n="@@recipe.models.unknown">The file only names it: put it in the models folder yourself.</span>
+          }
+          @case ('licence') {
+            @if (accepted().has(m.file)) {
+              <span class="model__note" data-testid="model-accepted" i18n="@@recipe.models.accepted">Licence accepted. Read the file again.</span>
+            } @else if (started().has(m.file)) {
+              <span class="model__note" data-testid="model-started" i18n="@@recipe.models.started">Download started. When it ends, read the file again.</span>
+            } @else {
+              <button mat-stroked-button type="button" class="mo-compact" (click)="accept(m)" data-testid="model-accept">
+                <mat-icon>gavel</mat-icon>
+                <ng-container i18n="@@recipe.models.accept">Accept the licence</ng-container>
+              </button>
+            }
+          }
+        }
+      </div>
+      @if (m.state === 'licence' && noEntry().has(m.file)) {
+        <p class="model__note model__note--wide" data-testid="model-no-entry" i18n="@@recipe.models.noEntry">
+          The catalog has no model with the licence “{{ m.licence }}”: accept it from the models page when you install the model.
+        </p>
+      }
+    </li>
+  }
+</ul>
+@if (failed(); as message) {
+  <p class="models__failed" role="alert" data-testid="models-failed">{{ message }}</p>
+}

@@ -1,0 +1,39 @@
+<mo-panel heading="Where a file may download from" i18n-heading="@@importHosts.title">
+  <p class="note" data-testid="import-hosts-note" i18n="@@importHosts.intro">
+    A file records where the models it was made with come from. Veritmo follows that address only on these hosts, and only after you confirm it when you open the file.
+  </p>
+  <p class="label" i18n="@@importHosts.always">Always allowed</p>
+  <ul class="chips" data-testid="import-hosts-fixed">
+    @for (host of fixed; track host) {
+      <li class="chip mo-data">{{ host }}</li>
+    }
+  </ul>
+  <p class="label" i18n="@@importHosts.yours">Added by you</p>
+  @if (added().length) {
+    <ul class="chips" data-testid="import-hosts-added">
+      @for (host of added(); track host) {
+        <li class="chip chip--added mo-data" [attr.data-testid]="'import-host-' + host">
+          {{ host }}
+          <button mat-icon-button type="button" class="chip__remove" [disabled]="saving()" (click)="remove(host)" [attr.aria-label]="removeLabel(host)" data-testid="import-host-remove">
+            <mat-icon>close</mat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="note" data-testid="import-hosts-none" i18n="@@importHosts.none">None. Only the three above.</p>
+  }
+  <form class="add" (submit)="$event.preventDefault(); add()" data-testid="import-hosts-form">
+    <mat-form-field class="add__field">
+      <mat-label i18n="@@importHosts.field">Host name</mat-label>
+      <input matInput autocomplete="off" spellcheck="false" placeholder="models.example.org" i18n-placeholder="@@importHosts.example" [value]="draft()" (input)="typed($event)" data-testid="import-hosts-input" />
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="!canAdd()" data-testid="import-hosts-add" i18n="@@importHosts.add">Add</button>
+  </form>
+  @if (error(); as e) {
+    <p class="error" role="alert" data-testid="import-hosts-error">
+      <mat-icon inline>error</mat-icon>
+      <span class="mo-data">{{ e }}</span>
+    </p>
+  }
+</mo-panel>

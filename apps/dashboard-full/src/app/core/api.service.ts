@@ -1,4 +1,4 @@
-import { HttpClient, HttpContext, HttpEventType, HttpParams, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpEventType, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, filter, map, of, switchMap, tap } from 'rxjs';
 
@@ -54,6 +54,22 @@ import {
   BlenderDescription,
   BlenderWritten,
   ImportPreview,
+  FileOpenEvent,
+  DropResponse,
+  FileDropEvent,
+  ImportInstallRequest,
+  ImportInstallResponse,
+  MotionPresetOption,
+  OwnSongRequest,
+  OwnVideoRequest,
+  OwnVideoResponse,
+  UsagePrice,
+  UsagePrices,
+  UsageQuery,
+  UsageReport,
+  OwnSongResponse,
+  FileRecipe,
+  MetadataLevel,
   KeptClip,
   MotionPage,
   MotionRevision,
@@ -191,8 +207,10 @@ export class ApiService {
   }
 
   /** Downloads a project: its scenes or songs as a dataset `veritmo import` reads, or a package with scenes.yaml and sources. */
-  exportProject(id: string, format: 'dataset' | 'zip', lang: 'es' | 'en' = activeLang()): Observable<HttpResponse<Blob>> {
-    return this.http.get(`${this.base}/projects/${id}/export?format=${format}&lang=${lang}`, { observe: 'response', responseType: 'blob' });
+  exportProject(id: string, format: 'dataset' | 'zip', lang: 'es' | 'en' = activeLang(), strip?: true | 'all'): Observable<HttpResponse<Blob>> {
+    // `strip` leaves out the recipe the sources of a zip carry (`all`: also the text of the parameters); a dataset has no sources, so it never carries it.
+    const without = format === 'zip' && strip ? `&strip=${strip === 'all' ? 'all' : 'true'}` : '';
+    return this.http.get(`${this.base}/projects/${id}/export?format=${format}&lang=${lang}${without}`, { observe: 'response', responseType: 'blob' });
   }
 
   /** What a project package (the full export) brings and what this machine lacks. Creates nothing. */
@@ -717,6 +735,36 @@ export class ApiService {
     );
   }
 
+  // --- what the language models cost ---------------------------------------
+  /** The report of the calls to the language models, narrowed and grouped as asked. The caller shows a failure with a way to try again. */
+  getUsage(query: UsageQuery = {}): Observable<UsageReport> {
+    return this.http.get<UsageReport>(`${this.base}/usage`, { params: usageParams(query), context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** The same calls as a CSV, one row per call, with the filters of the report (the route takes the bearer only, so it is fetched, not linked). */
+  getUsageCsv(query: UsageQuery = {}): Observable<Blob> {
+    return this.http.get(`${this.base}/usage/export.csv`, { params: usageParams({ ...query, group: undefined }), responseType: 'blob', context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  getUsagePrices(): Observable<UsagePrices> {
+    return this.http.get<UsagePrices>(`${this.base}/usage/prices`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** Replaces the prices the person set (an empty list goes back to the table that ships). The caller explains a 400. */
+  putUsagePrices(prices: UsagePrice[]): Observable<UsagePrices> {
+    return this.http.put<UsagePrices>(`${this.base}/usage/prices`, { prices }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** Computes the cost of the recorded calls again at the prices in use; the calls keep their cost otherwise. */
+  recalculateUsage(): Observable<{ recalculated: number }> {
+    return this.http.post<{ recalculated: number }>(`${this.base}/usage/recalculate`, {}, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** Forgets the calls made before a day (the day itself stays). */
+  forgetUsage(before: string): Observable<{ deleted: number }> {
+    return this.http.delete<{ deleted: number }>(`${this.base}/usage`, { params: { before }, context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
   testHeartMula(host?: string, token?: string): Observable<HeartMulaTestResult> {
     return this.http.post<HeartMulaTestResult>(`${this.base}/settings/heartmula/test`, { host, token }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
   }
@@ -746,6 +794,23 @@ export class ApiService {
       { ollama_host: ollamaHost },
       { context: new HttpContext().set(SKIP_ERROR_TOAST, true) },
     );
+  }
+
+  /**
+   * Records that the person accepted a licence, without installing anything (a model that is already on disk). `accept_licence` repeats the id, sent only after
+   * the person read it. The caller explains a refusal.
+   */
+  acceptLicence(id: string): Observable<{ licence: { id: string; accepted: boolean } }> {
+    return this.http.post<{ licence: { id: string; accepted: boolean } }>(
+      `${this.base}/licences/${encodeURIComponent(id)}/accept`,
+      { accept_licence: id },
+      { context: new HttpContext().set(SKIP_ERROR_TOAST, true) },
+    );
+  }
+
+  /** Saves how much each file made from now on carries ('' removes the setting: `full`). The caller explains a 400. */
+  putMetadata(level: MetadataLevel | ''): Observable<SettingsResponse> {
+    return this.http.put<SettingsResponse>(`${this.base}/settings`, { metadata: level }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
   }
 
   /** Saves the path of the Chrome or Chromium that draws motion graphics ('' goes back to searching the PATH). The caller explains a 400. */
@@ -950,17 +1015,72 @@ export class ApiService {
     project?: string,
     silenceSeconds?: number,
     mode: ImportMode = 'video',
+    outputMode?: 'video' | 'images',
   ): Observable<ImportPreview> {
     return this.http.post<ImportPreview>(`${this.base}/import/preview`, {
       content,
       project,
       silence_seconds: silenceSeconds,
       ...(mode !== 'video' ? { mode } : {}),
+      ...(outputMode ? { output_mode: outputMode } : {}),
     });
   }
 
-  confirmImport(id: string, yaml: string): Observable<{ id: string }> {
-    return this.http.post<{ id: string }>(`${this.base}/import/confirm`, { id, yaml });
+  /**
+   * Opens a PNG or an MP4 and says how it was made (`POST /api/import/file`); it creates nothing. The file goes as the body, whose type the server asks for,
+   * and the events say how much went up. The refusals (413, 415, 422) are explained by the caller, in its dialog, so they are no toast.
+   */
+  openFile(file: File): Observable<FileOpenEvent> {
+    return this.http
+      .post<FileRecipe>(`${this.base}/import/file`, file, {
+        headers: new HttpHeaders({ 'Content-Type': 'application/octet-stream' }),
+        reportProgress: true,
+        observe: 'events',
+        context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+      })
+      .pipe(
+        map((event): FileOpenEvent | null => {
+          if (event.type === HttpEventType.UploadProgress) return { type: 'progress', loaded: event.loaded, total: event.total ?? file.size };
+          if (event.type === HttpEventType.Response && event.body) return { type: 'done', recipe: event.body };
+          return null;
+        }),
+        filter((event): event is FileOpenEvent => event !== null),
+      );
+  }
+
+  /** Starts the downloads of the plan of an opened file: only the licences and addresses the person accepted. The caller explains a 404 (the plan lasts an hour) and a 400. */
+  installImport(body: ImportInstallRequest): Observable<ImportInstallResponse> {
+    return this.http.post<ImportInstallResponse>(`${this.base}/import/install`, body, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** Gives the plan a model nobody can download: the file is the body. The caller explains a 422 (not the file the recipe recorded) and a 404. */
+  dropImportFile(installId: string, file: File): Observable<FileDropEvent> {
+    return this.http
+      .post<DropResponse>(`${this.base}/import/drop`, file, {
+        params: { install_id: installId },
+        headers: new HttpHeaders({ 'Content-Type': 'application/octet-stream' }),
+        reportProgress: true,
+        observe: 'events',
+        context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+      })
+      .pipe(
+        map((event): FileDropEvent | null => {
+          if (event.type === HttpEventType.UploadProgress) return { type: 'progress', loaded: event.loaded, total: event.total ?? file.size };
+          if (event.type === HttpEventType.Response) return { type: 'done', result: event.body ?? {} };
+          return null;
+        }),
+        filter((event): event is FileDropEvent => event !== null),
+      );
+  }
+
+  /** Saves the hosts a file may be downloaded from (the whole list; `[]` removes it). The caller explains a 400. */
+  putImportHosts(hosts: string[]): Observable<SettingsResponse> {
+    return this.http.put<SettingsResponse>(`${this.base}/settings`, { import_hosts: hosts }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** Creates the project from the report. `quiet`: a refusal (a name in use, 409) is explained by the caller beside the name, not in a toast. */
+  confirmImport(id: string, yaml: string, quiet = false): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${this.base}/import/confirm`, { id, yaml }, quiet ? { context: new HttpContext().set(SKIP_ERROR_TOAST, true) } : {});
   }
 
   /**
@@ -1004,6 +1124,33 @@ export class ApiService {
         context: quiet ? new HttpContext().set(SKIP_ERROR_TOAST, true) : undefined,
       })
       .pipe(tap(() => this.launches.update((n) => n + 1)));
+  }
+
+  /**
+   * Adds a song the person already has (an MP3 or WAV uploaded to `sources/`) to a music project and starts the run that copies it. `rights_confirmed` is in the body
+   * type as the literal `true`: the caller writes it only from the person's tick. The caller explains `400`, `404`, `409` and `422` with the server's message.
+   */
+  addOwnSong(projectId: string, body: OwnSongRequest): Observable<OwnSongResponse> {
+    return this.http.post<OwnSongResponse>(`${this.base}/projects/${encodeURIComponent(projectId)}/songs/own`, body, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  /**
+   * Makes a lyric video out of a video of the project (uploaded with `uploadClip`): a song, its piece and the video as a locked item. `rights_confirmed` is in the body type
+   * as the literal `true`: the caller writes it only from the person's tick. The caller explains `400`, `404`, `409`, `422` and `503` with the server's message.
+   */
+  addOwnVideo(projectId: string, body: OwnVideoRequest): Observable<OwnVideoResponse> {
+    return this.http.post<OwnVideoResponse>(`${this.base}/projects/${encodeURIComponent(projectId)}/songs/own-video`, body, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  /** The styles a music-in-motion piece can start from; a failure is not announced (the style is optional). */
+  getMotionPresets(): Observable<MotionPresetOption[]> {
+    return this.http
+      .get<{ presets: MotionPresetOption[] }>(`${this.base}/music-motion/presets`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) })
+      .pipe(map((r) => r.presets.map((p) => ({ id: p.id, name: p.name }))));
   }
 
   /** Counts the runs launched from this page, so the activity watch looks at the server right away. */
@@ -1297,4 +1444,14 @@ export class ApiService {
   cancelDownload(id: string): Observable<{ download: DownloadRecord }> {
     return this.http.post<{ download: DownloadRecord }>(`${this.base}/downloads/${id}/cancel`, {});
   }
+}
+
+/** The query parameters of a report: only what is set, `remote` as `true` or `false`. */
+function usageParams(query: UsageQuery): Record<string, string> {
+  const params: Record<string, string> = {};
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === '') continue;
+    params[key] = String(value);
+  }
+  return params;
 }

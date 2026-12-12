@@ -277,6 +277,7 @@ paths:
         - { $ref: "#/components/parameters/ProjectId" }
         - { name: format, in: query, required: false, schema: { type: string, enum: [dataset, zip], default: dataset } }
         - { name: lang, in: query, required: false, schema: { type: string, enum: [es, en], default: en }, description: Language of the recipe inside the zip. }
+        - { name: strip, in: query, required: false, schema: { type: string, enum: ["true", all] }, description: "`format=zip` only: the `sources/` go without the recipe their pictures, videos or songs carry (`all` also without the text of the parameters). `400` for another value." }
       responses:
         "200":
           description: The downloadable file.
@@ -1508,6 +1509,94 @@ paths:
         "422": { $ref: "#/components/responses/Unprocessable" }
         "503": { description: yt-dlp or ffmpeg is missing. }
         "504": { description: The download exceeded 5 minutes and was stopped. }
+  /api/projects/{id}/songs/own:
+    post:
+      tags: [Music]
+      summary: Adds a song the person already has to a music project, with the rights confirmed
+      description: >-
+        Adds a track `own_song` to the project's `scenes.yaml` and starts a run of only that track, which copies the MP3 or WAV of `sources/` as it is (never re-encoded, evened in loudness, tagged or given a cover) and writes its entry in the manifest with `origin: own`: no music engine or model is needed. The song is then `{track_id}/0` for every route that takes a song of a project (chop, direction, cast, prompts, the videoclip, lip sync). `rights_confirmed` must be the JSON value `true`: the person says that the song and its lyrics are theirs or that they may use them; the server never confirms it for anyone, and it is kept on the track with the date and the `client`. Without it `400` with `reason: rights_confirmation_required` and nothing is written. `422` for a project that is not a music one, a `source` that is missing, is not in the project's sources or is not an MP3 or WAV (FLAC, M4A, OGG and Opus are named: convert them first), or a `track_id` that is not valid or leaves the definition invalid; `409` for a project with an active or queued run or a `track_id` already in use. Without `track_id` it is derived from the title (or the file name) and made unique. The lyrics can be the ones got from `POST /api/projects/{id}/transcribe` on the same source; without lyrics and not instrumental the lines come from what is heard.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source, rights_confirmed]
+              properties:
+                source: { type: string, description: "Name of an .mp3 or .wav already uploaded to the project's sources." }
+                title: { type: string, description: "Title of the song (200 characters at most); the id and the tags come from it." }
+                lyrics: { type: string, description: "The lyrics, pasted or transcribed." }
+                instrumental: { type: boolean }
+                vocal_language: { type: string, description: "Language of the voice (es, en...)." }
+                track_id: { type: string, description: "Id of the new track (letters, digits, '.', '_' or '-')." }
+                rights_confirmed: { type: boolean, description: "Must be true." }
+                client: { type: string, description: "The label of the client that sends it (64 characters at most)." }
+      responses:
+        "202":
+          description: Added; the run copies the song.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  track_id: { type: string }
+                  variant: { type: integer, description: "Always 0." }
+                  run_id: { type: string }
+        "400":
+          description: "`rights_confirmed` is not `true` (`reason: rights_confirmation_required`) or the body is not valid."
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /api/projects/{id}/songs/own-video:
+    post:
+      tags: [Music]
+      summary: Makes a lyric video out of a video the person already has, in one request
+      description: >-
+        Does in one request what took five steps: it takes the first audio stream of a video kept in the project's sources (`PUT .../sources/{name}?as=clip`) and decodes it, losslessly and at its own sample rate and channels, to a WAV source (`<clip>.wav`; a name that is taken gets a number, an existing file is never overwritten); it adds that WAV as an own-song track linked to the video (`own_song`, `own_video`, `rights_confirmed` with its date and client) and runs only that track; it makes a music-motion piece from that song, at the size and frame rate of the video (portrait included, even sides, at most 1920 on the long side, the frame rate the nearest of 24, 30 and 60), with the verse in the style asked for; it keeps the video in the piece (a video with a variable frame rate is written again at a constant one with its sound untouched) and gives it a script whose track is the video as one **locked** item from second 0 at speed 1 (see `MusicVideoItem.locked`), with the pieces of the fixed rule over it (only parts that leave the video visible). The person then reviews the words, edits the design and renders with `POST /api/music-motion/pieces/{id}/render`, whose video has the original sound of the person's video (its audio stream copied as it is when the MP4 takes its codec, else encoded once at 320k, and the run says so). With `transcribe` (default true) the words are heard before the answer (Whisper on the CPU: about a third of the song's length); with `transcribe: false` the answer is quick and the words are heard later with `POST /api/music-motion/pieces/{id}/transcribe`. `rights_confirmed` must be the JSON value `true` (about the video, its music and its lyrics): without it `400` with `reason: rights_confirmation_required` and nothing is written; the server never confirms it for anyone. `422` for a project that is not a music one, a `clip` that is not a video kept in the sources or has no audio stream, or a `verse_style` or `scrim` out of range; `409` for a busy project or a `track_id` in use. A refused request writes nothing; when a later step fails the WAV, the track, the files of its run and the piece are removed and the answer names the step that failed.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clip, rights_confirmed]
+              properties:
+                clip: { type: string, description: "Name of a video kept in the project's sources (.mp4, .mov, .webm or .mkv)." }
+                title: { type: string, description: "Title of the song (200 characters at most); the track id comes from it." }
+                lyrics: { type: string, description: "The lyrics, pasted. Without them the words are what is heard." }
+                instrumental: { type: boolean }
+                vocal_language: { type: string, description: "Language of the voice (es, en...)." }
+                verse_style: { type: string, enum: [plain, highlight, karaoke], description: "How the verse is marked as it is sung (default karaoke)." }
+                preset: { type: string, description: "The id of a music-motion style (`GET /api/music-motion/presets`): the design and the parts of the piece start as the style's." }
+                scrim: { type: number, minimum: 0, maximum: 0.8, description: "How much of the design's background colour is laid over the video so the verse reads (default 0.15: a light veil, the picture is the person's own)." }
+                transcribe: { type: boolean, description: "Hear when each word is sung before answering (default true)." }
+                track_id: { type: string, description: "Id of the new track (letters, digits, '.', '_' or '-'); from the title when absent." }
+                rights_confirmed: { type: boolean, description: "Must be true." }
+                client: { type: string, description: "The label of the client that sends it (64 characters at most)." }
+      responses:
+        "202":
+          description: The song is kept and the piece is made over the video.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  track_id: { type: string }
+                  piece_id: { type: string, description: "The music-motion piece: edit its words and design and render it with the routes of `/api/music-motion/pieces/{id}`." }
+                  run_id: { type: string, description: "The run that kept the song." }
+                  words_note: { type: string, description: "Why the words were not heard when they were asked for." }
+        "400":
+          description: "`rights_confirmed` is not `true` (`reason: rights_confirmation_required`) or the body is not valid."
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { description: ffmpeg or ffprobe is missing. }
   /api/projects/{id}/songs/{track}/{variant}:
     delete:
       tags: [Projects]
@@ -1997,6 +2086,11 @@ paths:
           schema: { type: string }
           allowReserved: true
         - { $ref: "#/components/parameters/Ticket" }
+        - name: strip
+          in: query
+          required: false
+          description: "To share the file: `true` serves a copy of a PNG or an MP4 without the recipe Veritmo wrote in it (and the generation text of other tools), `all` without any text of the file either. The file in the project keeps its recipe. Other kinds of file are served as they are; `400` for another value; `500` when the recipe cannot be taken out (the file is never served with it)."
+          schema: { type: string, enum: ["true", all] }
       responses:
         "200":
           description: File content.
@@ -2061,6 +2155,183 @@ paths:
                   rejected: { type: integer }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+
+  /api/import/file:
+    post:
+      tags: [Import]
+      summary: Opens a picture, video, song or 3D model and says how it was made, to make it again or use it as a dataset entry (creates nothing)
+      description: |
+        Reads the recipe a file carries: the one Veritmo writes in every PNG and MP4 it makes (the `parameters` text, a `veritmo.dataset` entry and a `veritmo.recipe`),
+        or the API graph ComfyUI leaves in its own pictures and videos (`prompt`), which is translated to a scene for the common cases (text to image, image to image,
+        chains of LoRAs, Wan and LTX image to video) and lists what it could not translate in `report` (`differs`). The file is the body (`Content-Type: application/octet-stream`) or the
+        `file` part of a `multipart/form-data` form, up to 512 MB; it is read by its content, not its name. PNG, WebP, MP4/MOV/WebM/MKV, MP3, WAV, FLAC, Ogg/Opus and GLB are opened (the
+        others are `415`). A song, a 3D model, a graphic and a final video (made again from the recipes of its parts) are made again like a picture or a clip.
+
+        The answer lists the `models` the file names with what this server has of each (`present`; `missing` with the catalog entry that can install it; `unknown`,
+        not in the catalog; `licence`, whose licence nobody accepted here). `again` is a `scenes.yaml` with the same settings and seed, to create the project with
+        `POST /api/import/confirm`; it is empty, with the reason in `refused`, when a model needs a licence that was not accepted (the item only: `dataset` is still
+        given) or the file is of a kind that cannot be made again yet. `dataset` is the text to send as `content` of `POST /api/import/preview` to use the item as an
+        entry of a dataset. A file that depends on pictures it does not carry lists them in `inputs`.
+
+        When the file needs models, LoRAs or programs this server does not have, `install` is the plan to get them: what to install (a catalog entry brings its whole set of
+        files and the programs its engine runs on, without duplicates), what is already here, the licences to accept, the keys missing, the disk it takes, how the result runs
+        on this machine and what cannot be resolved with what to do. An address a ComfyUI workflow recorded for a model is proposed only on an allowed host (`import_hosts` in
+        `PUT /api/settings`, plus huggingface.co, civitai.com and github.com) and in a safe format (`.safetensors`, `.gguf`); a pickled file (`.ckpt`, `.pt`) is never installed.
+        `install_id` names the plan for an hour: `POST /api/import/install` carries it out and `POST /api/import/drop` gives it a file it asked for.
+
+        The recipe never names a directory, a user or a host on this machine; an older file, or one whose owner chose a lower level of `metadata`, carries less.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: What the file carries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [source, kind, models, differs]
+                properties:
+                  source: { type: string, enum: [veritmo, comfyui] }
+                  kind: { type: string, description: "What the file is: `picture`, `clip` or `video` (a final video) for Veritmo's; `picture` or `clip` for a ComfyUI graph." }
+                  recipe: { type: object, additionalProperties: true, description: "The recipe of a file Veritmo made (version, mode, kind, project, engine, model, settings, LoRAs, references, files, parts, licences)." }
+                  parameters: { type: string, description: "The text of the file's `parameters` layer, in the format of the usual image tools." }
+                  models:
+                    type: array
+                    items:
+                      type: object
+                      required: [file, state]
+                      properties:
+                        file: { type: string }
+                        role: { type: string }
+                        state: { type: string, enum: [present, missing, unknown, licence] }
+                        catalog_id: { type: string }
+                        name: { type: string }
+                        licence: { type: string, description: "The id of the licence that must be accepted (`POST /api/downloads` with `accept_licence`)." }
+                        sha256: { type: string }
+                  inputs:
+                    type: array
+                    items:
+                      type: object
+                      required: [role]
+                      properties:
+                        role: { type: string }
+                        name: { type: string }
+                        sha256: { type: string }
+                  sources:
+                    type: array
+                    description: "What the file was made on that is not in it and that nobody can download: a song the person brought (`song`) or, for a lyric video, the video of theirs it is drawn over (`video`). The one who opens the file has to bring it (the hash says whether it is the same one)."
+                    items:
+                      type: object
+                      required: [kind, state]
+                      properties:
+                        kind: { type: string, enum: [song, video] }
+                        title: { type: string }
+                        sha256: { type: string }
+                        seconds: { type: number }
+                        state: { type: string, enum: [bring] }
+                  report:
+                    type: array
+                    items: { type: string }
+                  differs: { type: boolean, description: "What is offered is not exactly what made the file." }
+                  again: { type: string, description: "A scenes.yaml that makes the item again; empty when refused." }
+                  refused: { type: string }
+                  dataset: { type: string, description: "The dataset entry, to send as `content` of `POST /api/import/preview`." }
+                  install_id: { type: string, description: "The id of `install` for an hour (absent when there is nothing to install)." }
+                  install: { $ref: "#/components/schemas/InstallPlan" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "413": { description: The file is larger than 512 MB. }
+        "415": { description: The file is of a kind that carries no recipe. }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+
+  /api/import/install:
+    post:
+      tags: [Import]
+      summary: Installs what the plan of an opened file says, the part the person accepted
+      description: |
+        Starts the downloads of the items of `install` (see `POST /api/import/file`) through the downloads of the server, each checked against its SHA-256 (a file that is not
+        the one expected is deleted and the download fails). A licence is accepted only when its id is in `accept_licences` (the server never accepts one), an address outside the
+        catalog is followed only when it is in `confirm_urls`, and an item that needs a key that is not set is skipped. Programs are not installed here. `skipped` says what did
+        not start and why. Follow each download with `GET /api/downloads/{id}`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [install_id]
+              properties:
+                install_id: { type: string }
+                accept_licences: { type: array, items: { type: string } }
+                confirm_urls: { type: array, items: { type: string } }
+                client: { type: string }
+      responses:
+        "202":
+          description: What started and what did not.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [downloads, skipped]
+                properties:
+                  downloads:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, item]
+                      properties:
+                        id: { type: string }
+                        item: { type: string }
+                  skipped:
+                    type: array
+                    items:
+                      type: object
+                      required: [item, reason]
+                      properties:
+                        item: { type: string }
+                        reason: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/import/drop:
+    post:
+      tags: [Import]
+      summary: Gives the plan of an opened file a model it asked for
+      description: |
+        A model that is not in the catalog and has no address is listed in `install.unresolved` with `action: drop`. Any file whose SHA-256 is the one the recipe recorded is accepted
+        under the name the recipe gave it (a LoRA goes to `models/loras`, the rest to `models/`). The file is the body or the `file` part of a form; one that matches nothing the plan is
+        waiting for is refused, so this puts nothing else in the models folder.
+      parameters:
+        - { name: install_id, in: query, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: Installed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name: { type: string }
+                  sha256: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Unprocessable" }
 
   /api/import/confirm:
@@ -2480,6 +2751,7 @@ paths:
                 vram_warn_mb: { type: integer, default: 2048 }
                 overlap: { type: integer, minimum: 0, maximum: 8, default: 0, description: "With one card or none, the narration and the probe of up to N scenes ahead and the clip encoding are done while the card draws another scene (0: one phase after another). Ignored, with a warning, with several cards or with motion graphics and overlays; the result is the same." }
                 mode: { type: string, enum: [video, images, music, models3d] }
+                preview: { type: boolean, description: "With `only`: runs that animated scene (or videoclip piece) with its clip at half the width and height (a multiple of 16), the same prompt and the same seed, about a quarter of the time. The first picture is the one of the full render (and is cached for it); the video goes to `out/preview-<name>`, never over the real one. The run carries `preview: true` and `preview_seed`; put that seed in the scene's `seed` for the full render to be the same piece. `422` without `only`, for a scene that is not animated or in a project that is not a video." }
       responses:
         "202":
           description: Run accepted.
@@ -3619,6 +3891,8 @@ paths:
               type: object
               properties:
                 ollama_host: { type: string, description: "Address, like `192.168.1.50:11434`; empty = remove the setting." }
+                import_hosts: { type: array, items: { type: string }, description: "Host names (models.example.org, no scheme or path) the models of an opened file may be downloaded from, besides huggingface.co, civitai.com and github.com; replaces the list, `[]` removes it. `400` for anything that is not a host name." }
+                metadata: { type: string, enum: [full, dataset, basic, none, ""], description: "How much of its recipe each picture and clip made from now on carries; empty = remove the setting (`full`). `400` for another value." }
                 heartmula_backend: { type: string, enum: [dotnet, docker, ""], description: "How HeartMuLa runs on this machine; empty = remove the setting (the .NET service). `422` for another value, and for `docker` when Docker does not answer (`reason: no_docker`); `409` while a run is making songs with it or it is starting. What runs on the old backend is stopped; it takes effect without a restart." }
                 diffrhythm2_backend: { type: string, enum: [dotnet, docker, ""], description: "The same for DiffRhythm2." }
                 model3d_backend: { type: string, enum: [dotnet, docker, ""], description: "How the 3D generator runs on this machine, for both engines: `dotnet` (`triposr-service` and `stablefast3d-service`, published by `scripts/get-services.sh --only triposr,stable-fast-3d`, the default) or `docker` (the container of `docker/model3d`, the fallback); empty = remove the setting. `422` for another value, and for `docker` when Docker does not answer (`reason: no_docker`); `409` when the server uses a service elsewhere (`MODEL3D_HOST`) and while a run is making 3D models (a generation or a `models3d` project: wait for it or cancel it). What runs on the old backend is stopped; it takes effect without a restart." }
@@ -8023,6 +8297,213 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/licences/{id}/accept:
+    post:
+      tags: [Downloads]
+      summary: Records the acceptance of a licence without installing anything
+      description: |
+        For a model that is already on disk whose licence was never accepted here (an import of a file that carries a recipe names it with `state: licence`).
+        The body carries the licence's id as `accept_licence`, sent only after the person read the licence; the server never accepts for anyone. Repeating it
+        keeps the first record. `404` for an id no catalog entry asks to accept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accept_licence]
+              properties:
+                accept_licence: { type: string, description: "The licence id of the path." }
+                client: { type: string, description: "The label of the client that sends it (64 characters at most)." }
+      responses:
+        "200":
+          description: Accepted (now or before).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  licence:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      accepted: { type: boolean }
+                      acceptance:
+                        type: object
+                        properties:
+                          at: { type: string, format: date-time }
+                          client: { type: string }
+                          version: { type: string }
+        "400":
+          description: "`accept_licence` is missing or is not the id of the path (`reason: licence_acceptance_required`)."
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/usage:
+    get:
+      tags: [Assistant]
+      summary: What the calls to the language models add up to
+      description: |
+        Every call Veritmo makes to a language model (local Ollama or a provider with a key) is counted, never its text: the task, the provider, the model, the
+        tokens in, cached and out (characters / 4, marked `estimated`, when a provider reports none), the time, the result and the project and job it belongs to.
+        A local call costs 0; a remote one costs what the provider says it did (OpenRouter) or what the dated price table gives for its model
+        (`PUT /api/usage/prices` sets prices), and a remote model without a price has `cost_usd: null` and is listed in `without_price`. `compression` is what
+        the optional text compression service shrank when it is on: the tokens saved and, for the calls that went to a paid model, the money saved at that model's input price. A server that
+        hides adult content leaves out the calls of the projects it hides.
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: "First day (YYYY-MM-DD), included." }
+        - { name: to, in: query, schema: { type: string, format: date }, description: "Last day (YYYY-MM-DD), included." }
+        - { name: project, in: query, schema: { type: string } }
+        - { name: provider, in: query, schema: { type: string }, description: "The id of a provider (`ollama` is the built-in one)." }
+        - { name: remote, in: query, schema: { type: boolean }, description: "`true`: only remote providers; `false`: only this machine's." }
+        - { name: model, in: query, schema: { type: string } }
+        - { name: task, in: query, schema: { type: string }, description: "`assistant`, `describe_image`, `describe_video`, `quality`, `motion_graphics`, `provider_test` or `other`." }
+        - { name: group, in: query, schema: { type: string, enum: [day, provider, model, task, project] } }
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [totals, groups, without_price, compression, all_local, prices_as_of]
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  group: { type: string }
+                  totals: { $ref: "#/components/schemas/UsageTotals" }
+                  groups:
+                    type: array
+                    items:
+                      allOf:
+                        - { $ref: "#/components/schemas/UsageTotals" }
+                        - type: object
+                          required: [key]
+                          properties:
+                            key: { type: string }
+                            label: { type: string, description: "The provider's name, when the key is its id." }
+                  without_price:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        model: { type: string }
+                        provider_id: { type: string }
+                        calls: { type: integer }
+                  compression:
+                    allOf:
+                      - { $ref: "#/components/schemas/UsageCompression" }
+                      - type: object
+                        properties:
+                          service_stats: { type: string, description: "The address of the compression service's own statistics, when it is on (Veritmo links to them and does not copy them)." }
+                          by_engine: { type: array, items: { $ref: "#/components/schemas/UsageCompressionGroup" } }
+                          by_result: { type: array, items: { $ref: "#/components/schemas/UsageCompressionGroup" } }
+                  all_local: { type: boolean, description: "No call went to a remote provider: everything was free, only tokens and time are worth showing." }
+                  prices_as_of: { type: string, description: "The date of the price table that ships with the program." }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    delete:
+      tags: [Assistant]
+      summary: Forgets the old usage
+      description: Deletes the calls and the compressions made before a day (the day itself stays).
+      parameters:
+        - { name: before, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: How many calls were deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/usage/export.csv:
+    get:
+      tags: [Assistant]
+      summary: The usage as a CSV, one row per call
+      description: Same filters as `GET /api/usage`. The columns are `time, task, provider, provider_name, remote, model, tokens_in, tokens_cached, tokens_out, estimated, duration_ms, result, cost_usd, cost_source, project, job, device, calls`; no prompt or answer is in it. A call older than a year is one row per day (`calls` says how many).
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: project, in: query, schema: { type: string } }
+        - { name: provider, in: query, schema: { type: string } }
+        - { name: remote, in: query, schema: { type: boolean } }
+        - { name: model, in: query, schema: { type: string } }
+        - { name: task, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: The file.
+          content:
+            text/csv:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/usage/prices:
+    get:
+      tags: [Assistant]
+      summary: The prices the cost of a remote call is computed with
+      description: |
+        USD per million tokens. `defaults` is the table that ships with the program (dated `as_of`: check it against the provider's page), `overrides` what the person set and `effective` what is used.
+      responses:
+        "200":
+          description: The prices.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UsagePrices" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    put:
+      tags: [Assistant]
+      summary: Sets the prices of the models
+      description: Replaces the prices the person set (an empty list goes back to the shipped table). The calls already recorded keep their cost; `POST /api/usage/recalculate` changes it on purpose.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prices]
+              properties:
+                prices:
+                  type: array
+                  items:
+                    type: object
+                    required: [model, input, output]
+                    properties:
+                      model: { type: string }
+                      provider: { type: string }
+                      input: { type: number, minimum: 0, maximum: 10000 }
+                      cached_input: { type: number, minimum: 0, maximum: 10000, description: "Absent or 0: the input price." }
+                      output: { type: number, minimum: 0, maximum: 10000 }
+                      source: { type: string }
+      responses:
+        "200":
+          description: The prices now in use.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UsagePrices" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/usage/recalculate:
+    post:
+      tags: [Assistant]
+      summary: Computes the cost of the recorded calls again at the prices in use
+      description: Only the remote calls whose cost came from the price table or was missing; never one the provider reported.
+      responses:
+        "200":
+          description: How many calls changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recalculated: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
   /api/downloads/{id}/events:
     get:
       tags: [Downloads]
@@ -8159,6 +8640,140 @@ components:
       description: "The next and the previous page as `<url>; rel=\"next\"` and `<url>; rel=\"prev\"`, when there are such pages. Sent by a list asked with `limit` or `offset`."
       schema: { type: string }
   schemas:
+    InstallPlan:
+      type: object
+      description: What to do to get what an opened file needs (see `POST /api/import/file`).
+      required: [install, disk_bytes, fits]
+      properties:
+        install:
+          type: array
+          items:
+            type: object
+            required: [kind, action, name, size]
+            properties:
+              kind: { type: string, enum: [model, component] }
+              action: { type: string, enum: [install, upgrade] }
+              id: { type: string, description: "The catalog entry or program; empty for a file outside the catalog." }
+              name: { type: string }
+              size: { type: integer, format: int64 }
+              files:
+                type: array
+                items:
+                  type: object
+                  required: [name]
+                  properties:
+                    name: { type: string }
+                    sha256: { type: string }
+                    size: { type: integer, format: int64 }
+                    url: { type: string }
+                    convert: { type: string }
+              licence: { type: string, description: "The licence to accept first." }
+              token: { type: string, description: "The account (huggingface, civitai) whose key it needs." }
+              for: { type: array, items: { type: string }, description: "The files of the recipe it gives." }
+              outside: { type: boolean, description: "Not in the catalog: it comes from the address the file recorded, on `host`." }
+              host: { type: string }
+              unverified: { type: boolean, description: "There is no hash to check it against." }
+              hash_from_host: { type: boolean, description: "The hash the host publishes (Hugging Face) is used." }
+              differs: { type: boolean, description: "The catalog's file is not byte for byte the one the item was made with." }
+        present: { type: array, items: { type: string } }
+        licences:
+          type: array
+          items:
+            type: object
+            required: [id, items, terms]
+            properties:
+              id: { type: string }
+              items: { type: array, items: { type: string } }
+              terms:
+                type: object
+                description: "What the person reads before accepting. Every licence of the plan has it (when nothing else is known `name` is the id), so the client needs no catalog entry to show it."
+                required: [name, commercial]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  url: { type: string, description: "Where the text is." }
+                  summary: { type: string, description: "Its conditions in a line." }
+                  commercial: { type: string, enum: [yes, conditions, "no", unknown] }
+                  version: { type: string, description: "The version of the text that is accepted (recorded with the acceptance)." }
+                  territory: { type: string }
+                  policy: { type: string }
+                  policy_url: { type: string }
+                  request: { type: string, description: "How to ask the licensor for a licence outside its territory." }
+        tokens: { type: array, items: { type: string } }
+        unresolved:
+          type: array
+          items:
+            type: object
+            required: [file, reason, action]
+            properties:
+              file: { type: string }
+              role: { type: string }
+              sha256: { type: string }
+              reason: { type: string }
+              action: { type: string, enum: [drop, none] }
+        notes: { type: array, items: { type: string } }
+        disk_bytes: { type: integer, format: int64 }
+        free_bytes: { type: integer, format: int64 }
+        fits: { type: boolean }
+        verdict: { type: string, description: "How the result runs on this machine: yes, tight or no (empty when unknown)." }
+
+    UsageTotals:
+      type: object
+      required: [calls, tokens_in, tokens_cached, tokens_out, duration_ms, errors, cost_usd, estimated_calls, remote_calls, local_calls]
+      properties:
+        calls: { type: integer }
+        tokens_in: { type: integer, description: "Includes the cached ones." }
+        tokens_cached: { type: integer }
+        tokens_out: { type: integer }
+        duration_ms: { type: integer }
+        errors: { type: integer, description: "Calls whose result was not `ok`." }
+        cost_usd: { type: number, nullable: true, description: "Null when no call of the group has a cost (a remote model without a price)." }
+        estimated_calls: { type: integer, description: "Calls whose tokens are characters / 4 because the provider reported none." }
+        remote_calls: { type: integer }
+        local_calls: { type: integer }
+    UsageCompression:
+      type: object
+      required: [count, chars_in, chars_out, tokens_in, tokens_out, tokens_saved, saved_pct, saved_usd, duration_ms]
+      properties:
+        count: { type: integer }
+        chars_in: { type: integer }
+        chars_out: { type: integer }
+        tokens_in: { type: integer, description: "Of the compressions that shrank the text." }
+        tokens_out: { type: integer }
+        tokens_saved: { type: integer }
+        saved_pct: { type: number }
+        saved_usd: { type: number, nullable: true, description: "Tokens saved at the input price of the model the text went to; 0 for a local model, null when there is no price." }
+        duration_ms: { type: integer }
+    UsageCompressionGroup:
+      allOf:
+        - { $ref: "#/components/schemas/UsageCompression" }
+        - type: object
+          required: [key]
+          properties:
+            key: { type: string }
+    UsagePrice:
+      type: object
+      required: [model, input, output]
+      properties:
+        provider: { type: string }
+        model: { type: string }
+        input: { type: number }
+        cached_input: { type: number }
+        output: { type: number }
+        as_of: { type: string }
+        source: { type: string }
+        until: { type: string, description: "The last day (YYYY-MM-DD) of an introductory price; the day after, `then` is the price." }
+        then: { type: object, description: "The price from the day after `until`.", properties: { input: { type: number }, cached_input: { type: number }, output: { type: number } } }
+        custom: { type: boolean, description: "A price the person set." }
+    UsagePrices:
+      type: object
+      required: [as_of, defaults, overrides, effective]
+      properties:
+        as_of: { type: string }
+        note: { type: string }
+        defaults: { type: array, items: { $ref: "#/components/schemas/UsagePrice" } }
+        overrides: { type: array, items: { $ref: "#/components/schemas/UsagePrice" } }
+        effective: { type: array, items: { $ref: "#/components/schemas/UsagePrice" } }
     AssistPlacement:
       type: object
       required: [model, device]
@@ -8382,7 +8997,8 @@ components:
         file: { type: string }
         cover: { type: string }
         favorite: { type: boolean }
-        generator: { type: string, enum: [ace-step, heartmula, diffrhythm2] }
+        generator: { type: string, enum: [ace-step, heartmula, diffrhythm2, ""], description: "What made the song; empty for a song the person brought (`origin: own`): no engine or model is attributed to it." }
+        origin: { type: string, enum: [own], description: "`own` for a song the person brought (added with `POST /api/projects/{id}/songs/own`) and that a run copied as it came; absent for a generated one." }
         generated_at: { type: string }
         client: { type: string }
         rating: { type: integer, minimum: 1, maximum: 5, description: "Its stars; absent when it has none." }
@@ -8602,8 +9218,16 @@ components:
     SettingsResponse:
       type: object
       description: The server settings in use. All the blocks always arrive.
-      required: [ollama, heartmula, diffrhythm2, remote, browser, motion_model, music_motion, model3d]
+      required: [ollama, heartmula, diffrhythm2, remote, browser, motion_model, music_motion, model3d, metadata]
       properties:
+        metadata:
+          type: object
+          description: "How much of its recipe every PNG and MP4 this server makes carries (a project's own `metadata` wins)."
+          required: [level, source]
+          properties:
+            level: { type: string, enum: [full, dataset, basic, none], description: "`full`: the `parameters` text, the dataset entry and the recipe; `dataset`: `parameters` and the entry; `basic`: `parameters` only; `none`: nothing. No level writes a directory, a user, a host, a token or the text of a private source." }
+            source: { type: string, enum: [setting, default], description: "`setting` when `PUT /api/settings {metadata}` saved it, `default` (`full`) otherwise." }
+        import_hosts: { type: array, items: { type: string }, description: "The hosts the person added, besides huggingface.co, civitai.com and github.com, that the models of an opened file may be downloaded from (see `POST /api/import/file`)." }
         ollama: { $ref: "#/components/schemas/OllamaSetting" }
         heartmula: { $ref: "#/components/schemas/MusicServiceSetting" }
         diffrhythm2: { $ref: "#/components/schemas/MusicServiceSetting" }
@@ -9707,6 +10331,7 @@ components:
         device: { type: string, description: "The storyline's device (absent without a plan)." }
         hook: { type: string, description: "The storyline's hook (absent without a plan)." }
         reference: { type: string, description: "The reference the piece follows the rhythm of, when it names one." }
+        own_video: { type: string, description: "The clip of the piece that is the person's own video (a lyric video made with `POST /api/projects/{id}/songs/own-video`): its item of the video track is `locked`, the rendered video has its original sound and the recipe names it as a source to bring. Absent for any other piece." }
         proposal: { $ref: "#/components/schemas/MusicProposal" }
         scenes: { $ref: "#/components/schemas/MusicSceneBatch" }
         review: { $ref: "#/components/schemas/MusicPieceReview" }
@@ -9884,6 +10509,7 @@ components:
         clip_speed: { type: number, minimum: 0.25, maximum: 4, description: "How fast the part plays. Without it the part is slowed to fill the item by at most 2x; a part that is still short repeats from its start." }
         scrim: { type: number, minimum: 0, maximum: 0.8, description: "How much of the design's background colour is laid over the video so the verse reads (default 0.3)." }
         transition_seconds: { type: number, minimum: 0, description: "The crossfade into this item from the one before it when the two touch (never longer than the shorter of them). Without it, a cut." }
+        locked: { type: boolean, description: "The item of the person's own video in a lyric video: it runs from second 0 of the song at speed 1 and `PUT .../script` refuses (`422` naming the item) to move, trim or re-speed it, to change its clip, to drop it or to lengthen it past the song or the video; its `scrim` may change and its `end` may be shorter. Only `POST /api/projects/{id}/songs/own-video` makes a locked item (a script that marks one is refused). Proposals keep it." }
     MusicVerseLayout:
       type: object
       description: "Where the verse is drawn and how large. A value out of range or unknown is `422` naming the field; without it the verse is drawn where it always was (bottom, centred, scale 1)."
@@ -10398,6 +11024,9 @@ components:
         gpu: { type: string, description: "Card or cards requested (empty: the one the server chooses)." }
         keep_tmp: { type: boolean }
         force: { type: boolean }
+        preview: { type: boolean, description: "The run of a preview (see `preview` of the launch): one scene with its clip at half size." }
+        preview_seed: { type: integer, format: int64, description: "The seed a preview used; the scene's `seed` set to it makes the full render the same piece." }
+        memory: { type: string, enum: [normal, low], description: "The memory mode the run used: `low` when part of the models stayed in the RAM (the card was short for the engine by the table's measured figures, or the run asked for it), `normal` when not. Empty for runs from before it was recorded." }
         only: { type: string, description: "Scene the run was limited to." }
         vram_warn_mb: { type: integer }
         overlap: { type: integer, description: "Lookahead scenes requested (only appears if greater than 0)." }

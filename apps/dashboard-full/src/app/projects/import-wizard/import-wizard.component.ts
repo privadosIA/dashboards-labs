@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -14,6 +14,16 @@ import { ImportMode, ImportPreview, ImportResult } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { EnvironmentStore } from '../../core/environment.store';
 import { PROJECT_ID_PATTERN } from '../project-name-dialog/project-name-dialog.component';
+
+/** A dataset text that is already read: the wizard opens on its report, as the recipe of a picture or a video asks (`Use as a dataset entry`). */
+export interface ImportWizardStart {
+  content: string;
+  /** What the file is called, shown where the chosen file is. */
+  name: string;
+  projectId: string;
+  preview: ImportPreview;
+  outputMode?: 'video' | 'images';
+}
 
 /**
  * Import wizard (spec: project-workspace): subir → informe → confirmar.
@@ -38,7 +48,9 @@ import { PROJECT_ID_PATTERN } from '../project-name-dialog/project-name-dialog.c
   templateUrl: './import-wizard.component.html',
   styleUrl: './import-wizard.component.scss',
 })
-export class ImportWizardComponent {
+export class ImportWizardComponent implements AfterViewInit {
+  /** Set when the wizard opens on a report that was already made. */
+  private readonly start = inject<ImportWizardStart | null>(MAT_DIALOG_DATA, { optional: true });
   private readonly api = inject(ApiService);
   /** The 3D models choice is offered only when the machine has Blender. */
   protected readonly blenderReady = inject(EnvironmentStore).blenderReady;
@@ -51,11 +63,26 @@ export class ImportWizardComponent {
   protected readonly busy = signal(false);
   protected readonly preview = signal<ImportPreview | null>(null);
   protected readonly mode = signal<ImportMode>('video');
+  private outputMode: 'video' | 'images' | undefined = this.start?.outputMode;
 
   protected readonly projectId = new FormControl('', {
     nonNullable: true,
     validators: [Validators.required, Validators.pattern(PROJECT_ID_PATTERN)],
   });
+
+  constructor() {
+    if (this.start) {
+      this.fileName.set(this.start.name);
+      this.fileContent.set(this.start.content);
+      this.projectId.setValue(this.start.projectId);
+      this.preview.set(this.start.preview);
+    }
+  }
+
+  ngAfterViewInit(): void {
+    // the report is the second step: the stepper is only there after the first render
+    if (this.start) queueMicrotask(() => this.stepper().next());
+  }
 
   protected setMode(mode: ImportMode): void {
     this.mode.set(mode);
@@ -81,7 +108,7 @@ export class ImportWizardComponent {
     this.busy.set(true);
     try {
       this.preview.set(
-        await firstValueFrom(this.api.previewImport(this.fileContent(), this.projectId.value, undefined, this.mode())),
+        await firstValueFrom(this.api.previewImport(this.fileContent(), this.projectId.value, undefined, this.mode(), this.mode() === 'video' ? this.outputMode : undefined)),
       );
       this.stepper().next();
     } finally {

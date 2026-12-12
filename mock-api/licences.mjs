@@ -82,6 +82,21 @@ const refusal = (licence) =>
 export function licenceHandlers({ db, save, ts, next }) {
   return {
     handlers: {
+      // The acceptance without an install, for a model that is already on disk: the id of the path has to be the licence of a catalog entry and the body
+      // has to repeat it (the person read it); repeating it keeps the first record.
+      'POST /api/licences/{id}/accept': ({ params, body }) => {
+        const licence = TERMS[params.id];
+        if (!licence) return [404, { error: { code: 'not_found', message: `no catalog entry asks to accept the licence "${params.id}"` } }];
+        if (body?.accept_licence !== params.id) {
+          return [400, { error: { code: 'invalid_request', message: refusal(licence), reason: 'licence_acceptance_required' } }];
+        }
+        const state = licencesState(db);
+        state.acceptances ??= {};
+        if (!state.accepted.includes(licence.id)) state.accepted.push(licence.id);
+        state.acceptances[licence.id] ??= { at: ts(), version: licence.version, ...(typeof body.client === 'string' && body.client ? { client: body.client } : {}) };
+        save();
+        return [200, { licence: { id: licence.id, accepted: true, acceptance: state.acceptances[licence.id] } }];
+      },
       'POST /api/downloads': (ctx) => {
         const found = ENTRIES.find((e) => e.id === ctx.body?.id);
         if (!found) return next(ctx);

@@ -1,0 +1,35 @@
+<section class="actions" data-testid="recipe-actions">
+  <div class="actions__row">
+    <button mat-flat-button type="button" [disabled]="!canAgain() || busy()" (click)="askName()" data-testid="recipe-again">
+      <mat-icon>replay</mat-icon>
+      <ng-container i18n="@@recipe.again">Make it again</ng-container>
+    </button>
+    <button mat-stroked-button type="button" [disabled]="!canDataset() || busy()" (click)="asEntry()" data-testid="recipe-entry">
+      <mat-icon>dataset</mat-icon>
+      <ng-container i18n="@@recipe.entry">Use as a dataset entry</ng-container>
+    </button>
+  </div>
+  @if (!canAgain()) {
+    <p class="actions__why" data-testid="recipe-refused"><mat-icon aria-hidden="true">block</mat-icon>{{ refusal() }}</p>
+  }
+  @if (naming() && canAgain()) {
+    <form class="actions__name" (submit)="$event.preventDefault(); again()" data-testid="recipe-name">
+      <mat-form-field>
+        <mat-label i18n="@@projectName.label">Project identifier</mat-label>
+        <input matInput [formControl]="name" autocomplete="off" data-testid="recipe-name-input" />
+        @if (name.hasError('pattern')) {
+          <mat-error i18n="@@projectName.pattern">Use letters, numbers and “._-”, starting with a letter or number (max. 64)</mat-error>
+        }
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="busy()" data-testid="recipe-create">
+        <ng-container i18n="@@recipe.again.create">Create the project</ng-container>
+      </button>
+    </form>
+    @if (taken()) {
+      <p class="actions__error" role="alert" data-testid="recipe-taken" i18n="@@recipe.again.taken">A project with this name already exists: choose another.</p>
+    }
+  }
+  @if (failed(); as message) {
+    <p class="actions__error" role="alert" data-testid="recipe-failed">{{ message }}</p>
+  }
+</section>

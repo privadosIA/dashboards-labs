@@ -3,6 +3,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
+import { OwnSongDialogComponent } from '../own-song/own-song-dialog.component';
+import { OwnTrackComponent } from '../own-song/own-track/own-track.component';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -45,7 +47,7 @@ import { FocusOnCreateDirective } from '../../shared/focus-on-create/focus-on-cr
 @Component({
   selector: 'app-music-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FocusOnCreateDirective, 
+  imports: [FocusOnCreateDirective, OwnTrackComponent, 
     PageHeaderComponent,
     PanelComponent,
     EmptyStateComponent,
@@ -234,6 +236,15 @@ export class MusicPageComponent implements OnInit {
   }
 
   /** Adds a track and opens it, closing the others so the new one is what is in front. */
+  /** "Add a song of your own": the dialog sees this page's MusicStore (the project it uploads to and follows the run in). */
+  protected addOwnSong(): void {
+    this.dialog.open<OwnSongDialogComponent, void, boolean>(OwnSongDialogComponent, {
+      viewContainerRef: this.vcr,
+      width: 'min(640px, 96vw)',
+      autoFocus: 'dialog',
+    });
+  }
+
   protected addTrack(): void {
     this.store.addTrack();
     this.openTracks.set(new Set([this.store.tracks().length - 1]));

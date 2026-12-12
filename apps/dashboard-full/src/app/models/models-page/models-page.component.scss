@@ -419,3 +419,10 @@
     }
   }
 }
+
+// the entry a recipe sent the person to
+.entry--target {
+  outline: 2px solid var(--lab-accent);
+  outline-offset: 2px;
+  border-radius: var(--lab-radius);
+}

@@ -984,7 +984,10 @@ test('every finished piece of the dataset plays the sample video, and any other 
       assert.deepEqual(got, sampleBytes, p.id);
     }
     const other = Buffer.from(await (await fetch(mock.base + '/api/projects/api-mm-other/artifacts/out/api-mm-other.mp4')).arrayBuffer());
-    assert.deepEqual(other, readFileSync(resolve(here, 'assets/placeholder.mp4')));
+    // the placeholder, with the marker of the recipe the mock writes in every video it serves (a `free` box at the end)
+    const placeholder = readFileSync(resolve(here, 'assets/placeholder.mp4'));
+    assert.deepEqual(other.subarray(0, placeholder.length), placeholder);
+    assert.match(other.subarray(placeholder.length).toString('latin1'), /VERITMO-MOCK:clip$/);
   } finally {
     mock.stop();
   }

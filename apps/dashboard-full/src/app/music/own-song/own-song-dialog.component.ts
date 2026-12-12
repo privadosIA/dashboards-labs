@@ -1,0 +1,64 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
+import { EnvironmentStore } from '../../core/environment.store';
+import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { VOCAL_LANGUAGES } from '../music-options';
+import { OwnSongStore } from './own-song.store';
+
+/**
+ * "Add a song of your own": the person chooses an MP3 or a WAV they already have, gives it a title and, if they want, its lyrics (typed, or read from the song and reviewed),
+ * and says that the song and its lyrics are theirs. The server copies the file as it is: no engine, no model.
+ */
+@Component({
+  selector: 'app-own-song-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, RouterLink],
+  providers: [OwnSongStore],
+  templateUrl: './own-song-dialog.component.html',
+  styleUrl: './own-song-dialog.component.scss',
+})
+export class OwnSongDialogComponent {
+  private readonly ref = inject<MatDialogRef<OwnSongDialogComponent, boolean>>(MatDialogRef);
+  private readonly dialog = inject(MatDialog);
+  private readonly env = inject(EnvironmentStore);
+  protected readonly song = inject(OwnSongStore);
+
+  protected readonly languages = VOCAL_LANGUAGES;
+  protected readonly whisperReady = this.env.whisperReady;
+  protected readonly whisperMissing = this.env.whisperMissing;
+
+  protected async choose(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) await this.song.pick(file);
+  }
+
+  /** Reading the lyrics replaces what is in the box, so the person is asked first when there is something. */
+  protected async transcribe(): Promise<void> {
+    if (this.song.lyrics().trim()) {
+      const ok = await firstValueFrom(
+        openConfirm(this.dialog, {
+          title: $localize`:@@ownSong.replaceTitle:Replace the lyrics`,
+          message: $localize`:@@ownSong.replaceMessage:Reading the lyrics from the song replaces what you wrote. You can correct what it hears before adding the song.`,
+          confirmLabel: $localize`:@@ownSong.replaceAction:Replace`,
+        }),
+      );
+      if (!ok) return;
+    }
+    await this.song.transcribe();
+  }
+
+  protected async add(): Promise<void> {
+    if (await this.song.add()) this.ref.close(true);
+  }
+}

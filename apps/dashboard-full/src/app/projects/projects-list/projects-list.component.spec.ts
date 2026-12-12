@@ -233,6 +233,26 @@ describe('ProjectsListComponent', () => {
       expect(snackOpen.mock.calls[0][0] as string).toContain('demo.zip');
     });
 
+    it.each([
+      [true, 'strip=true', 'demo.stripped.zip', 'sin la receta'],
+      ['all', 'strip=all', 'demo.stripped.zip', 'sin la receta ni los prompts'],
+    ] as const)('downloads the zip without metadata (%s)', async (strip, query, file, text) => {
+      const fixture = await create();
+      const done = (fixture.componentInstance as unknown as { exportProject(p: ProjectSummary, f: 'zip', s: true | 'all'): Promise<void> }).exportProject(TWO[0], 'zip', strip);
+      http.expectOne(`/api/projects/demo/export?format=zip&lang=es&${query}`).flush(new Blob(['PK']));
+      await done;
+      expect(clicked).toEqual([file]);
+      expect(snackOpen.mock.calls[0][0] as string).toContain(text);
+    });
+
+    it('offers the zip without metadata in the menu, besides the plain one', async () => {
+      const fixture = await create();
+      (fixture.nativeElement.querySelector('[data-testid="export-demo"]') as HTMLElement).click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      for (const id of ['export-zip-demo', 'export-zip-strip-demo', 'export-zip-strip-all-demo', 'export-dataset-demo']) expect(document.querySelector(`[data-testid="${id}"]`), id).not.toBeNull();
+    });
+
     it('says why it could not export, from the server answer', async () => {
       const fixture = await create();
       const done = exporter(fixture);

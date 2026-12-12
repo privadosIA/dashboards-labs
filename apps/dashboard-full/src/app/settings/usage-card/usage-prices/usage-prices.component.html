@@ -1,0 +1,93 @@
+<section class="prices" data-testid="usage-prices">
+  <h3 i18n="@@usage.prices.title">Prices</h3>
+  @if (prices(); as p) {
+    <p class="hint" data-testid="usage-prices-asof">
+      <ng-container i18n="@@usage.prices.asOf">USD per million tokens. The table that ships is dated {{ p.as_of }}: check it against the provider's page.</ng-container>
+    </p>
+    @if (p.note) {
+      <p class="hint" data-testid="usage-prices-note">{{ p.note }}</p>
+    }
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" i18n="@@usage.prices.model">Model</th>
+            <th scope="col" class="num" i18n="@@usage.prices.input">Input</th>
+            <th scope="col" class="num" i18n="@@usage.prices.cached">Cached input</th>
+            <th scope="col" class="num" i18n="@@usage.prices.output">Output</th>
+            <th scope="col" i18n="@@usage.prices.origin">Origin</th>
+            <th scope="col"><span class="visually-hidden" i18n="@@usage.prices.actions">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody appAutoAnimate>
+          @for (r of rows(); track r.id) {
+            <tr [attr.data-model]="r.model" [attr.data-testid]="'usage-price-row-' + r.model">
+              <th scope="row">
+                @if (r.fresh) {
+                  <input class="cell cell--model mo-data" type="text" [value]="r.model" (input)="edit(r, { model: $any($event.target).value })" aria-label="Model" i18n-aria-label="@@usage.prices.model" data-testid="usage-price-model" />
+                } @else {
+                  <span class="mo-data">{{ r.model }}</span>
+                }
+                @if (r.provider) {
+                  <span class="provider">{{ r.provider }}</span>
+                }
+                @if (r.intro; as i) {
+                  <span class="intro" data-testid="usage-price-intro" i18n="@@usage.prices.intro">introductory price until {{ i.until }}, then {{ i.then }}</span>
+                }
+              </th>
+              <td class="num"><input class="cell" type="number" min="0" step="any" [value]="r.input" (input)="edit(r, { input: $any($event.target).value })" aria-label="Input" i18n-aria-label="@@usage.prices.input" data-testid="usage-price-input" /></td>
+              <td class="num"><input class="cell" type="number" min="0" step="any" [value]="r.cached" (input)="edit(r, { cached: $any($event.target).value })" aria-label="Cached input" i18n-aria-label="@@usage.prices.cached" data-testid="usage-price-cached" /></td>
+              <td class="num"><input class="cell" type="number" min="0" step="any" [value]="r.output" (input)="edit(r, { output: $any($event.target).value })" aria-label="Output" i18n-aria-label="@@usage.prices.output" data-testid="usage-price-output" /></td>
+              <td>
+                @if (r.custom) {
+                  <span class="chip chip--mine" data-testid="usage-price-mine" i18n="@@usage.prices.mine">yours</span>
+                } @else {
+                  <span class="chip" data-testid="usage-price-ships" i18n="@@usage.prices.ships">ships with the program</span>
+                }
+              </td>
+              <td>
+                @if (r.custom) {
+                  <button mat-icon-button type="button" (click)="remove(r)" aria-label="Remove this price" i18n-aria-label="@@usage.prices.remove" data-testid="usage-price-remove">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (invalid(); as why) {
+      <p class="error" role="alert" data-testid="usage-prices-invalid">
+        <mat-icon inline>error</mat-icon>
+        <span>{{ why }}</span>
+      </p>
+    }
+    @if (error(); as why) {
+      <p class="error" role="alert" data-testid="usage-prices-error">
+        <mat-icon inline>error</mat-icon>
+        <span class="mo-data">{{ why }}</span>
+      </p>
+    }
+
+    <div class="actions">
+      <button mat-button type="button" (click)="add()" data-testid="usage-price-add">
+        <mat-icon>add</mat-icon>
+        <ng-container i18n="@@usage.prices.add">Add a model</ng-container>
+      </button>
+      <button mat-flat-button type="button" (click)="save()" [disabled]="!dirty() || !!invalid() || saving()" data-testid="usage-prices-save" i18n="@@usage.prices.save">Save prices</button>
+      <button mat-stroked-button type="button" (click)="recalculate()" [disabled]="recalculating()" data-testid="usage-recalculate">
+        <mat-icon>history</mat-icon>
+        <ng-container i18n="@@usage.recalc.button">Recalculate the history</ng-container>
+      </button>
+    </div>
+    <p class="hint" i18n="@@usage.recalc.hint">Saving a price changes the calls made from now on and shows the models that had none; the history keeps the costs it has until you recalculate it.</p>
+  } @else if (store.pricesFailed()) {
+    <p class="error" role="alert" data-testid="usage-prices-load-error">
+      <mat-icon inline>error</mat-icon>
+      <span i18n="@@usage.prices.loadFailed">The prices could not be read.</span>
+      <button mat-button type="button" (click)="store.loadPrices()" i18n="@@usage.retry">Try again</button>
+    </p>
+  }
+</section>

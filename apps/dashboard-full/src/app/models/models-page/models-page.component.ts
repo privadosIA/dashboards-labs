@@ -1,7 +1,7 @@
 import { AutoAnimateDirective } from '@lab/motion-ui';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -14,7 +14,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import {
@@ -126,6 +126,10 @@ export class ModelsPageComponent implements OnInit {
   protected readonly text = { name: catalogName, description: catalogDescription, commercialNote: catalogCommercialNote };
 
   protected readonly store = inject(ModelsStore);
+  private readonly route = inject(ActivatedRoute);
+  private readonly host = inject(ElementRef);
+  /** The catalog entry the page was opened on (`?entry=`, from the recipe of a file that names a model that is not installed): shown and marked. */
+  protected readonly target = signal<string | null>(this.route.snapshot.queryParamMap.get('entry'));
   protected readonly env = inject(EnvironmentStore);
   private readonly dialog = inject(MatDialog);
   private readonly api = inject(ApiService);
@@ -360,8 +364,23 @@ export class ModelsPageComponent implements OnInit {
     this.form.controls.url.valueChanges.subscribe(() => this.syncCivitai());
     // A different reference invalidates what was found for the previous one.
     this.form.controls.ref.valueChanges.subscribe(() => this.clearCivitaiResult());
-    void this.store.refresh();
+    void this.store.refresh().then(() => this.showTarget());
     this.refreshKeys();
+  }
+
+  /** Opens the tab and the catalog the entry of `?entry=` is in and brings it into view; an entry the catalog does not have changes nothing. */
+  private showTarget(): void {
+    const id = this.target();
+    const entry = id ? this.store.catalog().find((e) => e.id === id) : undefined;
+    if (!entry) return;
+    const index = this.groups.findIndex((g) => this.catalogOf(g).some((e) => e.id === entry.id));
+    if (index < 0) return;
+    this.selectTab(index);
+    this.catalogOpen.set(true);
+    setTimeout(() => {
+      const row = Array.from((this.host.nativeElement as HTMLElement).querySelectorAll('[data-entry]')).find((el) => el.getAttribute('data-entry') === entry.id);
+      row?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    }, 100);
   }
 
   /** Recomputes the Civitai hint and re-validates the name, which a Civitai URL makes mandatory. */

@@ -119,3 +119,18 @@ describe('validateTracks with a task', () => {
     expect(errs[1].field).toBe('source');
   });
 });
+
+describe('validateTracks: a song of your own', () => {
+  it('asks for no prompt, no variants and none of the generation fields', () => {
+    const v = validateTracks([{ id: 'mi-cancion', own_song: 'mi-cancion.mp3', rights_confirmed: true } as Track]);
+    expect(v.valid).toBe(true);
+    expect(v.tracks[0]).toEqual({});
+  });
+
+  it('still checks its id and the duplicates', () => {
+    const v = validateTracks([{ id: 'a b', own_song: 'a.mp3' } as Track, { id: 'x', prompt: 'p' }, { id: 'x', own_song: 'x.mp3' } as Track]);
+    expect(v.valid).toBe(false);
+    expect(v.tracks[0].id).toBeTruthy();
+    expect(v.tracks[2].id).toBeTruthy();
+  });
+});

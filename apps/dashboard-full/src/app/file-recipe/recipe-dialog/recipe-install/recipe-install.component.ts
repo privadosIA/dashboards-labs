@@ -1,0 +1,140 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
+import { ImportInstallItem, ImportInstallLicence, ImportInstallPlan, ImportInstallResponse } from '../../../core/api.models';
+import { ApiService } from '../../../core/api.service';
+import { ModelsStore } from '../../../core/models.store';
+import { openLicence } from '../../../models/models-page/licence-dialog/licence-dialog.component';
+import { InstallItemsComponent } from './install-items/install-items.component';
+import { InstallDropComponent } from './install-drop/install-drop.component';
+import { InstallProgressComponent } from './install-progress/install-progress.component';
+import { canInstall, entryOfLicence, entryOfTerms, installRequest, itemKey, needsConfirm, urlsOf } from './install-plan';
+
+/**
+ * The plan to get what an opened file needs and this server lacks. It shows what the plan installs and then what only the person can decide:
+ * the licences (read in full and accepted with their own tick), the addresses outside the catalog (confirmed one by one) and the keys that are missing.
+ * Nothing is ticked for them and opening a file installs nothing.
+ */
+@Component({
+  selector: 'app-recipe-install',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatButtonModule, MatCheckboxModule, MatIconModule, RouterLink, InstallItemsComponent, InstallProgressComponent, InstallDropComponent],
+  templateUrl: './recipe-install.component.html',
+  styleUrl: './recipe-install.component.scss',
+})
+export class RecipeInstallComponent {
+  private readonly api = inject(ApiService);
+  private readonly dialog = inject(MatDialog);
+  private readonly store = inject(ModelsStore);
+
+  readonly installId = input.required<string>();
+  readonly plan = input.required<ImportInstallPlan>();
+  /** The person follows a link to another page: the dialog closes. */
+  readonly leave = output<void>();
+  /** Ask the dialog to send the file again: every download ended well, or the plan expired and the file has to be opened again. */
+  readonly reread = output<void>();
+
+  /** The licences the person read and ticked in the licence dialog. */
+  protected readonly accepted = signal<ReadonlySet<string>>(new Set());
+  /** The items outside the catalog whose address the person confirmed. */
+  protected readonly confirmed = signal<ReadonlySet<string>>(new Set());
+  /** A licence the catalog has no entry for: it cannot be shown here. */
+  protected readonly noEntry = signal<ReadonlySet<string>>(new Set());
+  protected readonly failed = signal<string | null>(null);
+  protected readonly installing = signal(false);
+  /** What the server started and what it left out. */
+  protected readonly started = signal<ImportInstallResponse | null>(null);
+  /** The plan lasts an hour: the server forgot it. */
+  protected readonly expired = signal(false);
+  protected readonly installError = signal<string | null>(null);
+  /** Every download ended and not all of them well. */
+  protected readonly someFailed = signal(false);
+
+  protected readonly key = itemKey;
+  protected readonly outside = computed<ImportInstallItem[]>(() => this.plan().install.filter(needsConfirm));
+  protected readonly urls = urlsOf;
+  protected readonly installable = computed(() => canInstall(this.plan()));
+  protected readonly programs = computed(() => this.plan().install.filter((i) => i.kind === 'component').map((i) => i.name));
+
+  constructor() {
+    // another plan (the file was read again): what was decided and started belongs to the old one
+    effect(() => {
+      this.installId();
+      this.accepted.set(new Set());
+      this.confirmed.set(new Set());
+      this.started.set(null);
+      this.installError.set(null);
+      this.someFailed.set(false);
+      this.expired.set(false);
+    });
+  }
+
+  /** Sends only what was ticked; the answer says what started and what was skipped, and the store follows the downloads. */
+  protected async install(): Promise<void> {
+    this.installing.set(true);
+    this.installError.set(null);
+    this.someFailed.set(false);
+    try {
+      const answer = await firstValueFrom(this.api.installImport(installRequest(this.installId(), this.plan(), this.accepted(), this.confirmed())));
+      await this.store.refresh().catch(() => undefined);
+      this.started.set(answer);
+    } catch (e) {
+      const error = e as HttpErrorResponse;
+      if (error.status === 404) this.expired.set(true);
+      else this.installError.set(error.error?.error?.message ?? $localize`:@@recipe.install.failed:The install could not be started.`);
+    } finally {
+      this.installing.set(false);
+    }
+  }
+
+  /** Every download ended: well, the file is read again; badly, it stays as it is and says so. */
+  protected finished(allWell: boolean): void {
+    if (allWell) this.reread.emit();
+    else this.someFailed.set(true);
+  }
+
+  /** Opens the whole terms of the licence; only the tick inside the dialog accepts it here. */
+  protected async read(licence: ImportInstallLicence): Promise<void> {
+    const licenceId = licence.id;
+    this.failed.set(null);
+    // the plan carries the terms; an older server does not, and then the catalog is asked for an entry with that licence
+    let entry = entryOfTerms(licence);
+    if (!entry) {
+      try {
+        entry = entryOfLicence((await firstValueFrom(this.api.getCatalog())).entries, this.plan(), licenceId) ?? null;
+      } catch {
+        this.failed.set($localize`:@@recipe.install.catalogFailed:The catalog could not be read, so the licence cannot be shown.`);
+        return;
+      }
+    }
+    if (!entry) {
+      this.noEntry.update((s) => new Set(s).add(licenceId));
+      return;
+    }
+    const agreed = await firstValueFrom(openLicence(this.dialog, entry, { acceptOnly: true }));
+    if (agreed === licenceId) this.accepted.update((s) => new Set(s).add(licenceId));
+  }
+
+  protected takeBack(licenceId: string): void {
+    this.accepted.update((s) => {
+      const next = new Set(s);
+      next.delete(licenceId);
+      return next;
+    });
+  }
+
+  protected confirm(item: ImportInstallItem, on: boolean): void {
+    this.confirmed.update((s) => {
+      const next = new Set(s);
+      if (on) next.add(itemKey(item));
+      else next.delete(itemKey(item));
+      return next;
+    });
+  }
+}

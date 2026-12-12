@@ -737,6 +737,23 @@ export class MusicStore {
     }
   }
 
+  /**
+   * Follows a run the server started on its own (the one that copies a song of the person's): reads the run, shows it like any other of this page and reads the project
+   * again, because the server added the track to its definition. False when the run cannot be read.
+   */
+  async followRun(runId: string, only: string): Promise<boolean> {
+    try {
+      const { run } = await firstValueFrom(this.api.getRun(runId, true));
+      await this.load(this.projectId());
+      this.runOnly.set(only);
+      this.activeRun.set(run);
+      this.stream.set(this.streams.connect(run.id));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Where a queue of tracks being created has got to: tracks made out of those to make. Null when there is none. */
   readonly queue = signal<{ done: number; total: number } | null>(null);
 

@@ -31,6 +31,9 @@ import { BytesPipe } from '../../shared/pipes/bytes.pipe';
 import { ProjectDetailsData, ProjectDetailsDialogComponent } from '../project-details-dialog/project-details-dialog.component';
 import { ProjectHistoryData, ProjectHistoryDialogComponent } from '../project-history-dialog/project-history-dialog.component';
 import { StorageDialogComponent, StorageDialogData } from '../storage-dialog/storage-dialog.component';
+import { FileRecipeService } from '../../file-recipe/file-recipe.service';
+import { OpenFileButtonComponent } from '../../file-recipe/open-file-button/open-file-button.component';
+import { importedRoute } from '../import-wizard/imported-project';
 import { ImportWizardComponent } from '../import-wizard/import-wizard.component';
 import { PackageImportComponent, PackageImportResult } from '../package-import/package-import.component';
 import {
@@ -60,12 +63,14 @@ import { SectionLinksService } from '../../shell/section-links.service';
     ClientChipsComponent,
     EmptyStateComponent,
     ModeSelectComponent,
+    OpenFileButtonComponent,
     PageHeaderComponent, AutoAnimateDirective, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, DynamicFormComponent, DfCellDirective, BytesPipe, RouterLink],
   templateUrl: './projects-list.component.html',
   styleUrl: './projects-list.component.scss',
 })
 export class ProjectsListComponent implements OnInit {
   protected readonly store = inject(ProjectsStore);
+  protected readonly recipes = inject(FileRecipeService);
   protected readonly modes = inject(ModeFilterStore);
 
   protected readonly simple = inject(SimpleModeStore);
@@ -429,12 +434,12 @@ export class ProjectsListComponent implements OnInit {
    * in another installation) or as a package (scenes.yaml and its sources). The dataset cannot carry
    * everything, and the answer says what stayed out.
    */
-  protected async exportProject(p: ProjectSummary, format: 'dataset' | 'zip'): Promise<void> {
+  protected async exportProject(p: ProjectSummary, format: 'dataset' | 'zip', strip?: true | 'all'): Promise<void> {
     try {
-      const res = await firstValueFrom(this.api.exportProject(p.id, format));
+      const res = await firstValueFrom(this.api.exportProject(p.id, format, undefined, strip));
       const blob = res.body;
       if (!blob) return;
-      const name = format === 'zip' ? `${p.id}.zip` : `${p.id}.dataset.json`;
+      const name = format === 'dataset' ? `${p.id}.dataset.json` : strip ? `${p.id}.stripped.zip` : `${p.id}.zip`;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -448,7 +453,7 @@ export class ProjectsListComponent implements OnInit {
         notes = [];
       }
       const count = res.headers.get('X-Export-Count');
-      const head = format === 'zip' ? $localize`:@@projects.exported:Exported “${name}:file:” with all its settings and the recipe of what it uses (RECIPE.md)` : $localize`:@@projects.exportedCount:Exported “${name}:file:” (${count}:count: entries, scenes only: to take the settings and the models too, export the full project)`;
+      const head = strip === 'all' ? $localize`:@@projects.exportedStripAll:Exported “${name}:file:” without the recipe or the prompts that the pictures, videos and songs of its sources carry` : strip ? $localize`:@@projects.exportedStrip:Exported “${name}:file:” without the recipe that the pictures, videos and songs of its sources carry` : format === 'zip' ? $localize`:@@projects.exported:Exported “${name}:file:” with all its settings and the recipe of what it uses (RECIPE.md)` : $localize`:@@projects.exportedCount:Exported “${name}:file:” (${count}:count: entries, scenes only: to take the settings and the models too, export the full project)`;
       this.snack.open(notes.length > 0 ? `${head}. ${notes.join(' · ')}` : head, $localize`:@@projects.exportClose:Close`, { duration: notes.length > 0 ? 20000 : 6000 });
     } catch (err) {
       const e = err as { error?: Blob; message?: string };
@@ -517,7 +522,7 @@ export class ProjectsListComponent implements OnInit {
     if (created) {
       await this.store.load();
       // Songs are written in the studio, not in the scene editor.
-      await this.router.navigate(['/projects', created.id, created.mode === 'music' ? 'music' : created.mode === 'models3d' ? 'models3d' : 'editor']);
+      await this.router.navigate(importedRoute(created));
     }
   }
 }

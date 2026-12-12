@@ -238,6 +238,24 @@ describe('CreatePageComponent', () => {
     vi.unstubAllGlobals();
   });
 
+  it('a finished picture is downloaded as it is or without its metadata; a song keeps its plain link', () => {
+    const { fixture, el, flow } = mount({}, { available: true });
+    const picture = new RequestItem('r1', 'un gato', [], 'es');
+    picture.phase.set('done');
+    picture.result.set({ kind: 'image', url: '/api/projects/p/out/gato.png?ticket=t' });
+    const song = new RequestItem('r2', 'una canción', [], 'es');
+    song.phase.set('done');
+    song.result.set({ kind: 'music', url: '/api/projects/p/out/cancion.mp3' });
+    flow.items.set([picture, song]);
+    fixture.detectChanges();
+    const menus = el.querySelectorAll('app-download-menu');
+    expect(menus.length).toBe(1);
+    (menus[0].querySelector('button') as HTMLButtonElement).click();
+    expect(document.querySelector('[data-testid=create-download-strip]')?.getAttribute('href')).toBe('/api/projects/p/out/gato.png?ticket=t&strip=true');
+    const plain = Array.from(el.querySelectorAll('a[data-testid=create-download]'));
+    expect(plain.map((a) => a.getAttribute('href'))).toEqual(['/api/projects/p/out/cancion.mp3']);
+  });
+
   it('says the assistant was not used when it waits for a run, and still lets the user confirm', async () => {
     const { fixture, el, http, flow } = mount({}, { available: true });
     const sent = flow.submit('un gato en la azotea', []);

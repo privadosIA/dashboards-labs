@@ -1,0 +1,72 @@
+@if (totals(); as t) {
+  @if (allLocal()) {
+    <p class="local" data-testid="usage-all-local">
+      <mat-icon inline>memory</mat-icon>
+      <span i18n="@@usage.allLocal">Every call was made on this machine, so none of them cost anything. Only tokens, calls and time are shown.</span>
+    </p>
+  }
+  <ul class="tiles" data-testid="usage-tiles">
+    @if (!allLocal()) {
+      <li class="tile" data-testid="usage-tile-cost">
+        <span class="tile__label" i18n="@@usage.tile.cost">Cost</span>
+        <span class="tile__value mo-data">{{ cost(t.cost_usd) }}</span>
+        <span class="tile__note" i18n="@@usage.tile.costNote">Adds up the remote calls only; this machine's cost nothing.</span>
+      </li>
+    }
+    <li class="tile" data-testid="usage-tile-tokens">
+      <span class="tile__label" i18n="@@usage.tile.tokens">Tokens</span>
+      <span class="tile__value mo-data">{{ count(t.tokens_in + t.tokens_out) }}</span>
+      <span class="tile__note">
+        <ng-container i18n="@@usage.tile.tokensSplit">{{ count(t.tokens_in) }} in ({{ count(t.tokens_cached) }} cached), {{ count(t.tokens_out) }} out</ng-container>
+      </span>
+      @if (t.estimated_calls > 0) {
+        <span class="tile__note tile__note--estimated" data-testid="usage-estimated" i18n="@@usage.tile.estimated">estimated for {{ t.estimated_calls }} calls (the provider reported none)</span>
+      }
+    </li>
+    <li class="tile" data-testid="usage-tile-calls">
+      <span class="tile__label" i18n="@@usage.tile.calls">Calls</span>
+      <span class="tile__value mo-data">{{ count(t.calls) }}</span>
+      <span class="tile__note" i18n="@@usage.tile.callsSplit">{{ count(t.local_calls) }} on this machine, {{ count(t.remote_calls) }} remote</span>
+    </li>
+    <li class="tile" data-testid="usage-tile-time">
+      <span class="tile__label" i18n="@@usage.tile.time">Time</span>
+      <span class="tile__value mo-data">{{ time(t.duration_ms) }}</span>
+    </li>
+    <li class="tile" [class.tile--warn]="t.errors > 0" data-testid="usage-tile-errors">
+      <span class="tile__label" i18n="@@usage.tile.errors">Errors</span>
+      <span class="tile__value mo-data">{{ count(t.errors) }}</span>
+    </li>
+    @if (compression(); as c) {
+      @if (c.count > 0) {
+        <li class="tile" data-testid="usage-tile-compression">
+          <span class="tile__label" i18n="@@usage.tile.compression">Compression saved</span>
+          <span class="tile__value mo-data">{{ percent(c.saved_pct) }}</span>
+          <span class="tile__note">
+            <ng-container i18n="@@usage.tile.compressionTokens">{{ count(c.tokens_saved) }} tokens</ng-container>
+            @if (!allLocal()) {
+              · {{ cost(c.saved_usd) }}
+            }
+          </span>
+        </li>
+      }
+    }
+  </ul>
+  @if (!allLocal() && withoutPrice().length) {
+    <div class="unpriced" role="status" data-testid="usage-without-price">
+      <h3 i18n="@@usage.withoutPrice">No price</h3>
+      <p i18n="@@usage.withoutPriceHint">These remote models were called and have no price, so their calls have no cost yet. Give them one in the prices below.</p>
+      <ul>
+        @for (w of withoutPrice(); track w.model) {
+          <li>
+            <span class="mo-data">{{ w.model }}</span>
+            <span class="unpriced__calls" i18n="@@usage.withoutPriceCalls">{{ w.calls }} calls</span>
+            <button mat-button type="button" (click)="store.focusPrice(w.model, w.provider_id)" [attr.data-testid]="'usage-price-link-' + w.model">
+              <mat-icon>sell</mat-icon>
+              <ng-container i18n="@@usage.withoutPriceLink">Set its price</ng-container>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+}

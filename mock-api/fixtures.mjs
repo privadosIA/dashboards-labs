@@ -122,6 +122,7 @@ export const settings = () => ({
   motion_model: { saved: '', default: 'gemma4:26b' },
   model3d: { backend: 'dotnet', backend_source: 'default' },
   music_motion: { review_drafts: false },
+  metadata: { level: 'full', source: 'default' },
 });
 
 export const engines = () => ({

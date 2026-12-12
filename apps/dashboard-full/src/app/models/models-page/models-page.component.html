@@ -310,7 +310,7 @@
       </summary>
       <ul class="list">
         @for (e of catalogOf(g); track e.id) {
-          <li class="entry" [attr.data-entry]="e.id">
+          <li class="entry" [class.entry--target]="e.id === target()" [attr.data-entry]="e.id">
             <div class="entry__main">
               <span class="entry__name">{{ text.name(e) }}</span>
               @if (e.starter) {

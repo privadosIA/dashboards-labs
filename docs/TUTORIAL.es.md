@@ -22,6 +22,7 @@ En las capturas, los **círculos naranjas numerados** señalan lo que explica el
     - [Pantalla «Configuración»: dónde está Ollama](#pantalla-configuración-dónde-está-ollama)
     - [Proveedores y claves de API](#proveedores-y-claves-de-api)
     - [Tareas: elegir dónde se ejecuta cada cosa](#tareas-elegir-dónde-se-ejecuta-cada-cosa)
+    - [Costes: lo que suman los modelos](#costes-lo-que-suman-los-modelos)
 - [4. Modelos: descargar lo que hace falta](#4-modelos-descargar-lo-que-hace-falta)
     - [Instalado y catálogo](#instalado-y-catálogo)
     - [Descargar por URL, Hugging Face o Civitai](#descargar-por-url-hugging-face-o-civitai)
@@ -133,6 +134,14 @@ Bajo Proveedores, **Tareas** tiene una fila por tarea (el asistente de prompts, 
 Si un modelo de la nube **se niega** a describir algo, el editor ofrece **Probar con** los demás proveedores, el Ollama local entre ellos: un clic, y solo entonces se envía algo. Nada cambia de proveedor por sí solo.
 
 Si no tienes conexión con un modelo, los botones que lo necesitan **no se muestran** (Mejorar con IA, Sugerir movimiento, Escribir con IA en canciones, la IA del plan de videoclip, Describir una referencia). Si Ollama (o el proveedor que elegiste) **responde pero le falta el modelo adecuado**, donde irían los botones aparece un aviso breve que dice qué instalar (por ejemplo `ollama pull gemma4:26b` para un modelo que lea imágenes) con un enlace a **Configuración**. Cuando el modelo está y vuelves a la ventana, los botones reaparecen solos. El botón *Analizar* de la revisión de calidad se muestra siempre: mide color y nitidez sin modelo.
+
+### Costes: lo que suman los modelos
+
+Al final de **Ajustes › Asistente**, el bloque **Costes** viene cerrado: no se pide nada hasta que pulsas **Mostrar los costes**. Entonces enseña cada llamada que Veritmo hizo a un modelo de lenguaje (el Ollama de esta máquina o un proveedor con clave) en los últimos 30 días: cuántas, los tokens de entrada y de salida, el tiempo, los errores y, en las remotas, el dinero. Nunca lo que se le escribió al modelo, solo las cuentas. Se acota por **periodo** (hoy, 7 o 30 días, o dos días tuyos), **proyecto**, **proveedor** (esta máquina, las remotas o uno concreto), **modelo** y **tarea**.
+
+Un modelo remoto **sin precio** nunca sale como 0: dice **Sin precio**, aparece en su propia caja y *Poner su precio* te lleva a la tabla de **Precios** con su fila lista. Los precios son USD por millón de tokens, con la fecha de la tabla que viene con el programa; los que pongas tú mandan sobre ella y *Guardar precios* envía solo los tuyos. Guardar un precio no reescribe los costes ya registrados: **Recalcular el historial** sí, después de avisarte (el coste que informó el propio proveedor no se toca nunca). Si todas las llamadas fueron a esta máquina, el bloque lo dice y enseña solo tokens, llamadas y tiempo. Los tokens que el proveedor no informó se cuentan como caracteres ÷ 4 y salen marcados como **estimados**. Cuando el servicio de compresión de texto trabajó, salen también sus tokens y su dinero ahorrados.
+
+**Descargar CSV** guarda una fila por llamada con los filtros que hayas elegido; **Olvidar las llamadas anteriores a…** borra las antiguas para siempre, después de preguntar, y empieza sin día elegido para que no se olvide nada por accidente.
 
 ## 4. Modelos: descargar lo que hace falta
 
@@ -447,6 +456,20 @@ Antes de borrar siempre te pide confirmación:
 ![Confirmación de borrado](tutorial/es/12-runs-borrar-dialogo.png)
 
 El diálogo dice cuántos runs se borran, que **no se puede deshacer** y que **por defecto los ficheros que generaron (vídeos, imágenes) se conservan**: solo se borra la entrada del historial. La casilla sin marcar **Borrar también los ficheros generados** quita además la carpeta `out/` de cada run, los clips conservados de cada escena y la caché `tmp/` del proyecto (desaparecen las miniaturas del editor y el próximo run empieza de cero). **Cancelar** lo deja todo como estaba. Los runs en cola o en marcha nunca se borran: cancélalos primero.
+
+### Abrir un archivo hecho con Veritmo
+
+Una imagen, un vídeo, una canción o un modelo 3D que hizo Veritmo puede decir cómo se hizo. **Abrir un archivo** (o soltarlo en cualquier parte de la ventana) enseña su prompt y sus ajustes, los modelos que usó y lo que tiene este servidor de ellos. Acepta imágenes PNG y WebP, vídeos MP4, MOV, WebM y MKV, canciones MP3, WAV, FLAC y Ogg (una canción suena en el diálogo) y modelos GLB. Abrir un archivo no crea nada. Un trozo cortado de una canción no se puede volver a hacer: el diálogo dice que cortes la canción otra vez.
+
+Cuando al servidor le falta algo que el archivo necesita, el diálogo enseña **Lo que necesita** antes de instalar nada: cada modelo o programa con su tamaño, lo que ya está, el disco que ocupa frente al que hay libre (si no hay sitio, *Instalar* queda desactivado) y cómo irá el resultado en esta máquina, con un icono y una palabra. Después pide lo que solo tú puedes decidir, y no marca nada por ti:
+
+- **Licencias.** *Leer y aceptar* abre los términos enteros; la licencia solo cuenta como aceptada cuando la marcas ahí. Los términos vienen con el plan, así que se puede leer y aceptar aquí incluso una licencia que ninguna entrada del catálogo tiene.
+- **Archivos de fuera del catálogo.** El archivo anotó de dónde venía un modelo. Cada dirección tiene su casilla *Descargar … de …* y solo se sigue si la marcas y su servidor está permitido (huggingface.co, civitai.com y github.com siempre lo están; Ajustes > Sistema > *Desde dónde puede descargar un archivo* añade otros). Un archivo con nada contra lo que comprobarlo lo dice.
+- **Claves de descarga.** Una clave de Hugging Face o de Civitai que falta lleva a la página de modelos.
+
+*Instalar* envía solo lo que marcaste. El diálogo sigue cada descarga hasta el final (un archivo que no pasa la comprobación del hash se borra y la línea lo dice), lista lo que no empezó con su motivo (un programa nunca se instala desde aquí: enlaza a la página Entorno) y vuelve a leer el archivo cuando todo terminó bien. Un modelo que nadie puede descargar (una LoRA privada, por ejemplo) tiene una zona para soltar o elegir el archivo: el servidor comprueba que es el que anotó la receta. Un plan dura una hora; pasada, el diálogo dice que abras el archivo otra vez.
+
+Para compartir un proyecto sin estas huellas, el menú de exportar de un proyecto ofrece el zip completo **sin la receta** de sus imágenes, vídeos y canciones, y **sin la receta ni los prompts**.
 
 ## 9. Estadísticas
 

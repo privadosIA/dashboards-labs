@@ -245,3 +245,9 @@ button[data-testid='add-mix'] {
   flex-wrap: wrap;
   margin: var(--lab-space-2) 0;
 }
+
+.track-adders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lab-space-3);
+}

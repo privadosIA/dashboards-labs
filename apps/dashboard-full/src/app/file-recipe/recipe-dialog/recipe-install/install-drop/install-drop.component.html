@@ -1,0 +1,45 @@
+<ul class="entries" data-testid="install-unresolved">
+  @for (entry of entries(); track entry.file) {
+    <li class="entry" [attr.data-testid]="'install-unresolved-' + entry.file" [attr.data-action]="entry.action">
+      <div class="entry__head">
+        <mat-icon aria-hidden="true">{{ entry.action === 'drop' ? 'upload_file' : 'block' }}</mat-icon>
+        <span class="entry__file mo-data">{{ entry.file }}</span>
+        @if (entry.role) {
+          <span class="entry__role">{{ entry.role }}</span>
+        }
+      </div>
+      <p class="entry__why" data-testid="install-unresolved-reason">{{ entry.reason }}</p>
+      @if (entry.action === 'drop') {
+        <div
+          class="zone"
+          [class.zone--over]="over() === entry.file"
+          (dragover)="hover($event, entry.file, true)"
+          (dragleave)="hover($event, entry.file, false)"
+          (drop)="dropped($event, entry)"
+          data-testid="install-drop-zone"
+        >
+          @if (sending(); as s) {
+            @if (s.file === entry.file) {
+              <mat-progress-bar [mode]="s.percent < 100 ? 'determinate' : 'indeterminate'" [value]="s.percent" data-testid="install-drop-progress" />
+            }
+          } @else {
+            <span i18n="@@recipe.dropzone.hint">Drop the file here, or</span>
+            <input #picker type="file" hidden (change)="chosen(picker, entry)" [attr.aria-label]="entry.file" data-testid="install-drop-input" />
+            <button mat-stroked-button type="button" class="mo-compact" (click)="picker.click()" data-testid="install-drop-choose">
+              <mat-icon>folder_open</mat-icon>
+              <ng-container i18n="@@recipe.dropzone.choose">Choose it</ng-container>
+            </button>
+          }
+        </div>
+        @if (errors()[entry.file]; as why) {
+          <p class="entry__error" role="alert" data-testid="install-drop-error">
+            <mat-icon aria-hidden="true">error</mat-icon>
+            {{ why }}
+          </p>
+        }
+      } @else {
+        <p class="entry__none" data-testid="install-unresolved-none"><ng-container i18n="@@recipe.drop.none">Nothing can be done about this one from here.</ng-container></p>
+      }
+    </li>
+  }
+</ul>

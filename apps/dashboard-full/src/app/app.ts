@@ -26,6 +26,10 @@ import { ThemeService } from './core/theme.service';
 import { AssistantStore } from './editor/assistant.store';
 import { DescribeStore } from './editor/describe-reference/describe.store';
 import { MusicAssistStore } from './music/music-assist.store';
+import { DropOverlayComponent } from './file-recipe/drop-overlay/drop-overlay.component';
+import { FileDropService } from './file-recipe/file-drop.service';
+import { FileRecipeService } from './file-recipe/file-recipe.service';
+import { OpenFileButtonComponent } from './file-recipe/open-file-button/open-file-button.component';
 import { DemoNoticeComponent } from './shared/demo-notice/demo-notice.component';
 import { ActionSheetService } from './shared/action-sheet/action-sheet.service';
 import { NavItem, navItemActive } from './shell/nav-item';
@@ -68,6 +72,8 @@ function readRailOpen(): boolean {
     StatusBannerComponent,
     DemoNoticeComponent,
     TabBarComponent,
+    DropOverlayComponent,
+    OpenFileButtonComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -78,6 +84,9 @@ export class App implements OnInit {
   protected readonly demo = environment.demoNotice;
   protected readonly lang: Lang = activeLang();
   protected readonly theme = inject(ThemeService);
+  /** A file dropped on the window opens its recipe; the rail button chooses one. */
+  protected readonly recipes = inject(FileRecipeService);
+  private readonly fileDrop = inject(FileDropService);
   protected readonly simpleMode = inject(SimpleModeStore);
   protected readonly conn = inject(ConnectionService);
   protected readonly connectionDialog = inject(ConnectionDialogService);
@@ -192,6 +201,7 @@ export class App implements OnInit {
   ngOnInit(): void {
     void this.routing.load(); // which tasks run on a remote provider, for the badges
     void this.availability.load(); // which model tasks can run now, so the controls that cannot work are not offered
+    this.fileDrop.start(); // a PNG or an MP4 dropped anywhere opens its recipe
   }
 
   private currentTitle(): string {

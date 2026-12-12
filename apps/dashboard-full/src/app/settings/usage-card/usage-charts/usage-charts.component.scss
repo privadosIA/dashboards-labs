@@ -1,0 +1,24 @@
+:host {
+  display: block;
+  margin-bottom: var(--lab-space-4);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--lab-space-4);
+}
+
+.chart {
+  h3 {
+    margin: 0 0 var(--lab-space-2);
+    font-size: var(--lab-fs-section);
+  }
+
+  &__note,
+  &__failed {
+    margin: var(--lab-space-1) 0 0;
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+  }
+}

@@ -104,6 +104,29 @@ export function trackProblem(script, duration, parts, files) {
   return '';
 }
 
+/**
+ * What the lock of a lyric video's own video refuses in a script about to be saved (`422`), or ''. The lock is the server's: a client cannot put it on an item,
+ * and the item it set cannot be moved, lengthened, unlocked, given another clip or speed, or removed (its end may come in and its veil may change).
+ */
+export function lockProblem(rec, script) {
+  const items = Array.isArray(script?.video) ? script.video.filter((it) => it && typeof it === 'object') : [];
+  const old = (rec.script?.video ?? []).find((it) => it.locked === true);
+  for (const it of items) {
+    if (it.locked === true && !(old && it.id === old.id)) return `video item "${it.id}": locked is set by the server, not by a client`;
+  }
+  if (!old) return '';
+  const at = `video item "${old.id}" is locked`;
+  const now = items.find((it) => it.id === old.id);
+  if (!now) return `${at}: it cannot be removed`;
+  if (now.locked !== true) return `${at}: it cannot be unlocked`;
+  if (Math.abs(now.start - old.start) > EPS) return `${at}: it cannot be moved (it starts at ${old.start.toFixed(2)} s)`;
+  if (now.end > old.end + EPS) return `${at}: it cannot be made longer (it ends at ${old.end.toFixed(2)} s)`;
+  if (now.clip !== old.clip) return `${at}: it cannot play another clip`;
+  if ((now.clip_speed ?? 1) !== (old.clip_speed ?? 1)) return `${at}: its speed cannot change`;
+  if ((now.clip_start ?? 0) !== (old.clip_start ?? 0)) return `${at}: it cannot start elsewhere in the clip`;
+  return '';
+}
+
 /** The seconds of the file one second of an item plays: the speed given, or the slowdown that fills the item with the part of the file it plays (at most 2x). */
 export function speedOf(it, file) {
   if (it.clip_speed !== undefined) return it.clip_speed;

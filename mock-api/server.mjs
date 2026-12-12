@@ -31,10 +31,15 @@ import { musicMotionHandlers, PARTS, SAMPLE_VIDEO_FILE, isSampleVideo, seedSampl
 import { motionChoice, motionConfigProblem } from './motion-scenes.mjs';
 import { pager, isPaged } from './listing.mjs';
 import { databaseHandlers } from './database.mjs';
+import { ownManifest, ownSongHandlers } from './own-song.mjs';
+import { ownVideoHandlers } from './own-video.mjs';
+import { usageHandlers } from './usage.mjs';
+import { checkImportHosts, importInstall } from './import-install.mjs';
 import { dataHandlers } from './data.mjs';
 import { catalogHandlers } from './catalog.mjs';
 import { ideogramHandlers, withIdeogram } from './ideogram.mjs';
 import { licenceHandlers, withLicences } from './licences.mjs';
+import { MAX_FILE_BYTES, checkMetadata, checkStrip, metadataBlock, recipeHandlers, withRecipe } from './recipe.mjs';
 import { musicBackendHandlers } from './music-backend.mjs';
 import { modelsProblem, simulateModels, manifestOf, outFiles } from './models3d-project.mjs';
 import { makeGlb, models3dHandlers } from './models3d.mjs';
@@ -132,6 +137,8 @@ function settingsBody() {
     const remote = host ? isRemote(host) : false;
     body[block] = { saved: host, token_set: !!saved[`${block}_token`], remote, consented: host ? !remote || saved[`${block}_accept`] === true : false, source: host ? 'setting' : 'default', ...musicBackend.settingsBlock(block) };
   }
+  body.metadata = metadataBlock(saved.metadata);
+  body.import_hosts = saved.import_hosts ?? [];
   return body;
 }
 const modeOf = (cfg) => cfg?.output?.mode ?? 'video';
@@ -311,8 +318,11 @@ const { recordVersion } = database;
 // The videoclip of a chopped song: the chop, the director, the cast, the project made from it and its cache.
 const videoclip = videoclipHandlers({ db, save, ts });
 // The library of 3D models and the models of a project's sources (the piece's own are in music-motion.mjs).
+const importPlans = importInstall({ db, save, ts });
 const models3d = models3dHandlers({ db, save, speed: SPEED, fallback: (method, path) => generic(method, path), hasActiveRun });
 
+const ownSongHandlersMade = ownSongHandlers({ db, save, ts, parse, modeOf, hasActiveRun, previous: models3d.handlers, launch: (id, only) => handlers['POST /api/projects/{id}/runs']({ params: { id }, body: { only } }) });
+const ownSongsAndVideos = { ...ownSongHandlersMade, ...ownVideoHandlers({ db, save, ts, parse, modeOf, previous: { ...models3d.handlers, ...ownSongHandlersMade } }) };
 const handlers = {
   'GET /api/health': () => [200, { status: 'ok' }],
   'GET /api/openapi.json': () => [200, spec],
@@ -407,6 +417,8 @@ const handlers = {
       mode: body?.mode ?? modeOf(parse(db.projects[params.id]).value),
       created_at: ts(),
       result_available: true,
+      // the planner chose the low-memory mode for a big model: in the mock, a project whose id says `lowmem`
+      memory: /lowmem/i.test(params.id) ? 'low' : 'normal',
       events: [],
     };
     db.runs.unshift(run);
@@ -457,7 +469,7 @@ const handlers = {
   'PUT /api/settings': ({ body }) => {
     // db.settings keeps what the person saved, under the names of the request; the answer is built from it.
     // An empty text removes a setting, as on the server.
-    const refused = musicBackend.checkSettings(body) ?? models3d.checkSettings(body);
+    const refused = musicBackend.checkSettings(body) ?? models3d.checkSettings(body) ?? checkMetadata(body) ?? checkImportHosts(body);
     if (refused) return refused;
     const before = musicBackend.backendsBefore();
     const modelBackendBefore = db.settings.model3d_backend;
@@ -553,6 +565,17 @@ const handlers = {
   ...dataHandlers({ db, save, ts, speed: SPEED }).handlers,
   ...catalogHandlers({ db, save, ts }).handlers,
   ...ideogramHandlers({ db, save, ts }).handlers,
+  ...recipeHandlers({ db, readDataset: fx.readDataset, installPlan: importPlans.planFor }),
+  ...importPlans.handlers,
+  'GET /api/projects/{id}/export': ({ params, query }) => {
+    if (db.projects[params.id] === undefined) return err(404, 'not_found', `project "${params.id}" not found`);
+    const format = query.get('format');
+    if (format !== 'dataset' && format !== 'zip') return err(400, 'invalid_request', 'format: dataset or zip');
+    const badStrip = checkStrip(query.get('strip'));
+    if (badStrip) return badStrip;
+    // the placeholder zip says whether the sources were asked without their recipe
+    return [200, Buffer.from(`PK mock export ${params.id} ${format} strip=${query.get('strip') ?? ''}`), format === 'zip' ? 'application/zip' : 'application/json'];
+  },
   ...licenceHandlers({ db, save, ts, next: ideogramHandlers({ db, save, ts }).handlers['POST /api/downloads'] }).handlers,
   ...installHandlers(),
   ...videoclip.handlers,
@@ -575,7 +598,10 @@ const handlers = {
   ...blenderDescriptionHandlers({ db }),
   ...datasetAssistHandlers({ db }),
   ...models3d.handlers,
+  // the songs the person brings to a music project: after the 3D module, whose source routes it wraps for the music projects
+  ...ownSongsAndVideos,
   ...musicMotionHandlers({ db, save, ts, speed: SPEED, models3d }),
+  ...usageHandlers({ db, save }),
 };
 
 // Queued runs start as soon as the active one ends (checked every 300 ms).
@@ -755,6 +781,11 @@ createServer(async (req, res) => {
   const scene = hit.path.endsWith('/artifacts/{path}') ? /^\/api\/projects\/([^/]+)\/artifacts\/sources\/[^/]+\.scene\.json$/.exec(url.pathname) : null;
   if (scene && db.generations[scene[1]]?.scene) return send(200, db.generations[scene[1]].scene);
 
+  // The manifest of a music project whose songs the person brought (the mock makes no other music).
+  const ownMade = hit.path.endsWith('/artifacts/{path}') ? /^\/api\/projects\/([^/]+)\/artifacts\/out\/([^/]+)\/manifest\.json$/.exec(url.pathname) : null;
+  const ownMan = ownMade && ownMade[1] === ownMade[2] ? ownManifest(db, ownMade[1]) : null;
+  if (ownMan) return send(200, ownMan);
+
   // What a run of a 3D models project left: the models and the manifest of `out/<project>/`.
   const made = hit.path.endsWith('/artifacts/{path}') ? /^\/api\/projects\/([^/]+)\/artifacts\/out\/([^/]+)\/([^/]+)$/.exec(url.pathname) : null;
   if (made && outFiles(db, made[1]).includes(decodeURIComponent(made[3])) && made[1] === made[2]) {
@@ -779,8 +810,13 @@ createServer(async (req, res) => {
     const file = { png: 'png', jpg: 'png', jpeg: 'png', webp: 'png', gif: 'png', mp4: 'mp4', webm: 'mp4', mov: 'mp4', mp3: 'mp3', wav: 'mp3', ogg: 'mp3', flac: 'mp3', m4a: 'mp3' }[ext];
     if (!file) return send(...err(404, 'not_found', 'the mock server only has placeholder pictures, videos and songs'));
     const type = { png: 'image/png', mp4: 'video/mp4', mp3: 'audio/mpeg' }[file];
+    // `strip` serves the picture or the video without the recipe the mock writes in them (the marker the import of a file reads).
+    const strip = url.searchParams.get('strip');
+    const badStrip = checkStrip(strip);
+    if (badStrip) return send(...badStrip);
     // The finished pieces of the animation dataset play the sample video; every other video is the placeholder.
-    const data = isSampleVideo(url.pathname) ? readFileSync(SAMPLE_VIDEO_FILE) : readFileSync(resolve(here, `assets/placeholder.${file}`));
+    const sample = isSampleVideo(url.pathname);
+    const data = sample ? readFileSync(SAMPLE_VIDEO_FILE) : withRecipe(file, readFileSync(resolve(here, `assets/placeholder.${file}`)), strip !== null);
     log(200);
     res.writeHead(200, { 'Content-Type': type, 'Content-Length': data.length, 'Accept-Ranges': 'none' });
     return res.end(data);
@@ -795,6 +831,11 @@ createServer(async (req, res) => {
     return res.end(data);
   }
 
+  // a file over the limit is refused without reading it
+  if (hit.path === '/api/import/file' && Number(req.headers['content-length'] ?? 0) > MAX_FILE_BYTES) {
+    req.resume();
+    return send(...err(413, 'payload_too_large', 'the file is larger than 512 MB'));
+  }
   const body = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ? await readBody(req) : undefined;
   const h = handlers[`${req.method} ${hit.path}`];
   const page = pager(spec, op, url);

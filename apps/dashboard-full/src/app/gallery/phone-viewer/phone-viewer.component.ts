@@ -1,10 +1,11 @@
+import { DownloadMenuComponent } from '../../shared/download-menu/download-menu.component';
+import { ShareMenuComponent } from '../../shared/share-menu/share-menu.component';
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 
 import { pushBackEntry } from '../../core/back-entry';
-import { ShareService } from '../../core/share.service';
 import { ThemeService } from '../../core/theme.service';
 import { GestureHandlers, SwipeDirection, clampPan, clampScale } from '../../shared/gestures/gestures';
 import { GesturesDirective } from '../../shared/gestures/gestures.directive';
@@ -20,14 +21,13 @@ const DOUBLE_TAP_SCALE = 2.5;
 @Component({
   selector: 'app-phone-viewer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, GesturesDirective],
+  imports: [MatButtonModule, MatIconModule, GesturesDirective, DownloadMenuComponent, ShareMenuComponent],
   templateUrl: './phone-viewer.component.html',
   styleUrl: './phone-viewer.component.scss',
 })
 export class PhoneViewerComponent implements OnDestroy {
   protected readonly data = inject<LightboxData>(MAT_DIALOG_DATA);
   private readonly ref = inject<MatDialogRef<PhoneViewerComponent>>(MatDialogRef);
-  protected readonly sharer = inject(ShareService);
   protected readonly theme = inject(ThemeService);
 
   protected readonly index = signal(this.data.index);

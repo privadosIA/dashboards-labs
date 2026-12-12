@@ -10,6 +10,8 @@ import { linkify } from './linkify';
 
 export interface LicenceDialogData {
   entry: CatalogEntry;
+  /** The licence is only accepted here, and what needs it is installed later (the plan of an opened file): the button does not say it downloads. */
+  acceptOnly?: boolean;
 }
 
 /**
@@ -50,9 +52,9 @@ export class LicenceDialogComponent {
 }
 
 /** Opens the dialog; emits the licence id when the person accepted and confirmed, and `null` when they closed it without. */
-export function openLicence(dialog: MatDialog, entry: CatalogEntry): Observable<string | null> {
+export function openLicence(dialog: MatDialog, entry: CatalogEntry, options: { acceptOnly?: boolean } = {}): Observable<string | null> {
   return dialog
-    .open<LicenceDialogComponent, LicenceDialogData, string>(LicenceDialogComponent, { data: { entry }, autoFocus: 'first-tabbable', maxWidth: '95vw', width: '520px' })
+    .open<LicenceDialogComponent, LicenceDialogData, string>(LicenceDialogComponent, { data: { entry, acceptOnly: options.acceptOnly }, autoFocus: 'first-tabbable', maxWidth: '95vw', width: '520px' })
     .afterClosed()
     .pipe(map((id) => id ?? null));
 }

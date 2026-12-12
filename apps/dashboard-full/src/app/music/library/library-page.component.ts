@@ -23,6 +23,7 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { clock } from '../music-options';
 import { LibrarySort, LibraryStore, VIEW_ALL, VIEW_FAVORITES, VIEW_RATED } from './library.store';
+import { isOwnSong } from '../own-song/own-song';
 
 /**
  * The song library: every song of every music project in one place, read a page at a time, with a search, stars,
@@ -113,7 +114,10 @@ export class LibraryPageComponent implements OnInit {
   protected length(s: LibrarySong): string {
     return clock(s.audio_seconds);
   }
+  /** A song the person brought: it has no generator to name. */
+  protected readonly own = isOwnSong;
   protected generatorName(s: LibrarySong): string {
+    if (isOwnSong(s)) return '';
     return this.generators.find((g) => g.value === (s.generator ?? 'ace-step'))?.label ?? '';
   }
   protected async deleteSong(s: LibrarySong): Promise<void> {

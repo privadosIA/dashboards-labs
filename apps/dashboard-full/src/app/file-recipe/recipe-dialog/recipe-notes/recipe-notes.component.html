@@ -1,0 +1,35 @@
+@if (differs() || inputs().length) {
+  <section class="notes" data-testid="recipe-notes">
+    @if (differs()) {
+      <p class="notes__differs" data-testid="recipe-differs">
+        <mat-icon aria-hidden="true">warning</mat-icon>
+        @if (comfy()) {
+          <span i18n="@@recipe.notes.differsComfy">This file was made by ComfyUI. What Veritmo makes from it is not exactly the same picture.</span>
+        } @else {
+          <span i18n="@@recipe.notes.differs">What is offered is not exactly what made this file.</span>
+        }
+      </p>
+    }
+    @if (report().length) {
+      <div data-testid="recipe-report">
+        <h3 i18n="@@recipe.notes.report">What will differ</h3>
+        <ul>
+          @for (line of report(); track $index) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      </div>
+    }
+    @if (inputs().length) {
+      <div data-testid="recipe-inputs">
+        <h3 i18n="@@recipe.notes.inputs">Pictures you have to give</h3>
+        <p class="notes__hint" i18n="@@recipe.notes.inputsHint">The file was made from these pictures and does not carry them. Without them the result differs; add them in the project that is made.</p>
+        <ul>
+          @for (input of inputs(); track $index) {
+            <li><span class="mo-data">{{ input.name || input.role }}</span> <span class="notes__role">{{ input.role }}</span></li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+}

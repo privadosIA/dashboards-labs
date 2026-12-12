@@ -33,6 +33,7 @@
       <mat-icon>upload_file</mat-icon>
       <ng-container i18n="@@projects.importAction">Import dataset</ng-container>
     </button>
+    <app-open-file-button class="mo-compact" (chosen)="recipes.open($event)" />
   </div>
   @if (!simple.simple()) {
     <div moActions class="section-links" data-testid="section-links">
@@ -253,6 +254,14 @@
                 <button mat-menu-item type="button" [attr.data-testid]="'export-zip-' + p.id" (click)="exportProject(p, 'zip')">
                   <mat-icon>folder_zip</mat-icon>
                   <span i18n="@@projects.exportZip">Full project (.zip: settings, models used and recipe)</span>
+                </button>
+                <button mat-menu-item type="button" [attr.data-testid]="'export-zip-strip-' + p.id" (click)="exportProject(p, 'zip', true)">
+                  <mat-icon>visibility_off</mat-icon>
+                  <span i18n="@@projects.exportZipStrip">Full project without the recipe of its pictures, videos and songs</span>
+                </button>
+                <button mat-menu-item type="button" [attr.data-testid]="'export-zip-strip-all-' + p.id" (click)="exportProject(p, 'zip', 'all')">
+                  <mat-icon>hide_source</mat-icon>
+                  <span i18n="@@projects.exportZipStripAll">Full project without the recipe or the prompts of its pictures, videos and songs</span>
                 </button>
                 <button mat-menu-item type="button" [attr.data-testid]="'export-dataset-' + p.id" (click)="exportProject(p, 'dataset')">
                   <mat-icon>data_object</mat-icon>

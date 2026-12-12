@@ -279,8 +279,12 @@
                 }
               }
               <div class="actions">
-                <a mat-stroked-button class="touch" [href]="r.url" download data-testid="create-download"><mat-icon>download</mat-icon><span i18n="@@create.download">Download</span></a>
-                <button mat-stroked-button class="touch" type="button" [disabled]="sharer.busy() === r.url" (click)="sharer.share(r.url)" data-testid="create-share"><mat-icon>share</mat-icon><span i18n="@@create.share">Share</span></button>
+                @if (r.kind === 'music') {
+                  <a mat-stroked-button class="touch" [href]="r.url" download data-testid="create-download"><mat-icon>download</mat-icon><span i18n="@@create.download">Download</span></a>
+                } @else {
+                  <app-download-menu [url]="r.url" testid="create-download" />
+                }
+                <app-share-menu [url]="r.url" [touch]="true" testid="create-share" />
                 @if (r.kind === 'image') {
                   <button mat-button class="touch" type="button" (click)="editResult(r.url)" data-testid="create-edit"><mat-icon>edit</mat-icon><span i18n="@@create.edit">Edit</span></button>
                 }

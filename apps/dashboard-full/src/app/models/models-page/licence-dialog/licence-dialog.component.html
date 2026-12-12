@@ -56,5 +56,11 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <button mat-button type="button" [mat-dialog-close]="null" data-testid="licence-cancel" i18n="@@confirm.cancel">Cancel</button>
-  <button mat-flat-button type="button" [disabled]="!accepted()" [mat-dialog-close]="confirmId()" data-testid="licence-confirm" i18n="@@licence.confirm">Accept and download</button>
+  <button mat-flat-button type="button" [disabled]="!accepted()" [mat-dialog-close]="confirmId()" data-testid="licence-confirm">
+    @if (data.acceptOnly) {
+      <ng-container i18n="@@licence.confirmOnly">Accept the licence</ng-container>
+    } @else {
+      <ng-container i18n="@@licence.confirm">Accept and download</ng-container>
+    }
+  </button>
 </mat-dialog-actions>

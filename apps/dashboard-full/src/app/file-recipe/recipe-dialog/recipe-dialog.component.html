@@ -1,0 +1,102 @@
+<h2 mat-dialog-title i18n="@@recipe.title">How this file was made</h2>
+<mat-dialog-content class="recipe" data-testid="recipe-dialog">
+  <div class="recipe__file">
+    @if (thumbnail(); as src) {
+      @if (isSong()) {
+        <audio class="recipe__player" [src]="src" controls data-testid="recipe-player"></audio>
+      } @else {
+        <img class="recipe__thumb" [src]="src" alt="" data-testid="recipe-thumb" />
+      }
+    } @else {
+      <mat-icon class="recipe__thumb recipe__thumb--icon" aria-hidden="true">{{ icon() }}</mat-icon>
+    }
+    <div class="recipe__name">
+      <p class="mo-data" data-testid="recipe-file-name">{{ file().name }}</p>
+      @if (recipe(); as r) {
+        <p class="recipe__source" data-testid="recipe-source" i18n="@@recipe.source">Made by {{ sourceName() }}: {{ kindName() }}</p>
+      }
+    </div>
+  </div>
+
+  @if (ignored() > 0) {
+    <p class="recipe__note" data-testid="recipe-ignored" i18n="@@recipe.ignored">Only the first file was opened; the other {{ ignored() }} were not.</p>
+  }
+
+  @if (sending()) {
+    <div class="recipe__progress" data-testid="recipe-progress">
+      <mat-progress-bar [mode]="progress() < 100 ? 'determinate' : 'indeterminate'" [value]="progress()" />
+      <p class="recipe__note" i18n="@@recipe.sending">Reading the file…</p>
+    </div>
+  }
+
+  @if (error(); as message) {
+    <div class="recipe__error" role="alert" data-testid="recipe-error">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <p>{{ message }}</p>
+    </div>
+    <div class="recipe__again">
+      <app-open-file-button (chosen)="load($event)" />
+    </div>
+  }
+
+  @if (recipe(); as r) {
+    @if (lessThanUsual()) {
+      <p class="recipe__note" data-testid="recipe-less" i18n="@@recipe.less">This file carries its prompt but no recipe, as when its owner chose to write less in it: it cannot be made again exactly.</p>
+    }
+    @if (r.parameters) {
+      <section class="recipe__block" data-testid="recipe-parameters">
+        <div class="recipe__head">
+          <h3 i18n="@@recipe.parameters">Prompt and settings</h3>
+          <button mat-button type="button" (click)="copy(r.parameters)" data-testid="recipe-copy">
+            <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            <ng-container i18n="@@recipe.copy">Copy</ng-container>
+          </button>
+        </div>
+        <pre class="recipe__text mo-data">{{ r.parameters }}</pre>
+      </section>
+    }
+    @if (r.models.length) {
+      <section class="recipe__block" data-testid="recipe-models-block">
+        <div class="recipe__head">
+          <h3 i18n="@@recipe.models">Models it was made with</h3>
+          @if (pending()) {
+            <button mat-button type="button" (click)="read()" [disabled]="sending()" data-testid="recipe-reread">
+              <mat-icon>refresh</mat-icon>
+              <ng-container i18n="@@recipe.reread">Read it again</ng-container>
+            </button>
+          }
+        </div>
+        <app-recipe-models [models]="r.models" (leave)="close()" />
+      </section>
+    }
+    @if (r.install; as plan) {
+      @if (r.install_id; as installId) {
+        <section class="recipe__block" data-testid="recipe-install-block">
+          <h3 i18n="@@recipe.install.title">What it needs</h3>
+          <app-recipe-install [installId]="installId" [plan]="plan" (leave)="close()" (reread)="read()" />
+        </section>
+      }
+    }
+    @if (r.sources?.length) {
+      <section class="recipe__block" data-testid="recipe-sources-block">
+        <h3 i18n="@@recipe.sources">What it was made on</h3>
+        <app-recipe-sources [sources]="r.sources ?? []" />
+      </section>
+    }
+    <app-recipe-notes [recipe]="r" />
+    <app-recipe-actions [recipe]="r" [fileName]="file().name" (leave)="close()" />
+    @if (fields().length) {
+      <dl class="recipe__fields" data-testid="recipe-fields">
+        @for (f of fields(); track f.key) {
+          <div>
+            <dt>{{ f.label }}</dt>
+            <dd class="mo-data">{{ f.value }}</dd>
+          </div>
+        }
+      </dl>
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button [mat-dialog-close]="undefined" i18n="@@recipe.close">Close</button>
+</mat-dialog-actions>

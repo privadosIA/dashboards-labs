@@ -1,0 +1,67 @@
+<mo-panel heading="Costs" i18n-heading="@@usage.title">
+  <p class="note" i18n="@@usage.intro">
+    What the calls to the language models add up to: tokens, time and, for the remote ones, money. Nothing of what was written to the model is kept, only the counts. Closed until you open it.
+  </p>
+  <button
+    mat-stroked-button
+    type="button"
+    class="toggle"
+    (click)="store.toggle()"
+    [attr.aria-expanded]="store.opened()"
+    aria-controls="usage-body"
+    data-testid="usage-toggle"
+  >
+    <mat-icon>{{ store.opened() ? 'expand_less' : 'expand_more' }}</mat-icon>
+    @if (store.opened()) {
+      <ng-container i18n="@@usage.hide">Hide the costs</ng-container>
+    } @else {
+      <ng-container i18n="@@usage.show">Show the costs</ng-container>
+    }
+  </button>
+
+  <div id="usage-body" appAutoAnimate>
+    @if (store.opened()) {
+      <div class="body" data-testid="usage-body">
+        <app-usage-filters />
+        <div class="loading">
+          @if (store.loading()) {
+            <mat-progress-bar mode="indeterminate" data-testid="usage-loading" />
+          }
+        </div>
+
+        @if (store.failed()) {
+          <p class="error" role="alert" data-testid="usage-error">
+            <mat-icon inline>error</mat-icon>
+            <span i18n="@@usage.loadFailed">The costs could not be read.</span>
+            <button mat-button type="button" (click)="store.load()" data-testid="usage-retry" i18n="@@usage.retry">Try again</button>
+          </p>
+        }
+
+        @if (store.notice(); as n) {
+          <p class="notice" [class.notice--error]="n.kind === 'error'" role="status" data-testid="usage-notice">{{ n.text }}</p>
+        }
+
+        @if (store.report(); as r) {
+          @if (r.totals.calls === 0) {
+            <p class="empty" data-testid="usage-empty" i18n="@@usage.empty">No call to a language model in this period.</p>
+          } @else {
+            <app-usage-tiles />
+            <app-usage-charts />
+            <app-usage-tables />
+          }
+        }
+
+        @if (store.report() || store.prices()) {
+          <app-usage-prices />
+          <div class="tools">
+            <button mat-stroked-button type="button" (click)="store.downloadCsv()" [disabled]="store.exporting()" data-testid="usage-csv">
+              <mat-icon>download</mat-icon>
+              <ng-container i18n="@@usage.csv">Download CSV</ng-container>
+            </button>
+            <app-usage-forget />
+          </div>
+        }
+      </div>
+    }
+  </div>
+</mo-panel>

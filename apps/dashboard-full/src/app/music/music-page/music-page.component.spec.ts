@@ -13,6 +13,7 @@ import { RunStreamService } from '../../core/run-stream.service';
 import { RepaintDialogComponent } from '../wave/repaint-dialog.component';
 import { SeparateDialogComponent } from '../wave/separate-dialog.component';
 import { MixDialogComponent } from '../mix/mix-dialog.component';
+import { OwnSongDialogComponent } from '../own-song/own-song-dialog.component';
 import { MusicStore } from '../music.store';
 import { MusicPageComponent } from './music-page.component';
 import { AvailabilityStore } from '../../core/availability.store';
@@ -346,6 +347,15 @@ describe('MusicPageComponent', () => {
       expect(q<HTMLButtonElement>('[data-testid="save"]').disabled).toBe(false); // still dirty
     });
 
+    it('opens the dialog to add a song of your own, from the tracks and not while a run is active', async () => {
+      await open();
+      expect(q<HTMLButtonElement>('[data-testid="add-own-song"]').textContent).toContain('canción tuya');
+      dialogOpen.mockClear();
+      await click('[data-testid="add-own-song"]');
+      expect(dialogOpen).toHaveBeenCalledTimes(1);
+      expect(dialogOpen.mock.calls[0][0]).toBe(OwnSongDialogComponent);
+    });
+
     it('adds, reorders and removes tracks', async () => {
       await open();
       await click('[data-testid="add-track"]');
@@ -531,6 +541,25 @@ describe('MusicPageComponent', () => {
       await settle();
       expect(qa('app-track-results .song').length).toBe(1);
       expect(q('[data-testid="track-0"] audio')).not.toBeNull();
+    });
+
+    it('draws the track of a song of your own as a read-only row, with no prompt error and nothing to create', async () => {
+      const own = { ...CONFIG, tracks: [{ id: 'mi-cancion', title: 'Mi canción', own_song: 'mi-cancion.mp3', rights_confirmed: true, lyrics: '[Verse]\nHola' } as never] };
+      await open({ config: own });
+      expect(q('[data-testid="track-0"] [data-testid="own-track"]')).not.toBeNull();
+      expect(q('[data-testid="track-0"] app-track-form')).toBeNull();
+      expect(q('[data-testid="track-0"] [data-testid="create-track"]')).toBeNull();
+      expect(q<HTMLButtonElement>('[data-testid="save"]').disabled).toBe(true);
+      expect(q('[data-testid="track-0"] .error')).toBeNull();
+    });
+
+    it('shows a song of your own with its chip, no engine, seed or regenerate, and still the music video', async () => {
+      await open({ results: manifest(entry({ origin: 'own', synth_model: '', caption: '', effective_seed: 0, params: {}, file: 'out/songs/ballad.mp3' })) });
+      const row = q('app-track-results .song');
+      expect(row.querySelector('[data-testid="song-own"]')!.textContent).toContain('Tuya');
+      expect(row.textContent).not.toContain('seed');
+      for (const id of ['pin-seed', 'regenerate', 'extend', 'repaint']) expect(row.querySelector(`[data-testid="${id}"]`)).toBeNull();
+      for (const id of ['videoclip', 'separate', 'download', 'delete-song']) expect(row.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
     });
 
     it('explains a missing engine and links to the Environment page', async () => {

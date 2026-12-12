@@ -1,0 +1,12 @@
+<input #picker type="file" [accept]="accept" hidden aria-label="Choose a file made with Veritmo" i18n-aria-label="@@recipe.open.choose" (change)="pick(picker)" data-testid="recipe-open-input" />
+@if (appearance() === 'text') {
+  <button mat-button type="button" class="open" (click)="picker.click()" data-testid="recipe-open">
+    <mat-icon>file_open</mat-icon>
+    <span class="open__label" [class.open__label--hidden]="iconOnly()" i18n="@@recipe.open.button">Open a file</span>
+  </button>
+} @else {
+  <button mat-stroked-button type="button" class="open" (click)="picker.click()" data-testid="recipe-open">
+    <mat-icon>file_open</mat-icon>
+    <span class="open__label" [class.open__label--hidden]="iconOnly()" i18n="@@recipe.open.button">Open a file</span>
+  </button>
+}

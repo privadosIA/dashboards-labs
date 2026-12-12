@@ -1,0 +1,163 @@
+// The recipe in every PNG and MP4, simulated like the server does (veritmo `embed-generation-recipe`): `POST /api/import/file` opens a file and says how it was made
+// (creates nothing), `metadata` is a setting with four levels, and `?strip=true` serves a copy of a picture or a video without the recipe.
+// The mock cannot write a real recipe into a file: the case a file answers is the marker `VERITMO-MOCK:<case>` somewhere in its bytes. The pictures and videos the
+// mock serves from a project carry `picture` and `clip`; a test or the owner makes the other cases by putting the marker in a PNG or an MP4 of their own.
+//   picture   Veritmo, a picture, one model installed
+//   states    Veritmo, a picture whose four models are in the four states (present, missing, unknown, licence)
+//   licence   Veritmo, a picture made with MiniMax H3: `again` is refused until its licence is accepted (a download with accept_licence)
+//   clip      Veritmo, a clip with the picture it started from missing from the file (`inputs`)
+//   video     Veritmo, a final video
+//   comfyui   ComfyUI, a picture: a report of what differs and a picture the person has to give
+//   lowlevel  Veritmo, a picture with the prompt only (no recipe), as a file made with `metadata: basic`
+// As the server does, a model the catalog knows carries `catalog_id` and `name` in every state but `unknown`, and a licence nobody accepted wins over `present`
+// (a model already on disk, as with MOCK_LICENCES=pending, is still `licence`).
+//   song      Veritmo, a song (MP3/WAV/FLAC/Ogg)        model3d   Veritmo, a GLB                  graphic   Veritmo, a graphic (a WebP picture)
+//   piece     a piece chopped from a song: `again` is refused, chop the song again
+//   install, installfull, installbad, installok   a picture whose answer carries a plan to get what it needs (see `import-install.mjs`)
+// Anything else that is one of the kinds the server reads has no recipe (422); another kind of file is 415; over 512 MB is 413.
+import { H3_LICENCE_ID, licencesState } from './licences.mjs';
+
+export const MAX_FILE_BYTES = 512 * 1024 * 1024;
+export const LEVELS = ['full', 'dataset', 'basic', 'none'];
+const MARKER = /VERITMO-MOCK:([a-z0-9]+)/;
+
+const err = (status, code, message) => [status, { error: { code, message } }];
+
+const isPng = (b) => b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+const isMp4 = (b) => b.length >= 12 && b.subarray(4, 8).toString('latin1') === 'ftyp';
+const at = (b, from, text) => b.length >= from + text.length && b.subarray(from, from + text.length).toString('latin1') === text;
+/** What the server reads, by the content of the file and not by its name: a picture (PNG, WebP), a video (MP4/MOV, WebM/MKV), a song (MP3, WAV, FLAC, Ogg/Opus) or a GLB. */
+export const isOpenable = (b) =>
+  isPng(b) || isMp4(b) || (at(b, 0, 'RIFF') && (at(b, 8, 'WEBP') || at(b, 8, 'WAVE'))) || (b.length >= 4 && b.readUInt32BE(0) === 0x1a45dfa3) ||
+  at(b, 0, 'ID3') || (b.length >= 2 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0) || at(b, 0, 'fLaC') || at(b, 0, 'OggS') || at(b, 0, 'glTF');
+
+/** The bytes of the `file` part of a multipart form, or null when there is none. */
+function filePart(buffer, type) {
+  const boundary = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(type);
+  if (!boundary) return null;
+  const delimiter = Buffer.from(`--${boundary[1] ?? boundary[2]}`);
+  let at = buffer.indexOf(delimiter);
+  while (at >= 0) {
+    const next = buffer.indexOf(delimiter, at + delimiter.length);
+    if (next < 0) break;
+    const part = buffer.subarray(at + delimiter.length, next);
+    const split = part.indexOf('\r\n\r\n');
+    if (split >= 0 && /name="file"/.test(part.subarray(0, split).toString('latin1'))) return part.subarray(split + 4, part.length - 2);
+    at = next;
+  }
+  return null;
+}
+
+const PARAMETERS = 'a grey cat asleep on a windowsill, soft morning light\nNegative prompt: blurry, text\nSteps: 28, CFG scale: 6, Seed: 12345, Size: 768x512, Model: v1-5-pruned-emaonly';
+const RECIPE = (kind, model) => ({ v: 1, kind, mode: 'images', project: 'gato', engine: 'comfy-sd', model, settings: { seed: 12345, steps: 28, cfg: 6, width: 768, height: 512 } });
+const PRESENT = { file: 'v1-5-pruned-emaonly.safetensors', role: 'checkpoint', state: 'present', catalog_id: 'sd15', name: 'Stable Diffusion 1.5' };
+
+/** The recipe of each case, before `again` and `dataset` are made. */
+function plan(kase, state) {
+  const h3Accepted = licencesState(state.db).accepted.includes(H3_LICENCE_ID);
+  switch (kase) {
+    case 'picture':
+      return { source: 'veritmo', kind: 'picture', recipe: RECIPE('picture', 'v1-5-pruned-emaonly'), parameters: PARAMETERS, models: [PRESENT], differs: false };
+    case 'states':
+      return {
+        source: 'veritmo', kind: 'picture', recipe: RECIPE('picture', 'v1-5-pruned-emaonly'), parameters: PARAMETERS, differs: false,
+        models: [
+          PRESENT,
+          { file: 'wan2.2_5b.gguf', role: 'model', state: 'missing', catalog_id: 'wan5b', name: 'Wan 2.2 5B' },
+          { file: 'private-style.safetensors', role: 'lora', state: 'unknown' },
+          h3Accepted
+            ? { file: 'h3-ref2va-q4.gguf', role: 'model', state: 'present', catalog_id: 'video-minimax-h3-ref2va-q4', name: 'MiniMax H3 (references)' }
+            : { file: 'h3-ref2va-q4.gguf', role: 'model', state: 'licence', licence: H3_LICENCE_ID, catalog_id: 'video-minimax-h3-ref2va-q4', name: 'MiniMax H3 (references)' },
+        ],
+      };
+    case 'licence':
+      return {
+        source: 'veritmo', kind: 'clip', recipe: RECIPE('clip', 'h3-ref2va-q4'), parameters: PARAMETERS, differs: false,
+        models: [h3Accepted ? { file: 'h3-ref2va-q4.gguf', role: 'model', state: 'present', catalog_id: 'video-minimax-h3-ref2va-q4', name: 'MiniMax H3 (references)' } : { file: 'h3-ref2va-q4.gguf', role: 'model', state: 'licence', licence: H3_LICENCE_ID, catalog_id: 'video-minimax-h3-ref2va-q4', name: 'MiniMax H3 (references)' }],
+        refusedUnless: h3Accepted ? null : `the model h3-ref2va-q4.gguf needs the licence ${H3_LICENCE_ID}, which nobody accepted on this server`,
+      };
+    case 'clip':
+      return { source: 'veritmo', kind: 'clip', recipe: RECIPE('clip', 'wan2.2_5b'), parameters: PARAMETERS, models: [PRESENT], inputs: [{ role: 'first_frame', name: 'first.png', sha256: 'ab'.repeat(32) }], differs: true };
+    case 'video':
+      return { source: 'veritmo', kind: 'video', recipe: { ...RECIPE('video', 'v1-5-pruned-emaonly'), parts: [] }, parameters: PARAMETERS, models: [PRESENT], differs: false };
+    case 'comfyui':
+      return {
+        source: 'comfyui', kind: 'picture', parameters: PARAMETERS, models: [PRESENT, { file: 'refiner.safetensors', role: 'checkpoint', state: 'unknown' }], differs: true,
+        report: ['ControlNet is not translated: the picture is made without it', 'The scheduler "karras" is not a setting of Veritmo: the default one is used', 'The upscale pass is left out'],
+        inputs: [{ role: 'init_image', name: 'cat-reference.png' }],
+      };
+    case 'ownsong':
+      // A video made on a song the person brought: the song is not in the file and cannot be downloaded, so the one who opens it has to bring it
+      return {
+        source: 'veritmo', kind: 'video', recipe: { ...RECIPE('video', 'v1-5-pruned-emaonly'), own_song: { title: 'Mi canción', sha256: 'cd'.repeat(32), seconds: 31.5 } }, parameters: PARAMETERS, models: [PRESENT], differs: false,
+        sources: [{ kind: 'song', title: 'Mi canción', sha256: 'cd'.repeat(32), seconds: 31.5, state: 'bring' }],
+        report: ['The song "Mi canción" (31.5 s) is not in the file and nobody can download it: bring the same one to make the video again'],
+      };
+    case 'song':
+      return { source: 'veritmo', kind: 'song', recipe: { v: 1, kind: 'song', mode: 'music', project: 'cancion', engine: 'heartmula', settings: { seed: 7, duration: 60 } }, parameters: 'a calm piano piece, 60 bpm\nSeed: 7', models: [{ file: 'heartmula-3b.safetensors', role: 'model', state: 'present', catalog_id: 'heartmula', name: 'HeartMuLa 3B' }], differs: false };
+    case 'model3d':
+      return { source: 'veritmo', kind: 'model3d', recipe: { v: 1, kind: 'model3d', mode: 'models3d', project: 'jarron', engine: 'triposr', settings: { seed: 3 } }, parameters: 'a small clay jar\nSeed: 3', models: [{ file: 'triposr.ckpt', role: 'model', state: 'present', catalog_id: 'triposr', name: 'TripoSR' }], differs: false };
+    case 'graphic':
+      return { source: 'veritmo', kind: 'graphic', recipe: { v: 1, kind: 'graphic', mode: 'motion', project: 'rotulo', engine: 'motion', settings: { seed: 1 } }, parameters: 'an animated title card', models: [], differs: false };
+    case 'piece':
+      return { source: 'veritmo', kind: 'piece', recipe: { v: 1, kind: 'piece', mode: 'music', project: 'cancion', engine: 'chop', settings: {} }, parameters: 'a piece chopped from a song', models: [], differs: false, refusedUnless: 'a piece chopped from a song cannot be made again: chop the song again' };
+    case 'install':
+    case 'installfull':
+    case 'installbad':
+    case 'installok':
+      return { source: 'veritmo', kind: 'picture', recipe: RECIPE('picture', 'wan2.2_5b'), parameters: PARAMETERS, models: [{ ...PRESENT }, { file: 'wan2.2_5b.gguf', role: 'model', state: 'missing', catalog_id: 'wan5b', name: 'Wan 2.2 5B' }], differs: false };
+    case 'lowlevel':
+      return { source: 'veritmo', kind: 'picture', parameters: PARAMETERS, models: [], differs: false, noRecipe: true };
+    default:
+      return null;
+  }
+}
+
+/** The dataset entry of a case, the `content` of `POST /api/import/preview`. */
+const entry = (kind) => JSON.stringify([['gato', 'Gato dormido', '', `${PARAMETERS.split('\n')[0]}\nSeed: 12345\n${kind === 'picture' || kind === 'song' ? '' : 'Motion: slow pan\n'}`.trimEnd()]]);
+
+export function recipeHandlers({ db, readDataset, installPlan = () => null }) {
+  const open = ({ body, headers }) => {
+    const type = String(headers?.['content-type'] ?? '');
+    let data;
+    if (type.startsWith('application/octet-stream') && body?.buffer) data = body.buffer;
+    else if (type.startsWith('multipart/form-data') && body?.buffer) data = filePart(body.buffer, type);
+    if (!data) return err(400, 'invalid_request', 'send the file as the body with Content-Type: application/octet-stream, or as the "file" part of a multipart form');
+    if (data.length > MAX_FILE_BYTES) return err(413, 'payload_too_large', 'the file is larger than 512 MB');
+    if (!isOpenable(data)) return err(415, 'unsupported_media_type', 'only a picture (PNG, WebP), a video (MP4, MOV, WebM, MKV), a song (MP3, WAV, FLAC, Ogg), a 3D model (GLB) or a graphic Veritmo makes is opened');
+    const kase = MARKER.exec(data.toString('latin1'))?.[1];
+    const found = plan(kase, { db });
+    if (!found) return err(422, 'validation_failed', 'the file carries no recipe: it was not made by Veritmo or ComfyUI, or its owner chose not to write it');
+    const { refusedUnless, noRecipe, ...answer } = found;
+    const dataset = noRecipe ? '' : entry(found.kind);
+    if (noRecipe) return [200, { ...answer, again: '', refused: 'the file carries no recipe, only its prompt: it cannot be made again exactly' }];
+    const again = refusedUnless ? '' : (readDataset(dataset, found.kind === 'song' ? 'music' : 'video')?.yaml ?? '');
+    return [200, { ...answer, dataset, again, ...(again ? {} : { refused: refusedUnless ?? 'this kind of file cannot be made again yet' }), ...(installPlan(kase) ?? {}) }];
+  };
+  return { 'POST /api/import/file': open };
+}
+
+/** `PUT /api/settings {metadata}`: a level, or empty to remove it; another value is a 400. Null when it is fine. */
+export function checkMetadata(body) {
+  if (!body || !('metadata' in body)) return null;
+  const level = body.metadata;
+  return level === '' || level === null || LEVELS.includes(level) ? null : err(400, 'invalid_request', `metadata: "${level}" is not a level: full, dataset, basic or none`);
+}
+
+/** The block of the settings. */
+export const metadataBlock = (saved) => (saved ? { level: saved, source: 'setting' } : { level: 'full', source: 'default' });
+
+/** The bytes of a picture or a video the mock serves, with its recipe marker (`strip` leaves the file as the placeholder is). */
+export function withRecipe(file, data, strip) {
+  if (strip || (file !== 'png' && file !== 'mp4')) return data;
+  const marker = Buffer.from(`VERITMO-MOCK:${file === 'png' ? 'picture' : 'clip'}`);
+  if (file === 'png') return Buffer.concat([data, marker]);
+  // a `free` box: a player skips it
+  const box = Buffer.alloc(8);
+  box.writeUInt32BE(8 + marker.length, 0);
+  box.write('free', 4, 'latin1');
+  return Buffer.concat([data, box, marker]);
+}
+
+/** `strip` of an artifact: `true` or `all` for a picture or a video, nothing otherwise; any other value is a 400 (null when fine). */
+export const checkStrip = (value) => (value === null || value === 'true' || value === 'all' ? null : err(400, 'invalid_request', `strip: "${value}" is not a value: true or all`));

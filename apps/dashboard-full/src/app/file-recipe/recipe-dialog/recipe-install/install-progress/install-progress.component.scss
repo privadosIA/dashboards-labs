@@ -1,0 +1,42 @@
+.lines {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+}
+
+.line[data-state='failed'] {
+  border-color: var(--lab-danger);
+}
+
+.line__name {
+  color: var(--lab-ink);
+}
+
+.line__state,
+.line__why {
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.line__why,
+.line__bar {
+  flex-basis: 100%;
+}
+
+.line__link {
+  flex-basis: 100%;
+  color: var(--lab-accent);
+  font-size: var(--lab-fs-meta);
+}

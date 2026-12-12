@@ -36,10 +36,7 @@
     @if (link.kind === 'video') {
       @if (finalArtifactUrl(); as url) {
         <video class="player" [src]="url" controls preload="metadata"></video>
-        <a mat-stroked-button [href]="url" download>
-          <mat-icon>download</mat-icon>
-          <span class="mo-data">{{ model().finalArtifact ?? link.artifact }}</span>
-        </a>
+        <app-download-menu [url]="url" [label]="model().finalArtifact ?? link.artifact" testid="monitor-download" />
         <a mat-stroked-button [routerLink]="['/projects', run()?.project, 'review']" data-testid="open-review">
           <mat-icon>fact_check</mat-icon>
           <ng-container i18n="@@monitor.openReview">Review the clips</ng-container>

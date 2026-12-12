@@ -251,6 +251,30 @@ describe('ModelsPageComponent', () => {
     await settle();
   };
 
+  describe('the entry a recipe points to', () => {
+    const video: CatalogEntry = { id: 'wan5b', kind: 'video', name: 'Wan 2.2 5B', description: 'x', size_bytes: 9_000_000_000, files: [{ name: 'wan.gguf', url: 'https://h/wan.gguf' }], installed: false };
+    type Page = { target: { set(id: string | null): void }; showTarget(): void };
+
+    it('opens its tab and the catalog, and marks the entry', async () => {
+      await open({ cat: [...catalog(), video] });
+      expect(root().querySelector('[data-entry="wan5b"]')).toBeNull(); // another tab is open
+      const page = fixture.componentInstance as unknown as Page;
+      page.target.set('wan5b');
+      page.showTarget();
+      await settle();
+      expect(root().querySelector('[data-entry="wan5b"].entry--target')).not.toBeNull();
+    });
+
+    it('changes nothing for an entry the catalog does not have', async () => {
+      await open();
+      const page = fixture.componentInstance as unknown as Page;
+      page.target.set('nope');
+      page.showTarget();
+      await settle();
+      expect(root().querySelector('.entry--target')).toBeNull();
+    });
+  });
+
   describe('3D library button', () => {
     it('is offered when Blender is present', async () => {
       await open({ blender: true });

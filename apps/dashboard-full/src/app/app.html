@@ -34,6 +34,7 @@
       <div class="rail__spacer"></div>
       <div class="rail__foot">
       <div class="rail__conn">
+        <app-open-file-button appearance="text" [iconOnly]="collapsed()" (chosen)="recipes.open($event)" />
         <button mat-button type="button" (click)="connectionDialog.open()" data-testid="connection" [matTooltip]="collapsed() ? connectionLabel : ''" matTooltipPosition="right">
           <mat-icon>lan</mat-icon>
           <span class="rail__label" i18n="@@shell.connection">Connection</span>
@@ -125,3 +126,4 @@
     }
   </mat-sidenav-content>
 </mat-sidenav-container>
+<app-drop-overlay />

@@ -1,7 +1,7 @@
 <mo-page-header
   title="Settings"
   i18n-title="@@settings.title"
-  description="The server's settings, in sections: the assistant (Ollama, providers, which model does each job), the music engines, the data (database and imports) and the system (the browser and the monitoring tools)."
+  description="The server's settings, in sections: the assistant (Ollama, providers, which model does each job), the music engines, the data (database and imports) and the system (the browser, the monitoring tools and what a file carries)."
   i18n-description="@@settings.desc"
 />
 
@@ -118,6 +118,7 @@
     <app-providers-card (changed)="providersVersion.set(providersVersion() + 1)" />
     <app-tasks-card [version]="providersVersion()" />
     <app-motion-model-card [model]="motionModel()" (changed)="motionModel.set($event); providersVersion.set(providersVersion() + 1)" />
+    <app-usage-card />
   }
   @case ('music') {
     <app-heartmula-card [heartmula]="heartmula()" (changed)="heartmula.set($event)" />
@@ -131,6 +132,8 @@
   @case ('system') {
     <app-browser-card [browser]="browser()" (changed)="browser.set($event)" />
     <app-monitoring-card />
+    <app-metadata-card [metadata]="metadata()" (changed)="metadata.set($event)" />
+    <app-import-hosts-card [hosts]="importHosts()" (changed)="importHosts.set($event)" />
     <mo-panel heading="Installation" i18n-heading="@@settings.installation.title" data-testid="settings-installation">
       <p class="note" i18n="@@settings.installation.desc">See what this installation holds and remove the models or everything. Nothing is removed until you confirm.</p>
       <a mat-stroked-button routerLink="/installation" data-testid="settings-installation-link" class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5">

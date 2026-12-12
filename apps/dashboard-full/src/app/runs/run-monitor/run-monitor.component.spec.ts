@@ -153,8 +153,9 @@ describe('RunMonitorComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.seg--cache')).not.toBeNull();
     // Final artifact: player + download link against the artifact endpoint.
-    const link = el.querySelector('a[download]') as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe('/api/projects/demo/artifacts/out/demo.mp4');
+    (el.querySelector('[data-testid=monitor-download]') as HTMLButtonElement).click();
+    expect(document.querySelector('[data-testid=monitor-download-plain]')?.getAttribute('href')).toBe('/api/projects/demo/artifacts/out/demo.mp4');
+    expect(document.querySelector('[data-testid=monitor-download-strip]')?.getAttribute('href')).toBe('/api/projects/demo/artifacts/out/demo.mp4?strip=true');
     expect(el.querySelector('video')).not.toBeNull();
     // Total duration replaces the ticking clock.
     expect(el.querySelector('.elapsed')!.textContent).toContain('0:09');
@@ -174,7 +175,7 @@ describe('RunMonitorComponent', () => {
     const gallery = el.querySelector('[data-testid="open-gallery"]') as HTMLAnchorElement;
     expect(gallery).not.toBeNull();
     expect(gallery.getAttribute('href')).toBe('/gallery?project=demo');
-    expect(el.querySelector('a[download]')).toBeNull();
+    expect(el.querySelector('[data-testid=monitor-download]')).toBeNull();
     expect(el.querySelector('video')).toBeNull();
   });
 

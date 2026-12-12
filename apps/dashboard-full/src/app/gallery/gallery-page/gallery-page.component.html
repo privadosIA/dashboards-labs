@@ -164,8 +164,8 @@
         <h3 i18n="@@gallery.finalVideo">Final video</h3>
         <video class="final" controls preload="metadata" [src]="url" (error)="finalVideoMissing.set(true)"></video>
         <div class="share-row">
-          <a mat-stroked-button [href]="url" download data-testid="gallery-final-download"><mat-icon>download</mat-icon><ng-container i18n="@@gallery.download">Download</ng-container></a>
-          <button mat-stroked-button type="button" [disabled]="sharer.busy() === url" (click)="sharer.share(url)" data-testid="gallery-final-share"><mat-icon>share</mat-icon><ng-container i18n="@@gallery.share">Share</ng-container></button>
+          <app-download-menu [url]="url" testid="gallery-final-download" />
+          <app-share-menu [url]="url" testid="gallery-final-share" />
         </div>
       </section>
     }
@@ -191,7 +191,7 @@
                 @if (phone()) {
                   <button mat-icon-button type="button" (click)="openFileSheet(c.scene, clipUrl(c), c.scene + '.mp4')" aria-label="Actions" i18n-aria-label="@@gallery.actions" [attr.data-testid]="'gallery-actions-clip-' + c.scene"><mat-icon>more_vert</mat-icon></button>
                 } @else {
-                <button mat-icon-button type="button" [disabled]="sharer.busy() === clipUrl(c)" (click)="sharer.share(clipUrl(c))" aria-label="Share" i18n-aria-label="@@gallery.share" [attr.data-testid]="'gallery-share-clip-' + c.scene"><mat-icon>share</mat-icon></button>
+                <app-share-menu appearance="icon" [url]="clipUrl(c)" [testid]="'gallery-share-clip-' + c.scene" />
                 }
               }
             </figcaption>
@@ -244,11 +244,19 @@
             <mat-menu #menu="matMenu">
               <button mat-menu-item (click)="sharer.share(imageUrl(img))" [disabled]="sharer.busy() === imageUrl(img)" data-testid="gallery-image-share">
                 <mat-icon>share</mat-icon>
-                <ng-container i18n="@@gallery.share">Share</ng-container>
+                <ng-container i18n="@@share.withoutRecipe">Share without its recipe</ng-container>
+              </button>
+              <button mat-menu-item (click)="sharer.share(imageUrl(img), undefined, true)" [disabled]="sharer.busy() === imageUrl(img)" data-testid="gallery-image-share-recipe">
+                <mat-icon>receipt_long</mat-icon>
+                <ng-container i18n="@@share.withRecipe">Share with its recipe</ng-container>
               </button>
               <a mat-menu-item [href]="imageUrl(img)" [attr.download]="img.scene_id" data-testid="gallery-image-download">
                 <mat-icon>download</mat-icon>
                 <ng-container i18n="@@gallery.download">Download</ng-container>
+              </a>
+              <a mat-menu-item [href]="stripped(imageUrl(img))" [attr.download]="img.scene_id" data-testid="gallery-image-download-strip">
+                <mat-icon>hide_source</mat-icon>
+                <ng-container i18n="@@download.noMetadata">Download without metadata</ng-container>
               </a>
               <button mat-menu-item (click)="pinSeed(img)" [disabled]="busy()">
                 <mat-icon>push_pin</mat-icon>

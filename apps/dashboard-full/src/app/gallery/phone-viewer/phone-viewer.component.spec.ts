@@ -118,7 +118,10 @@ describe('PhoneViewerComponent', () => {
 
   it('keeps share and download', () => {
     const { q } = render();
-    expect(q('viewer-download').getAttribute('href')).toBe('/api/out/p/img2.png');
+    expect(q('viewer-download')).not.toBeNull();
+    q('viewer-download').click();
+    expect(document.querySelector('[data-testid=viewer-download-plain]')?.getAttribute('href')).toBe('/api/out/p/img2.png');
+    expect(document.querySelector('[data-testid=viewer-download-strip]')?.getAttribute('href')).toBe('/api/out/p/img2.png?strip=true');
     expect(q('viewer-share')).not.toBeNull();
   });
 });

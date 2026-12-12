@@ -1,0 +1,60 @@
+<ul class="items" data-testid="install-items">
+  @for (item of plan().install; track key(item)) {
+    <li class="item" [attr.data-testid]="'install-item-' + item.name" [attr.data-kind]="item.kind">
+      <mat-icon aria-hidden="true">{{ item.kind === 'component' ? 'settings_applications' : 'deployed_code' }}</mat-icon>
+      <span class="item__name">{{ item.name }}</span>
+      <span class="item__meta mo-data">{{ bytes(item.size) }}</span>
+      <span class="item__meta">
+        @if (item.kind === 'component') {
+          <ng-container i18n="@@recipe.install.program">Program</ng-container>
+        } @else {
+          <ng-container i18n="@@recipe.install.model">Model</ng-container>
+        }
+        ·
+        @if (item.action === 'upgrade') {
+          <ng-container i18n="@@recipe.install.upgrade">upgrade</ng-container>
+        } @else {
+          <ng-container i18n="@@recipe.install.install">install</ng-container>
+        }
+      </span>
+      @if (item.for?.length) {
+        <span class="item__for" i18n="@@recipe.install.for">For {{ item.for?.join(', ') }}</span>
+      }
+      @if (item.differs) {
+        <span class="item__for" data-testid="install-differs" i18n="@@recipe.install.differs">The catalog file is not byte for byte the one it was made with.</span>
+      }
+    </li>
+  }
+</ul>
+
+@if (plan().present?.length) {
+  <p class="present" data-testid="install-present">
+    <mat-icon aria-hidden="true">check_circle</mat-icon>
+    <span i18n="@@recipe.install.present">Already here: {{ plan().present?.join(', ') }}</span>
+  </p>
+}
+
+<p class="disk" [class.disk--short]="plan().fits === false" data-testid="install-disk">
+  <mat-icon aria-hidden="true">{{ plan().fits === false ? 'warning' : 'hard_drive' }}</mat-icon>
+  @if (plan().fits === false) {
+    <span i18n="@@recipe.install.diskShort">It needs {{ disk().needs }} and only {{ disk().free }} are free: there is not enough room, so nothing can be installed.</span>
+  } @else if (disk().free) {
+    <span i18n="@@recipe.install.disk">It needs {{ disk().needs }}; {{ disk().free }} are free.</span>
+  } @else {
+    <span i18n="@@recipe.install.diskNeeds">It needs {{ disk().needs }}.</span>
+  }
+</p>
+
+@if (verdict(); as v) {
+  <p class="verdict" data-testid="install-verdict" [attr.data-verdict]="plan().verdict">
+    <mat-icon aria-hidden="true">{{ v.icon }}</mat-icon>
+    <span>{{ v.text }}</span>
+  </p>
+}
+
+@for (note of plan().notes ?? []; track $index) {
+  <p class="note" data-testid="install-note">
+    <mat-icon aria-hidden="true">info</mat-icon>
+    <span>{{ note }}</span>
+  </p>
+}

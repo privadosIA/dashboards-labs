@@ -1,3 +1,5 @@
+import { DownloadMenuComponent } from '../shared/download-menu/download-menu.component';
+import { ShareMenuComponent } from '../shared/share-menu/share-menu.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -47,6 +49,8 @@ import { ComboChipsComponent } from './combo-chips/combo-chips.component';
     FormsModule,
     NgTemplateOutlet,
     AutoAnimateDirective,
+    DownloadMenuComponent,
+    ShareMenuComponent,
     MatButtonModule,
     MatButtonToggleModule,
     EditEngineSelectComponent,

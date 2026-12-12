@@ -1,3 +1,6 @@
+import { DownloadMenuComponent } from '../../shared/download-menu/download-menu.component';
+import { ShareMenuComponent } from '../../shared/share-menu/share-menu.component';
+import { stripUrl } from '../../shared/strip-url';
 import { AutoAnimateDirective } from '@lab/motion-ui';
 import { ChangeDetectionStrategy, Component, Injector, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -45,6 +48,8 @@ import { clock, lyricsDiffer } from '../../music/music-options';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AutoAnimateDirective,
+    DownloadMenuComponent,
+    ShareMenuComponent,
     PageHeaderComponent,
     EmptyStateComponent,
     RouterLink,
@@ -194,6 +199,11 @@ export class GalleryPageComponent implements OnInit {
 
   protected differs(e: MusicManifestEntry): boolean {
     return lyricsDiffer(e.lyrics_requested, e.lyrics_sung);
+  }
+
+  /** The address of a picture without its recipe, for «Download without metadata». */
+  protected stripped(url: string): string {
+    return stripUrl(url);
   }
 
   protected imageUrl(img: ManifestImage): string {

@@ -1,0 +1,39 @@
+.notes {
+  display: grid;
+  gap: var(--lab-space-3);
+
+  h3 {
+    margin: 0 0 var(--lab-space-1);
+    font-size: var(--lab-fs-section);
+  }
+
+  ul {
+    margin: 0;
+    padding-inline-start: var(--lab-space-5);
+  }
+}
+
+.notes__differs {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-warn);
+  border-radius: var(--lab-radius);
+
+  mat-icon {
+    flex: none;
+    color: var(--lab-warn);
+  }
+}
+
+.notes__hint,
+.notes__role {
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.notes__hint {
+  margin: 0 0 var(--lab-space-1);
+}

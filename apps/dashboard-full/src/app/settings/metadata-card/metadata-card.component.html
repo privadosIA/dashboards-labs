@@ -1,0 +1,31 @@
+<mo-panel heading="What a file carries" i18n-heading="@@metadata.title">
+  <p class="note" data-testid="metadata-note" i18n="@@metadata.intro">
+    A picture or a video can say how it was made: the prompt, the settings and the models, so it can be opened and made again. By default a file carries its prompts and its recipe.
+    With “Nothing” it carries none of it; no level ever writes a path, a user or a host of this machine. It applies to the files made from now on, and the
+    <span class="mo-data">metadata:</span> of a project's own scenes.yaml wins over this setting.
+  </p>
+  <p class="current" data-testid="metadata-current">
+    <span i18n="@@metadata.inUse">In use:</span>
+    <strong data-testid="metadata-level">{{ currentName() }}</strong>
+    <app-source-chip [source]="source()" />
+  </p>
+  <mat-radio-group class="options" [value]="level()" [disabled]="saving()" (change)="choose($event.value)" aria-label="What a file carries" i18n-aria-label="@@metadata.group" data-testid="metadata-levels">
+    @for (o of options(); track o.id) {
+      <div class="option" [class.option--on]="o.id === level()" [attr.data-testid]="'metadata-' + o.id">
+        <mat-radio-button [value]="o.id">{{ o.name }}</mat-radio-button>
+        <p class="option__line">{{ o.line }}</p>
+      </div>
+    }
+  </mat-radio-group>
+  @if (error(); as e) {
+    <p class="error" role="alert" data-testid="metadata-error">
+      <mat-icon inline>error</mat-icon>
+      <span class="mo-data">{{ e }}</span>
+    </p>
+  }
+  @if (source() === 'setting') {
+    <div class="actions">
+      <button mat-button type="button" [disabled]="saving()" (click)="reset()" data-testid="metadata-reset" i18n="@@metadata.reset">Go back to the default</button>
+    </div>
+  }
+</mo-panel>

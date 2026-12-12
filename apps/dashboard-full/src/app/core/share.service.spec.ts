@@ -25,6 +25,27 @@ describe('ShareService', () => {
     expect(svc.busy()).toBeNull();
   });
 
+  it('shares a picture or a video without its recipe, and a song as it is', async () => {
+    vi.stubGlobal('navigator', { canShare: () => true, share: () => Promise.resolve() });
+    const svc = TestBed.inject(ShareService);
+    const http = TestBed.inject(HttpTestingController);
+    const picture = svc.share('/api/projects/p/artifacts/out/a.png?ticket=t');
+    expect(svc.busy()).toBe('/api/projects/p/artifacts/out/a.png?ticket=t');
+    http.expectOne('/api/projects/p/artifacts/out/a.png?ticket=t&strip=true').flush(new Blob(['x']));
+    await picture;
+    const song = svc.share('/a/song.mp3');
+    http.expectOne('/a/song.mp3').flush(new Blob(['x']));
+    await song;
+  });
+
+  it('shares the original, with its recipe, when the person asks for it', async () => {
+    vi.stubGlobal('navigator', { canShare: () => true, share: () => Promise.resolve() });
+    const svc = TestBed.inject(ShareService);
+    const done = svc.share('/x/final.mp4', undefined, true);
+    TestBed.inject(HttpTestingController).expectOne('/x/final.mp4').flush(new Blob(['x']));
+    await done;
+  });
+
   it('does not treat a cancelled sheet as an error', async () => {
     vi.stubGlobal('navigator', { canShare: () => true, share: () => Promise.reject(new DOMException('x', 'AbortError')) });
     const svc = TestBed.inject(ShareService);

@@ -1,10 +1,11 @@
+import { DownloadMenuComponent } from '../../shared/download-menu/download-menu.component';
+import { ShareMenuComponent } from '../../shared/share-menu/share-menu.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 
 import { ManifestImage } from '../../core/api.models';
-import { ShareService } from '../../core/share.service';
 
 export interface LightboxData {
   images: ManifestImage[];
@@ -19,7 +20,7 @@ export interface LightboxData {
 @Component({
   selector: 'app-gallery-lightbox',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, DownloadMenuComponent, ShareMenuComponent],
   templateUrl: './gallery-lightbox.component.html',
   styleUrl: './gallery-lightbox.component.scss',
   host: {
@@ -29,7 +30,6 @@ export interface LightboxData {
 })
 export class GalleryLightboxComponent {
   protected readonly data = inject<LightboxData>(MAT_DIALOG_DATA);
-  protected readonly sharer = inject(ShareService);
   protected readonly index = signal(this.data.index);
   protected readonly img = computed(() => this.data.images[this.index()]);
   protected readonly url = computed(() => this.data.urlOf(this.img()));

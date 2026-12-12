@@ -153,7 +153,7 @@ const builtinFragment = (name) =>
   `<style>#mock-${name}{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:2% 3%;border:2px solid var(--accent);border-radius:12px;color:var(--fg);font-family:var(--display);font-size:4vh}</style>` +
   `<div id="mock-${name}">${name}</div><script>(function(){var el=document.getElementById('mock-${name}');window.__partSeek=function(t,b){var p=b&&b.position?b.position:0;el.style.transform='translate(-50%,-50%) scale('+(1+0.05*Math.sin(Math.PI*p))+')';};})();</script>`;
 
-const PALETTES = [
+export const PALETTES = [
   { dark: '#101018', light: '#f4f1ea', accent: '#ff5a3c', display: 'Space Grotesk', body: 'Inter', default_mode: 'dark', concept: 'Words that land on the beat, one idea per scene.' },
   { dark: '#0b1d2a', light: '#eef6f9', accent: '#f2b705', display: 'Playfair Display', body: 'Inter', default_mode: 'light', concept: 'A calm night that turns into morning.' },
 ];
@@ -1046,6 +1046,7 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
       size_bytes: st.state === 'done' ? Math.round(rec.song_map.duration * 700_000) : 0,
     };
     if (rec.preset) v.preset = rec.preset;
+    if (rec.own_video) v.own_video = rec.own_video;
     if (rec.prompt) v.prompt = rec.prompt;
     for (const key of ['world', 'device', 'hook']) if (rec[key]) v[key] = rec[key];
     if (rec.script_source === 'fallback') v.fallback_pieces = fallbackPieces(rec);
@@ -1200,7 +1201,7 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
       if (busy(rec)) return drawing(rec.id);
       if (proposing(rec)) return proposalBusy(rec.id);
       const script = vt.normalise(body);
-      const why = scriptProblem(script, rec.song_map, rec.level, rec.design.design, allParts(), rec.models ?? {}, rec.backgrounds ?? {});
+      const why = vt.lockProblem(rec, script) || scriptProblem(script, rec.song_map, rec.level, rec.design.design, allParts(), rec.models ?? {}, rec.backgrounds ?? {});
       if (why) return invalid(why);
       rec.script = script;
       rec.script_source = 'user';

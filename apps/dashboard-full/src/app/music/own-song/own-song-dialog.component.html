@@ -1,0 +1,91 @@
+<h2 mat-dialog-title i18n="@@ownSong.title">Add a song of your own</h2>
+<mat-dialog-content class="own" data-testid="own-song-dialog">
+  <p i18n="@@ownSong.intro">
+    Use a song you already have. It is copied into the project as it is: nothing is composed, so no music engine is needed. Then it works like any other song: you can make its music video.
+  </p>
+
+  <div class="own__file">
+    <input i18n-aria-label="@@file.chooseLabel" aria-label="Choose a file" #file type="file" accept=".mp3,.wav,.mp4,.mov,.mkv,.webm,.avi,audio/mpeg,audio/wav,video/*" hidden (change)="choose(file)" />
+    <button mat-stroked-button type="button" data-testid="own-song-upload" [disabled]="song.busy()" (click)="file.click()">
+      <mat-icon>upload_file</mat-icon>
+      <ng-container i18n="@@ownSong.choose">Choose the song (mp3 or wav)</ng-container>
+    </button>
+    @if (song.uploading()) {
+      <mat-spinner diameter="20" />
+    } @else if (song.source()) {
+      <span class="own__name mo-data" data-testid="own-song-source"><mat-icon inline>audio_file</mat-icon>{{ song.source() }}</span>
+    }
+  </div>
+
+  @if (song.error(); as message) {
+    <p class="own__error" role="alert" data-testid="own-song-error">
+      <mat-icon inline>error</mat-icon>
+      <span class="mo-data">{{ message }}</span>
+    </p>
+  }
+
+  <mat-form-field class="own__field">
+    <mat-label i18n="@@ownSong.songTitle">Title</mat-label>
+    <input matInput data-testid="own-song-title" [value]="song.title()" (input)="song.title.set($any($event.target).value)" maxlength="200" [disabled]="song.adding()" />
+  </mat-form-field>
+
+  <mat-checkbox class="own__field" data-testid="own-song-instrumental" [checked]="song.instrumental()" (change)="song.instrumental.set($event.checked)" [disabled]="song.adding()">
+    <ng-container i18n="@@ownSong.instrumental">It has no lyrics (instrumental)</ng-container>
+  </mat-checkbox>
+
+  <mat-form-field class="own__field">
+    <mat-label i18n="@@ownSong.language">Language of the voice</mat-label>
+    <mat-select data-testid="own-song-language" [value]="song.language()" (selectionChange)="song.language.set($event.value)" [disabled]="song.adding() || song.instrumental()">
+      <mat-option value="" i18n="@@ownSong.languageAuto">— detect it —</mat-option>
+      @for (l of languages; track l.value) {
+        <mat-option [value]="l.value">{{ l.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field class="own__field">
+    <mat-label i18n="@@ownSong.lyrics">Lyrics</mat-label>
+    <textarea matInput rows="8" data-testid="own-song-lyrics" [value]="song.lyrics()" (input)="song.lyrics.set($any($event.target).value)" [disabled]="song.adding() || song.instrumental()"></textarea>
+    <mat-hint i18n="@@ownSong.lyricsHint">Optional. The music video burns them into the picture as karaoke.</mat-hint>
+  </mat-form-field>
+  <div class="own__transcribe">
+    <button mat-stroked-button type="button" data-testid="own-song-transcribe" [disabled]="!song.canTranscribe() || !whisperReady()" (click)="transcribe()">
+      <mat-icon>subtitles</mat-icon>
+      <ng-container i18n="@@ownSong.transcribe">Transcribe</ng-container>
+    </button>
+    @if (song.transcribing()) {
+      <mat-spinner diameter="20" />
+      <span i18n="@@ownSong.reading">Reading the lyrics with Whisper (uses the CPU)…</span>
+    } @else if (whisperMissing() === 'program') {
+      <span class="own__hint" data-testid="own-song-no-whisper" i18n="@@ownSong.noProgram">whisper-cli, the program that reads the lyrics, is missing: write them yourself or install it.</span>
+    } @else if (whisperMissing() === 'model') {
+      <span class="own__hint" data-testid="own-song-no-whisper">
+        <ng-container i18n="@@ownSong.noModel">The Whisper model is missing.</ng-container>
+        <a mat-dialog-close routerLink="/models" i18n="@@ownSong.seeModels">Install it in Models (Music tab)</a>
+      </span>
+    } @else {
+      <span class="own__hint" i18n="@@ownSong.transcribeHint">It reads what it hears and puts it in the box so that you review it: nothing is saved until you add the song.</span>
+    }
+  </div>
+
+  <fieldset class="own__rights" data-testid="own-song-rights">
+    <legend i18n="@@ownSong.rightsTitle">The rights are yours</legend>
+    <p i18n="@@ownSong.rightsNote">
+      You answer for the song and its lyrics. Veritmo does not check them and never confirms them for you. The music video burns the lyrics into the picture, so what you publish carries them.
+    </p>
+    <mat-checkbox data-testid="own-song-rights-tick" [checked]="song.rights()" (change)="song.rights.set($event.checked)" [disabled]="song.adding()">
+      <ng-container i18n="@@ownSong.rights">The song and its lyrics are mine, or I have permission to use them</ng-container>
+    </mat-checkbox>
+  </fieldset>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close data-testid="own-song-cancel" [disabled]="song.adding()" i18n="@@ownSong.cancel">Cancel</button>
+  <button mat-flat-button type="button" data-testid="own-song-add" [disabled]="!song.canAdd()" (click)="add()">
+    @if (song.adding()) {
+      <mat-spinner diameter="18" />
+    } @else {
+      <mat-icon>library_add</mat-icon>
+    }
+    <ng-container i18n="@@ownSong.add">Add the song</ng-container>
+  </button>
+</mat-dialog-actions>

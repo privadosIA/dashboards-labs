@@ -1,0 +1,26 @@
+.filters {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--lab-space-3);
+  margin-bottom: var(--lab-space-3);
+
+  > mat-form-field,
+  > mat-button-toggle-group {
+    height: var(--lab-control-h);
+  }
+
+  > mat-form-field {
+    min-width: 160px;
+  }
+
+  > mat-button-toggle-group {
+    box-sizing: border-box;
+  }
+}
+
+.invalid {
+  margin: 0 0 var(--lab-space-3);
+  color: var(--lab-danger);
+  font-size: var(--lab-fs-meta);
+}

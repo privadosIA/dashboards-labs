@@ -14,8 +14,8 @@
   <button mat-icon-button type="button" (click)="close()" aria-label="Close" i18n-aria-label="@@viewer.close" data-testid="viewer-close"><mat-icon>close</mat-icon></button>
   <span class="bar__pos mo-data" data-testid="viewer-pos">{{ index() + 1 }} / {{ data.images.length }}</span>
   <button mat-icon-button type="button" (click)="info.set(!info())" [attr.aria-pressed]="info()" aria-label="Details" i18n-aria-label="@@viewer.info" data-testid="viewer-info"><mat-icon>info</mat-icon></button>
-  <a mat-icon-button [href]="url()" [attr.download]="img().scene_id" aria-label="Download" i18n-aria-label="@@lightbox.download" data-testid="viewer-download"><mat-icon>download</mat-icon></a>
-  <button mat-icon-button type="button" [disabled]="sharer.busy() === url()" (click)="sharer.share(url())" aria-label="Share" i18n-aria-label="@@lightbox.share" data-testid="viewer-share"><mat-icon>share</mat-icon></button>
+  <app-download-menu appearance="icon" [url]="url()" [name]="img().scene_id" testid="viewer-download" />
+  <app-share-menu appearance="icon" [url]="url()" testid="viewer-share" />
 </header>
 
 @if (info()) {

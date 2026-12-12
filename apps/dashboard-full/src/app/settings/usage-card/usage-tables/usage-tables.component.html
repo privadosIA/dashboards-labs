@@ -1,0 +1,105 @@
+<div class="tables" data-testid="usage-tables">
+  @for (t of tables(); track t.id) {
+    <section class="table" [attr.data-testid]="'usage-table-' + t.id">
+      <h3>{{ t.title }}</h3>
+      @if (t.rows.length) {
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{{ t.first }}</th>
+                <th scope="col" class="num" i18n="@@usage.col.calls">Calls</th>
+                <th scope="col" class="num" i18n="@@usage.col.tokensIn">Tokens in</th>
+                <th scope="col" class="num" i18n="@@usage.col.tokensOut">Tokens out</th>
+                @if (!allLocal()) {
+                  <th scope="col" class="num" i18n="@@usage.col.cost">Cost</th>
+                }
+                <th scope="col" class="num" i18n="@@usage.col.time">Time</th>
+                <th scope="col" class="num" i18n="@@usage.col.errors">Errors</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of t.rows; track r.key) {
+                <tr [attr.data-testid]="'usage-row-' + t.id + '-' + r.key">
+                  <th scope="row" class="mo-data">
+                    {{ r.name }}
+                    @if (r.estimated_calls > 0) {
+                      <span class="estimated" [attr.title]="r.estimated_calls + ''" i18n="@@usage.estimatedMark">estimated</span>
+                    }
+                  </th>
+                  <td class="num">{{ count(r.calls) }}</td>
+                  <td class="num">{{ count(r.tokens_in) }}</td>
+                  <td class="num">{{ count(r.tokens_out) }}</td>
+                  @if (!allLocal()) {
+                    <td class="num" data-testid="usage-cost-cell">{{ cost(r.cost_usd) }}</td>
+                  }
+                  <td class="num">{{ time(r.duration_ms) }}</td>
+                  <td class="num">{{ count(r.errors) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="empty" i18n="@@usage.table.empty">Nothing in this period.</p>
+      }
+    </section>
+  }
+
+  @if (compression(); as c) {
+    @if (c.count > 0) {
+      <section class="table" data-testid="usage-compression">
+        <h3 i18n="@@usage.compression.title">What the compression shrank</h3>
+        <p class="hint">
+          <ng-container i18n="@@usage.compression.summary">{{ count(c.count) }} texts, {{ count(c.tokens_saved) }} tokens saved ({{ percent(c.saved_pct) }}).</ng-container>
+          @if (c.service_stats; as href) {
+            <a [href]="href" target="_blank" rel="noopener" data-testid="usage-compression-stats">
+              <mat-icon inline>open_in_new</mat-icon>
+              <ng-container i18n="@@usage.compression.stats">the compression service's own statistics</ng-container>
+            </a>
+          }
+        </p>
+        <div class="split">
+          @for (part of [{ id: 'engine', rows: c.by_engine ?? [] }, { id: 'result', rows: c.by_result ?? [] }]; track part.id) {
+            @if (part.rows.length) {
+              <div class="scroll" [attr.data-testid]="'usage-compression-' + part.id">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">
+                        @if (part.id === 'engine') {
+                          <ng-container i18n="@@usage.compression.engine">Engine</ng-container>
+                        } @else {
+                          <ng-container i18n="@@usage.compression.result">Result</ng-container>
+                        }
+                      </th>
+                      <th scope="col" class="num" i18n="@@usage.compression.count">Texts</th>
+                      <th scope="col" class="num" i18n="@@usage.compression.saved">Tokens saved</th>
+                      <th scope="col" class="num" i18n="@@usage.compression.pct">Saved</th>
+                      @if (!allLocal()) {
+                        <th scope="col" class="num" i18n="@@usage.compression.money">Money saved</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of part.rows; track r.key) {
+                      <tr>
+                        <th scope="row" class="mo-data">{{ part.id === 'result' ? resultLabel(r.key) : r.key }}</th>
+                        <td class="num">{{ count(r.count) }}</td>
+                        <td class="num">{{ count(r.tokens_saved) }}</td>
+                        <td class="num">{{ percent(r.saved_pct) }}</td>
+                        @if (!allLocal()) {
+                          <td class="num">{{ cost(r.saved_usd) }}</td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+        </div>
+      </section>
+    }
+  }
+</div>

@@ -1,0 +1,70 @@
+:host {
+  display: block;
+  margin-bottom: var(--lab-space-4);
+}
+
+.tables {
+  display: grid;
+  gap: var(--lab-space-4);
+}
+
+.table h3 {
+  margin: 0 0 var(--lab-space-2);
+  font-size: var(--lab-fs-section);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--lab-fs-meta);
+}
+
+th,
+td {
+  padding: var(--lab-space-1) var(--lab-space-3);
+  border-bottom: 1px solid var(--lab-line);
+  text-align: start;
+  white-space: nowrap;
+}
+
+thead th {
+  color: var(--lab-ink-dim);
+  font-weight: 500;
+}
+
+tbody th {
+  font-weight: 400;
+}
+
+.num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.estimated {
+  margin-inline-start: var(--lab-space-2);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.empty,
+.hint {
+  margin: 0 0 var(--lab-space-2);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.hint a {
+  margin-inline-start: var(--lab-space-2);
+  color: var(--lab-accent);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--lab-space-4);
+}

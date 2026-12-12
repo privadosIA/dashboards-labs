@@ -367,6 +367,11 @@ describe('GalleryPageComponent: video projects', () => {
       { project: 'live', scene: 'b', kind: 'clip', size: 1024, modified: '' },
     ]);
     expect(el().querySelector('[data-testid=gallery-final-video] video')?.getAttribute('src')).toContain('out/live.mp4');
+    // the final video is downloaded as it is or without its recipe
+    (el().querySelector('[data-testid=gallery-final-download]') as HTMLButtonElement).click();
+    expect(document.querySelector('[data-testid=gallery-final-download-plain]')?.getAttribute('href')).toContain('out/live.mp4');
+    expect(document.querySelector('[data-testid=gallery-final-download-plain]')?.getAttribute('href')).not.toContain('strip');
+    expect(document.querySelector('[data-testid=gallery-final-download-strip]')?.getAttribute('href')).toContain('strip=true');
     const cards = Array.from(el().querySelectorAll('[data-testid^=gallery-clip-]')).map((c) => c.getAttribute('data-testid'));
     expect(cards).toEqual(['gallery-clip-b', 'gallery-clip-a']);
     expect(el().querySelector('[data-testid=gallery-clip-a] video')?.getAttribute('src')).toContain('out/clips/a.mp4');

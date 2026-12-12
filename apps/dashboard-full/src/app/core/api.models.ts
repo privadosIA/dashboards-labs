@@ -298,6 +298,10 @@ export interface Track {
   task?: MusicTask;
   /** A file in the project's sources folder (not a path). */
   source?: string;
+  /** A song the person brought (an MP3 or WAV of `sources/`): the track copies it as it is, with no `prompt` and none of the generation fields. */
+  own_song?: string;
+  /** The person's word that the song and its lyrics are theirs, written by the server with the date and the client when the song was added. */
+  rights_confirmed?: boolean;
   /** A new song's timbre reference: a file in the sources folder. */
   reference?: string;
   cover_strength?: number;
@@ -541,6 +545,8 @@ export interface Run {
   error?: string;
   /** False when the run's project or files are gone: nothing to link (the run stays in the history and the statistics). */
   result_available?: boolean;
+  /** The memory mode the run used: `low` when part of the models stayed in RAM because the card was short. Absent from an older server. */
+  memory?: 'normal' | 'low';
 }
 
 export interface RunRequest {
@@ -814,6 +820,106 @@ export interface EnginesResponse {
 /** The same for the optional DiffRhythm2 music service. */
 export type DiffRhythm2Settings = HeartMulaSettings;
 
+// --- what the language models cost (GET /api/usage and its siblings) --------------
+
+/** What a report or one of its groups adds up. `cost_usd` is `null` when nothing in it has a cost (a remote model with no price); a local model costs 0. */
+export interface UsageTotals {
+  calls: number;
+  /** Includes the cached ones. */
+  tokens_in: number;
+  tokens_cached: number;
+  tokens_out: number;
+  duration_ms: number;
+  /** Calls whose result was not `ok`. */
+  errors: number;
+  cost_usd: number | null;
+  /** Calls whose tokens are characters / 4 because the provider reported none. */
+  estimated_calls: number;
+  remote_calls: number;
+  local_calls: number;
+}
+
+/** One group of a report: what `group` asked (a day, a provider id, a model, a task, a project), with the provider's name for a provider. */
+export interface UsageGroup extends UsageTotals {
+  key: string;
+  label?: string;
+}
+
+/** What the compression service shrank and saved. `saved_usd` is `null` when the model the text went to has no price. */
+export interface UsageCompression {
+  count: number;
+  chars_in: number;
+  chars_out: number;
+  tokens_in: number;
+  tokens_out: number;
+  tokens_saved: number;
+  saved_pct: number;
+  saved_usd: number | null;
+  duration_ms: number;
+}
+
+export interface UsageCompressionGroup extends UsageCompression {
+  key: string;
+}
+
+export interface UsageReport {
+  from?: string;
+  to?: string;
+  group?: string;
+  totals: UsageTotals;
+  groups: UsageGroup[];
+  /** The remote models that were called and have no price. */
+  without_price: { model: string; provider_id?: string; calls: number }[];
+  compression: UsageCompression & {
+    /** The address of the compression service's own statistics, when it has some. */
+    service_stats?: string;
+    by_engine?: UsageCompressionGroup[];
+    by_result?: UsageCompressionGroup[];
+  };
+  /** No call went to a remote provider: everything was free, only tokens and time are worth showing. */
+  all_local: boolean;
+  /** The date of the price table that ships with the program. */
+  prices_as_of: string;
+}
+
+/** What a report is narrowed by; each field is optional. Days are `YYYY-MM-DD`, both included. */
+export interface UsageQuery {
+  from?: string;
+  to?: string;
+  project?: string;
+  provider?: string;
+  remote?: boolean;
+  model?: string;
+  task?: string;
+  group?: 'day' | 'provider' | 'model' | 'task' | 'project';
+}
+
+/** The price of a model in USD per million tokens. An introductory price says until when (`until`) and what it becomes (`then`). */
+export interface UsagePrice {
+  provider?: string;
+  model: string;
+  input: number;
+  cached_input?: number;
+  output: number;
+  as_of?: string;
+  source?: string;
+  until?: string;
+  then?: { input?: number; cached_input?: number; output?: number };
+  /** A price the person set. */
+  custom?: boolean;
+}
+
+export interface UsagePrices {
+  as_of: string;
+  note?: string;
+  /** The table that ships with the program. */
+  defaults: UsagePrice[];
+  /** What the person set. */
+  overrides: UsagePrice[];
+  /** What is used. */
+  effective: UsagePrice[];
+}
+
 export interface SettingsResponse {
   ollama: OllamaSettings;
   heartmula?: HeartMulaSettings;
@@ -823,7 +929,214 @@ export interface SettingsResponse {
   motion_model?: MotionModelSettings;
   /** How the 3D generator runs; an older server sends no block. */
   model3d?: Model3dSettings;
+  /** How much each file made from now on carries; an older server sends no block (it is `full`). */
+  metadata?: MetadataSetting;
+  /** The hosts the person added that the models of an opened file may be downloaded from, besides huggingface.co, civitai.com and github.com. An older server sends none. */
+  import_hosts?: string[];
 }
+
+/** What a PNG or an MP4 carries of how it was made: everything, the dataset entry and the prompts, the prompts only, or nothing. */
+export type MetadataLevel = 'full' | 'dataset' | 'basic' | 'none';
+
+export interface MetadataSetting {
+  level: MetadataLevel;
+  /** Where the value comes from: saved here (`setting`) or the default (`full`). */
+  source?: 'setting' | 'default';
+}
+
+/** What this server has of a model a file names. A state of a newer server is kept as text. */
+export type RecipeModelState = 'present' | 'missing' | 'unknown' | 'licence' | (string & {});
+
+export interface RecipeModel {
+  file: string;
+  role?: string;
+  state: RecipeModelState;
+  /** The catalog entry that installs a `missing` model. */
+  catalog_id?: string;
+  name?: string;
+  /** The id of the licence nobody accepted on this server (state `licence`). */
+  licence?: string;
+  sha256?: string;
+}
+
+/** What a file was made on that is not in it and nobody can download: a song the person brought, which whoever opens the file has to bring (the hash says whether it is the same one). */
+export interface RecipeSource {
+  /** `song` or, for a lyric video made over the person's own video, `video`; a kind of a newer server is drawn as the text it came with. */
+  kind: 'song' | 'video' | (string & {});
+  title?: string;
+  sha256?: string;
+  seconds?: number;
+  state: 'bring' | (string & {});
+}
+
+/** A picture the file was made from that it does not carry. */
+export interface RecipeInput {
+  role: string;
+  name?: string;
+  sha256?: string;
+}
+
+/** The answer of `POST /api/import/file`: how a PNG or an MP4 was made and what this server can do with it. It creates nothing. */
+export interface FileRecipe {
+  source: 'veritmo' | 'comfyui' | (string & {});
+  /** What the file is; a kind of a newer server is shown as the text it came with. `piece` is a piece chopped from a song and cannot be made again. */
+  kind: 'picture' | 'clip' | 'video' | 'song' | 'model3d' | 'graphic' | 'piece' | (string & {});
+  recipe?: Record<string, unknown>;
+  parameters?: string;
+  models: RecipeModel[];
+  inputs?: RecipeInput[];
+  /** A song to bring; absent when the file needs nothing that cannot be downloaded. */
+  sources?: RecipeSource[];
+  report?: string[];
+  differs: boolean;
+  /** A scenes.yaml that makes it again; empty when `refused` says why. */
+  again?: string;
+  refused?: string;
+  /** The dataset entry, the `content` of `POST /api/import/preview`. */
+  dataset?: string;
+  /** The plan to get what the file needs and this server lacks, for an hour; absent when nothing is missing. */
+  install_id?: string;
+  install?: ImportInstallPlan;
+}
+
+/** One thing the plan installs or upgrades. A catalog entry brings its whole set of files; a file outside the catalog has `outside` and the `host` it comes from. */
+export interface ImportInstallItem {
+  kind: 'model' | 'component' | (string & {});
+  action: 'install' | 'upgrade' | (string & {});
+  /** The catalog entry or program; empty for a file outside the catalog. */
+  id?: string;
+  name: string;
+  size: number;
+  files?: { name: string; sha256?: string; size?: number; url?: string; convert?: string }[];
+  /** The licence to accept first. */
+  licence?: string;
+  /** The account (`huggingface`, `civitai`) whose key it needs. */
+  token?: string;
+  /** The files of the recipe it gives. */
+  for?: string[];
+  outside?: boolean;
+  host?: string;
+  /** There is no hash to check it against. */
+  unverified?: boolean;
+  hash_from_host?: boolean;
+  /** The catalog's file is not byte for byte the one the item was made with. */
+  differs?: boolean;
+}
+
+/** What cannot be resolved: `drop` asks the person for the file, `none` is refused (a pickled file, a host that is not allowed). */
+export interface ImportInstallUnresolved {
+  file: string;
+  role?: string;
+  sha256?: string;
+  reason: string;
+  action: 'drop' | 'none' | (string & {});
+}
+
+/** A licence the plan needs: the items that ask for it and, from a server that sends them, the terms to read (`LicenceTerms`), so no catalog entry is needed to show it. */
+export interface ImportInstallLicence {
+  id: string;
+  items: string[];
+  terms?: CatalogLicence;
+}
+
+export interface ImportInstallPlan {
+  install: ImportInstallItem[];
+  present?: string[];
+  licences?: ImportInstallLicence[];
+  tokens?: string[];
+  unresolved?: ImportInstallUnresolved[];
+  notes?: string[];
+  disk_bytes: number;
+  free_bytes?: number;
+  fits: boolean;
+  /** How the result runs on this machine: `yes`, `tight`, `no`; empty when unknown. */
+  verdict?: string;
+}
+
+/** The body of `POST /api/import/install`: only what the person accepted and confirmed. */
+export interface ImportInstallRequest {
+  install_id: string;
+  accept_licences: string[];
+  confirm_urls: string[];
+  client?: string;
+}
+
+export interface ImportInstallResponse {
+  downloads: { id: string; item: string }[];
+  skipped: { item: string; reason: string }[];
+}
+
+/** What the drop of a file kept: the name the recipe gave it and its hash. */
+export interface DropResponse {
+  name?: string;
+  sha256?: string;
+}
+
+/** What goes up while a file is dropped on the plan, and the answer. */
+export type FileDropEvent = { type: 'progress'; loaded: number; total: number } | { type: 'done'; result: DropResponse };
+
+/** The body of `POST /api/projects/{id}/songs/own`: a song already in the project's `sources/`, with the rights the person confirmed. */
+export interface OwnSongRequest {
+  /** The name of an MP3 or WAV (or a video, whose audio is taken) uploaded to the project's sources. */
+  source: string;
+  title: string;
+  lyrics?: string;
+  instrumental?: boolean;
+  vocal_language?: string;
+  track_id?: string;
+  /** Always `true`, and only from the person's tick: the server refuses anything else. */
+  rights_confirmed: true;
+  client?: string;
+}
+
+/** What the server answers once the run that copies the song has started. */
+export interface OwnSongResponse {
+  track_id: string;
+  variant: number;
+  run_id: string;
+}
+
+/** The body of `POST /api/projects/{id}/songs/own-video`: a video already in the project's sources as a clip, with the rights the person confirmed. */
+export interface OwnVideoRequest {
+  /** The name of a video (`.mp4`, `.mov`, `.webm`, `.mkv`) uploaded to the project's sources with `?as=clip`. */
+  clip: string;
+  title?: string;
+  lyrics?: string;
+  instrumental?: boolean;
+  vocal_language?: string;
+  verse_style?: 'plain' | 'highlight' | 'karaoke';
+  /** The id of a music-motion style. */
+  preset?: string;
+  /** How much of the design's background colour is laid over the video, 0 to 0.8. */
+  scrim?: number;
+  /** The dashboard sends `false`: the words are heard afterwards, in the editor. */
+  transcribe?: boolean;
+  track_id?: string;
+  /** Always `true`, and only from the person's tick: the server refuses anything else. */
+  rights_confirmed: true;
+  client?: string;
+}
+
+/** What the server answers once the song is kept and the piece is made over the video. */
+export interface OwnVideoResponse {
+  track_id: string;
+  piece_id: string;
+  run_id: string;
+  /** Why the words were not heard when they were asked for. */
+  words_note?: string;
+}
+
+/** A style of the music-in-motion pieces, as the preset list of the lyric-video dialog needs it. */
+export interface MotionPresetOption {
+  id: string;
+  name: string;
+}
+
+/** What opening a file reports while it goes up and when the server answers. */
+export type FileOpenEvent = { type: 'progress'; loaded: number; total: number } | { type: 'done'; recipe: FileRecipe };
+
+/** The largest file the server opens. */
+export const MAX_RECIPE_FILE_BYTES = 512 * 1024 * 1024;
 
 /** How TripoSR runs: the .NET service (the default) or the Docker container; `backend_source` is `setting` when a person chose it. */
 export interface Model3dSettings {
@@ -1180,6 +1493,8 @@ export interface MusicManifestEntry {
   cover?: string;
   /** What the automatic checks measured in the song; absent when they could not run. */
   check?: MusicCheck;
+  /** `own` for a song the person brought (copied as it came: no engine, model, seed or caption); absent for a generated one. */
+  origin?: 'own';
 }
 
 /** The measurements of a song and the problems found (empty `issues`: all good). */
@@ -2078,8 +2393,10 @@ export interface LibrarySong {
   file: string;
   cover?: string;
   favorite?: boolean;
-  /** What made the song: ACE-Step, HeartMuLa or DiffRhythm2. */
-  generator?: 'ace-step' | 'heartmula' | 'diffrhythm2';
+  /** What made the song: ACE-Step, HeartMuLa or DiffRhythm2; empty for a song the person brought (`origin: 'own'`). */
+  generator?: 'ace-step' | 'heartmula' | 'diffrhythm2' | '';
+  /** `own` for a song the person brought; absent for a generated one. */
+  origin?: 'own';
   generated_at?: string;
   /** Its stars, 1 to 5; absent when it has none. */
   rating?: number;

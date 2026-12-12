@@ -346,6 +346,8 @@ export class RunsPageComponent implements OnInit {
     if (r.force) bits.push('force');
     if (r.only) bits.push(`only ${r.only}`);
     if (r.mode) bits.push(r.mode);
+    // the planner kept part of the models in RAM because the card was short: slower, and it says so
+    if (r.memory === 'low') bits.push('low-memory');
     return bits.join(' · ');
   }
 

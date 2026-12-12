@@ -14,6 +14,7 @@ import { EXTEND_MAX_SECONDS, EXTEND_MIN_SECONDS, EXTEND_OVERLAP_SECONDS, MusicSt
 import { STEMS, clock, lyricsDiffer, taskLabel } from '../music-options';
 import { RepaintDialogComponent, RepaintDialogData } from '../wave/repaint-dialog.component';
 import { SeparateDialogComponent, SeparateDialogData } from '../wave/separate-dialog.component';
+import { isOwnSong } from '../own-song/own-song';
 import { TrackWaveComponent } from './track-wave.component';
 import { VideoclipDialogComponent, VideoclipDialogData, VideoclipResult } from '../videoclip/videoclip-dialog.component';
 
@@ -257,6 +258,9 @@ export class TrackResultsComponent {
   protected fileName(e: MusicManifestEntry): string {
     return e.file.split('/').pop() ?? e.file;
   }
+
+  /** A song the person brought: it has no engine, model or seed to show, and nothing to regenerate. */
+  protected readonly own = isOwnSong;
 
   protected models(e: MusicManifestEntry): string {
     return [e.lm_model, e.synth_model].filter((m): m is string => !!m).join(' + ');

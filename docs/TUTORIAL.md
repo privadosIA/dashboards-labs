@@ -21,6 +21,7 @@ In the screenshots, the **numbered orange circles** point at what the text below
     - [The "Settings" screen: where Ollama is](#the-settings-screen-where-ollama-is)
     - [Providers and API keys](#providers-and-api-keys)
     - [Tasks: choosing where each thing runs](#tasks-choosing-where-each-thing-runs)
+    - [Costs: what the models add up to](#costs-what-the-models-add-up-to)
 - [4. Models: downloading what you need](#4-models-downloading-what-you-need)
     - [Installed and catalog](#installed-and-catalog)
     - [Downloading by URL, Hugging Face or Civitai](#downloading-by-url-hugging-face-or-civitai)
@@ -130,6 +131,14 @@ Under Providers, **Tasks** has a row per task (the prompt assistant, describing 
 If a cloud model **refuses** to describe something, the editor offers **Try with** the other providers, the local Ollama among them: one click, and only then is anything sent. Nothing switches provider by itself.
 
 If you have no connection to a model, the buttons that need one are **not shown** (Improve with AI, Suggest motion, Write with AI for songs, the videoclip plan's AI, Describe a reference). If Ollama (or the provider you chose) **answers but lacks the right model**, a short notice appears where the buttons would be, saying what to install (for example `ollama pull gemma4:26b` for a model that reads pictures) with a link to **Settings**. When the model is there and you come back to the window, the buttons return by themselves. The quality check's *Analyze* is always shown: it measures colour and sharpness without a model.
+
+### Costs: what the models add up to
+
+At the bottom of **Settings › Assistant**, the **Costs** block is closed: nothing is asked until you press **Show the costs**. It then shows every call Veritmo made to a language model (this machine's Ollama or a provider with a key) over the last 30 days: how many, the tokens in and out, the time, the errors and, for the remote ones, the money. Never what was written to the model, only the counts. Narrow it by **period** (today, 7 or 30 days, or two days of your own), **project**, **provider** (this machine, the remote ones or one of them), **model** and **task**.
+
+A remote model with **no price** is never shown as 0: it says **No price**, is listed in its own box and *Set its price* takes you to the **Prices** table with its row ready. Prices are USD per million tokens, with the date of the table that ships; the ones you set win over it, and *Save prices* sends only yours. Saving a price does not rewrite the costs already recorded: **Recalculate the history** does, after telling you so (the cost a provider itself reported is never changed). If every call went to this machine the block says so and shows only tokens, calls and time. Tokens the provider did not report are counted as characters ÷ 4 and marked **estimated**. When the text compression service ran, its tokens and money saved appear too.
+
+**Download CSV** saves one row per call with the filters you have chosen; **Forget the calls before…** deletes the old ones for good, after asking, and starts with no day chosen so that nothing is forgotten by accident.
 
 ## 4. Models: downloading what you need
 
@@ -418,6 +427,20 @@ Before deleting it always asks for confirmation:
 ![Delete confirmation](tutorial/en/12-runs-borrar-dialogo.png)
 
 The dialog says how many runs will be deleted, that it **cannot be undone** and that **by default the files they generated (videos, images) are kept**: only the history entry is deleted. The unchecked box **Also delete the generated files** also removes each run's `out/` folder, the clips kept for each scene and the project's `tmp/` cache (the editor thumbnails disappear and the next run starts from scratch). **Cancel** leaves everything as it was. Queued or running runs are never deleted: cancel them first.
+
+### Open a file made with Veritmo
+
+A picture, a video, a song or a 3D model that Veritmo made can say how it was made. **Open a file** (or dropping the file anywhere on the window) shows its prompt and settings, the models it used and what this server has of them. It accepts PNG and WebP pictures, MP4, MOV, WebM and MKV videos, MP3, WAV, FLAC and Ogg songs (a song is played in the dialog) and GLB models. Opening a file creates nothing. A piece chopped from a song cannot be made again: the dialog says to chop the song again.
+
+When the server lacks something the file needs, the dialog shows **What it needs** before anything is installed: each model or program with its size, what is already here, the disk it takes against what is free (with no room, *Install* stays disabled) and how the result runs on this machine, as an icon and a word. Then it asks for what only you can decide, and ticks none of it for you:
+
+- **Licences.** *Read and accept* opens the whole terms; the licence counts as accepted only when you tick it there. The terms come with the plan, so even a licence no catalog entry has can be read and accepted here.
+- **Files from outside the catalog.** The file recorded where a model came from. Each address has its own *Download … from …* box and is followed only if you tick it and its host is allowed (huggingface.co, civitai.com and github.com always are; Settings > System > *Where a file may download from* adds others). A file with nothing to check it against says so.
+- **Download keys.** A missing Hugging Face or Civitai key links to the models page.
+
+*Install* sends only what you ticked. The dialog follows each download to its end (a file that fails its hash check is deleted and the line says so), lists what it did not start with the reason (a program is never installed from here: it links to the Environment page) and reads the file again when everything ended well. A model nobody can download (a private LoRA, for instance) has a zone to drop or choose the file: the server checks that it is the one the recipe recorded. A plan lasts an hour; after that the dialog says to open the file again.
+
+To share a project without these traces, the export menu of a project offers the full zip **without the recipe** of its pictures, videos and songs, and **without the recipe or the prompts**.
 
 ## 9. Statistics
 

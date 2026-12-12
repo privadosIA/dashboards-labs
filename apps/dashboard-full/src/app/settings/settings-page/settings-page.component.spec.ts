@@ -153,7 +153,7 @@ describe('SettingsPageComponent', () => {
   });
 
   describe('the sections', () => {
-    const cards = (el: HTMLElement) => [...el.querySelectorAll('app-providers-card, app-tasks-card, app-motion-model-card, app-heartmula-card, app-diffrhythm2-card, app-clap-card, app-database-card, app-data-card, app-browser-card, app-monitoring-card')].map((c) => c.tagName.toLowerCase().replace('app-', '').replace('-card', ''));
+    const cards = (el: HTMLElement) => [...el.querySelectorAll('app-providers-card, app-tasks-card, app-motion-model-card, app-heartmula-card, app-diffrhythm2-card, app-clap-card, app-database-card, app-data-card, app-browser-card, app-monitoring-card, app-metadata-card, app-import-hosts-card')].map((c) => c.tagName.toLowerCase().replace('app-', '').replace('-card', ''));
 
     it('draws only the cards of the section: Assistant has Ollama, Providers, Tasks and the motion model', async () => {
       await open(LOCAL, 'assistant');
@@ -164,7 +164,7 @@ describe('SettingsPageComponent', () => {
     it.each([
       ['music', ['heartmula', 'diffrhythm2', 'clap']],
       ['data', ['database', 'data']],
-      ['system', ['browser', 'monitoring']],
+      ['system', ['browser', 'monitoring', 'metadata', 'import-hosts']],
     ])('%s has its own cards and no Ollama panel', async (name, expected) => {
       await open(LOCAL, name);
       expect(cards(el)).toEqual(expected);
@@ -205,7 +205,7 @@ describe('SettingsPageComponent', () => {
       await settle();
       http.match('/api/settings/monitoring').forEach((r) => r.flush({ tools: [] }));
       expect(q('settings-input')).toBeNull();
-      expect(cards(el)).toEqual(['browser', 'monitoring']);
+      expect(cards(el)).toEqual(['browser', 'monitoring', 'metadata', 'import-hosts']);
     });
   });
 });

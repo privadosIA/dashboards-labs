@@ -1,0 +1,20 @@
+@if (appearance() === 'icon') {
+  <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [disabled]="sharer.busy() === url()" aria-label="Share" i18n-aria-label="@@lightbox.share" [attr.data-testid]="testid()">
+    <mat-icon>share</mat-icon>
+  </button>
+} @else {
+  <button mat-stroked-button type="button" [class.touch]="touch()" [matMenuTriggerFor]="menu" [disabled]="sharer.busy() === url()" [attr.data-testid]="testid()">
+    <mat-icon>share</mat-icon>
+    <ng-container i18n="@@gallery.share">Share</ng-container>
+  </button>
+}
+<mat-menu #menu="matMenu">
+  <button mat-menu-item type="button" (click)="sharer.share(url(), name() || undefined)" [attr.data-testid]="testid() + '-plain'">
+    <mat-icon>hide_source</mat-icon>
+    <ng-container i18n="@@share.withoutRecipe">Share without its recipe</ng-container>
+  </button>
+  <button mat-menu-item type="button" (click)="sharer.share(url(), name() || undefined, true)" [attr.data-testid]="testid() + '-recipe'">
+    <mat-icon>receipt_long</mat-icon>
+    <ng-container i18n="@@share.withRecipe">Share with its recipe</ng-container>
+  </button>
+</mat-menu>

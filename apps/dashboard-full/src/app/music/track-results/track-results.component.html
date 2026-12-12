@@ -52,8 +52,11 @@
       @if (e.title && e.title !== e.track_id) {
         <span class="song__label" data-testid="song-title">{{ e.title }}</span>
       }
+      @if (own(e)) {
+        <span class="song__own" data-testid="song-own" i18n="@@music.ownSong">Yours</span>
+      }
       <span class="song__meta mo-data">
-        v{{ e.variant + 1 }} · seed {{ e.effective_seed }}
+        v{{ e.variant + 1 }}@if (!own(e)) { · seed {{ e.effective_seed }} }
         @if (e.bpm) { · {{ e.bpm }} bpm }
         @if (length(e); as len) { · {{ len }} }
         @if (e.keyscale) { · {{ e.keyscale }} }
@@ -104,30 +107,36 @@
       </details>
     }
 
-    <p class="song__models mo-data">{{ models(e) }}</p>
+    @if (!own(e)) {
+      <p class="song__models mo-data">{{ models(e) }}</p>
+    }
 
     <div class="song__actions">
-      <button
-        mat-stroked-button
-        type="button"
-        data-testid="pin-seed"
-        [disabled]="store.saving()"
-        (click)="store.pinSeed(e)"
-      >
-        <mat-icon>push_pin</mat-icon>
-        <ng-container i18n="@@music.pinSeed">Pin seed {{ e.effective_seed }}</ng-container>
-      </button>
-      <button
-        mat-stroked-button
-        type="button"
-        data-testid="regenerate"
-        [disabled]="store.running()"
-        (click)="store.launch(e.track_id)"
-      >
-        <mat-icon>replay</mat-icon>
-        <ng-container i18n="@@music.regenerate">Regenerate this track</ng-container>
-      </button>
-      @if (!newSongsOnly() && !isMissing(e) && (e.audio_seconds ?? e.duration_seconds)) {
+      @if (!own(e)) {
+        <button
+          mat-stroked-button
+          type="button"
+          data-testid="pin-seed"
+          [disabled]="store.saving()"
+          (click)="store.pinSeed(e)"
+        >
+          <mat-icon>push_pin</mat-icon>
+          <ng-container i18n="@@music.pinSeed">Pin seed {{ e.effective_seed }}</ng-container>
+        </button>
+      }
+      @if (!own(e)) {
+        <button
+          mat-stroked-button
+          type="button"
+          data-testid="regenerate"
+          [disabled]="store.running()"
+          (click)="store.launch(e.track_id)"
+        >
+          <mat-icon>replay</mat-icon>
+          <ng-container i18n="@@music.regenerate">Regenerate this track</ng-container>
+        </button>
+      }
+      @if (!own(e) && !newSongsOnly() && !isMissing(e) && (e.audio_seconds ?? e.duration_seconds)) {
         <button
           mat-stroked-button
           type="button"
@@ -140,7 +149,7 @@
           <ng-container i18n="@@music.extend">Extend</ng-container>
         </button>
       }
-      @if (!newSongsOnly() && !isMissing(e) && (e.audio_seconds ?? e.duration_seconds)) {
+      @if (!own(e) && !newSongsOnly() && !isMissing(e) && (e.audio_seconds ?? e.duration_seconds)) {
         <button mat-stroked-button type="button" data-testid="repaint" [disabled]="store.running()" (click)="repaint(e)">
           <mat-icon>brush</mat-icon>
           <ng-container i18n="@@music.repaintPart">Repaint this part</ng-container>

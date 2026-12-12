@@ -29,6 +29,12 @@ export function validateTracks(tracks: Track[]): MusicValidation {
     } else {
       seen.set(t.id, i);
     }
+    if (t.own_song) {
+      // A song of the person's has no generation fields: the server wrote it, and none of the rules below applies
+      out.tracks[i] = e;
+      if (Object.keys(e).length > 0) out.valid = false;
+      return;
+    }
     if (!t.prompt || t.prompt.trim() === '') {
       e.prompt = $localize`:@@music.val.promptEmpty:Describe the style: the prompt can't be empty`;
     }

@@ -1,0 +1,24 @@
+@if (appearance() === 'icon') {
+  <button mat-icon-button type="button" [matMenuTriggerFor]="menu" aria-label="Download" i18n-aria-label="@@lightbox.download" [attr.data-testid]="testid()">
+    <mat-icon>download</mat-icon>
+  </button>
+} @else {
+  <button mat-stroked-button type="button" [matMenuTriggerFor]="menu" [attr.data-testid]="testid()">
+    <mat-icon>download</mat-icon>
+    @if (label()) {
+      <span class="mo-data">{{ label() }}</span>
+    } @else {
+      <ng-container i18n="@@gallery.download">Download</ng-container>
+    }
+  </button>
+}
+<mat-menu #menu="matMenu">
+  <a mat-menu-item [href]="url()" [attr.download]="name() || ''" [attr.data-testid]="testid() + '-plain'">
+    <mat-icon>download</mat-icon>
+    <ng-container i18n="@@gallery.download">Download</ng-container>
+  </a>
+  <a mat-menu-item [href]="stripped()" [attr.download]="name() || ''" [attr.data-testid]="testid() + '-strip'">
+    <mat-icon>hide_source</mat-icon>
+    <ng-container i18n="@@download.noMetadata">Download without metadata</ng-container>
+  </a>
+</mat-menu>

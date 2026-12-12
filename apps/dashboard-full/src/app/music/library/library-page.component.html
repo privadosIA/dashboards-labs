@@ -230,7 +230,7 @@
                 <div class="song__text">
                   <span class="song__title">{{ s.title }}</span>
                   <span class="song__sub mo-data">
-                    {{ s.project }} · {{ s.track_id }} · v{{ s.variant + 1 }} · {{ generatorName(s) }}
+                    {{ s.project }} · {{ s.track_id }} · v{{ s.variant + 1 }}@if (own(s)) { · <span class="song__own" data-testid="song-own" i18n="@@music.ownSong">Yours</span> } @else { · {{ generatorName(s) }} }
                     @if (s.bpm) { · {{ s.bpm }} bpm }
                     @if (length(s); as len) { · {{ len }} }
                     @if (s.keyscale) { · {{ s.keyscale }} }

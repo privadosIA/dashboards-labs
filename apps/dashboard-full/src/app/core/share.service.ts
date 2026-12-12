@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { carriesRecipe, stripUrl } from '../shared/strip-url';
+
 /**
  * Shares a result as a file with the share sheet of the device (WhatsApp, Telegram, ...). Where the browser cannot share
  * files (no HTTPS, or a desktop browser) the file is downloaded instead, so the button always does something useful.
@@ -35,12 +37,17 @@ export class ShareService {
     setTimeout(() => URL.revokeObjectURL(href), 10_000);
   }
 
-  /** Shares the file at `url`; downloads it when sharing files is not possible. A cancelled sheet is not an error. */
-  async share(url: string, name?: string): Promise<void> {
+  /**
+   * Shares the file at `url`; downloads it when sharing files is not possible. A cancelled sheet is not an error.
+   * A picture or a video goes out WITHOUT the recipe it carries (the prompt, the models, the settings), unless `withRecipe` says the person wants to hand
+   * over how it was made; a song or a model has none and goes as it is.
+   */
+  async share(url: string, name?: string, withRecipe = false): Promise<void> {
     if (this.busy()) return;
     this.busy.set(url);
     try {
-      const blob = await firstValueFrom(this.http.get(url, { responseType: 'blob' }));
+      const source = !withRecipe && carriesRecipe(url) ? stripUrl(url) : url;
+      const blob = await firstValueFrom(this.http.get(source, { responseType: 'blob' }));
       const file = new File([blob], name ?? fileNameOf(url), { type: blob.type });
       if (this.canShareFiles() && navigator.canShare({ files: [file] })) {
         try {

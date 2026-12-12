@@ -151,6 +151,13 @@ describe('RunsPageComponent', () => {
       expect(ids()).toEqual(['fotos', 'cancion', 'roto']);
     });
 
+    it('writes low-memory in the options of a run that used the low memory mode, and nothing for the others', () => {
+      const options = (r: Partial<Run>) => (cmp as unknown as { optionsOf(r: Run): string }).optionsOf({ gpu: '0', keep_tmp: false, force: false, mode: 'video', ...r } as Run);
+      expect(options({ memory: 'low' })).toBe('gpu 0 · video · low-memory');
+      expect(options({ memory: 'normal' })).toBe('gpu 0 · video');
+      expect(options({})).toBe('gpu 0 · video');
+    });
+
     it('keeps the project already picked in the list, whatever its mode', () => {
       withProjects();
       TestBed.inject(ModeFilterStore).set(['video']);
