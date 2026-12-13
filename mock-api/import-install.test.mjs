@@ -195,8 +195,6 @@ test('an address for a model the file only names makes the plan again with it ou
   const lora = both.body.install.install[1];
   assert.deepEqual([lora.host, lora.unverified, lora.hash_from_host, lora.licence], ['civitai.com', true, undefined, 'outside:civitai.com']);
   assert.deepEqual(both.body.install.unresolved, []);
-  // a name that was already given an address is not waited for any more
-  assert.equal((await plan(file.install_id, { [CHECKPOINT]: blob })).status, 400);
 }));
 
 test('a host that is not allowed stays unresolved and is told in skipped; an added host, a subdomain and hf.co are allowed', () => fresh(async ({ open, plan, install, drop, dropNamed, json }) => {
@@ -244,13 +242,78 @@ test('the install takes the same addresses and follows one only when it is confi
   assert.deepEqual(none.body.downloads, []);
   assert.ok(none.body.skipped.some((s) => s.item === CHECKPOINT && /licence|confirmed/.test(s.reason)));
 
-  // the plan remembers the address (as the server does): the install needs no urls again, and giving a name that is already resolved is a 400
-  assert.equal((await install({ install_id: file.install_id, urls: { [CHECKPOINT]: typed } })).status, 400);
+  // the plan remembers the address (as the server does): the install needs no urls again, and the same urls would only give the address again
   const ok = await install({ install_id: file.install_id, accept_licences: ['hf:Lightricks/LTX-2.3'], confirm_urls: [converted] });
   assert.deepEqual(ok.body.downloads.map((d) => d.item), [CHECKPOINT]);
   assert.equal((await install({ install_id: file.install_id, urls: { nope: 'https://huggingface.co/a/b' } })).status, 400);
+  assert.equal((await install({ install_id: file.install_id, urls: { [CHECKPOINT]: '' } })).status, 400, 'a file that was downloaded keeps its address');
   const after = (await open(PNG, 'named')).body;
   assert.deepEqual(after.install.unresolved.map((u) => u.file), [LORA], 'what was downloaded is no longer waited for');
+}));
+
+test('an address that was given is changed by giving another, and the plan keeps the others', () => fresh(async ({ open, plan }) => {
+  const { body: file } = await open(PNG, 'named');
+  const first = `https://huggingface.co/Lightricks/LTX-2.3/resolve/main/${CHECKPOINT}`;
+  await plan(file.install_id, { [CHECKPOINT]: first, [LORA]: 'https://civitai.com/api/download/models/1' });
+  const changed = await plan(file.install_id, { [CHECKPOINT]: `https://huggingface.co/acme/other/blob/main/${CHECKPOINT}` });
+  assert.equal(changed.status, 200);
+  assert.deepEqual(changed.body.skipped, []);
+  const item = changed.body.install.install.find((i) => i.name === CHECKPOINT);
+  assert.equal(item.files[0].url, `https://huggingface.co/acme/other/resolve/main/${CHECKPOINT}`);
+  assert.equal(item.licence, 'hf:acme/other');
+  assert.equal(changed.body.install.licences.some((l) => l.id === 'hf:Lightricks/LTX-2.3'), false, 'the licence of the old address is not asked any more');
+  assert.equal(changed.body.install.install.length, 2, 'the other address stays');
+}));
+
+test('an empty address takes one back: the file is unresolved again as it was, the other stays, and a second time changes nothing', () => fresh(async ({ open, plan }) => {
+  const { body: file } = await open(PNG, 'named');
+  await plan(file.install_id, { [CHECKPOINT]: `https://huggingface.co/a/b/resolve/main/${CHECKPOINT}`, [LORA]: 'https://civitai.com/api/download/models/1' });
+  const back = await plan(file.install_id, { [CHECKPOINT]: '' });
+  assert.equal(back.status, 200);
+  assert.deepEqual(back.body.skipped, []);
+  assert.deepEqual(back.body.install.install.map((i) => i.name), [LORA]);
+  assert.deepEqual(back.body.install.unresolved.map((u) => [u.file, u.action, u.sha256]), [[CHECKPOINT, 'drop', undefined]]);
+  assert.deepEqual(back.body.install.licences, [{ id: 'outside:civitai.com', items: [LORA], terms: back.body.install.licences[0].terms }]);
+  const again = await plan(file.install_id, { [CHECKPOINT]: '' });
+  assert.equal(again.status, 200);
+  assert.deepEqual(again.body.install, back.body.install);
+  // and it can be given again
+  assert.equal((await plan(file.install_id, { [CHECKPOINT]: `https://huggingface.co/a/b/resolve/main/${CHECKPOINT}` })).body.install.install.length, 2);
+}));
+
+test('an address of the person that is not accepted (a host that is not allowed) leaves the file unresolved, whether it was changed to it or given first', () => fresh(async ({ open, plan }) => {
+  const { body: file } = await open(PNG, 'named');
+  await plan(file.install_id, { [CHECKPOINT]: `https://huggingface.co/a/b/resolve/main/${CHECKPOINT}` });
+  const bad = await plan(file.install_id, { [CHECKPOINT]: 'https://files.example.net/x.safetensors' });
+  assert.equal(bad.status, 200);
+  assert.equal(bad.body.skipped[0].item, CHECKPOINT);
+  assert.equal(bad.body.install.install.length, 0);
+  assert.deepEqual(bad.body.install.unresolved.map((u) => u.file), [CHECKPOINT, LORA]);
+}));
+
+test('an empty address or another one for a name the plan does not know is a 400, and so is an address that is not http(s)', () => fresh(async ({ open, plan }) => {
+  const { body: file } = await open(PNG, 'named');
+  assert.equal((await plan(file.install_id, { 'other.safetensors': '' })).status, 400);
+  assert.equal((await plan(file.install_id, { [LORA]: 'ftp://huggingface.co/a/b/l.safetensors' })).status, 400);
+  const bad = await plan(file.install_id, { [LORA]: 'models/lora.safetensors' });
+  assert.equal(bad.status, 400);
+  assert.match(bad.body.error.message, /not a web address/);
+}));
+
+test('the address of a file already on the server (downloaded or dropped) cannot be changed or taken back: 400 with the server\'s sentence', () => fresh(async ({ open, plan, install, dropNamed }) => {
+  const { body: file } = await open(PNG, 'named');
+  await plan(file.install_id, { [CHECKPOINT]: `https://huggingface.co/a/b/resolve/main/${CHECKPOINT}` });
+  await install({ install_id: file.install_id, accept_licences: ['hf:a/b'], confirm_urls: [`https://huggingface.co/a/b/resolve/main/${CHECKPOINT}`] });
+  for (const address of ['', `https://huggingface.co/c/d/resolve/main/${CHECKPOINT}`]) {
+    const refused = await plan(file.install_id, { [CHECKPOINT]: address });
+    assert.equal(refused.status, 400);
+    assert.match(refused.body.error.message, /already on this server \(downloaded or given\): delete it first to change its address/);
+  }
+  const header = Buffer.from(JSON.stringify({ w: { dtype: 'F32', shape: [1], data_offsets: [0, 4] } }));
+  const length = Buffer.alloc(8);
+  length.writeBigUInt64LE(BigInt(header.length));
+  assert.equal((await dropNamed(file.install_id, LORA, Buffer.concat([length, header, Buffer.alloc(4)]))).status, 200);
+  assert.equal((await plan(file.install_id, { [LORA]: '' })).status, 400, 'a dropped file too');
 }));
 
 test('a file given by name is taken when it is a whole safetensors or gguf, and the answer says no hash was compared', () => fresh(async ({ open, plan, install, drop, dropNamed, json }) => {

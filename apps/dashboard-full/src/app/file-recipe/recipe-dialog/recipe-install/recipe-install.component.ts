@@ -112,7 +112,7 @@ export class RecipeInstallComponent {
 
   /**
    * The person gave an address for a model the file only names: the plan is made again with it. Only this address goes: the server keeps the plan made again under the same id, with the
-   * ones given before, and answers `400` for a name it no longer waits for. One it did not take stays unresolved, with its reason, and can be given again.
+   * ones given before. One it did not take stays unresolved, with its reason, and can be given again.
    */
   protected async giveAddress(file: string, url: string): Promise<void> {
     this.planning.set(true);
@@ -130,6 +130,31 @@ export class RecipeInstallComponent {
         const why = error.error?.error?.message ?? $localize`:@@recipe.address.failed:The plan could not be made again with that address.`;
         this.problems.update((p) => ({ ...p, [file]: why }));
       }
+    } finally {
+      this.planning.set(false);
+    }
+  }
+
+  /**
+   * The person takes back an address they gave: an empty address for that file name, and the plan answered replaces the one on screen. The model is unresolved again with its field (and with
+   * the address the recipe brought, if it had one), and what the person had confirmed for it goes. A `400` (the file is already on the server) is told under the model, which stays as it was.
+   * Changing an address is taking it back and giving another.
+   */
+  protected async takeBackAddress(item: ImportInstallItem): Promise<void> {
+    const file = item.name;
+    this.planning.set(true);
+    this.problems.update((p) => Object.fromEntries(Object.entries(p).filter(([name]) => name !== file)));
+    try {
+      const answer = await firstValueFrom(this.api.planImport(this.installId(), { [file]: '' }));
+      this.remade.set(answer.install);
+      this.given.update((g) => Object.fromEntries(Object.entries(g).filter(([name]) => name !== file)));
+      const kept = new Set(answer.install.install.map(itemKey));
+      this.confirmed.update((c) => new Set([...c].filter((key) => kept.has(key))));
+      this.problems.update((p) => ({ ...p, ...Object.fromEntries(answer.skipped.map((s) => [s.item, s.reason])) }));
+    } catch (e) {
+      const error = e as HttpErrorResponse;
+      if (error.status === 404) this.expired.set(true);
+      else this.problems.update((p) => ({ ...p, [file]: error.error?.error?.message ?? $localize`:@@recipe.address.takeBackFailed:The address could not be taken back.` }));
     } finally {
       this.planning.set(false);
     }

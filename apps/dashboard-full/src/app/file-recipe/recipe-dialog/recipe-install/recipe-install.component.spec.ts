@@ -421,13 +421,76 @@ describe('RecipeInstallComponent: an address for a model the file only names', (
     await ticks(m);
   });
 
-  it('has no way to take an address back: the server cannot forget it', async () => {
+  const take = async (m: ReturnType<typeof mount>, file: string) => {
+    (m.el.querySelector(`[data-testid="install-outside-${file}"] [data-testid="install-given-takeback"]`) as HTMLButtonElement).click();
+    await Promise.resolve();
+  };
+  /** Both models given an address, both ticked. */
+  const both = async () => {
     const m = mount(own);
     await give(m, CHECKPOINT, blob(CHECKPOINT));
     m.http.expectOne('/api/import/plan').flush(answered([CHECKPOINT]));
     await ticks(m);
-    expect(m.q('install-given')).not.toBeNull();
-    expect(m.q('install-given-takeback')).toBeNull();
+    await give(m, LORA, blob(LORA));
+    m.http.expectOne('/api/import/plan').flush(answered([CHECKPOINT, LORA]));
+    await ticks(m);
+    for (const box of Array.from(m.el.querySelectorAll('[data-testid="install-confirm"] input')) as HTMLInputElement[]) box.click();
+    m.fixture.detectChanges();
+    return m;
+  };
+
+  it('takes an address back with an empty address: the model is unresolved again with its field, its tick and its line go, and the other address stays', async () => {
+    const m = await both();
+    expect(m.component['confirmed']().size).toBe(2);
+    await take(m, LORA);
+    const req = m.http.expectOne('/api/import/plan');
+    expect(req.request.body).toEqual({ install_id: 'plan-1', urls: { [LORA]: '' } });
+    req.flush(answered([CHECKPOINT]));
+    await ticks(m);
+    expect(m.q(`install-outside-${LORA}`)).toBeNull();
+    expect(m.q(`install-address-${LORA}`)).not.toBeNull();
+    expect(m.q(`install-outside-${CHECKPOINT}`)).not.toBeNull();
+    expect(m.el.querySelectorAll('[data-testid="install-given"]')).toHaveLength(1);
+    expect([...m.component['confirmed']()]).toEqual([`model:${CHECKPOINT}`]);
+    expect(m.component['given']()).toEqual({ [CHECKPOINT]: blob(CHECKPOINT) });
+  });
+
+  it('can give another address after taking one back (changing it)', async () => {
+    const m = await both();
+    await take(m, LORA);
+    m.http.expectOne('/api/import/plan').flush(answered([CHECKPOINT]));
+    await ticks(m);
+    await give(m, LORA, 'https://civitai.com/api/download/models/1');
+    const req = m.http.expectOne('/api/import/plan');
+    expect(req.request.body.urls).toEqual({ [LORA]: 'https://civitai.com/api/download/models/1' });
+    req.flush(answered([CHECKPOINT, LORA]));
+    await ticks(m);
+    expect(m.component['given']()[LORA]).toBe('https://civitai.com/api/download/models/1');
+  });
+
+  it('tells under the model what the server says when the address cannot be taken back (the file is already on the server), and leaves it as it was', async () => {
+    const m = await both();
+    await take(m, CHECKPOINT);
+    m.http.expectOne('/api/import/plan').flush({ error: { message: `${CHECKPOINT} is already on this server (downloaded or given): delete it first to change its address` } }, { status: 400, statusText: 'x' });
+    await ticks(m);
+    expect(m.q(`install-outside-${CHECKPOINT}`)?.querySelector('[data-testid="install-given-problem"]')?.textContent).toContain('already on this server');
+    expect(m.q(`install-outside-${CHECKPOINT}`)).not.toBeNull();
+    expect(m.component['confirmed']().size).toBe(2);
+    expect(m.component['given']()[CHECKPOINT]).toBe(blob(CHECKPOINT));
+  });
+
+  it('says the plan expired when taking an address back finds no plan', async () => {
+    const m = await both();
+    await take(m, LORA);
+    m.http.expectOne('/api/import/plan').flush({}, { status: 404, statusText: 'x' });
+    await ticks(m);
+    expect(m.q('install-expired')).not.toBeNull();
+  });
+
+  it('offers no way to take back an address the file itself recorded, only the ones the person gave', () => {
+    const { q } = mount();
+    expect(q('install-outside-detail.safetensors')).not.toBeNull();
+    expect(q('install-given-takeback')).toBeNull();
   });
 
   it('forgets the addresses and the plan made again when the file is read again', async () => {

@@ -49,6 +49,10 @@
             }
             @if (given()[item.name]; as typed) {
               <span class="row__why" data-testid="install-given" i18n="@@recipe.install.given">You gave this address: {{ typed }}</span>
+              <button mat-button type="button" class="mo-compact" [disabled]="planning()" (click)="takeBackAddress(item)" data-testid="install-given-takeback" i18n="@@recipe.install.givenTakeBack">Take the address back</button>
+            }
+            @if (problems()[item.name]; as why) {
+              <span class="row__warn" role="alert" data-testid="install-given-problem"><mat-icon aria-hidden="true">error</mat-icon>{{ why }}</span>
             }
             @if (item.unverified) {
               <span class="row__warn" data-testid="install-unverified"><mat-icon aria-hidden="true">warning</mat-icon><ng-container i18n="@@recipe.install.unverified">Nothing says what this file should contain, so it cannot be checked.</ng-container></span>

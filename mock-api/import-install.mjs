@@ -110,24 +110,29 @@ export function followedAddress(address) {
 
 const hostAllowed = (host, extra) => [...ALLOWED_HOSTS, ...extra].some((h) => host === h || host.endsWith(`.${h}`));
 
-/** The 400 of a `urls` map the plan cannot take: not an object of texts, a name the plan does not wait for any more (only an unresolved `drop` entry of the plan as it is now: one already given an address is not), or an address that is not http(s). Null when it is fine. */
-export function checkUrls(plan, urls) {
+/**
+ * The 400 of a `urls` map the plan cannot take: not an object of texts; a file already on this server (downloaded or dropped: its address cannot be changed or taken back); a name the original
+ * plan does not know (neither waiting for an address nor given one); or an address that is not http(s). An empty address takes one back and is only checked for the name. Null when it is fine.
+ */
+export function checkUrls(plan, urls, importDone = []) {
   if (urls === null || typeof urls !== 'object' || Array.isArray(urls)) return err(400, 'invalid_request', 'urls: an object {"<file name>": "<address>"}');
   for (const [name, address] of Object.entries(urls)) {
-    if (!plan.install.unresolved?.some((u) => u.action === 'drop' && u.file === name)) return err(400, 'invalid_request', `urls: the plan is not waiting for "${name}"`);
+    if (importDone.includes(name)) return err(400, 'invalid_request', `${name} is already on this server (downloaded or given): delete it first to change its address`);
+    if (!plan.base.unresolved?.some((u) => u.action === 'drop' && u.file === name)) return err(400, 'invalid_request', `urls: the plan does not know "${name}"`);
+    if (address === '') continue;
     let url;
     try {
       url = new URL(String(address));
     } catch {
-      return err(400, 'invalid_request', `urls: "${name}" has no address that can be followed (http or https)`);
+      return err(400, 'invalid_request', `the address of "${name}": it is not a web address (https://…)`);
     }
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return err(400, 'invalid_request', `urls: the address of "${name}" is not http(s)`);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return err(400, 'invalid_request', `the address of "${name}": it is not a web address (https://…)`);
   }
   return null;
 }
 
 /** The plan once the addresses are given: each one on an allowed host moves from `unresolved` to `install` as an outside file, the others stay and are told in `skipped`. Nothing is downloaded.
- *  It starts from the plan as it is (the server keeps the remade plan under the same id, so the addresses given before stay in it). */
+ *  It starts from the original plan with every address given (`urls`), so an address that is left out of the map is taken back. */
 export function withUrls(base, urls, extraHosts) {
   const skipped = [];
   const entries = [];
@@ -221,7 +226,7 @@ export function importInstall({ db, save, ts }) {
     const install = remaining(kase, db.importDone, extra);
     if (!install) return null;
     const install_id = `plan-${++counter}`;
-    plans.set(install_id, { install, kase, at: Date.now(), typed: {} });
+    plans.set(install_id, { install, base: install, urls: {}, kase, at: Date.now(), typed: {} });
     return { install_id, install };
   };
   const find = (id) => {
@@ -232,12 +237,21 @@ export function importInstall({ db, save, ts }) {
   const expired = err(404, 'not_found', 'the plan does not exist or has expired (it lasts an hour): open the file again');
 
   const extraHosts = () => (Array.isArray(db.settings?.import_hosts) ? db.settings.import_hosts : []);
-  /** Makes the plan again with the addresses given, on top of the ones given before; what it did not accept is in `skipped`. */
+  /**
+   * Makes the plan again from the original, with the addresses given before changed by this call (an empty address takes one back); the plan keeps the ones it accepted under its id.
+   * What it did not accept is in `skipped`, and only for the names of this call.
+   */
   const remake = (plan, urls) => {
-    const made = withUrls(plan.install, urls, extraHosts());
+    const next = { ...plan.urls };
+    for (const [name, address] of Object.entries(urls)) {
+      if (address === '') delete next[name];
+      else next[name] = address;
+    }
+    const made = withUrls(plan.base, next, extraHosts());
     plan.install = made.plan;
-    plan.typed = { ...plan.typed, ...made.typed };
-    return made.skipped;
+    plan.typed = made.typed;
+    plan.urls = Object.fromEntries(Object.entries(next).filter(([name]) => name in made.typed));
+    return made.skipped.filter((s) => s.item in urls);
   };
 
   return {
@@ -247,7 +261,7 @@ export function importInstall({ db, save, ts }) {
         if (!body || typeof body.install_id !== 'string' || !body.install_id) return err(400, 'invalid_request', 'install_id: the plan of an opened file');
         const plan = find(body.install_id);
         if (!plan) return expired;
-        const refused = checkUrls(plan, body.urls ?? {});
+        const refused = checkUrls(plan, body.urls ?? {}, db.importDone);
         if (refused) return refused;
         const skipped = remake(plan, body.urls ?? {});
         return [200, { install: plan.install, install_id: body.install_id, skipped }];
@@ -262,7 +276,7 @@ export function importInstall({ db, save, ts }) {
         if (!plan) return expired;
         let skipped = [];
         if (body.urls !== undefined) {
-          const refused = checkUrls(plan, body.urls);
+          const refused = checkUrls(plan, body.urls, db.importDone);
           if (refused) return refused;
           skipped = remake(plan, body.urls);
         }
@@ -314,6 +328,7 @@ export function importInstall({ db, save, ts }) {
         }
         db.importDone.push(wanted.file);
         plan.install.unresolved = plan.install.unresolved.filter((u) => u !== wanted);
+        plan.base = { ...plan.base, unresolved: plan.base.unresolved.filter((u) => u.file !== wanted.file) };
         const at = ts();
         db.downloads.unshift({ id: `dl-${db.downloads.length + 1}`, state: 'succeeded', kind: wanted.role === 'lora' ? 'lora' : 'model', name: wanted.file, files: [wanted.file], source: 'drop', bytes: data.length, total: data.length, created_at: at, finished_at: at });
         save();

@@ -7137,95 +7137,102 @@
           <context context-type="linenumber">51,52</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="recipe.install.givenTakeBack" datatype="html">
+        <source>Take the address back</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
+          <context context-type="linenumber">52,55</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="recipe.install.unverified" datatype="html">
         <source>Nothing says what this file should contain, so it cannot be checked.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">54,56</context>
+          <context context-type="linenumber">58,60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.hashFromHost" datatype="html">
         <source>It is checked against the hash its host gives.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">56,64</context>
+          <context context-type="linenumber">60,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.unresolved" datatype="html">
         <source>What cannot be downloaded</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">66,69</context>
+          <context context-type="linenumber">70,73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.tokens" datatype="html">
         <source>Download keys</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">81,83</context>
+          <context context-type="linenumber">85,87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.tokenFor" datatype="html">
         <source>Something needs your <x id="INTERPOLATION" equiv-text="{{ token }}"/> key and none is set.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">86,87</context>
+          <context context-type="linenumber">90,91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.tokenGated" datatype="html">
         <source>A model that Hugging Face gates needs the key of an account that agreed to its terms.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">88,93</context>
+          <context context-type="linenumber">92,97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.setKeys" datatype="html">
         <source>Set the keys</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">95,101</context>
+          <context context-type="linenumber">99,105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.expired" datatype="html">
         <source>This plan has expired (a plan lasts an hour). Open the file again to get a new one.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">102,103</context>
+          <context context-type="linenumber">106,107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.reopen" datatype="html">
         <source>Open the file again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">105,109</context>
+          <context context-type="linenumber">109,113</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.started" datatype="html">
         <source>Installing</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">110,111</context>
+          <context context-type="linenumber">114,115</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.someFailed" datatype="html">
         <source>Something did not install. The file was not read again; try again or read it again yourself.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">113,118</context>
+          <context context-type="linenumber">117,122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.go" datatype="html">
         <source>Install</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">123,126</context>
+          <context context-type="linenumber">127,130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.goWhy" datatype="html">
         <source>There is not enough room on the disk.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">126,131</context>
+          <context context-type="linenumber">130,135</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.failed" datatype="html">
@@ -7242,11 +7249,18 @@
           <context context-type="linenumber">130</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="recipe.address.takeBackFailed" datatype="html">
+        <source>The address could not be taken back.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.ts</context>
+          <context context-type="linenumber">157</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="recipe.install.catalogFailed" datatype="html">
         <source>The catalog could not be read, so the licence cannot be shown.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.ts</context>
-          <context context-type="linenumber">154</context>
+          <context context-type="linenumber">179</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.models.below" datatype="html">

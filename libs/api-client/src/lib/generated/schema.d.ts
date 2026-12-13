@@ -4358,7 +4358,10 @@ export interface paths {
          *     (`hf:<owner/repo>` for Hugging Face, `outside:<host>` otherwise) with its `licences` and terms, `token` when the model is gated, `unverified` unless the host publishes a hash
          *     (`hash_from_host`, Hugging Face). The page of a Hugging Face file (`/blob/`) is turned into the address of the file (`/resolve/`). The name and the folder are the recipe's (a LoRA
          *     goes to `models/loras`). A host that is not allowed (huggingface.co, hf.co, civitai.com, github.com and `import_hosts` of the settings) or a pickle format stays unresolved and is
-         *     listed in `skipped` with its reason. The same `install_id` goes on to `POST /api/import/install` and `POST /api/import/drop`. Nothing is downloaded.
+         *     listed in `skipped` with its reason. The same `install_id` goes on to `POST /api/import/install` and `POST /api/import/drop`; the plan keeps the addresses given so far, so a call
+         *     carries only the new ones. A name that already has an address of the person's can be given another one, and an empty address (`""`) takes it back: the file returns to
+         *     `install.unresolved` as it was when the file was opened. A name the plan does not know (neither waiting for an address nor with one given) is a `400`, and so is changing or
+         *     taking back the address of a file that is already on the server (downloaded or dropped): delete it first. Nothing is downloaded.
          */
         post: {
             parameters: {
@@ -4371,6 +4374,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         install_id: string;
+                        /** @description File name to address; an empty address takes back the one given for that file. */
                         urls: {
                             [key: string]: string;
                         };
