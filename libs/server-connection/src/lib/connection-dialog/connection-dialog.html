@@ -1,6 +1,4 @@
 <form class="connection" (submit)="$event.preventDefault(); save()">
-  <h2>{{ t.dialog.title }}</h2>
-
   <label class="field">
     <span>{{ t.dialog.server }}</span>
     <input type="url" name="server" autocomplete="off" placeholder="http://192.0.2.10:4666" [value]="server()" (input)="typed('server', $event)" />

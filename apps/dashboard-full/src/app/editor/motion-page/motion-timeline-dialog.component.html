@@ -1,22 +1,4 @@
-<div class="tl-dialog__bar" data-testid="timeline-window-handle" (pointerdown)="startMove($event)" (dblclick)="toggleMaximize()">
-  <h2 mat-dialog-title class="tl-dialog__title" i18n="@@timeline.windowTitle">Timeline</h2>
-  <span class="tl-dialog__hint" i18n="@@timeline.windowHint">Drag this bar to move it and any edge or corner to resize; the full-screen button maximizes it.</span>
-  <button
-    mat-icon-button
-    type="button"
-    class="tl-dialog__close"
-    data-testid="timeline-window-maximize"
-    [attr.aria-pressed]="maximized()"
-    [attr.aria-label]="maximized() ? restoreLabel : maximizeLabel"
-    (click)="toggleMaximize()"
-  >
-    <mat-icon>{{ maximized() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
-  </button>
-  <button mat-icon-button type="button" class="tl-dialog__close" data-testid="timeline-window-close" mat-dialog-close i18n-aria-label="@@mix.dialogClose" aria-label="Close">
-    <mat-icon>close</mat-icon>
-  </button>
-</div>
-<mat-dialog-content class="tl-dialog__body">
+<div class="tl-dialog__body">
   @if (session.page(); as p) {
     @if (srcdoc(); as doc) {
       <iframe
@@ -50,9 +32,4 @@
       }
     </div>
   }
-</mat-dialog-content>
-@if (!maximized()) {
-  @for (e of edges; track e) {
-    <div class="tl-dialog__edge" [class]="'tl-dialog__edge tl-dialog__edge--' + e" [attr.data-edge]="e" (pointerdown)="startResize($event, e)"></div>
-  }
-}
+</div>

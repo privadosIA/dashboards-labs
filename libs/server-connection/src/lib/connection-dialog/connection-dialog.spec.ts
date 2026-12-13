@@ -1,21 +1,24 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef } from '@lab/window-ui';
 
 import { CONNECTION_STORES, ConnectionService } from '../connection.service';
 import { SERVER_CONNECTION_LANG } from '../provide-server-connection';
 import { CONNECTION_RELOAD, ConnectionDialog } from './connection-dialog';
+
+const setTitle = vi.fn();
 
 function setup(saved: { server: string; token: string } | null = null, lang: 'es' | 'en' = 'en') {
   const data = new Map<string, string>();
   if (saved) data.set('lab.connection', JSON.stringify(saved));
   const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
   const close = vi.fn();
+  setTitle.mockClear();
   const reload = vi.fn();
   TestBed.configureTestingModule({
     providers: [
       { provide: CONNECTION_STORES, useValue: { persistent: store, session: null } },
       { provide: SERVER_CONNECTION_LANG, useValue: lang },
-      { provide: MatDialogRef, useValue: { close } },
+      { provide: LabWindowRef, useValue: { setTitle, close } },
       { provide: CONNECTION_RELOAD, useValue: reload },
     ],
   });
@@ -47,13 +50,13 @@ describe('ConnectionDialog', () => {
     expect(q<HTMLInputElement>('input[name=token]').type).toBe('password');
     expect(q<HTMLInputElement>('input[name=token]').value).toBe('abc');
     expect(q<HTMLInputElement>('input[name=remember]').checked).toBe(true);
-    expect(el.querySelector('h2')?.textContent).toBe('Server connection');
+    expect(setTitle).toHaveBeenCalledWith('Server connection');
     expect(el.textContent).toContain('Empty = the server that serves this page.');
   });
 
   it('is in Spanish when the dashboard is', () => {
     const { el } = setup(null, 'es');
-    expect(el.querySelector('h2')?.textContent).toBe('Conexión con el servidor');
+    expect(setTitle).toHaveBeenCalledWith('Conexión con el servidor');
   });
 
   describe('Test connection', () => {

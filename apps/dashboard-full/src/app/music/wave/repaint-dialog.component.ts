@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { MatIconModule } from '@angular/material/icon';
 
 import { MusicManifestEntry } from '../../core/api.models';
@@ -24,13 +24,14 @@ const OTHER_ENGINES = ['heartmula', 'diffrhythm2'];
 @Component({
   selector: 'app-repaint-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, RangePickerComponent],
+  imports: [LabWindowClose, MatButtonModule, MatIconModule, RangePickerComponent],
   templateUrl: './repaint-dialog.component.html',
   styleUrl: './repaint-dialog.component.scss',
 })
 export class RepaintDialogComponent {
-  protected readonly data = inject<RepaintDialogData>(MAT_DIALOG_DATA);
-  private readonly ref = inject<MatDialogRef<RepaintDialogComponent, number>>(MatDialogRef);
+  protected readonly windowTitle = setWindowTitle($localize`:@@repaint.title:Repaint this part`);
+  protected readonly data = inject<RepaintDialogData>(LAB_WINDOW_DATA);
+  private readonly ref = inject<LabWindowRef<number>>(LabWindowRef);
   protected readonly store = inject(MusicStore);
 
   protected readonly range = signal<WaveRange | null>(null);

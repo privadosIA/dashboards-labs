@@ -1,8 +1,4 @@
-<h2 mat-dialog-title>
-  <ng-container i18n="@@storage.title">Storage of</ng-container>
-  <span class="mo-data">{{ data.projectId }}</span>
-</h2>
-<mat-dialog-content>
+<div>
   @if (storage(); as s) {
     <p class="summary" data-testid="storage-summary">
       <ng-container i18n="@@storage.total">Project total:</ng-container>
@@ -37,7 +33,7 @@
       }
     </ul>
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button mat-dialog-close i18n="@@storage.close">Close</button>
-</mat-dialog-actions>
+</div>
+<div class="lab-window-actions">
+  <button mat-button labWindowClose i18n="@@storage.close">Close</button>
+</div>

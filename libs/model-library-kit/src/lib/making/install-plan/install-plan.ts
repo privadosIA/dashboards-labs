@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { MatIconModule } from '@angular/material/icon';
 
 import { LanguageService } from '../../core/language';
@@ -26,14 +26,15 @@ export interface InstallPlanData {
 @Component({
   selector: 'lab-install-plan',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCheckboxModule, MatDialogModule, MatIconModule],
+  imports: [LabWindowClose, MatButtonModule, MatCheckboxModule, MatIconModule],
   templateUrl: './install-plan.html',
   styleUrl: './install-plan.scss',
 })
 export class InstallPlanDialog {
-  protected readonly data = inject<InstallPlanData>(MAT_DIALOG_DATA);
-  private readonly ref = inject<MatDialogRef<InstallPlanDialog, boolean>>(MatDialogRef);
+  protected readonly data = inject<InstallPlanData>(LAB_WINDOW_DATA);
+  private readonly ref = inject<LabWindowRef<boolean>>(LabWindowRef);
   protected readonly t = textsFor(inject(LanguageService).lang).making.plan;
+  protected readonly windowTitle = setWindowTitle(this.t.title(this.data.label));
   private readonly names = textsFor(inject(LanguageService).lang).making.backends.names;
 
   protected readonly plan = signal<InstallPlan | null>(null);

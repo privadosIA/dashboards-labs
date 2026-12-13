@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -28,8 +28,7 @@ export interface PackageImportResult {
 @Component({
   selector: 'app-package-import',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    MatDialogModule,
+  imports: [LabWindowClose, 
     MatButtonModule,
     MatIconModule,
     MatFormFieldModule,
@@ -42,8 +41,9 @@ export interface PackageImportResult {
   styleUrl: './package-import.component.scss',
 })
 export class PackageImportComponent implements OnInit {
+  protected readonly windowTitle = setWindowTitle($localize`:@@pkg.title:Import full project`);
   private readonly api = inject(ApiService);
-  private readonly ref = inject(MatDialogRef<PackageImportComponent, PackageImportResult>);
+  private readonly ref = inject<LabWindowRef<PackageImportResult>>(LabWindowRef);
   protected readonly models = inject(ModelsStore);
 
   private file: File | null = null;

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, InjectionToken, inject, signal } from '@angular/core';
-import { MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef, setWindowTitle } from '@lab/window-ui';
 
 import { ConnectionService, normalizeServer } from '../connection.service';
 import { SERVER_CONNECTION_LANG } from '../provide-server-connection';
@@ -25,9 +25,10 @@ export const CONNECTION_RELOAD = new InjectionToken<() => void>('CONNECTION_RELO
 })
 export class ConnectionDialog {
   private readonly connection = inject(ConnectionService);
-  protected readonly ref = inject<MatDialogRef<ConnectionDialog, boolean>>(MatDialogRef);
+  protected readonly ref = inject<LabWindowRef<boolean>>(LabWindowRef);
   private readonly reload = inject(CONNECTION_RELOAD);
   protected readonly t = connectionTexts(inject(SERVER_CONNECTION_LANG));
+  protected readonly windowTitle = setWindowTitle(this.t.dialog.title);
 
   protected readonly server = signal(this.connection.server());
   protected readonly token = signal(this.connection.token());

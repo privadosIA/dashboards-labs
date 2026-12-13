@@ -52,6 +52,12 @@
       "@lab/confirm-ui/testing": [
         "./libs/confirm-ui/src/testing/index.ts"
       ],
+      "@lab/window-ui": [
+        "./libs/window-ui/src/public-api.ts"
+      ],
+      "@lab/window-ui/testing": [
+        "./libs/window-ui/src/testing/index.ts"
+      ],
       "@lab/dataset-import": [
         "./libs/dataset-import/src/public-api.ts"
       ],

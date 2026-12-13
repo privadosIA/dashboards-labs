@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { LabWindow } from '@lab/window-ui';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
@@ -33,7 +34,7 @@ export function sizeText(bytes: number): string {
  */
 @Component({
   selector: 'lab-vector-send',
-  imports: [DynamicFormComponent],
+  imports: [LabWindow, DynamicFormComponent],
   templateUrl: './send.html',
   styleUrl: './send.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +49,6 @@ export class VectorSend {
   private readonly lang = inject(VECTOR_EDITOR_LANG);
   protected readonly t = vectorTexts(this.lang).send;
   protected readonly schema = pickSchema('send', { en, es }, this.lang);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly destroyed = inject(DestroyRef);
 
   protected readonly model = signal<Record<string, unknown>>({});
@@ -79,11 +79,6 @@ export class VectorSend {
   private work: Subscription | undefined;
 
   constructor() {
-    effect(() => {
-      const el = this.dialog().nativeElement;
-      if (this.open() && !el.open) el.showModal();
-      else if (!this.open() && el.open) el.close();
-    });
     // Each time it opens it starts from the document: its name, or the one it was opened from.
     effect(() => {
       if (!this.open()) return;
@@ -107,10 +102,6 @@ export class VectorSend {
       level_advanced: true,
       cost_ms: 40,
     });
-  }
-
-  protected backdrop(e: MouseEvent): void {
-    if (e.target === this.dialog().nativeElement) this.open.set(false);
   }
 
   private files(name: string): PartFiles | undefined {

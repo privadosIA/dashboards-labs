@@ -1,5 +1,4 @@
-<h2 mat-dialog-title i18n="@@recipe.title">How this file was made</h2>
-<mat-dialog-content class="recipe" data-testid="recipe-dialog">
+<div class="recipe" data-testid="recipe-dialog">
   <div class="recipe__file">
     @if (thumbnail(); as src) {
       @if (isSong()) {
@@ -96,7 +95,4 @@
       </dl>
     }
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button [mat-dialog-close]="undefined" i18n="@@recipe.close">Close</button>
-</mat-dialog-actions>
+</div>

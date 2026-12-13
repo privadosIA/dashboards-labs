@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { answerConfirm, confirmIsOpen } from '@lab/confirm-ui/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows } from '@lab/window-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 
 import { MODEL_LIBRARY_OPTIONS } from '../../core/options';
@@ -37,7 +37,7 @@ describe('ModelPacks', () => {
   beforeEach(() => {
     library = new InMemoryModelLibrary();
   });
-  afterEach(() => TestBed.inject(MatDialog).closeAll());
+  afterEach(() => closeAllWindows());
 
   it('draws a card for each pack with its state, licence, author and size', async () => {
     await open();

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewContainerRef, computed, inject, input, signal } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { MatButtonModule } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -44,7 +44,7 @@ export class TrackFormComponent {
   protected readonly languages = VOCAL_LANGUAGES;
   protected readonly vocalStyles = VOCAL_STYLES;
   private readonly env = inject(EnvironmentStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly vcr = inject(ViewContainerRef);
   protected readonly whisperReady = this.env.whisperReady;
   protected readonly whisperMissing = this.env.whisperMissing;
@@ -151,12 +151,10 @@ export class TrackFormComponent {
 
   /** Reads a song or a video and proposes its lyrics, language, style, tags, tempo and key for this track. */
   protected openExtract(): void {
-    this.dialog.open<ExtractDialogComponent, ExtractDialogData, boolean>(ExtractDialogComponent, {
+    this.windows.open<boolean, ExtractDialogData>(ExtractDialogComponent, {
       data: { index: this.index() },
-      viewContainerRef: this.vcr,
-      width: '1040px',
-      maxWidth: '95vw',
-      disableClose: false,
+      injector: this.vcr.injector,
+      size: 'large',
     });
   }
 

@@ -6,6 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatBottomSheetModule } from '@angular/material/bottom-sheet';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { Router, provideRouter } from '@angular/router';
 
 import { ImagesManifest } from '../../core/api.models';
@@ -80,7 +81,7 @@ describe('GalleryPageComponent on a phone', () => {
 
   it('keeps the dialog on a wide screen', async () => {
     await setup(false);
-    const open = vi.spyOn(TestBed.inject(MatDialog), 'open');
+    const open = vi.spyOn(TestBed.inject(LabWindowService), 'open').mockReturnValue({} as never);
     (el().querySelector('[data-testid="gallery-image"]') as HTMLElement).click();
     expect(open.mock.calls[0][0]).toBe(GalleryLightboxComponent);
   });

@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { provideLabForms } from '@lab/forms-kit';
 
 import { InMemoryAnimation } from '../../animation/in-memory.adapter';
@@ -21,11 +21,13 @@ const get = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${i
 const decode = (src: string | null): string => decodeURIComponent((src ?? '').replace(/^data:image\/svg\+xml;charset=utf-8,/, ''));
 const src = (el: HTMLElement, id = 'preview-picture') => get(el, id)?.getAttribute('src') ?? null;
 
+const setTitle = vi.fn();
+
 async function open(data: PreviewData, { port = new InMemoryAnimation({ stepMs: 100 }), reduced = false, lang = 'en' as 'es' | 'en' } = {}) {
   stubStorage();
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduced && q.includes('reduce'), addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined }));
   TestBed.configureTestingModule({
-    providers: [...assistTestProviders(), { provide: MUSIC_MOTION_OPTIONS, useValue: { lang, client: 'dashboard-full' } }, provideLabForms({ lang }), { provide: ANIMATION, useValue: port }, { provide: MAT_DIALOG_DATA, useValue: data }],
+    providers: [...assistTestProviders(), { provide: MUSIC_MOTION_OPTIONS, useValue: { lang, client: 'dashboard-full' } }, provideLabForms({ lang }), { provide: ANIMATION, useValue: port }, { provide: LAB_WINDOW_DATA, useValue: data }, { provide: LabWindowRef, useValue: { setTitle, close: () => undefined } }],
   });
   const fixture = TestBed.createComponent(PreviewDialog);
   await settle(fixture);
@@ -37,7 +39,7 @@ describe('PreviewDialog', () => {
 
   it('shows a character large, painted with the colours of a piece, with a button for each pose and each expression', async () => {
     const { el } = await open({ kind: 'character', name: 'bot' });
-    expect(get(el, 'preview-title')!.textContent).toContain('bot');
+    expect(setTitle).toHaveBeenCalledWith(expect.stringContaining('bot'));
     expect(src(el)).toMatch(/^data:image\/svg\+xml/);
     expect(decode(src(el))).not.toContain('var(--');
     expect(get(el, 'pose-idle')!.getAttribute('aria-pressed')).toBe('true');
@@ -139,7 +141,7 @@ describe('PreviewDialog', () => {
 
   it('is in Spanish when the host is', async () => {
     const { el } = await open({ kind: 'character', name: 'bot' }, { lang: 'es' });
-    expect(el.textContent).toContain('Previsualización');
+    expect(setTitle).toHaveBeenCalledWith(expect.stringContaining('Previsualización'));
     expect(get(el, 'preview-play')!.textContent).toContain('Reproducir');
   });
 });

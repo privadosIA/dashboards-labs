@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, model, signal } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 
 import { LanguageService } from '../../core/language';
 import { textsFor } from '../../core/texts';
@@ -30,7 +30,7 @@ export class StartImage {
   /** Which picture this is, for tests and screen readers. */
   readonly testId = input<string>('start-image');
 
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   protected readonly t = textsFor(inject(LanguageService).lang);
   protected readonly error = signal('');
 
@@ -66,8 +66,8 @@ export class StartImage {
   protected retouch(): void {
     const current = this.image();
     if (!current) return;
-    this.dialog
-      .open<RetouchDialog, Image, Image>(RetouchDialog, { data: current, width: '46rem', maxWidth: '95vw', panelClass: 'studio-kit' })
+    this.windows
+      .open<Image, Image>(RetouchDialog, { data: current, panelClass: 'studio-kit', size: 'large' })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.image.set(result);

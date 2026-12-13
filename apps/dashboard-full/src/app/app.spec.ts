@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows, openWindows } from '@lab/window-ui/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { BusyService } from '@lab/busy-ui';
@@ -15,7 +15,7 @@ import { SimpleModeStore } from './core/simple-mode.store';
 
 describe('App shell', () => {
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
   });
 
   it('has the Connection button, which opens the connection box', () => {
@@ -24,7 +24,7 @@ describe('App shell', () => {
     fixture.detectChanges();
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="connection"]')!;
     button.click();
-    expect(TestBed.inject(MatDialog).openDialogs).toHaveLength(1);
+    expect(openWindows()).toHaveLength(1);
   });
 
   it('asks which model tasks can run and which providers they use, so the controls that cannot work are not offered', async () => {
@@ -201,7 +201,7 @@ describe('App shell: section windows', () => {
   });
 
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
   });
 
   it('draws a section with the slim header and without the side navigation', async () => {

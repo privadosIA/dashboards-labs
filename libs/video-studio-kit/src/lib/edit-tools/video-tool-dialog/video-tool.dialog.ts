@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef, LabWindowService, setWindowTitle } from '@lab/window-ui';
 import { MatTooltip } from '@angular/material/tooltip';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 import { TicketService } from '@lab/server-connection';
@@ -46,10 +46,10 @@ export function toSettings(tool: EditToolInfo, model: FormModel): VideoEditReque
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VideoToolDialog {
-  protected readonly tool = inject<EditToolInfo>(MAT_DIALOG_DATA);
-  private readonly ref = inject<MatDialogRef<VideoToolDialog, VideoEdit>>(MatDialogRef);
+  protected readonly tool = inject<EditToolInfo>(LAB_WINDOW_DATA);
+  private readonly ref = inject<LabWindowRef<VideoEdit>>(LabWindowRef);
   private readonly port = inject(VIDEO_EDIT);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   /** Only a tool that takes a motion needs the library. */
   private readonly library = this.tool.acceptsMotion ? inject(MOTION_LIBRARY) : null;
   private readonly destroyRef = inject(DestroyRef);
@@ -57,6 +57,7 @@ export class VideoToolDialog {
   private readonly lang = inject(LanguageService).lang;
   protected readonly t = textsFor(this.lang);
   protected readonly title = computed(() => VIDEO_TOOLS[this.tool.id]?.name(this.t) ?? this.tool.name);
+  protected readonly windowTitle = setWindowTitle(this.title);
   /** The page's own text for the tool (like the list); the server's only when the tool has no entry here. */
   protected readonly description = computed(() => VIDEO_TOOLS[this.tool.id]?.hint(this.t) ?? this.tool.description);
   protected readonly warnings = computed(() => this.t.videoTools.warnings[this.tool.id] ?? []);
@@ -153,7 +154,7 @@ export class VideoToolDialog {
   }
 
   protected openLibrary(): void {
-    this.dialog.open(MotionLibraryDialog, { width: '40rem', maxWidth: '95vw', panelClass: 'studio-kit' });
+    this.windows.open(MotionLibraryDialog, { panelClass: 'studio-kit', size: 'medium' });
   }
 
   protected generate(): void {

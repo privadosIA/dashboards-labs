@@ -2,10 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { Subscription } from 'rxjs';
 
 import { FileRecipe, MAX_RECIPE_FILE_BYTES } from '../../core/api.models';
@@ -32,15 +31,15 @@ export interface RecipeDialogData {
 @Component({
   selector: 'app-recipe-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, OpenFileButtonComponent, RecipeInstallComponent, RecipeModelsComponent, RecipeNotesComponent, RecipeSourcesComponent, RecipeActionsComponent],
+  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, OpenFileButtonComponent, RecipeInstallComponent, RecipeModelsComponent, RecipeNotesComponent, RecipeSourcesComponent, RecipeActionsComponent],
   templateUrl: './recipe-dialog.component.html',
   styleUrl: './recipe-dialog.component.scss',
 })
 export class RecipeDialogComponent {
   private readonly api = inject(ApiService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly data = inject<RecipeDialogData>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<RecipeDialogComponent>);
+  private readonly data = inject<RecipeDialogData>(LAB_WINDOW_DATA);
+  private readonly ref = inject(LabWindowRef);
   private upload: Subscription | null = null;
 
   protected readonly file = signal<File>(this.data.file);

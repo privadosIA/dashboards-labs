@@ -1,5 +1,5 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { Observable, Subject, firstValueFrom, throwError } from 'rxjs';
 
 import { MODEL_LIBRARY_OPTIONS } from '../../core/options';
@@ -73,13 +73,16 @@ async function installed(options: ConstructorParameters<typeof InMemoryModelLibr
   return lib;
 }
 
+const setTitle = vi.fn();
+
 async function open(options: { port?: ModelLibraryPort; lang?: 'es' | 'en'; data?: ViewerData } = {}): Promise<ComponentFixture<ModelViewerDialog>> {
   const port = options.port ?? (await installed());
   await TestBed.configureTestingModule({
     providers: [
       { provide: MODEL_LIBRARY_PORT, useValue: port },
       { provide: MODEL_LIBRARY_OPTIONS, useValue: { lang: options.lang ?? 'en' } },
-      { provide: MAT_DIALOG_DATA, useValue: options.data ?? DATA },
+      { provide: LAB_WINDOW_DATA, useValue: options.data ?? DATA },
+      { provide: LabWindowRef, useValue: { setTitle, close: () => undefined } },
       { provide: VIEWER_ENGINE, useValue: engineModule },
     ],
   }).compileComponents();
@@ -109,7 +112,7 @@ describe('ModelViewerDialog', () => {
     const f = await open();
     expect(q(f, 'viewer-canvas')).not.toBeNull();
     expect(q(f, 'viewer-fallback')).toBeNull();
-    expect(q(f, 'viewer-title')?.textContent).toContain('character-robot');
+    expect(setTitle).toHaveBeenCalledWith(expect.stringContaining('character-robot'));
     expect(q(f, 'viewer-triangles')?.textContent).toContain('12');
     expect(q(f, 'viewer-size')?.textContent).toBeTruthy();
     expect([...(q(f, 'viewer-clips')?.querySelectorAll('option') ?? [])].map((o) => o.textContent?.trim())).toEqual(['idle', 'walk']);
@@ -236,7 +239,7 @@ describe('ModelViewerDialog', () => {
   it('speaks Spanish', async () => {
     const f = await open({ lang: 'es' });
     expect(text(f)).toContain('Vista inicial');
-    expect(q(f, 'viewer-title')?.textContent).toContain('Modelo character-robot');
+    expect(setTitle).toHaveBeenCalledWith(expect.stringContaining('Modelo character-robot'));
     expect(sampleGlb().byteLength).toBeGreaterThan(0);
   });
 });

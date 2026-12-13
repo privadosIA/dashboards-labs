@@ -1,112 +1,108 @@
-<dialog #dialog class="modal" [class.modal--max]="maximized()" [attr.aria-label]="piece() ? t.title(piece()!.n) : null" data-testid="adjust-piece" (close)="onClose()" (pointerdown)="outsideStart($event)" (click)="backdrop($event)" (keydown)="shortcut($event)">
+<lab-window
+  [open]="isOpen()"
+  [title]="piece() ? t.title(piece()!.n) : ''"
+  [note]="span()"
+  size="large"
+  testid="adjust-piece"
+  parts="adjust"
+  [scoped]="true"
+  [flush]="true"
+  [maximizeLabel]="t.maximize"
+  [restoreLabel]="t.restore"
+  [closeLabel]="t.close"
+  [dragHint]="t.dragHint"
+  (closed)="onClose()"
+  (keydown)="shortcut($event)"
+>
   @if (piece(); as p) {
-    <!-- The window is its own busy scope: a job started from inside it veils the window, not the whole application. -->
-    <lab-busy-scope class="window-scope">
-    <div class="box">
-      <header class="bar" data-testid="adjust-bar" [attr.title]="t.dragHint" (pointerdown)="dragStart($event)" (dblclick)="barDoubleClick($event)">
-        <h2 data-testid="adjust-title">{{ t.title(p.n) }}</h2>
-        <span class="vc-note" data-testid="adjust-span">{{ format(p.start) }} – {{ format(p.end) }}</span>
-        <span class="bar__grow"></span>
-        <button type="button" class="bar__button" data-testid="adjust-maximize" [attr.aria-label]="maximized() ? t.restore : t.maximize" [attr.title]="maximized() ? t.restore : t.maximize" [attr.aria-pressed]="maximized()" (click)="toggleMaximized()">
-          @if (maximized()) {
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M5.5 2.5h8v8M2.5 5.5h8v8h-8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
+    @if (store.stopped()) {
+      <p class="vc-note stopped" role="status" data-testid="adjust-stopped">{{ stoppedText }}</p>
+    }
+
+    @if (store.editFailure(); as f) {
+      <p class="refusal" role="alert" data-testid="adjust-failure">{{ f.message }}</p>
+    }
+
+    <div class="body">
+      <section class="col col--lines" aria-labelledby="adjust-lines">
+        <div class="notes">
+          <p class="vc-note">{{ t.notWords }}</p>
+          <p class="vc-note" data-testid="adjust-purpose">{{ t.player.purpose }}</p>
+        </div>
+        <lab-piece-player [piece]="p" [audio]="audio()" />
+
+        <div class="lines-head">
+          <h3 id="adjust-lines" class="vc-title">{{ t.lines }}</h3>
+          @if (lineUndo() || lineRedo()) {
+            <div class="vc-row tight" data-testid="lines-history">
+              <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="lines-undo" [attr.title]="lineUndo() ? t.lineEdit.linesUndo(lineWhat(lineUndo()!)) : null" [disabled]="!lineUndo() || working()" (click)="store.undoLines(p.n)">{{ lineUndo() ? t.lineEdit.linesUndo(lineWhat(lineUndo()!)) : t.lineEdit.linesUndoPlain }}</button>
+              <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="lines-redo" [attr.title]="lineRedo() ? t.lineEdit.linesRedo(lineWhat(lineRedo()!)) : null" [disabled]="!lineRedo() || working()" (click)="store.redoLines(p.n)">{{ lineRedo() ? t.lineEdit.linesRedo(lineWhat(lineRedo()!)) : t.lineEdit.linesRedoPlain }}</button>
+            </div>
+          }
+        </div>
+        <ul class="lines" appAutoAnimate>
+          @for (l of p.lines; track $index; let i = $index) {
+            <li class="line" data-testid="adjust-line" [class.line--now]="i === lit()" [attr.aria-current]="i === lit() ? 'true' : null" [attr.data-heard]="l.heard ?? 'yes'" [attr.data-edited]="l.edited ? 'true' : null">
+              <lab-line-editor [line]="l" [piece]="p.n" [span]="p" [now]="now()" [audioUrl]="audio()?.url ?? null" [index]="i" [playable]="!!audio()" (play)="playFrom(l)" (seek)="seekTo($event)" (preview)="hearRange($event)" />
+            </li>
+          } @empty {
+            <li class="vc-note">{{ t.noLines }}</li>
+          }
+        </ul>
+        @if (hasCorrected()) {
+          <p class="vc-note" data-testid="adjust-lines-pace">{{ t.lineEdit.pace }}</p>
+        }
+        @if (store.chop()?.linesEdited) {
+          <p class="vc-note" data-testid="adjust-lines-notes">{{ t.lineEdit.gap }} {{ t.lineEdit.newChop }}</p>
+        }
+      </section>
+
+      <aside class="col col--tools">
+        <section class="tool" aria-labelledby="adjust-move">
+          <h3 id="adjust-move" class="tool__title">{{ t.moveTitle }}</h3>
+          @if (moveRange(); as r) {
+            <div class="vc-row tight">
+              <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-earlier" [attr.aria-label]="t.earlier" [attr.title]="t.earlier" (click)="nudge(-1)">−</button>
+              <input class="time" type="number" inputmode="decimal" step="0.04" data-testid="adjust-move-at" [attr.aria-label]="t.moveAt" [value]="moveAt()" (input)="type('move', $event)" />
+              <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-later" [attr.aria-label]="t.later" [attr.title]="t.later" (click)="nudge(1)">+</button>
+              <button type="button" class="vc-btn vc-btn--small vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-move" [disabled]="!canMove()" (click)="move()">{{ working() ? t.working : t.moveRun }}</button>
+            </div>
+            <p class="vc-note">{{ t.between(format(r.from), format(r.to)) }}</p>
           } @else {
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2.5 2.5h11v11h-11z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
-          }
-        </button>
-        <button type="button" class="bar__button" data-testid="adjust-close" [attr.aria-label]="t.close" [attr.title]="t.close" (click)="close()">×</button>
-      </header>
-
-      @if (store.stopped()) {
-        <p class="vc-note stopped" role="status" data-testid="adjust-stopped">{{ stoppedText }}</p>
-      }
-
-      @if (store.editFailure(); as f) {
-        <p class="refusal" role="alert" data-testid="adjust-failure">{{ f.message }}</p>
-      }
-
-      <div class="body">
-        <section class="col col--lines" aria-labelledby="adjust-lines">
-          <div class="notes">
-            <p class="vc-note">{{ t.notWords }}</p>
-            <p class="vc-note" data-testid="adjust-purpose">{{ t.player.purpose }}</p>
-          </div>
-          <lab-piece-player [piece]="p" [audio]="audio()" />
-
-          <div class="lines-head">
-            <h3 id="adjust-lines" class="vc-title">{{ t.lines }}</h3>
-            @if (lineUndo() || lineRedo()) {
-              <div class="vc-row tight" data-testid="lines-history">
-                <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="lines-undo" [attr.title]="lineUndo() ? t.lineEdit.linesUndo(lineWhat(lineUndo()!)) : null" [disabled]="!lineUndo() || working()" (click)="store.undoLines(p.n)">{{ lineUndo() ? t.lineEdit.linesUndo(lineWhat(lineUndo()!)) : t.lineEdit.linesUndoPlain }}</button>
-                <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="lines-redo" [attr.title]="lineRedo() ? t.lineEdit.linesRedo(lineWhat(lineRedo()!)) : null" [disabled]="!lineRedo() || working()" (click)="store.redoLines(p.n)">{{ lineRedo() ? t.lineEdit.linesRedo(lineWhat(lineRedo()!)) : t.lineEdit.linesRedoPlain }}</button>
-              </div>
-            }
-          </div>
-          <ul class="lines" appAutoAnimate>
-            @for (l of p.lines; track $index; let i = $index) {
-              <li class="line" data-testid="adjust-line" [class.line--now]="i === lit()" [attr.aria-current]="i === lit() ? 'true' : null" [attr.data-heard]="l.heard ?? 'yes'" [attr.data-edited]="l.edited ? 'true' : null">
-                <lab-line-editor [line]="l" [piece]="p.n" [span]="p" [now]="now()" [audioUrl]="audio()?.url ?? null" [index]="i" [playable]="!!audio()" (play)="playFrom(l)" (seek)="seekTo($event)" (preview)="hearRange($event)" />
-              </li>
-            } @empty {
-              <li class="vc-note">{{ t.noLines }}</li>
-            }
-          </ul>
-          @if (hasCorrected()) {
-            <p class="vc-note" data-testid="adjust-lines-pace">{{ t.lineEdit.pace }}</p>
-          }
-          @if (store.chop()?.linesEdited) {
-            <p class="vc-note" data-testid="adjust-lines-notes">{{ t.lineEdit.gap }} {{ t.lineEdit.newChop }}</p>
+            <p class="vc-note" data-testid="adjust-first">{{ t.firstNote }}</p>
           }
         </section>
 
-        <aside class="col col--tools">
-          <section class="tool" aria-labelledby="adjust-move">
-            <h3 id="adjust-move" class="tool__title">{{ t.moveTitle }}</h3>
-            @if (moveRange(); as r) {
-              <div class="vc-row tight">
-                <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-earlier" [attr.aria-label]="t.earlier" [attr.title]="t.earlier" (click)="nudge(-1)">−</button>
-                <input class="time" type="number" inputmode="decimal" step="0.04" data-testid="adjust-move-at" [attr.aria-label]="t.moveAt" [value]="moveAt()" (input)="type('move', $event)" />
-                <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-later" [attr.aria-label]="t.later" [attr.title]="t.later" (click)="nudge(1)">+</button>
-                <button type="button" class="vc-btn vc-btn--small vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-move" [disabled]="!canMove()" (click)="move()">{{ working() ? t.working : t.moveRun }}</button>
-              </div>
-              <p class="vc-note">{{ t.between(format(r.from), format(r.to)) }}</p>
-            } @else {
-              <p class="vc-note" data-testid="adjust-first">{{ t.firstNote }}</p>
-            }
-          </section>
-
-          <section class="tool" aria-labelledby="adjust-split">
-            <h3 id="adjust-split" class="tool__title">{{ t.splitTitle }}</h3>
-            <div class="vc-row tight">
-              <input class="time" type="number" inputmode="decimal" step="0.04" data-testid="adjust-split-at" [attr.aria-label]="t.splitAt" [value]="splitAt()" (input)="type('split', $event)" />
-              <button type="button" class="vc-btn vc-btn--small vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-split" [disabled]="!canSplit()" (click)="split()">{{ t.splitRun }}</button>
-            </div>
-            @if (splitRange(); as r) {
-              <p class="vc-note">{{ t.inside(format(r.from), format(r.to)) }}</p>
-            }
-          </section>
-
-          <div class="tool">
-            <div class="vc-row tight">
-              <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-join" [attr.title]="t.joinFull" [attr.aria-label]="t.joinFull" [disabled]="!canJoin()" (click)="join()">{{ t.join }}</button>
-              <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-delete" [attr.title]="t.deleteCutFull" [attr.aria-label]="t.deleteCutFull" [disabled]="!canDelete()" [labConfirmDelete]="deleteCutRequest(p.n)" (confirmed)="deleteCut()">{{ t.deleteCut }}</button>
-            </div>
-            @if (!next()) {
-              <p class="vc-note" data-testid="adjust-last">{{ t.lastNote }}</p>
-            }
-            <label class="check vc-note">
-              <input type="checkbox" data-testid="adjust-nosnap" [checked]="noSnap()" (change)="noSnap.set($any($event.target).checked)" />
-              <span>{{ t.noSnap }}</span>
-            </label>
+        <section class="tool" aria-labelledby="adjust-split">
+          <h3 id="adjust-split" class="tool__title">{{ t.splitTitle }}</h3>
+          <div class="vc-row tight">
+            <input class="time" type="number" inputmode="decimal" step="0.04" data-testid="adjust-split-at" [attr.aria-label]="t.splitAt" [value]="splitAt()" (input)="type('split', $event)" />
+            <button type="button" class="vc-btn vc-btn--small vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-split" [disabled]="!canSplit()" (click)="split()">{{ t.splitRun }}</button>
           </div>
-
-          @if (!p.outro) {
-            <lab-add-line class="tool" [piece]="p" />
+          @if (splitRange(); as r) {
+            <p class="vc-note">{{ t.inside(format(r.from), format(r.to)) }}</p>
           }
-          <lab-chop-history [inWindow]="true" />
-        </aside>
-      </div>
+        </section>
+
+        <div class="tool">
+          <div class="vc-row tight">
+            <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-join" [attr.title]="t.joinFull" [attr.aria-label]="t.joinFull" [disabled]="!canJoin()" (click)="join()">{{ t.join }}</button>
+            <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="adjust-delete" [attr.title]="t.deleteCutFull" [attr.aria-label]="t.deleteCutFull" [disabled]="!canDelete()" [labConfirmDelete]="deleteCutRequest(p.n)" (confirmed)="deleteCut()">{{ t.deleteCut }}</button>
+          </div>
+          @if (!next()) {
+            <p class="vc-note" data-testid="adjust-last">{{ t.lastNote }}</p>
+          }
+          <label class="check vc-note">
+            <input type="checkbox" data-testid="adjust-nosnap" [checked]="noSnap()" (change)="noSnap.set($any($event.target).checked)" />
+            <span>{{ t.noSnap }}</span>
+          </label>
+        </div>
+
+        @if (!p.outro) {
+          <lab-add-line class="tool" [piece]="p" />
+        }
+        <lab-chop-history [inWindow]="true" />
+      </aside>
     </div>
-    </lab-busy-scope>
   }
-</dialog>
+</lab-window>

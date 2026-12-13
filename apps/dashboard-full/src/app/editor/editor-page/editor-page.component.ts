@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input } from '@angular/core';
+import { LabWindowService } from '@lab/window-ui';
 import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
@@ -48,7 +48,7 @@ export class EditorPageComponent implements OnInit {
   protected readonly store = inject(EditorStore);
   private readonly env = inject(EnvironmentStore);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
 
   /** The new-project dialog could not write the style and quality it was given. */
   protected readonly choiceNotApplied =
@@ -87,11 +87,8 @@ export class EditorPageComponent implements OnInit {
    */
   protected openHistory(): void {
     const id = this.id();
-    this.dialog.open<ProjectHistoryDialogComponent, ProjectHistoryData>(ProjectHistoryDialogComponent, {
-      data: { projectId: id, unsaved: this.store.dirty(), onRestored: () => void this.store.load(id) },
-      width: '44rem',
-      maxWidth: '95vw',
-    });
+    this.windows.open<undefined, ProjectHistoryData>(ProjectHistoryDialogComponent, {
+      data: { projectId: id, unsaved: this.store.dirty(), onRestored: () => void this.store.load(id) }, size: 'large' });
   }
 
   protected async discard(): Promise<void> {

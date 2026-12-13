@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import '@lab/confirm-ui/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows } from '@lab/window-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 import { of, throwError } from 'rxjs';
 
@@ -78,7 +78,7 @@ async function ask(fixture: ComponentFixture<unknown>, testid: string, answer: '
 
 describe('ProposePanel', () => {
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     vi.unstubAllGlobals();
   });
 

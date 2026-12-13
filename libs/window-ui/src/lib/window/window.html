@@ -1,0 +1,57 @@
+<dialog
+  #dialog
+  class="modal"
+  [class]="windowClass()"
+  [class.modal--max]="maximized()"
+  [class.modal--small]="size() === 'small'"
+  [class.modal--medium]="size() === 'medium'"
+  [class.modal--large]="size() === 'large'"
+  [attr.aria-label]="title()"
+  [attr.data-testid]="testid()"
+  (close)="closedNow()"
+  (pointerdown)="outsideStart($event)"
+  (click)="backdrop($event)"
+>
+  @if (scoped()) {
+    <!-- The window is its own busy scope: a job started from inside it veils the window, not the whole application. -->
+    <lab-busy-scope class="window-scope">
+      <ng-container [ngTemplateOutlet]="box" />
+    </lab-busy-scope>
+  } @else {
+    <ng-container [ngTemplateOutlet]="box" />
+  }
+</dialog>
+
+<ng-template #box>
+  <div class="box">
+    <header class="bar" [attr.data-testid]="part('bar')" [attr.title]="hint()" (pointerdown)="dragStart($event)" (dblclick)="barDoubleClick($event)">
+      <h2 [attr.data-testid]="part('title')">{{ title() }}</h2>
+      @if (note()) {
+        <span class="bar__note" [attr.data-testid]="part('note')">{{ note() }}</span>
+      }
+      <span class="bar__grow"></span>
+      <button
+        type="button"
+        class="bar__button"
+        [attr.data-testid]="part('maximize')"
+        [attr.aria-label]="maximized() ? restoreText() : maximizeText()"
+        [attr.title]="maximized() ? restoreText() : maximizeText()"
+        [attr.aria-pressed]="maximized()"
+        (click)="toggleMaximized()"
+      >
+        @if (maximized()) {
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M5.5 2.5h8v8M2.5 5.5h8v8h-8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
+        } @else {
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2.5 2.5h11v11h-11z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
+        }
+      </button>
+      <button type="button" class="bar__button" [attr.data-testid]="part('close')" [attr.aria-label]="closeText()" [attr.title]="closeText()" (click)="close()">×</button>
+    </header>
+    <div class="content" [class.content--padded]="!flush()">
+      <ng-content />
+    </div>
+    <footer class="foot">
+      <ng-content select="[labWindowFooter]" />
+    </footer>
+  </div>
+</ng-template>

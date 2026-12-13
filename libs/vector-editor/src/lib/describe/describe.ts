@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { LabWindow } from '@lab/window-ui';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DynamicFormComponent, type DfFormSchema } from '@core/dynamic-forms';
 import { type Assistant, AssistantPicker } from '@lab/assist-kit';
@@ -21,7 +22,7 @@ const reason = (e: unknown): string => (e instanceof Error ? e.message : String(
  */
 @Component({
   selector: 'lab-vector-describe',
-  imports: [AssistantPicker, DynamicFormComponent],
+  imports: [LabWindow, AssistantPicker, DynamicFormComponent],
   templateUrl: './describe.html',
   styleUrl: './describe.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,7 +38,6 @@ export class VectorDescribe {
   private readonly lang = inject(VECTOR_EDITOR_LANG);
   protected readonly t = vectorTexts(this.lang).describe;
   private readonly base = pickSchema('describe', { en, es }, this.lang);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly destroyed = inject(DestroyRef);
 
   /** The installed models; `null` until they are read and when they cannot be (no assistant): then the choice is left out. */
@@ -57,11 +57,6 @@ export class VectorDescribe {
   private work: Subscription | undefined;
 
   constructor() {
-    effect(() => {
-      const el = this.dialog().nativeElement;
-      if (this.open() && !el.open) el.showModal();
-      else if (!this.open() && el.open) el.close();
-    });
     // Each time it opens it starts empty and reads the models again; closing stops whatever is being written.
     effect(() => {
       if (this.open()) untracked(() => this.reset());
@@ -99,10 +94,6 @@ export class VectorDescribe {
     const fitting = (name: string): boolean => m.models.some((x) => x.name === name && x.fits);
     const wanted = [this.preferred(), m.default].find((n) => !!n && fitting(n));
     return wanted ?? m.models.find((x) => x.fits)?.name ?? m.default;
-  }
-
-  protected backdrop(e: MouseEvent): void {
-    if (e.target === this.dialog().nativeElement) this.open.set(false);
   }
 
   protected write(): void {

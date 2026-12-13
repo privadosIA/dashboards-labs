@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -51,8 +51,7 @@ interface Draft {
 @Component({
   selector: 'app-extract-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    MatDialogModule,
+  imports: [LabWindowClose, 
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -70,8 +69,9 @@ interface Draft {
   styleUrl: './extract-dialog.component.scss',
 })
 export class ExtractDialogComponent {
-  protected readonly data = inject<ExtractDialogData>(MAT_DIALOG_DATA);
-  private readonly ref = inject<MatDialogRef<ExtractDialogComponent, boolean>>(MatDialogRef);
+  protected readonly windowTitle = setWindowTitle($localize`:@@extract.title:Take it from a video or audio`);
+  protected readonly data = inject<ExtractDialogData>(LAB_WINDOW_DATA);
+  private readonly ref = inject<LabWindowRef<boolean>>(LabWindowRef);
   protected readonly music = inject(MusicStore);
   protected readonly extract = inject(SongExtractStore);
   private readonly env = inject(EnvironmentStore);

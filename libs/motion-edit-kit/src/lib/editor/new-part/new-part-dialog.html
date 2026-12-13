@@ -1,11 +1,7 @@
-<dialog #dialog class="modal" [attr.aria-label]="t.title" data-testid="new-part" (close)="open.set(false)" (click)="backdrop($event)">
+<lab-window [open]="open()" [title]="t.title" size="large" testid="new-part" parts="new-part" [closeLabel]="t.close" (closed)="open.set(false)">
   @if (open()) {
     <div class="box">
-      <header class="bar">
-        <h2>{{ t.title }}</h2>
-        <button type="button" class="close" data-testid="new-part-close" [attr.aria-label]="t.close" [attr.title]="t.close" (click)="open.set(false)">×</button>
-      </header>
-
+      
       @if (current(); as id) {
         <button type="button" class="ctl back" data-testid="new-part-back" (click)="current.set(null)">← {{ t.back }}</button>
         <app-draft-view [id]="id" (approved)="onApproved($event)" (closed)="current.set(null)" (changed)="refresh()" />
@@ -62,4 +58,4 @@
       }
     </div>
   }
-</dialog>
+</lab-window>

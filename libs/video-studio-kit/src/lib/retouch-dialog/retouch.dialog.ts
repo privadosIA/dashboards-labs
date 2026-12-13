@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { DfSlotDirective, DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
 
@@ -39,13 +39,14 @@ const toRequest = (image: StartImage, m: FormModel): EditRequest => ({
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RetouchDialog {
-  protected readonly image = inject<StartImage>(MAT_DIALOG_DATA);
+  protected readonly image = inject<StartImage>(LAB_WINDOW_DATA);
   /** The in-memory adapter gives the original image back: only then does the dialog say so. */
   protected readonly simulated = inject(VIDEO_STUDIO_OPTIONS, { optional: true })?.memory === true;
-  private readonly ref = inject<MatDialogRef<RetouchDialog, StartImage>>(MatDialogRef);
+  private readonly ref = inject<LabWindowRef<StartImage>>(LabWindowRef);
   private readonly port = inject(IMAGE_EDIT);
   private readonly lang = inject(LanguageService).lang;
   protected readonly t = textsFor(this.lang);
+  protected readonly windowTitle = setWindowTitle(this.t.retouch.title);
   private readonly baseSchema = pickSchema('retouch', { en, es }, this.lang);
 
   private readonly models = toSignal(this.port.models(), { initialValue: [] });

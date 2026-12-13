@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, LabWindowService, setWindowTitle } from '@lab/window-ui';
 import { Observable } from 'rxjs';
 
 import { GenerationMetadata } from '../../core/api.models';
@@ -32,12 +32,13 @@ export interface MetadataSelection {
 @Component({
   selector: 'app-metadata-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule],
+  imports: [LabWindowClose, MatButtonModule, MatCheckboxModule],
   templateUrl: './metadata-dialog.component.html',
   styleUrl: './metadata-dialog.component.scss',
 })
 export class MetadataDialogComponent {
-  protected readonly data = inject<MetadataDialogData>(MAT_DIALOG_DATA);
+  protected readonly windowTitle = setWindowTitle($localize`:@@meta.title:This image carries generation data`);
+  protected readonly data = inject<MetadataDialogData>(LAB_WINDOW_DATA);
   private readonly m = this.data.metadata;
 
   protected readonly prompt = signal(!!this.m.prompt && !this.data.hasPrompt);
@@ -59,13 +60,7 @@ export class MetadataDialogComponent {
   }
 }
 
-/** Opens the dialog; emits the chosen fields, or null when the user declines. */
-export function openMetadataDialog(dialog: MatDialog, data: MetadataDialogData): Observable<MetadataSelection | null> {
-  return dialog
-    .open<MetadataDialogComponent, MetadataDialogData, MetadataSelection | null>(MetadataDialogComponent, {
-      data,
-      autoFocus: 'first-tabbable',
-      width: '560px',
-    })
-    .afterClosed() as Observable<MetadataSelection | null>;
+/** Opens the window; emits the chosen fields, or null when the user declines. */
+export function openMetadataDialog(windows: LabWindowService, data: MetadataDialogData): Observable<MetadataSelection | null> {
+  return windows.open<MetadataSelection | null, MetadataDialogData>(MetadataDialogComponent, { data, size: 'medium' }).afterClosed() as Observable<MetadataSelection | null>;
 }

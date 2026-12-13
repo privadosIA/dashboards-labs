@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import '@lab/confirm-ui/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows } from '@lab/window-ui/testing';
 import { Router, provideRouter } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 
@@ -98,7 +98,7 @@ async function answer(fixture: ComponentFixture<unknown>, testid: 'confirm' | 'c
 
 describe('PiecesPage', () => {
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     vi.unstubAllGlobals();
   });
 

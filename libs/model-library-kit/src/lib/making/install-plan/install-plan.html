@@ -1,5 +1,4 @@
-<h2 mat-dialog-title>{{ t.title(data.label) }}</h2>
-<mat-dialog-content class="content">
+<div class="content">
   @if (loading()) {
     <p class="note" role="status" data-testid="plan-loading">{{ t.loading }}</p>
   }
@@ -67,11 +66,11 @@
   @if (problem(); as why) {
     <p class="problem" role="alert" data-testid="plan-problem"><mat-icon inline>error</mat-icon><span class="data">{{ why }}</span></p>
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button type="button" data-testid="plan-cancel" mat-dialog-close>{{ t.cancel }}</button>
+</div>
+<div class="lab-window-actions">
+  <button mat-button type="button" data-testid="plan-cancel" labWindowClose>{{ t.cancel }}</button>
   <button mat-flat-button type="button" data-testid="plan-confirm" [disabled]="!canConfirm()" (click)="confirm()">
     <mat-icon>download</mat-icon>
     {{ t.confirm }}
   </button>
-</mat-dialog-actions>
+</div>

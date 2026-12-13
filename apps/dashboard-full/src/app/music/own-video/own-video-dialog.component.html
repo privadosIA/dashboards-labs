@@ -1,5 +1,4 @@
-<h2 mat-dialog-title i18n="@@ownVideo.title">Lyrics over your video</h2>
-<mat-dialog-content class="own" data-testid="own-video-dialog">
+<div class="own" data-testid="own-video-dialog">
   <p i18n="@@ownVideo.intro">
     Use a video you already have. The server keeps its sound as the song and makes a piece with your video behind the lyrics, at its size and frame rate; the video does not move or change. When it is made you hear the words in the editor, where you can review them, change the design and draw the video, which keeps your video's own sound.
   </p>
@@ -95,9 +94,9 @@
       <ng-container i18n="@@ownVideo.rights">The video, its music and its lyrics are mine, or I have permission to use them</ng-container>
     </mat-checkbox>
   </fieldset>
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button type="button" mat-dialog-close data-testid="own-video-cancel" [disabled]="video.adding()" i18n="@@ownVideo.cancel">Cancel</button>
+</div>
+<div class="lab-window-actions">
+  <button mat-button type="button" labWindowClose data-testid="own-video-cancel" [disabled]="video.adding()" i18n="@@ownVideo.cancel">Cancel</button>
   <button mat-flat-button type="button" data-testid="own-video-add" [disabled]="!video.canAdd()" (click)="add()">
     @if (video.adding()) {
       <mat-spinner diameter="18" />
@@ -106,4 +105,4 @@
     }
     <ng-container i18n="@@ownVideo.add">Make the lyric video</ng-container>
   </button>
-</mat-dialog-actions>
+</div>

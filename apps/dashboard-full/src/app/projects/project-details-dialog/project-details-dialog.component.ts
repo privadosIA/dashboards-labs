@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { DfFormSchema, DynamicFormComponent } from '@core/dynamic-forms';
 
@@ -26,13 +26,14 @@ export interface ProjectDetailsData {
 @Component({
   selector: 'app-project-details-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DynamicFormComponent, MatDialogModule, MatButtonModule, MatProgressBarModule],
+  imports: [LabWindowClose, DynamicFormComponent, MatButtonModule, MatProgressBarModule],
   templateUrl: './project-details-dialog.component.html',
   styleUrl: './project-details-dialog.component.scss',
 })
 export class ProjectDetailsDialogComponent {
-  protected readonly data = inject<ProjectDetailsData>(MAT_DIALOG_DATA);
-  private readonly ref = inject<MatDialogRef<ProjectDetailsDialogComponent, ProjectSummary | undefined>>(MatDialogRef);
+  protected readonly windowTitle = setWindowTitle($localize`:@@projectDetails.title:Project details`);
+  protected readonly data = inject<ProjectDetailsData>(LAB_WINDOW_DATA);
+  private readonly ref = inject<LabWindowRef<ProjectSummary | undefined>>(LabWindowRef);
   private readonly store = inject(ProjectsStore);
   private readonly env = inject(EnvironmentStore);
   /** The labels the server knows: offered while the client is typed (any valid name may still be written). */

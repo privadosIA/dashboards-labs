@@ -1,5 +1,4 @@
-<h2 mat-dialog-title>{{ t.title }}</h2>
-<mat-dialog-content class="content">
+<div class="content">
   <dynamic-form [schema]="schema" [(model)]="model" [showDefaultActions]="false" showErrors="touched" (statusChange)="valid.set($event === 'VALID')" />
 
   <div class="zip">
@@ -13,11 +12,11 @@
   @if (problem(); as why) {
     <p class="problem" role="alert" data-testid="import-problem"><mat-icon inline>error</mat-icon><span class="data">{{ why }}</span></p>
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button type="button" data-testid="import-cancel" mat-dialog-close>{{ t.cancel }}</button>
+</div>
+<div class="lab-window-actions">
+  <button mat-button type="button" data-testid="import-cancel" labWindowClose>{{ t.cancel }}</button>
   <button mat-flat-button type="button" data-testid="import-send" [disabled]="!canSend()" (click)="send()">
     <mat-icon>upload</mat-icon>
     {{ sending() ? t.sending : t.send }}
   </button>
-</mat-dialog-actions>
+</div>

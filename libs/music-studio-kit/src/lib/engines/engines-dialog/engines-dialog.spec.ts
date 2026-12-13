@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef } from '@lab/window-ui';
 import { firstValueFrom, throwError } from 'rxjs';
 
 import { stubStorage } from '../../../testing/memory-storage';
@@ -14,7 +14,7 @@ async function draw(options: InMemoryOptions = {}, patch?: (port: InMemorySongs)
   const port = new InMemorySongs({ pace: 10, ...options });
   patch?.(port);
   const close = vi.fn();
-  TestBed.configureTestingModule({ providers: [{ provide: SONGS, useValue: port }, { provide: MatDialogRef, useValue: { close } }] });
+  TestBed.configureTestingModule({ providers: [{ provide: SONGS, useValue: port }, { provide: LabWindowRef, useValue: { setTitle: () => undefined, close } }] });
   const fixture = TestBed.createComponent(EnginesDialog);
   await settle(fixture);
   return { fixture, port, close };
@@ -107,10 +107,8 @@ describe('EnginesDialog', () => {
     expect(q(muq.fixture, '[data-testid=engine-stop-muq]')).toBeNull();
   });
 
-  it('says the state could not be read when the server does not answer, and closes', async () => {
-    const { fixture, close } = await draw({}, (port) => vi.spyOn(port, 'containers').mockReturnValue(throwError(() => new Error('down'))));
+  it('says the state could not be read when the server does not answer', async () => {
+    const { fixture } = await draw({}, (port) => vi.spyOn(port, 'containers').mockReturnValue(throwError(() => new Error('down'))));
     expect(text(fixture, '[data-testid=engines-unreadable]')).toBe('The state of the engines could not be read.');
-    await click(fixture, '[data-testid=engines-close]');
-    expect(close).toHaveBeenCalled();
   });
 });

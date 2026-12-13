@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { ConfirmService } from '@lab/confirm-ui';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
@@ -171,12 +171,12 @@ describe('MotionPageComponent', () => {
 
     it('opening the window shares the page: edits made there are kept and saved from the editor', async () => {
       await open({ page: longTimeline });
-      const dialog = TestBed.inject(MatDialog);
-      const opened = vi.spyOn(dialog, 'open').mockReturnValue({ close: () => undefined } as never);
+      const windows = TestBed.inject(LabWindowService);
+      const opened = vi.spyOn(windows, 'open').mockReturnValue({ close: () => undefined } as never);
       (q('[data-testid=timeline-open]') as HTMLButtonElement).click();
-      const [component, config] = opened.mock.calls[0] as unknown as [unknown, { data: TimelineSession; panelClass: string }];
+      const [component, config] = opened.mock.calls[0] as unknown as [unknown, { data: TimelineSession; size: string }];
       expect(component).toBe(MotionTimelineDialogComponent);
-      expect(config.panelClass).toBe('mo-resizable-dialog');
+      expect(config.size).toBe('large');
       const session = config.data;
       expect(session.page()?.duration).toBe(6);
       expect(session.timeline()?.tracks[0].id).toBe('title');

@@ -2,7 +2,7 @@ import type { EnvironmentProviders, Provider } from '@angular/core';
 import '@lab/confirm-ui/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows, openWindows } from '@lab/window-ui/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { BusyService } from '@lab/busy-ui';
 import { provideLabForms } from '@lab/forms-kit';
@@ -60,7 +60,7 @@ function setup(lang: 'es' | 'en' = 'en', extra: (Provider | EnvironmentProviders
   const choose = async (name: string) => {
     await pickIn('row-model', name);
   };
-  const dialogs = () => TestBed.inject(MatDialog).openDialogs.length;
+  const dialogs = () => openWindows().length;
   const button = (label: string, root: ParentNode = el) => all('button', root).find((b) => b.textContent?.trim() === label);
   const states = () => all('app-history li').map((li) => li.getAttribute('data-state'));
   return { fixture, adapter, notifier, el, q, all, settle, type, pickIn, rowValue, choose, generate, button, states, dialogs };
@@ -69,7 +69,7 @@ function setup(lang: 'es' | 'en' = 'en', extra: (Provider | EnvironmentProviders
 describe('StudioPage', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });

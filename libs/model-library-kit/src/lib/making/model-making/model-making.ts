@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, output, untracked } from '@angular/core';
+import { LabWindowService } from '@lab/window-ui';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { AutoAnimateDirective } from '@lab/motion-ui';
 
@@ -25,7 +25,7 @@ import { ModelGenerations } from '../model-generations/model-generations';
 })
 export class ModelMaking {
   protected readonly store = inject(MakingStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   protected readonly t = textsFor(inject(LanguageService).lang).making;
   readonly made = output<void>();
   readonly showModel = output<string>();
@@ -44,6 +44,6 @@ export class ModelMaking {
 
   protected open(): void {
     // the dialog is made at the root: it gets the store through its data, not through the injector
-    this.dialog.open(GenerateModel, { data: this.store, width: '36rem', maxWidth: '92vw' });
+    this.windows.open(GenerateModel, { data: this.store, size: 'large' });
   }
 }

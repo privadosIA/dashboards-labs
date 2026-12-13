@@ -1,8 +1,4 @@
-<div class="head">
-  <h2 mat-dialog-title class="title data" data-testid="viewer-title">{{ title() }}</h2>
-  <button mat-icon-button type="button" mat-dialog-close [attr.aria-label]="t.close" data-testid="viewer-close"><mat-icon>close</mat-icon></button>
-</div>
-<mat-dialog-content class="content">
+<div class="content">
   <div class="layout">
     <div class="stage" #stage [attr.data-phase]="phase()">
       @if (phase() === 'loading' || phase() === 'ready') {
@@ -107,4 +103,4 @@
       </dl>
     </div>
   </div>
-</mat-dialog-content>
+</div>

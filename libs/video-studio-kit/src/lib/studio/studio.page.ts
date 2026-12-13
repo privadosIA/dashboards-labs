@@ -1,8 +1,8 @@
 import { DOCUMENT } from '@angular/common';
+import { LabWindowService } from '@lab/window-ui';
 import { ConfirmService, type ConfirmRequest } from '@lab/confirm-ui';
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { filter, from, switchMap } from 'rxjs';
 
@@ -41,7 +41,7 @@ const canFailNext = (port: object): port is CanFailNext => typeof (port as Parti
 export class StudioPage {
   private readonly port = inject(VIDEO_GENERATION);
   private readonly editPort = inject(VIDEO_EDIT);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly confirm = inject(ConfirmService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly notifier = inject(Notifier);
@@ -110,8 +110,8 @@ export class StudioPage {
   }
 
   protected open(generation: Generation): void {
-    this.dialog
-      .open<ViewerDialog, Generation, ViewerAction>(ViewerDialog, { data: generation, width: '40rem', maxWidth: '95vw' })
+    this.windows
+      .open<ViewerAction, Generation>(ViewerDialog, { data: generation, size: 'large' })
       .afterClosed()
       .subscribe((action) => {
         if (action === 'repeat') this.repeat(generation);
@@ -134,8 +134,8 @@ export class StudioPage {
   }
 
   protected openEdit(edit: VideoEdit): void {
-    this.dialog
-      .open<EditViewerDialog, VideoEdit, EditViewerAction>(EditViewerDialog, { data: edit, width: '40rem', maxWidth: '95vw' })
+    this.windows
+      .open<EditViewerAction, VideoEdit>(EditViewerDialog, { data: edit, size: 'large' })
       .afterClosed()
       .subscribe((action) => {
         if (action === 'remove') this.removeEdit(edit);

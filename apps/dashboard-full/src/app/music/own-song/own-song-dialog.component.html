@@ -1,5 +1,4 @@
-<h2 mat-dialog-title i18n="@@ownSong.title">Add a song of your own</h2>
-<mat-dialog-content class="own" data-testid="own-song-dialog">
+<div class="own" data-testid="own-song-dialog">
   <p i18n="@@ownSong.intro">
     Use a song you already have. It is copied into the project as it is: nothing is composed, so no music engine is needed. Then it works like any other song: you can make its music video.
   </p>
@@ -64,7 +63,7 @@
     } @else if (whisperMissing() === 'model') {
       <span class="own__hint" data-testid="own-song-no-whisper">
         <ng-container i18n="@@ownSong.noModel">The Whisper model is missing.</ng-container>
-        <a mat-dialog-close routerLink="/models" i18n="@@ownSong.seeModels">Install it in Models (Music tab)</a>
+        <a labWindowClose routerLink="/models" i18n="@@ownSong.seeModels">Install it in Models (Music tab)</a>
       </span>
     } @else {
       <span class="own__hint" i18n="@@ownSong.transcribeHint">It reads what it hears and puts it in the box so that you review it: nothing is saved until you add the song.</span>
@@ -80,9 +79,9 @@
       <ng-container i18n="@@ownSong.rights">The song and its lyrics are mine, or I have permission to use them</ng-container>
     </mat-checkbox>
   </fieldset>
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button type="button" mat-dialog-close data-testid="own-song-cancel" [disabled]="song.adding()" i18n="@@ownSong.cancel">Cancel</button>
+</div>
+<div class="lab-window-actions">
+  <button mat-button type="button" labWindowClose data-testid="own-song-cancel" [disabled]="song.adding()" i18n="@@ownSong.cancel">Cancel</button>
   <button mat-flat-button type="button" data-testid="own-song-add" [disabled]="!song.canAdd()" (click)="add()">
     @if (song.adding()) {
       <mat-spinner diameter="18" />
@@ -91,4 +90,4 @@
     }
     <ng-container i18n="@@ownSong.add">Add the song</ng-container>
   </button>
-</mat-dialog-actions>
+</div>

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
+import { closeAllWindows } from '@lab/window-ui/testing';
 import { of, throwError } from 'rxjs';
 
 import { MODEL_LIBRARY_OPTIONS } from '../../core/options';
@@ -25,7 +26,7 @@ async function open(engine: string, options: { library?: InMemoryModelLibrary; p
   const lang = options.lang ?? 'en';
   TestBed.configureTestingModule({ providers: [MakingStore, { provide: MODEL_LIBRARY_PORT, useValue: options.port ?? library }, { provide: MODEL_LIBRARY_OPTIONS, useValue: { lang, pollMs: 3 } }] });
   const store = TestBed.inject(MakingStore);
-  const ref = TestBed.inject(MatDialog).open(InstallPlanDialog, { data: { store, engine, label: engine } });
+  const ref = TestBed.inject(LabWindowService).open(InstallPlanDialog, { data: { store, engine, label: engine } });
   await settle(10);
   return { library, store, ref };
 }
@@ -52,7 +53,7 @@ const SF3D: InstallPlan = {
 
 describe('InstallPlanDialog: a licence that needs the person\'s acceptance', () => {
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     TestBed.resetTestingModule();
   });
 

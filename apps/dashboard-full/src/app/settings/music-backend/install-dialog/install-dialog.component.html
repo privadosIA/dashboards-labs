@@ -1,9 +1,4 @@
-<h2 mat-dialog-title id="install-title" data-testid="install-title">
-  <ng-container i18n="@@mbi.title">Download what is missing</ng-container>
-  · {{ data.engine === 'heartmula' ? 'HeartMuLa' : 'DiffRhythm2' }}
-  ({{ (job()?.backend ?? plan()?.backend ?? data.backend) === 'docker' ? 'Docker' : '.NET' }})
-</h2>
-<mat-dialog-content>
+<div>
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" aria-label="Reading" i18n-aria-label="@@mbi.reading" />
   }
@@ -95,8 +90,8 @@
       }
     }
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
+</div>
+<div class="lab-window-actions">
   @if (running()) {
     <button mat-stroked-button type="button" data-testid="install-cancel" [disabled]="cancelling()" (click)="cancel()" i18n="@@mbi.cancelInstall">Cancel the install</button>
   } @else if (job()?.state === 'failed' || job()?.state === 'cancelled') {
@@ -104,5 +99,5 @@
   } @else if (plan()?.confirm_required && !job()) {
     <button mat-flat-button type="button" data-testid="install-confirm" [disabled]="!canStart()" (click)="confirm()" i18n="@@mbi.confirm">Download and install</button>
   }
-  <button mat-button type="button" data-testid="install-close" [mat-dialog-close]="job()?.state === 'done'" i18n="@@mbi.close">Close</button>
-</mat-dialog-actions>
+  <button mat-button type="button" data-testid="install-close" [labWindowClose]="job()?.state === 'done'" i18n="@@mbi.close">Close</button>
+</div>

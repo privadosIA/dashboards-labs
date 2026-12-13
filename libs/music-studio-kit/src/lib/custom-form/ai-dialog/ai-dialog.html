@@ -1,9 +1,4 @@
-<div class="ai">
-  <header>
-    <h2>{{ t.ai.title }}</h2>
-    <button type="button" class="close" [attr.aria-label]="t.ai.close" data-testid="ai-close" (click)="ref.close(false)">&times;</button>
-  </header>
-  <p class="lead">{{ t.ai.description }}</p>
+<div class="ai">  <p class="lead">{{ t.ai.description }}</p>
 
   <dynamic-form [schema]="schema" [(model)]="model" [showDefaultActions]="false" (statusChange)="valid.set($event === 'VALID')">
     <ng-template dfSlot="promptCount">

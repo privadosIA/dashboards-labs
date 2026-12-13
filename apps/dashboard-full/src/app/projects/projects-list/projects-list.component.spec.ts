@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, provideRouter } from '@angular/router';
 import { provideAppDynamicForms } from '../../shared/dynamic/dynamic-forms.providers';
@@ -57,6 +58,7 @@ describe('ProjectsListComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: MatDialog, useValue: { open: dialogOpen } },
+        { provide: LabWindowService, useValue: { open: dialogOpen } },
         // the confirmation of a deletion is the shared one: it says yes when the test set `dialogResult` to true
         { provide: ConfirmService, useValue: { ask: () => Promise.resolve({ confirmed: dialogResult === true, option: false }) } },
         provideRouter([]),

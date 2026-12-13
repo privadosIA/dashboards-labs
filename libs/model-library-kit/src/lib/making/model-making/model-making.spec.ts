@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { answerConfirm, confirmIsOpen } from '@lab/confirm-ui/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows, openWindows } from '@lab/window-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 import { map, of } from 'rxjs';
 
@@ -59,7 +59,7 @@ describe('ModelMaking', () => {
     await settle();
   }
 
-  afterEach(() => TestBed.inject(MatDialog).closeAll());
+  afterEach(() => closeAllWindows());
 
   it('shows nothing, and no error, on a server with no 3D service', async () => {
     await open('none');
@@ -107,8 +107,8 @@ describe('ModelMaking', () => {
     button('plan-confirm').click();
     await settle(5);
     expect(library.calls).toContain('install triposr dotnet weights');
-    for (let i = 0; i < 40 && TestBed.inject(MatDialog).openDialogs.length; i++) await settle(5);
-    expect(TestBed.inject(MatDialog).openDialogs.length).toBe(0);
+    for (let i = 0; i < 40 && openWindows().length; i++) await settle(5);
+    expect(openWindows().length).toBe(0);
     for (let i = 0; i < 40 && !root().querySelector('[data-testid="engine-job"][data-state="done"]'); i++) await settle(5);
     expect(root().querySelector('[data-testid="engine-job"][data-state="done"]')).not.toBeNull();
     expect(q('engine-log')?.textContent).toContain('weights: done');
@@ -248,8 +248,8 @@ describe('ModelMaking', () => {
     await type('generate-prompt', 'a retro roller skate, glossy pink');
     expect(button('generate-send').disabled).toBe(false);
     button('generate-send').click();
-    for (let i = 0; i < 40 && TestBed.inject(MatDialog).openDialogs.length; i++) await settle(5);
-    expect(TestBed.inject(MatDialog).openDialogs.length).toBe(0);
+    for (let i = 0; i < 40 && openWindows().length; i++) await settle(5);
+    expect(openWindows().length).toBe(0);
     for (let i = 0; i < 60 && !root().querySelector('[data-testid^="generation-"][data-state="done"]'); i++) await settle(5);
     const row = root().querySelector('[data-testid^="generation-"][data-state="done"]') as HTMLElement;
     expect(row.textContent).toContain('a retro roller skate');
@@ -294,7 +294,7 @@ describe('ModelMaking', () => {
     await open('running');
     await library.generate({ prompt: 'one' }).toPromise();
     await library.generate({ prompt: 'two' }).toPromise();
-    await fixture.componentRef.injector.get(MatDialog).closeAll();
+    await closeAllWindows();
     fixture.destroy();
     fixture = TestBed.createComponent(ModelMaking);
     fixture.detectChanges();
@@ -315,7 +315,7 @@ describe('ModelMaking', () => {
     async function withGeneration(relabel?: GenerationRelabel, lang: 'es' | 'en' = 'en'): Promise<void> {
       await open('running', lang, { relabel });
       await library.generate({ prompt: 'a chair' }).toPromise();
-      await fixture.componentRef.injector.get(MatDialog).closeAll();
+      await closeAllWindows();
       fixture.destroy();
       fixture = TestBed.createComponent(ModelMaking);
       fixture.detectChanges();

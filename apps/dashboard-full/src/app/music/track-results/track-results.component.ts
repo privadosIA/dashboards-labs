@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewContainerRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { ConfirmService } from '@lab/confirm-ui';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -40,7 +40,7 @@ export class TrackResultsComponent {
   protected readonly store = inject(MusicStore);
   private readonly api = inject(ApiService);
 
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
 
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
@@ -117,13 +117,11 @@ export class TrackResultsComponent {
   /** Picks a part of a created song on its waveform and adds a track that repaints it; then opens that track. */
   protected async repaint(e: MusicManifestEntry): Promise<void> {
     const index = await firstValueFrom(
-      this.dialog
-        .open<RepaintDialogComponent, RepaintDialogData, number>(RepaintDialogComponent, {
+      this.windows
+        .open<number, RepaintDialogData>(RepaintDialogComponent, {
           data: { entry: e },
-          viewContainerRef: this.vcr, // the dialog sees this page's MusicStore
-          width: '760px',
-          maxWidth: '95vw',
-        })
+          // the dialog sees this page's MusicStore
+          injector: this.vcr.injector, size: 'medium' })
         .afterClosed(),
     );
     if (index !== undefined && index >= 0) this.extended.emit(index);
@@ -132,13 +130,10 @@ export class TrackResultsComponent {
   /** Ticks the instruments to take out of a created song and adds one extract track per instrument; then opens the first. */
   protected async separate(e: MusicManifestEntry): Promise<void> {
     const index = await firstValueFrom(
-      this.dialog
-        .open<SeparateDialogComponent, SeparateDialogData, number>(SeparateDialogComponent, {
+      this.windows
+        .open<number, SeparateDialogData>(SeparateDialogComponent, {
           data: { from: e },
-          viewContainerRef: this.vcr,
-          width: '640px',
-          maxWidth: '95vw',
-        })
+          injector: this.vcr.injector, size: 'medium' })
         .afterClosed(),
     );
     if (index !== undefined && index >= 0) this.extended.emit(index);
@@ -197,12 +192,9 @@ export class TrackResultsComponent {
   /** The music video of this song: the dialog prepares and creates its project; then its editor (or its run) opens. */
   protected async videoclip(e: MusicManifestEntry): Promise<void> {
     const made = await firstValueFrom(
-      this.dialog
-        .open<VideoclipDialogComponent, VideoclipDialogData, VideoclipResult>(VideoclipDialogComponent, {
-          width: '760px',
-          maxWidth: '95vw',
-          data: { projectId: this.store.projectId(), entry: e },
-        })
+      this.windows
+        .open<VideoclipResult, VideoclipDialogData>(VideoclipDialogComponent, {
+          data: { projectId: this.store.projectId(), entry: e }, size: 'large' })
         .afterClosed(),
     );
     if (!made) return;

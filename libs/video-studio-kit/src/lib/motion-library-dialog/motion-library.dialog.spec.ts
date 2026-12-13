@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef } from '@lab/window-ui';
 import { ConfirmService } from '@lab/confirm-ui';
 import { provideLabForms } from '@lab/forms-kit';
 import { firstValueFrom, of, throwError } from 'rxjs';
@@ -19,7 +19,7 @@ const file = (name = 'walk.mp4') => new File([new Uint8Array(8)], name, { type: 
 
 function setup(library: MotionLibraryPort, lang: 'en' | 'es' = 'en', confirm: boolean | null = true) {
   stubStorage({ 'dashboard-full.lang': lang });
-  TestBed.configureTestingModule({ providers: [provideLabForms({ lang }), { provide: MOTION_LIBRARY, useValue: library }, { provide: MatDialogRef, useValue: { close: vi.fn() } }] });
+  TestBed.configureTestingModule({ providers: [provideLabForms({ lang }), { provide: MOTION_LIBRARY, useValue: library }, { provide: LabWindowRef, useValue: { setTitle: () => undefined, close: vi.fn() } }] });
   const asked = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue({ confirmed: confirm === true, option: false });
   const fixture = TestBed.createComponent(MotionLibraryDialog);
   const el = fixture.nativeElement as HTMLElement;

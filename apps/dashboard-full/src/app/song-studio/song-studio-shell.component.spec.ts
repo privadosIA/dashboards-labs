@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows, openWindows } from '@lab/window-ui/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideMusicStudio } from '@lab/music-studio-kit';
@@ -30,7 +30,7 @@ describe('SongStudioShellComponent', () => {
     return harness;
   }
 
-  afterEach(() => TestBed.inject(MatDialog).closeAll());
+  afterEach(() => closeAllWindows());
 
   it('draws the studio under a bar with the Engines button', async () => {
     const harness = await setup();
@@ -42,6 +42,6 @@ describe('SongStudioShellComponent', () => {
   it('opens the panel of the music engines from the bar', async () => {
     const harness = await setup();
     (harness.routeNativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid=engines-open]')!.click();
-    expect(TestBed.inject(MatDialog).openDialogs).toHaveLength(1);
+    expect(openWindows()).toHaveLength(1);
   });
 });

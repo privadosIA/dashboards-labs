@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { TicketService } from '@lab/server-connection';
 
 import { LanguageService } from '../core/language';
@@ -17,11 +17,12 @@ export type EditViewerAction = 'remove';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EditViewerDialog {
-  protected readonly edit = inject<VideoEdit>(MAT_DIALOG_DATA);
-  private readonly ref = inject<MatDialogRef<EditViewerDialog, EditViewerAction>>(MatDialogRef);
+  protected readonly edit = inject<VideoEdit>(LAB_WINDOW_DATA);
+  private readonly ref = inject<LabWindowRef<EditViewerAction>>(LabWindowRef);
   protected readonly t = textsFor(inject(LanguageService).lang);
   private readonly tickets = inject(TicketService);
   protected readonly name = VIDEO_TOOLS[this.edit.tool]?.name(this.t) ?? this.edit.tool;
+  protected readonly windowTitle = setWindowTitle(`${this.t.videoTools.edit.viewerTitle}: ${this.name}`);
   protected readonly ratio = this.edit.result?.width && this.edit.result.height ? `${this.edit.result.width} / ${this.edit.result.height}` : '16 / 9';
   /** Opens paused on a frame (`#t=0.1` makes the browser draw one) instead of on a black box. */
   protected readonly source = computed(() => `${this.tickets.withTicket(this.edit.result?.video ?? '')}#t=0.1`);

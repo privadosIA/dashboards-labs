@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ConfirmService } from '@lab/confirm-ui';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { of, throwError } from 'rxjs';
 
 import { ProjectVersion } from '../../core/api.models';
@@ -45,10 +45,11 @@ describe('ProjectHistoryDialogComponent', () => {
       providers: [
         { provide: ApiService, useValue: api },
         { provide: ProjectsStore, useValue: store },
-        { provide: MAT_DIALOG_DATA, useValue: { projectId: 'demo', ...data } },
+        { provide: LAB_WINDOW_DATA, useValue: { projectId: 'demo', ...data } },
+        { provide: LabWindowRef, useValue: { setTitle: () => undefined, close: vi.fn() } },
       ],
     })
-      // the component imports MatDialogModule, which brings its own MatDialog: the stand-in has to be provided on the component
+      // the confirmation is a stand-in provided on the component
       .overrideComponent(ProjectHistoryDialogComponent, {
         add: {
           providers: [

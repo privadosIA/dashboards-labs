@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { LabWindowService } from '@lab/window-ui';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 
 import { ImagesManifest, ManifestImage } from '../../../../core/api.models';
@@ -25,7 +25,7 @@ export class ScenePicturesComponent {
 
   private readonly api = inject(ApiService);
   private readonly store = inject(EditorStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly manifest = signal<ImagesManifest | null>(null);
   private readonly attempt = signal(0);
 
@@ -61,9 +61,7 @@ export class ScenePicturesComponent {
   }
 
   protected open(index: number): void {
-    this.dialog.open<GalleryLightboxComponent, LightboxData>(GalleryLightboxComponent, {
-      data: { images: this.pictures(), index, urlOf: (img) => this.url(img) },
-      maxWidth: '95vw',
-    });
+    this.windows.open<undefined, LightboxData>(GalleryLightboxComponent, {
+      data: { images: this.pictures(), index, urlOf: (img) => this.url(img) }, size: 'large' });
   }
 }

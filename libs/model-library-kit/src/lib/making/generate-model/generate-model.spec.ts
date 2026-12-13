@@ -1,17 +1,18 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef, LabWindowService } from '@lab/window-ui';
 import { provideLabForms } from '@lab/forms-kit';
 
 import { MODEL_LIBRARY_OPTIONS } from '../../core/options';
 import { InMemoryModelLibrary } from '../../memory.adapter';
 import { type Generation, MODEL_LIBRARY_PORT } from '../../port';
 import { MakingStore } from '../making.store';
+import { closeAllWindows } from '@lab/window-ui/testing';
 import { GenerateModel } from './generate-model';
 
 describe('GenerateModel', () => {
   let store: MakingStore;
-  let dialog: MatDialog;
-  let ref: MatDialogRef<GenerateModel, Generation | undefined>;
+  let windows: LabWindowService;
+  let ref: LabWindowRef<Generation | undefined>;
   let result: Promise<Generation | undefined>;
   const q = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
   const form = () => ref.componentInstance as unknown as { model: { set(v: Record<string, unknown>): void; (): Record<string, unknown> }; source: { set(v: string): void } };
@@ -28,13 +29,13 @@ describe('GenerateModel', () => {
     });
     store = TestBed.inject(MakingStore);
     await store.load();
-    dialog = TestBed.inject(MatDialog);
-    ref = dialog.open(GenerateModel, { data: store });
+    windows = TestBed.inject(LabWindowService);
+    ref = windows.open<Generation | undefined>(GenerateModel, { data: store });
     result = new Promise((ok) => ref.afterClosed().subscribe(ok));
     await settle(5);
   }
 
-  afterEach(() => dialog.closeAll());
+  afterEach(() => closeAllWindows());
 
   it('will not send the choice of an engine that cannot be used: it says why, in words', async () => {
     await open('running');

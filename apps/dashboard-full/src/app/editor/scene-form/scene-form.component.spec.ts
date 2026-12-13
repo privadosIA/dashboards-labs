@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { By } from '@angular/platform-browser';
 import { load } from 'js-yaml';
 import { of } from 'rxjs';
@@ -831,7 +831,7 @@ describe('SceneFormComponent: generation settings of an imported starting pictur
     const loading = store.load('demo');
     http.expectOne('/api/projects/demo/config').flush({ yaml: '', parsed: cfg, valid: true });
     await loading;
-    dialogOpen = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(answer) } as never);
+    dialogOpen = vi.spyOn(TestBed.inject(LabWindowService), 'open').mockReturnValue({ afterClosed: () => of(answer) } as never);
     fixture = TestBed.createComponent(SceneFormComponent);
     fixture.detectChanges();
   }

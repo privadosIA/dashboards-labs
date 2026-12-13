@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef } from '@lab/window-ui';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
@@ -100,7 +100,7 @@ describe('OwnVideoDialogComponent', () => {
         { provide: EnvironmentStore, useValue: { report: signal({}) } },
         { provide: AvailabilityStore, useValue: { available: () => true } },
         { provide: RoutingStore, useValue: { external: () => false } },
-        { provide: MatDialogRef, useValue: { close } },
+        { provide: LabWindowRef, useValue: { setTitle: () => undefined, close } },
       ],
     });
     await TestBed.inject(MusicStore).load('songs');

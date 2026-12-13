@@ -58,6 +58,7 @@ import {
   FileOpenEvent,
   DropResponse,
   FileDropEvent,
+  ImportInstallPlan,
   ImportInstallRequest,
   ImportInstallResponse,
   ImportPlanResponse,
@@ -160,6 +161,14 @@ import {
  * (`PATCH /projects/{id}` refuses `client` for it). The kind a row carries (`kind`) says it as well as the prefix does and wins when it is known: a mock's sample
  * animation has no `api-mm-` in its id, and a kind the dashboard does not know yet falls back to the prefix.
  */
+/**
+ * The server is written in Go, where an empty list can leave as `null` although the contract says an array: a plan with nothing to install (every model unresolved) answers
+ * `"install": null`. The screens read `install.filter(...)`, so the plan is made whole here, once, where it enters.
+ */
+export function wholePlan(plan: ImportInstallPlan): ImportInstallPlan {
+  return { ...plan, install: plan.install ?? [] };
+}
+
 const MANAGED_ROUTE: ReadonlyArray<readonly [string, ProjectKind, string]> = [
   ['api-gen-', 'generation', 'generations'],
   ['api-edit-', 'image_edit', 'image-edits'],
@@ -1066,7 +1075,7 @@ export class ApiService {
       .pipe(
         map((event): FileOpenEvent | null => {
           if (event.type === HttpEventType.UploadProgress) return { type: 'progress', loaded: event.loaded, total: event.total ?? file.size };
-          if (event.type === HttpEventType.Response && event.body) return { type: 'done', recipe: event.body };
+          if (event.type === HttpEventType.Response && event.body) return { type: 'done', recipe: event.body.install ? { ...event.body, install: wholePlan(event.body.install) } : event.body };
           return null;
         }),
         filter((event): event is FileOpenEvent => event !== null),
@@ -1080,7 +1089,9 @@ export class ApiService {
 
   /** Makes the plan again with the addresses the person gives for the models the file only names (`urls`: file name to address). It downloads nothing. The caller explains a 400 and a 404. */
   planImport(installId: string, urls: Record<string, string>): Observable<ImportPlanResponse> {
-    return this.http.post<ImportPlanResponse>(`${this.base}/import/plan`, { install_id: installId, urls }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+    return this.http
+      .post<ImportPlanResponse>(`${this.base}/import/plan`, { install_id: installId, urls }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) })
+      .pipe(map((answer) => ({ ...answer, install: wholePlan(answer.install), skipped: answer.skipped ?? [] })));
   }
 
   /**

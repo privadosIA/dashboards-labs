@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef } from '@lab/window-ui';
 
 import { PackageReport } from '../../core/api.models';
 import { PackageImportComponent } from './package-import.component';
@@ -55,7 +55,7 @@ describe('PackageImportComponent', () => {
     close.mockClear();
     await TestBed.configureTestingModule({
       imports: [PackageImportComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: MatDialogRef, useValue: { close } }],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: LabWindowRef, useValue: { setTitle: () => undefined, close } }],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PackageImportComponent);

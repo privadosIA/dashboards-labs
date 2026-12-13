@@ -1,4 +1,4 @@
-<mat-dialog-content class="box">
+<div class="box">
   <img class="box__img" [src]="url()" [alt]="img().scene_id" />
   <div class="box__caption">
     <span class="mo-data"
@@ -10,8 +10,8 @@
       <p class="prompt mo-data dim">− {{ img().negative_prompt }}</p>
     }
   </div>
-</mat-dialog-content>
-<mat-dialog-actions align="end">
+</div>
+<div class="lab-window-actions">
   <button mat-icon-button (click)="prev()" i18n-aria-label="@@lightbox.prev" aria-label="Previous">
     <mat-icon>chevron_left</mat-icon>
   </button>
@@ -26,5 +26,5 @@
   </button>
   <app-download-menu appearance="icon" [url]="url()" [name]="img().scene_id" testid="lightbox-download" />
   <app-share-menu appearance="icon" [url]="url()" testid="lightbox-share" />
-  <button mat-button mat-dialog-close i18n="@@lightbox.close">Close</button>
-</mat-dialog-actions>
+  <button mat-button labWindowClose i18n="@@lightbox.close">Close</button>
+</div>

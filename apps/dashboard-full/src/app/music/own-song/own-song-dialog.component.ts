@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { ConfirmService } from '@lab/confirm-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -24,14 +24,14 @@ import { OwnSongStore } from './own-song.store';
 @Component({
   selector: 'app-own-song-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, RouterLink, DetectedLanguageComponent],
+  imports: [LabWindowClose, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, RouterLink, DetectedLanguageComponent],
   providers: [OwnSongStore],
   templateUrl: './own-song-dialog.component.html',
   styleUrl: './own-song-dialog.component.scss',
 })
 export class OwnSongDialogComponent {
-  private readonly ref = inject<MatDialogRef<OwnSongDialogComponent, boolean>>(MatDialogRef);
-  private readonly dialog = inject(MatDialog);
+  protected readonly windowTitle = setWindowTitle($localize`:@@ownSong.title:Add a song of your own`);
+  private readonly ref = inject<LabWindowRef<boolean>>(LabWindowRef);
   private readonly confirm = inject(ConfirmService);
   private readonly env = inject(EnvironmentStore);
   protected readonly song = inject(OwnSongStore);

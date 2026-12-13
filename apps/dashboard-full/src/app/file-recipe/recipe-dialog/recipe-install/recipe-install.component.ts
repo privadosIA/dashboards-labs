@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { LabWindowService } from '@lab/window-ui';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -30,7 +30,7 @@ import { canInstall, entryOfLicence, entryOfTerms, installRequest, itemKey, need
 })
 export class RecipeInstallComponent {
   private readonly api = inject(ApiService);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly store = inject(ModelsStore);
 
   readonly installId = input.required<string>();
@@ -184,7 +184,7 @@ export class RecipeInstallComponent {
       this.noEntry.update((s) => new Set(s).add(licenceId));
       return;
     }
-    const agreed = await firstValueFrom(openLicence(this.dialog, entry, { acceptOnly: true }));
+    const agreed = await firstValueFrom(openLicence(this.windows, entry, { acceptOnly: true }));
     if (agreed === licenceId) this.accepted.update((s) => new Set(s).add(licenceId));
   }
 

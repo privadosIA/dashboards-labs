@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows } from '@lab/window-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 
 import { stubStorage } from '../../testing/memory-storage';
@@ -92,12 +92,12 @@ describe('CustomForm', () => {
       await settle(fixture);
     }
     const submit = () => dialog('[data-testid=ai-submit]') as HTMLButtonElement;
-    afterEach(() => TestBed.inject(MatDialog).closeAll());
+    afterEach(() => closeAllWindows());
 
     it('opens a dialog to describe the lyrics, starting from the title, and cannot write from nothing', async () => {
       const { fixture } = await draw();
       await openDialog(fixture);
-      expect(dialog('.ai h2')!.textContent).toContain('AI Lyrics Generator');
+      expect(document.querySelector('[data-testid="ai-title"]')!.textContent).toContain('AI Lyrics Generator');
       expect(submit().disabled).toBe(true);
       await typeInDialog(fixture, 'A heartbreak song about summer rain');
       expect(submit().disabled).toBe(false);
@@ -196,7 +196,7 @@ describe('CustomForm', () => {
       dlg(sel)!.click();
       await settle(fixture);
     };
-    afterEach(() => TestBed.inject(MatDialog).closeAll());
+    afterEach(() => closeAllWindows());
 
     it('offers the tags in a dialog, not under the style box', async () => {
       const { fixture } = await draw();

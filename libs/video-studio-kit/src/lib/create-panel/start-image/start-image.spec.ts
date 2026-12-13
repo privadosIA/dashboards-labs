@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows } from '@lab/window-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 
 import { stubStorage } from '../../../testing/memory-storage';
@@ -40,7 +40,7 @@ describe('StartImage', () => {
   });
 
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     vi.unstubAllGlobals();
   });
 

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, setWindowTitle } from '@lab/window-ui';
 import { ConfirmService } from '@lab/confirm-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -59,14 +59,14 @@ const TEXT: Record<StoragePartId, { name: string; what: string }> = {
 @Component({
   selector: 'app-storage-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, BytesPipe],
+  imports: [LabWindowClose, MatButtonModule, MatIconModule, BytesPipe],
   templateUrl: './storage-dialog.component.html',
   styleUrl: './storage-dialog.component.scss',
 })
 export class StorageDialogComponent implements OnInit {
-  protected readonly data = inject<StorageDialogData>(MAT_DIALOG_DATA);
+  protected readonly data = inject<StorageDialogData>(LAB_WINDOW_DATA);
+  protected readonly windowTitle = setWindowTitle($localize`:@@storage.title:Storage of` + ' ' + this.data.projectId);
   private readonly api = inject(ApiService);
-  private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
   private readonly snack = inject(MatSnackBar);
 

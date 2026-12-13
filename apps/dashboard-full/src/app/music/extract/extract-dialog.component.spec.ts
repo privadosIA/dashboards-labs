@@ -2,7 +2,7 @@ import { ActivityService } from '../../core/activity.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
@@ -86,8 +86,8 @@ describe('ExtractDialogComponent', () => {
         { provide: AvailabilityStore, useValue: { available: (t: string) => available[t] === true } },
         { provide: RoutingStore, useValue: { external: () => false } },
         { provide: AssistModelStore, useValue: { selected: () => '' } },
-        { provide: MAT_DIALOG_DATA, useValue: { index: 0 } },
-        { provide: MatDialogRef, useValue: { close } },
+        { provide: LAB_WINDOW_DATA, useValue: { index: 0 } },
+        { provide: LabWindowRef, useValue: { setTitle: () => undefined, close } },
       ],
     });
     music = TestBed.inject(MusicStore);
@@ -165,8 +165,8 @@ describe('ExtractDialogComponent', () => {
     await open();
     api['transcribeSource'].mockReturnValue(throwError(() => new HttpErrorResponse({ status: 503, error: { error: { code: 'unavailable', message: 'not enough memory for Whisper' } } })));
     await click('[data-testid="extract-start"]');
-    expect(q('mat-dialog-actions [data-testid="extract-error"]')!.textContent).toContain('not enough memory for Whisper');
-    expect(q('mat-dialog-content [data-testid="extract-error"]')).toBeNull();
+    expect(q('.lab-window-actions [data-testid="extract-error"]')!.textContent).toContain('not enough memory for Whisper');
+    expect(q('.extract [data-testid="extract-error"]')).toBeNull();
   });
 
   it('cannot start without Whisper and says what to install', async () => {

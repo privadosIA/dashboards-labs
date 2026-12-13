@@ -1,0 +1,13 @@
+<lab-window
+  [title]="ref().title()"
+  [note]="ref().note()"
+  [size]="options().size ?? 'medium'"
+  [testid]="options().testid ?? 'window'"
+  [parts]="options().parts ?? null"
+  [scoped]="options().scoped ?? false"
+  [flush]="options().flush ?? false"
+  [windowClass]="options().panelClass ?? ''"
+  (closed)="finish()"
+>
+  <ng-container #slot />
+</lab-window>

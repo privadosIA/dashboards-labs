@@ -1,6 +1,4 @@
-<div class="viewer">
-  <h2>{{ t.viewer.title }}</h2>
-  <div class="frame" [style.aspect-ratio]="ratio">
+<div class="viewer">  <div class="frame" [style.aspect-ratio]="ratio">
     <video controls playsinline preload="auto" [src]="source()"></video>
   </div>
   <p class="prompt">{{ generation.settings.prompt || generation.settings.startImage?.name || generation.inputs?.[0]?.name }}</p>

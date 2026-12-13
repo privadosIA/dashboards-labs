@@ -1,9 +1,4 @@
 <div class="import">
-  <header>
-    <h2>{{ t.title }}</h2>
-    <button type="button" class="close" [attr.aria-label]="t.close" data-testid="dataset-close" (click)="ref.close(undefined)">&times;</button>
-  </header>
-
   @switch (step()) {
     @case ('file') {
       <p class="lead">{{ t.intro[mode] }}</p>

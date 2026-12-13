@@ -1,0 +1,188 @@
+:host {
+  display: contents;
+}
+
+// A window that can be moved (by its bar), resized (by its corner) and maximized. The size class sets the size it opens with; the corner (`resize`) and the bar write the size and the place
+// as styles of the element, which the maximized class overrides until it is restored. Only `--lab-*` tokens: each dashboard shows it in its own look.
+.modal {
+  --window-w: min(44rem, 96vw);
+  // Small and medium windows take the height of what they hold (`fit-content`: a dialog is positioned with top and bottom, where `auto` would stretch it) up to the screen; a large one opens at a fixed height, like the window of a piece.
+  --window-h: fit-content;
+
+  width: var(--window-w);
+  height: var(--window-h);
+  min-width: min(24rem, 100vw);
+  min-height: min(10rem, 100dvh);
+  max-width: 100vw;
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel, var(--lab-radius));
+  background: var(--lab-surface-high);
+  color: var(--lab-ink);
+  overflow: hidden;
+  resize: both;
+  container-type: inline-size;
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--lab-ink) 55%, transparent);
+  }
+
+  &--small {
+    --window-w: min(28rem, 96vw);
+  }
+
+  &--large {
+    --window-w: min(62rem, 96vw);
+    --window-h: min(40rem, 92dvh);
+  }
+
+  &--max {
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border: 0;
+    border-radius: 0;
+    resize: none;
+  }
+}
+
+// An open dialog is a column, so the body can take the rest of a height that is fixed (a large window, or one the person resized) and scroll, or grow with its content up to the screen.
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.window-scope {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.box {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--lab-space-3);
+  padding: var(--lab-space-2) var(--lab-space-3) var(--lab-space-2) var(--lab-space-4);
+  border-bottom: 1px solid var(--lab-line);
+  background: var(--lab-surface);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--lab-fs-body);
+    font-weight: var(--lab-fw-title);
+  }
+
+  &__note {
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+  }
+
+  &__grow {
+    flex: 1;
+  }
+
+  &__button {
+    display: inline-grid;
+    place-items: center;
+    min-width: calc(var(--lab-control-h, 2.5rem) * 0.8);
+    min-height: calc(var(--lab-control-h, 2.5rem) * 0.8);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--lab-radius);
+    background: transparent;
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-title);
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--lab-line);
+      color: var(--lab-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--lab-focus, var(--lab-accent));
+      outline-offset: 1px;
+    }
+  }
+}
+
+.modal--max .bar {
+  cursor: default;
+}
+
+// What the window holds: it takes the rest of the height. With padding it scrolls as a whole; without (`flush`) the content lays out its own columns and scrolls them.
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+
+  &--padded {
+    display: block;
+    padding: var(--lab-space-4);
+    overflow: auto;
+  }
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--lab-space-2);
+  padding: var(--lab-space-2) var(--lab-space-4);
+  border-top: 1px solid var(--lab-line);
+  background: var(--lab-surface);
+
+  &:empty {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar__button {
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+}
+
+// The buttons of a component opened in a window (what `mat-dialog-actions` was): `<div class="lab-window-actions">` at the end of its content stays in sight at the foot of the scrolling body.
+:host ::ng-deep .lab-window-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--lab-space-4));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--lab-space-2);
+  margin: var(--lab-space-4) calc(-1 * var(--lab-space-4)) calc(-1 * var(--lab-space-4));
+  padding: var(--lab-space-2) var(--lab-space-4);
+  border-top: 1px solid var(--lab-line);
+  background: var(--lab-surface);
+}

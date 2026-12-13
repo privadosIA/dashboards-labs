@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows } from '@lab/window-ui/testing';
 
 import { MODEL_LIBRARY_OPTIONS } from '../core/options';
 import { InMemoryModelLibrary, InMemoryModelPlace } from '../memory.adapter';
@@ -30,7 +30,7 @@ describe('ModelPicker', () => {
     });
   });
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     vi.unstubAllGlobals();
   });
 

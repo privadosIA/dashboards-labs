@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { VIDEO_STUDIO_OPTIONS } from '../core/options';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows } from '@lab/window-ui/testing';
 import { BLENDER_AVAILABLE, BLENDER_SCENE_OPTIONS, BLENDER_SCENE_PORT, InMemoryBlenderScene } from '@lab/blender-scene-kit';
 import { provideLabForms } from '@lab/forms-kit';
 
@@ -78,7 +78,7 @@ const image = (type = 'image/png') => new File([new Uint8Array(10)], 'a.png', { 
 
 describe('CreatePanel', () => {
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     vi.unstubAllGlobals();
     document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
   });
@@ -508,7 +508,7 @@ describe('CreatePanel', () => {
 describe('CreatePanel with the 3D scene model', () => {
   const BLENDER = DEMO_MODELS.find((m) => m.id === 'blender')!;
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
   });
 

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, model, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, model, output, signal , untracked } from '@angular/core';
+import { LabWindow } from '@lab/window-ui';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AnimationFailure, MAX_PICTURE_BYTES, type Draft } from '@lab/animation-core';
 import { ANIMATION } from '@lab/music-motion';
@@ -14,7 +15,7 @@ import { DraftView } from './draft-view/draft-view';
  */
 @Component({
   selector: 'app-new-part',
-  imports: [DraftView],
+  imports: [LabWindow, DraftView],
   templateUrl: './new-part-dialog.html',
   styleUrl: './new-part-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,7 +28,6 @@ export class NewPartDialog {
   private readonly port = inject(ANIMATION);
   private readonly destroyed = inject(DestroyRef);
   protected readonly t = textsFor(inject(LanguageService).lang).newPart;
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly request = signal('');
   protected readonly file = signal<File | null>(null);
@@ -38,12 +38,9 @@ export class NewPartDialog {
   protected readonly current = signal<string | null>(null);
 
   constructor() {
+    // Each time it opens it reads the list of drafts.
     effect(() => {
-      const el = this.dialog().nativeElement;
-      if (this.open() && !el.open) {
-        el.showModal();
-        this.refresh();
-      } else if (!this.open() && el.open) el.close();
+      if (this.open()) untracked(() => this.refresh());
     });
   }
 
@@ -55,9 +52,6 @@ export class NewPartDialog {
       .subscribe({ next: (list) => this.drafts.set(list), error: () => undefined });
   }
 
-  protected backdrop(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement) this.open.set(false);
-  }
 
   protected type(event: Event): void {
     this.request.set((event.target as HTMLTextAreaElement).value);

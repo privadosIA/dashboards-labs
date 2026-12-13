@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { ConfirmService } from '@lab/confirm-ui';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef, LabWindowService, setWindowTitle } from '@lab/window-ui';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 import { filter, from, switchMap, type Subscription } from 'rxjs';
 
@@ -34,12 +34,13 @@ const EMPTY: AddModel = { title: '', tags: '', source: '' };
 })
 export class MotionLibraryDialog {
   private readonly library = inject(MOTION_LIBRARY);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly confirm = inject(ConfirmService);
-  private readonly ref = inject<MatDialogRef<MotionLibraryDialog>>(MatDialogRef);
+  private readonly ref = inject<LabWindowRef<unknown>>(LabWindowRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly lang = inject(LanguageService).lang;
   protected readonly t = textsFor(this.lang);
+  protected readonly windowTitle = setWindowTitle(this.t.motionLibrary.title);
   protected readonly schema = motionAddSchema(this.lang);
 
   protected readonly motions = signal<readonly Motion[]>([]);

@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { LabWindowService } from '@lab/window-ui';
 import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 
@@ -38,7 +38,7 @@ export class SceneInitComponent {
 
   protected readonly store = inject(EditorStore);
   private readonly env = inject(EnvironmentStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly api = inject(ApiService);
 
   /** The most pictures Ideogram 4.6 takes besides the scene's own. */
@@ -89,7 +89,7 @@ export class SceneInitComponent {
     if (!scene) return;
     const model = found.metadata.model;
     const sel = await firstValueFrom(
-      openMetadataDialog(this.dialog, {
+      openMetadataDialog(this.windows, {
         metadata: found.metadata,
         hasPrompt: scene.prompt.trim() !== '',
         modelInstalled: model ? this.env.models().some((m) => m.name === model.split('/').pop()) : null,

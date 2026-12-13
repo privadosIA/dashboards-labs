@@ -1,11 +1,7 @@
-<dialog #dialog class="modal" data-testid="send" [attr.aria-label]="t.title" (close)="open.set(false)" (click)="backdrop($event)">
+<lab-window [open]="open()" [title]="replacing() && view() === 'form' ? t.replaceTitle(doc().partName ?? '') : t.title" size="large" testid="send" parts="send" [closeLabel]="t.close" (closed)="open.set(false)">
   @if (open()) {
     <div class="box">
-      <header class="bar">
-        <h2>{{ replacing() && view() === 'form' ? t.replaceTitle(doc().partName ?? '') : t.title }}</h2>
-        <button type="button" class="close" data-testid="send-close" [attr.aria-label]="t.close" [attr.title]="t.close" (click)="open.set(false)">×</button>
-      </header>
-
+      
       @switch (view()) {
         @case ('working') {
           <p role="status" class="status" data-testid="send-working">{{ checking() ? t.checking : t.working }}</p>
@@ -68,4 +64,4 @@
       }
     </div>
   }
-</dialog>
+</lab-window>

@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { of, throwError } from 'rxjs';
 
 import { BackendStatus, EngineAvailability, HeartMulaSettings, InstallJob } from '../../core/api.models';
@@ -42,7 +42,7 @@ describe('MusicBackendComponent', () => {
       imports: [MusicBackendComponent],
       providers: [{ provide: ApiService, useValue: api }, { provide: EnginesStore, useValue: engines }],
     }).compileComponents();
-    vi.spyOn(TestBed.inject(MatDialog), 'open').mockImplementation(((_c: unknown, config: { data: unknown }) => {
+    vi.spyOn(TestBed.inject(LabWindowService), 'open').mockImplementation(((_c: unknown, config: { data: unknown }) => {
       opened.push(config.data);
       return { afterClosed: () => of(true) };
     }) as never);

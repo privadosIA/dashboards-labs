@@ -3,7 +3,7 @@ import { ConfirmService } from '@lab/confirm-ui';
 import { fakeConfirm } from '@lab/confirm-ui/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef } from '@lab/window-ui';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
@@ -74,10 +74,10 @@ describe('OwnSongDialogComponent', () => {
         { provide: EnvironmentStore, useValue: { report: signal({}), whisperReady: signal(!over.whisper), whisperMissing: signal(over.whisper ?? '') } },
         { provide: AvailabilityStore, useValue: { available: () => true } },
         { provide: RoutingStore, useValue: { external: () => false } },
-        { provide: MatDialogRef, useValue: { close } },
+        { provide: LabWindowRef, useValue: { setTitle: () => undefined, close } },
       ],
     });
-    // the dialog imports MatDialogModule, which provides its own MatDialog: the confirmation is stubbed on the component
+    // the confirmation is stubbed on the component
     TestBed.overrideComponent(OwnSongDialogComponent, { add: { providers: [{ provide: ConfirmService, useValue: fakeConfirm(() => confirm).service }] } });
     await TestBed.inject(MusicStore).load('songs');
     fixture = TestBed.createComponent(OwnSongDialogComponent);

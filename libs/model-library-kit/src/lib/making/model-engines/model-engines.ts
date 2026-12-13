@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { LabWindowService } from '@lab/window-ui';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AutoAnimateDirective } from '@lab/motion-ui';
@@ -32,7 +32,7 @@ const BLOCKED = ['key_missing', 'key_rejected', 'licence_not_accepted'];
 })
 export class ModelEngines {
   protected readonly store = inject(MakingStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   protected readonly t = textsFor(inject(LanguageService).lang).making;
 
   protected readonly rows = computed(() =>
@@ -98,7 +98,7 @@ export class ModelEngines {
 
   /** Opens the plan of an install: for the backend in use, or for another one (the container can be installed before it is chosen). */
   protected install(id: string, backend?: string): void {
-    this.dialog.open(InstallPlanDialog, { data: { store: this.store, engine: id, label: LABELS[id] ?? id, ...(backend ? { backend: backend as BackendId } : {}) }, width: '34rem', maxWidth: '92vw' });
+    this.windows.open(InstallPlanDialog, { data: { store: this.store, engine: id, label: LABELS[id] ?? id, ...(backend ? { backend: backend as BackendId } : {}) }, size: 'large' });
   }
 
   protected use(backend: string): void {

@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { provideRouter } from '@angular/router';
 import { TicketService } from '@lab/server-connection';
 import { of } from 'rxjs';
@@ -33,7 +33,7 @@ describe('RecipeModelsComponent', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: TicketService, useValue: { withTicket: (u: string) => u } },
-        { provide: MatDialog, useValue: { open } },
+        { provide: LabWindowService, useValue: { open } },
         { provide: ModelsStore, useValue: { start } },
       ],
     });

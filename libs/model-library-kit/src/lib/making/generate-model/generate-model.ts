@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { type DfFormSchema, DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
@@ -23,15 +23,16 @@ export const MAX_PICTURE_BYTES = 20 * 1024 * 1024;
 @Component({
   selector: 'lab-generate-model',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DynamicFormComponent, MatButtonModule, MatButtonToggleModule, MatDialogModule, MatIconModule],
+  imports: [LabWindowClose, DynamicFormComponent, MatButtonModule, MatButtonToggleModule, MatIconModule],
   templateUrl: './generate-model.html',
   styleUrl: './generate-model.scss',
 })
 export class GenerateModel {
-  private readonly store = inject<MakingStore>(MAT_DIALOG_DATA);
-  private readonly ref = inject<MatDialogRef<GenerateModel, Generation | undefined>>(MatDialogRef);
+  private readonly store = inject<MakingStore>(LAB_WINDOW_DATA);
+  private readonly ref = inject<LabWindowRef<Generation | undefined>>(LabWindowRef);
   private readonly lang = inject(LanguageService).lang;
   protected readonly t = textsFor(this.lang).making;
+  protected readonly windowTitle = setWindowTitle(this.t.generate.title);
   private readonly base = pickSchema('generate-model', { en, es }, this.lang) as DfFormSchema;
 
   protected readonly source = signal<'text' | 'picture'>('text');

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model, signal } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 
 import { LanguageService } from '../../core/language';
 import { textsFor } from '../../core/texts';
@@ -41,7 +41,7 @@ export class ReferencesList {
   /** What the chosen model takes; a kind it gives no limit for is not drawn. */
   readonly limits = input.required<ModelInputs>();
 
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   protected readonly t = textsFor(inject(LanguageService).lang);
   protected readonly error = signal('');
   protected readonly dragging = signal(false);
@@ -149,8 +149,8 @@ export class ReferencesList {
     const file = this.files('images')[index];
     if (!file) return;
     const data: StartImage = { name: file.name, dataUrl: await blobToDataUrl(file.blob) };
-    this.dialog
-      .open<RetouchDialog, StartImage, StartImage>(RetouchDialog, { data, width: '46rem', maxWidth: '95vw', panelClass: 'studio-kit' })
+    this.windows
+      .open<StartImage, StartImage>(RetouchDialog, { data, panelClass: 'studio-kit', size: 'large' })
       .afterClosed()
       .subscribe((result) => {
         if (!result) return;

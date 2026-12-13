@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, viewChild } from '@angular/core';
+import { LabWindowService } from '@lab/window-ui';
 import { ConfirmService } from '@lab/confirm-ui';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { BusyService } from '@lab/busy-ui';
 import { filter, from, switchMap, type Observable } from 'rxjs';
 
@@ -30,7 +30,7 @@ import { ViewerDialog, type ViewerAction } from '../viewer-dialog/viewer.dialog'
 export class VideoGallery {
   private readonly port = inject(VIDEO_GENERATION);
   private readonly editPort = inject(VIDEO_EDIT);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly confirmation = inject(ConfirmService);
   private readonly blocking = inject(BusyService);
   private readonly t = textsFor(inject(LanguageService).lang);
@@ -38,8 +38,8 @@ export class VideoGallery {
   protected readonly models = toSignal(this.port.models(), { initialValue: [] });
 
   protected open(generation: Generation): void {
-    this.dialog
-      .open<ViewerDialog, Generation, ViewerAction>(ViewerDialog, { data: generation, width: '40rem', maxWidth: '95vw' })
+    this.windows
+      .open<ViewerAction, Generation>(ViewerDialog, { data: generation, size: 'large' })
       .afterClosed()
       .subscribe((action) => {
         if (action === 'remove') this.remove(generation);
@@ -51,8 +51,8 @@ export class VideoGallery {
   }
 
   protected openEdit(edit: VideoEdit): void {
-    this.dialog
-      .open<EditViewerDialog, VideoEdit, EditViewerAction>(EditViewerDialog, { data: edit, width: '40rem', maxWidth: '95vw' })
+    this.windows
+      .open<EditViewerAction, VideoEdit>(EditViewerDialog, { data: edit, size: 'large' })
       .afterClosed()
       .subscribe((action) => {
         if (action === 'remove') this.removeEdit(edit);

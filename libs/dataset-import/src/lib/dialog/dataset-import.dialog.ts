@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { firstValueFrom } from 'rxjs';
 
 import { PROJECT_ID_PATTERN, firstEntry, projectIdFromFile, type DatasetPreview } from '../model';
@@ -31,11 +31,12 @@ function readText(file: File): Promise<string> {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DatasetImportDialog {
-  protected readonly ref = inject<MatDialogRef<DatasetImportDialog, string | undefined>>(MatDialogRef);
+  protected readonly ref = inject<LabWindowRef<string | undefined>>(LabWindowRef);
   private readonly port = inject(DATASET_PORT);
   private readonly options = inject(DATASET_IMPORT_OPTIONS);
   private readonly sink = inject(DATASET_ENTRY_SINK, { optional: true });
   protected readonly t = datasetTexts(this.options.lang);
+  protected readonly windowTitle = setWindowTitle(this.t.title);
   protected readonly mode = this.options.mode;
 
   protected readonly step = signal<Step>('file');

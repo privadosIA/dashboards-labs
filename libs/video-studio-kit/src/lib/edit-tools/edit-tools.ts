@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 
 import { LanguageService } from '../core/language';
 import { textsFor } from '../core/texts';
@@ -35,7 +35,7 @@ export class EditTools {
   /** An image a tool made, to be the start image of the Create tab. */
   readonly startImage = output<StartImage>();
 
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly videoEdit = inject(VIDEO_EDIT);
   protected readonly t = textsFor(inject(LanguageService).lang);
   protected readonly tools: readonly EditTool[] = EDIT_TOOLS;
@@ -90,15 +90,15 @@ export class EditTools {
   }
 
   protected run(tool: EditTool): void {
-    void tool.run({ dialog: this.dialog, pickImage: () => this.pick(), useAsStartImage: (image) => this.startImage.emit(image) });
+    void tool.run({ windows: this.windows, pickImage: () => this.pick(), useAsStartImage: (image) => this.startImage.emit(image) });
   }
 
   protected openLibrary(): void {
-    this.dialog.open(MotionLibraryDialog, { width: '40rem', maxWidth: '95vw', panelClass: 'studio-kit' });
+    this.windows.open(MotionLibraryDialog, { panelClass: 'studio-kit', size: 'medium' });
   }
 
   protected runVideo(row: VideoRow): void {
     if (!row.info.available) return;
-    this.dialog.open<VideoToolDialog, EditToolInfo>(VideoToolDialog, { data: row.info, width: '34rem', maxWidth: '95vw', panelClass: 'studio-kit' });
+    this.windows.open<undefined, EditToolInfo>(VideoToolDialog, { data: row.info, panelClass: 'studio-kit', size: 'large' });
   }
 }

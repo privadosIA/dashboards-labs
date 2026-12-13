@@ -1,16 +1,17 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { provideLabForms } from '@lab/forms-kit';
 
 import { MODEL_LIBRARY_OPTIONS } from '../../core/options';
 import { InMemoryModelLibrary } from '../../memory.adapter';
 import { MODEL_LIBRARY_PORT, type ModelPack } from '../../port';
 import { PacksStore } from '../packs.store';
+import { closeAllWindows } from '@lab/window-ui/testing';
 import { ImportPack } from './import-pack';
 
 describe('ImportPack', () => {
   let store: PacksStore;
-  let dialog: MatDialog;
+  let windows: LabWindowService;
   let result: Promise<ModelPack | undefined>;
   const q = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
   const field = (id: string) => (q(id)?.matches('input') ? q(id) : q(id)?.querySelector('input')) as HTMLInputElement;
@@ -37,11 +38,11 @@ describe('ImportPack', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({ providers: [provideLabForms({ lang: 'en' }), { provide: MODEL_LIBRARY_OPTIONS, useValue: { lang: 'en' } }, { provide: MODEL_LIBRARY_PORT, useValue: new InMemoryModelLibrary() }, PacksStore] });
     store = TestBed.inject(PacksStore);
-    dialog = TestBed.inject(MatDialog);
-    result = new Promise((ok) => dialog.open(ImportPack, { data: store }).afterClosed().subscribe(ok));
+    windows = TestBed.inject(LabWindowService);
+    result = new Promise((ok) => windows.open<ModelPack | undefined>(ImportPack, { data: store }).afterClosed().subscribe(ok));
     await settle(5);
   });
-  afterEach(() => dialog.closeAll());
+  afterEach(() => closeAllWindows());
 
   it('will not send without the licence, and says it is required', async () => {
     await type('import-id', 'mine');

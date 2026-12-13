@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { ConfirmService } from '@lab/confirm-ui';
 import { provideRouter, Router } from '@angular/router';
 import { provideLabForms } from '@lab/forms-kit';
@@ -30,7 +30,7 @@ async function open(port: AnimationPort, lang: 'es' | 'en' = 'en', confirm = tru
   TestBed.configureTestingModule({
     providers: [...assistTestProviders(), { provide: MUSIC_MOTION_OPTIONS, useValue: { lang, client: 'dashboard-full' } }, provideRouter([]), provideLabForms({ lang }), { provide: ANIMATION, useValue: port }],
   });
-  const dialog = TestBed.inject(MatDialog);
+  const dialog = TestBed.inject(LabWindowService);
   vi.spyOn(dialog, 'open').mockImplementation((() => ({ afterClosed: () => of(undefined) })) as never);
   const asked: unknown[] = [];
   vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockImplementation((request) => {

@@ -1,11 +1,11 @@
 import { AutoAnimateDirective } from '@lab/motion-ui';
+import { LabWindowService } from '@lab/window-ui';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatDialog } from '@angular/material/dialog';
 import { ConfirmService } from '@lab/confirm-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -132,7 +132,7 @@ export class ModelsPageComponent implements OnInit {
   /** The catalog entry the page was opened on (`?entry=`, from the recipe of a file that names a model that is not installed): shown and marked. */
   protected readonly target = signal<string | null>(this.route.snapshot.queryParamMap.get('entry'));
   protected readonly env = inject(EnvironmentStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly confirm = inject(ConfirmService);
   private readonly api = inject(ApiService);
 
@@ -659,7 +659,7 @@ export class ModelsPageComponent implements OnInit {
       // An entry under a licence the server has not accepted yet (Ideogram 4.6) is downloaded only after the person read it and agreed;
       // the licence's id is then sent with the request. An entry with nothing pending sends nothing.
       if (this.pendingLicence(e)) {
-        const accepted = await firstValueFrom(openLicence(this.dialog, e));
+        const accepted = await firstValueFrom(openLicence(this.windows, e));
         if (!accepted) return;
         await this.store.start({ id: e.id, accept_licence: accepted });
         return;
@@ -687,8 +687,8 @@ export class ModelsPageComponent implements OnInit {
    * one the card of Settings offers, with its plan and its licences before anything is downloaded.
    */
   protected installEngine(engine: string): void {
-    this.dialog
-      .open(InstallDialogComponent, { data: { engine }, width: '640px', maxWidth: '95vw' })
+    this.windows
+      .open(InstallDialogComponent, { data: { engine }, size: 'large' })
       .afterClosed()
       .subscribe(() => void this.store.refresh());
   }

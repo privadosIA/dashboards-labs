@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
+import { LabWindowService } from '@lab/window-ui';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { DfSlotDirective, DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
 
@@ -35,7 +35,7 @@ type FormModel = Record<string, unknown>;
 })
 export class CustomForm {
   protected readonly store = inject(SongDraftStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly port = inject(SONGS);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
@@ -86,12 +86,12 @@ export class CustomForm {
 
   /** AI Generator: the dialog where the lyrics are described; what it writes goes into the draft. */
   protected openAi(): void {
-    this.dialog.open(AiDialog, { width: 'min(34rem, 92vw)', maxWidth: '92vw', autoFocus: 'first-tabbable', panelClass: 'studio-kit' });
+    this.windows.open(AiDialog, { panelClass: 'studio-kit', parts: 'ai', size: 'medium' });
   }
 
   /** The tags of the style, in a dialog of their own. */
   protected openTags(): void {
-    this.dialog.open(StyleTagsDialog, { width: 'min(36rem, 92vw)', maxWidth: '92vw', autoFocus: 'first-tabbable', panelClass: 'studio-kit', data: { vocabulary: this.vocabulary()! } });
+    this.windows.open(StyleTagsDialog, { panelClass: 'studio-kit', data: { vocabulary: this.vocabulary()! }, parts: 'tags', size: 'medium' });
   }
 
   private fromStore(): FormModel {

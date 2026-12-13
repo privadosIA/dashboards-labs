@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Injectable, type Injector, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef, LabWindowService, setWindowTitle } from '@lab/window-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 
@@ -14,16 +14,17 @@ import { type LibraryModel, MODEL_PLACE_PORT, type ModelCopy } from '../port';
 @Component({
   selector: 'lab-model-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModelCatalog, MatButtonModule, MatDialogModule, MatIconModule],
+  imports: [ModelCatalog, MatButtonModule, MatIconModule],
   templateUrl: './model-picker.html',
   styleUrl: './model-picker.scss',
 })
 export class ModelPickerDialog {
   private readonly place = inject(MODEL_PLACE_PORT);
-  private readonly ref = inject<MatDialogRef<ModelPickerDialog, ModelCopy[]>>(MatDialogRef);
-  protected readonly data = inject<{ place: string }>(MAT_DIALOG_DATA);
+  private readonly ref = inject<LabWindowRef<ModelCopy[]>>(LabWindowRef);
+  protected readonly data = inject<{ place: string }>(LAB_WINDOW_DATA);
   private readonly texts = textsFor(inject(LanguageService).lang);
   protected readonly t = this.texts.picker;
+  protected readonly windowTitle = setWindowTitle(this.t.title(this.data.place));
   protected readonly name = signal('');
   protected readonly busy = signal(false);
   protected readonly said = signal<{ ok: boolean; text: string } | null>(null);
@@ -55,9 +56,9 @@ export class ModelPickerDialog {
  */
 @Injectable({ providedIn: 'root' })
 export class ModelPicker {
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
 
   open(place: string, injector?: Injector): Promise<ModelCopy[]> {
-    return firstValueFrom(this.dialog.open<ModelPickerDialog, { place: string }, ModelCopy[]>(ModelPickerDialog, { data: { place }, ...(injector ? { injector } : {}), width: 'min(60rem, 96vw)', maxWidth: '96vw' }).afterClosed()).then((added) => added ?? []);
+    return firstValueFrom(this.windows.open<ModelCopy[], { place: string }>(ModelPickerDialog, { data: { place }, ...(injector ? { injector } : {}), size: 'large' }).afterClosed()).then((added) => added ?? []);
   }
 }

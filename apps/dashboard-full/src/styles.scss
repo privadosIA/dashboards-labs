@@ -169,7 +169,7 @@ html {
 }
 
 // Floating surfaces get a fine border and a soft shadow from the tokens (the mixer's modal and the phone viewer have their own, below).
-.cdk-overlay-pane:not(.mo-phone-viewer):not(.mo-resizable-dialog) .mat-mdc-dialog-surface {
+.cdk-overlay-pane:not(.mo-phone-viewer) .mat-mdc-dialog-surface {
   border: 1px solid var(--lab-line);
   box-shadow: var(--lab-elev-2);
 }
@@ -180,51 +180,6 @@ html {
 .mat-mdc-snack-bar-container .mdc-snackbar__surface {
   border: 1px solid var(--lab-line);
   box-shadow: var(--lab-elev-2);
-}
-
-// The mixer's modal: resized from any side or corner by its own grips (it can
-// reach both edges of the screen), so the pane only clips; its content fills
-// it and scrolls inside. `.mo-maximized` fills the screen.
-.cdk-overlay-pane.mo-resizable-dialog {
-  overflow: hidden;
-  // A surface lighter than the page and a visible outline, so the edges to
-  // grab for resizing stand out from what is behind (the outline meets the 3:1
-  // contrast of --lab-control-line).
-  --mat-dialog-container-color: var(--lab-surface-high);
-  border: 2px solid var(--lab-control-line);
-  border-radius: var(--lab-radius-panel);
-  box-shadow:
-    0 0 0 1px var(--lab-bg),
-    0 28px 72px var(--lab-shadow);
-}
-
-// A darker veil behind it than the other dialogs, to set it apart from the page.
-.cdk-overlay-backdrop.mo-dialog-backdrop.cdk-overlay-backdrop-showing {
-  background: var(--lab-scrim-strong);
-}
-
-.cdk-overlay-pane.mo-resizable-dialog.mo-maximized {
-  width: 100vw !important;
-  height: 100vh !important;
-  max-width: 100vw !important;
-  max-height: 100vh !important;
-  margin: 0 !important;
-  top: 0 !important;
-  left: 0 !important;
-  transform: none !important;
-}
-
-.cdk-overlay-pane.mo-resizable-dialog.mo-maximized {
-  border-width: 0;
-  border-radius: 0;
-}
-
-.mo-maximized .mat-mdc-dialog-surface {
-  border-radius: 0;
-}
-
-.mo-resizable-dialog .mat-mdc-dialog-container .mat-mdc-dialog-content {
-  max-height: none;
 }
 
 // The picture viewer of a phone: the whole screen, black, with no rounded corners; the bars inside it keep clear of

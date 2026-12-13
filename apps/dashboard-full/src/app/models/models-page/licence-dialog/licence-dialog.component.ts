@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, LabWindowService, setWindowTitle } from '@lab/window-ui';
 import { map, Observable } from 'rxjs';
 
 import type { CatalogEntry, CatalogLicence } from '../../../core/api.models';
@@ -22,14 +22,15 @@ export interface LicenceDialogData {
 @Component({
   selector: 'app-licence-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule],
+  imports: [LabWindowClose, MatButtonModule, MatCheckboxModule],
   templateUrl: './licence-dialog.component.html',
   styleUrl: './licence-dialog.component.scss',
 })
 export class LicenceDialogComponent {
-  protected readonly data = inject<LicenceDialogData>(MAT_DIALOG_DATA);
+  protected readonly data = inject<LicenceDialogData>(LAB_WINDOW_DATA);
   protected readonly accepted = signal(false);
   protected readonly name = computed(() => catalogName(this.data.entry));
+  protected readonly windowTitle = setWindowTitle(computed(() => $localize`:@@licence.title:Licence of ${this.name()}:name:`));
   protected readonly licence = computed<CatalogLicence>(() => this.data.entry.licence ?? {});
   /** What the licence says about commercial use, in words. */
   protected readonly commercial = computed(() => {
@@ -51,10 +52,10 @@ export class LicenceDialogComponent {
   protected readonly confirmId = computed(() => this.licence().id ?? this.data.entry.licence_id ?? '');
 }
 
-/** Opens the dialog; emits the licence id when the person accepted and confirmed, and `null` when they closed it without. */
-export function openLicence(dialog: MatDialog, entry: CatalogEntry, options: { acceptOnly?: boolean } = {}): Observable<string | null> {
-  return dialog
-    .open<LicenceDialogComponent, LicenceDialogData, string>(LicenceDialogComponent, { data: { entry, acceptOnly: options.acceptOnly }, autoFocus: 'first-tabbable', maxWidth: '95vw', width: '520px' })
+/** Opens the window; emits the licence id when the person accepted and confirmed, and `null` when they closed it without. */
+export function openLicence(windows: LabWindowService, entry: CatalogEntry, options: { acceptOnly?: boolean } = {}): Observable<string | null> {
+  return windows
+    .open<string, LicenceDialogData>(LicenceDialogComponent, { data: { entry, acceptOnly: options.acceptOnly }, size: 'large' })
     .afterClosed()
     .pipe(map((id) => id ?? null));
 }

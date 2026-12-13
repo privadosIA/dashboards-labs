@@ -1,8 +1,4 @@
-<h2 mat-dialog-title id="history-title">
-  <ng-container i18n="@@projectHistory.title">Versions of</ng-container>
-  <span class="mo-data" data-testid="history-project">{{ data.projectId }}</span>
-</h2>
-<mat-dialog-content>
+<div>
   <p class="note" i18n="@@projectHistory.intro">Every change to the definition keeps the text it replaced. The server keeps the 20 newest. Choose one to read it, and restore it if you want to go back.</p>
 
   @if (busy()) {
@@ -57,7 +53,7 @@
       </p>
     }
   </div>
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button type="button" data-testid="history-close" [mat-dialog-close]="undefined" i18n="@@projectHistory.close">Close</button>
-</mat-dialog-actions>
+</div>
+<div class="lab-window-actions">
+  <button mat-button type="button" data-testid="history-close" [labWindowClose]="undefined" i18n="@@projectHistory.close">Close</button>
+</div>

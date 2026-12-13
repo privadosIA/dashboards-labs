@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, setWindowTitle } from '@lab/window-ui';
 
 import { AnimationFailure, type LibraryItem, type LibraryItemDetail, type LibraryKind } from '@lab/animation-core';
 import { ANIMATION } from '../../animation/tokens';
@@ -24,17 +24,18 @@ export const POSE_MS = 800;
  */
 @Component({
   selector: 'app-library-preview-dialog',
-  imports: [MatDialogModule],
+  imports: [LabWindowClose],
   templateUrl: './preview-dialog.html',
   styleUrl: './preview-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PreviewDialog implements OnInit {
-  protected readonly data = inject<PreviewData>(MAT_DIALOG_DATA);
+  protected readonly data = inject<PreviewData>(LAB_WINDOW_DATA);
   private readonly port = inject(ANIMATION);
   private readonly destroyed = inject(DestroyRef);
   protected readonly texts = textsFor(inject(LanguageService).lang);
   protected readonly t = this.texts.library.preview;
+  protected readonly windowTitle = setWindowTitle(`${this.t.title} · ${this.data.name}`);
 
   protected readonly item = signal<LibraryItemDetail | null>(null);
   protected readonly error = signal('');

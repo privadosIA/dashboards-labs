@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { provideRouter } from '@angular/router';
 import { TicketService } from '@lab/server-connection';
 import { signal } from '@angular/core';
@@ -32,7 +32,7 @@ export function mount(over: Partial<ImportInstallPlan> = {}, agreed: string | nu
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: TicketService, useValue: { withTicket: (u: string) => u } }, { provide: ModelsStore, useValue: { downloads, refresh } }],
   });
-  TestBed.overrideComponent(RecipeInstallComponent, { add: { providers: [{ provide: MatDialog, useValue: { open } }] } });
+  TestBed.overrideComponent(RecipeInstallComponent, { add: { providers: [{ provide: LabWindowService, useValue: { open } }] } });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(RecipeInstallComponent);
   fixture.componentRef.setInput('installId', 'plan-1');

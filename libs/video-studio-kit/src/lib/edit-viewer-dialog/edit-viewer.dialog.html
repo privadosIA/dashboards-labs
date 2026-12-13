@@ -1,6 +1,4 @@
-<div class="viewer">
-  <h2>{{ t.videoTools.edit.viewerTitle }}: {{ name }}</h2>
-  <div class="frame" [style.aspect-ratio]="ratio">
+<div class="viewer">  <div class="frame" [style.aspect-ratio]="ratio">
     <video controls playsinline preload="auto" [src]="source()"></video>
   </div>
   <div class="actions">

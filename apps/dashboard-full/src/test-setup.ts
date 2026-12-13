@@ -5,6 +5,7 @@ import { LOCALE_ID } from '@angular/core';
 import { loadTranslations } from '@angular/localize';
 import { TestBed } from '@angular/core/testing';
 
+import '@lab/window-ui/testing';
 import { fakeStorage } from './app/core/storage-fake';
 import es from './locale/messages.es.json';
 

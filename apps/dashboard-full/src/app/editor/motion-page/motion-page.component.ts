@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { LabWindowService } from '@lab/window-ui';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { ConfirmService } from '@lab/confirm-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSliderModule } from '@angular/material/slider';
@@ -15,7 +15,6 @@ import { EnvironmentStore } from '../../core/environment.store';
 import { openConfirm } from '../../shared/confirm/open-confirm';
 import { ModelNoticeComponent } from '../../shared/model-notice/model-notice.component';
 import { EditorStore } from '../editor.store';
-import { windowOptions } from '../../shared/floating-window/floating-window';
 import { Timeline, hasTimelineBlock, parseTimeline, writeTimeline } from './motion-timeline';
 import { MotionTimelineDialogComponent, TimelineSession } from './motion-timeline-dialog.component';
 import { MotionTimelinePanelComponent } from './motion-timeline-panel.component';
@@ -50,7 +49,7 @@ export class MotionPageComponent implements OnInit {
   protected readonly env = inject(EnvironmentStore);
   protected readonly availability = inject(AvailabilityStore);
   private readonly sanitizer = inject(DomSanitizer);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly confirm = inject(ConfirmService);
 
   protected readonly page = signal<MotionPage | null>(null);
@@ -245,7 +244,7 @@ export class MotionPageComponent implements OnInit {
       changed: (tl) => this.timelineChanged(tl),
       save: () => this.saveTimeline(),
     };
-    this.dialog.open(MotionTimelineDialogComponent, { data: session, ...windowOptions(1200, 'min(90vh, 960px)') });
+    this.windows.open(MotionTimelineDialogComponent, { data: session, size: 'large' });
   }
 
   /** Stores the page with the edited timeline, like any manual edit of it. */

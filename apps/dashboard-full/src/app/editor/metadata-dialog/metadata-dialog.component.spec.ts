@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 
 import { MetadataDialogComponent, MetadataDialogData, MetadataSelection } from './metadata-dialog.component';
 
@@ -9,8 +9,8 @@ function mount(data: Partial<MetadataDialogData> = {}) {
   TestBed.configureTestingModule({
     imports: [MetadataDialogComponent],
     providers: [
-      { provide: MAT_DIALOG_DATA, useValue: { metadata: FOUND, hasPrompt: false, modelInstalled: null, ...data } },
-      { provide: MatDialogRef, useValue: { close: () => undefined } },
+      { provide: LAB_WINDOW_DATA, useValue: { metadata: FOUND, hasPrompt: false, modelInstalled: null, ...data } },
+      { provide: LabWindowRef, useValue: { setTitle: () => undefined, close: () => undefined } },
     ],
   });
   const fixture = TestBed.createComponent(MetadataDialogComponent);

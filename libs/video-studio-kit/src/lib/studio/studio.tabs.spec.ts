@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows } from '@lab/window-ui/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { provideLabForms } from '@lab/forms-kit';
 
@@ -49,7 +49,7 @@ async function setup(lang: 'es' | 'en' = 'en', videoEdit: VideoEditPort = new In
 
 describe('the tabs of the side panel', () => {
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
     vi.unstubAllGlobals();
   });
@@ -85,7 +85,7 @@ const VIDEO_TOOL_NAMES = ['Scale', 'More frames per second', 'Reframe', 'Remove 
 
 describe('the Edit tab', () => {
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
     vi.unstubAllGlobals();
   });

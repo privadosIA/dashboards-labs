@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 
 import { CatalogEntry, MusicManifestEntry, VideoclipPlan } from '../../core/api.models';
 import { EnvironmentStore } from '../../core/environment.store';
@@ -45,8 +45,8 @@ describe('VideoclipDialogComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: MatDialogRef, useValue: { close } },
-        { provide: MAT_DIALOG_DATA, useValue: { projectId: 'songs', entry: ENTRY } },
+        { provide: LabWindowRef, useValue: { setTitle: () => undefined, close } },
+        { provide: LAB_WINDOW_DATA, useValue: { projectId: 'songs', entry: ENTRY } },
         {
           provide: EnvironmentStore,
           useValue: { gpus: signal([{ index: 0, name: 'NVIDIA GeForce RTX 5060 Ti', free_vram_mb: 15000, total_vram_mb: 16311 }]), ram: signal(null), voices: signal([{ name: 'v.onnx', size: 1 }]), ensureLoaded: vi.fn() },

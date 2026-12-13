@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows, openWindows } from '@lab/window-ui/testing';
 
 import { InMemoryDataset } from '../in-memory.adapter';
 import { DATASET_IMPORT_OPTIONS, DATASET_PORT } from '../tokens';
@@ -19,7 +19,7 @@ function setup(lang: 'es' | 'en') {
 }
 
 describe('DatasetImportButton', () => {
-  afterEach(() => TestBed.inject(MatDialog).closeAll());
+  afterEach(() => closeAllWindows());
 
   it('says Import dataset in the dashboard\'s language', () => {
     expect(setup('en').nativeElement.textContent).toContain('Import dataset');
@@ -30,6 +30,6 @@ describe('DatasetImportButton', () => {
     const fixture = setup('en');
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid=dataset-open]')!.click();
     await vi.waitFor(() => expect(document.querySelector('[data-testid=dataset-choose]')).toBeTruthy());
-    expect(TestBed.inject(MatDialog).openDialogs).toHaveLength(1);
+    expect(openWindows()).toHaveLength(1);
   });
 });

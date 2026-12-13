@@ -4,7 +4,7 @@ import { fakeEngines } from '../../core/engines.fake';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { provideRouter } from '@angular/router';
 import { NEVER, of } from 'rxjs';
 
@@ -741,7 +741,7 @@ describe('ModelsPageComponent', () => {
     it('DiffRhythm2 has an Install button that opens the install of the engine, not a download of its files', async () => {
       await open();
       await openTab(4);
-      const open_ = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => NEVER } as never);
+      const open_ = vi.spyOn(TestBed.inject(LabWindowService), 'open').mockReturnValue({ afterClosed: () => NEVER } as never);
       const button = root().querySelector('[data-entry="music-diffrhythm2"] [data-testid="diffrhythm2-install"]') as HTMLButtonElement;
       expect(button).not.toBeNull();
       button.click();

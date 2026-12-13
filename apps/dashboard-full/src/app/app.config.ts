@@ -14,6 +14,7 @@ import { MatPaginatorIntl } from '@angular/material/paginator';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideBusyUi } from '@lab/busy-ui';
+import { provideWindowUi } from '@lab/window-ui';
 import { provideConfirmUi } from '@lab/confirm-ui';
 import { provideDatasetImport } from '@lab/dataset-import';
 import { provideDatasetStudio } from '@lab/dataset-studio-kit';
@@ -57,6 +58,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor, apiErrorInterceptor])),
     provideServerConnection({ lang: activeLang() }),
     provideBusyUi({ lang: activeLang() }),
+    provideWindowUi({ lang: activeLang() }),
     provideConfirmUi({ lang: activeLang() }),
     provideMotionParts({ lang: activeLang() }),
     provideMusicMotion({ lang: activeLang(), client: 'dashboard-full' }),

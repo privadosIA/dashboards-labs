@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef } from '@lab/window-ui';
 import { Observable, map, of, throwError } from 'rxjs';
 
 import { InMemoryDataset } from '../in-memory.adapter';
@@ -19,6 +19,8 @@ async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
   fixture.detectChanges();
 }
 
+const setTitle = vi.fn();
+
 async function draw(options: { lang?: 'es' | 'en'; mode?: DatasetMode; port?: DatasetPort; sink?: (entry: unknown) => void } = {}) {
   close.mockClear();
   TestBed.resetTestingModule();
@@ -26,7 +28,7 @@ async function draw(options: { lang?: 'es' | 'en'; mode?: DatasetMode; port?: Da
     providers: [
       { provide: DATASET_IMPORT_OPTIONS, useValue: { lang: options.lang ?? 'en', mode: options.mode ?? 'music' } },
       { provide: DATASET_PORT, useValue: options.port ?? new InMemoryDataset() },
-      { provide: MatDialogRef, useValue: { close } },
+      { provide: LabWindowRef, useValue: { setTitle, close } },
       ...(options.sink ? [{ provide: DATASET_ENTRY_SINK, useValue: options.sink }] : []),
     ],
   });
@@ -55,7 +57,7 @@ async function type(fixture: ComponentFixture<unknown>, value: string) {
 describe('DatasetImportDialog', () => {
   it('starts asking for a file, with the words of its mode', async () => {
     const fixture = await draw();
-    expect(q(fixture, 'h2')!.textContent).toContain('Import a dataset');
+    expect(setTitle).toHaveBeenCalledWith(expect.stringContaining('Import a dataset'));
     expect(q(fixture, '.lead')!.textContent).toContain('songs');
     expect(q<HTMLInputElement>(fixture, '[data-testid=dataset-file]')!.accept).toContain('.json');
     expect(q(fixture, '[data-testid=dataset-counts]')).toBeNull();
@@ -76,7 +78,7 @@ describe('DatasetImportDialog', () => {
 
   it('is in Spanish when the dashboard is', async () => {
     const fixture = await draw({ lang: 'es' });
-    expect(q(fixture, 'h2')!.textContent).toContain('Importar un dataset');
+    expect(setTitle).toHaveBeenCalledWith(expect.stringContaining('Importar un dataset'));
   });
 
   describe('once a file is chosen', () => {
@@ -223,11 +225,5 @@ describe('DatasetImportDialog', () => {
       await chooseFile(fixture);
       expect(q(fixture, '[data-testid=dataset-error]')!.textContent).toContain('No se llega al servidor');
     });
-  });
-
-  it('closes without a project from the cross', async () => {
-    const fixture = await draw();
-    q<HTMLButtonElement>(fixture, '[data-testid=dataset-close]')!.click();
-    expect(close).toHaveBeenCalledWith(undefined);
   });
 });

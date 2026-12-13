@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 
 import { ProjectSummary } from '../../core/api.models';
 import { ClientLabelsStore } from '../../core/client-labels.store';
@@ -16,7 +16,7 @@ const refusal = (status: number, message: string) => Promise.reject(new HttpErro
 describe('ProjectDetailsDialogComponent', () => {
   let fixture: ComponentFixture<ProjectDetailsDialogComponent>;
   let store: { patch: ReturnType<typeof vi.fn> };
-  let ref: { close: ReturnType<typeof vi.fn> };
+  let ref: { setTitle: () => void; close: ReturnType<typeof vi.fn> };
   let hidesAdult = false;
   const labels = { labels: signal<unknown[]>([]) };
 
@@ -40,13 +40,13 @@ describe('ProjectDetailsDialogComponent', () => {
 
   async function open(project: ProjectSummary = PROJECT) {
     store = { patch: vi.fn((id: string, body: object) => Promise.resolve({ ...project, ...body })) };
-    ref = { close: vi.fn() };
+    ref = { setTitle: () => undefined, close: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [ProjectDetailsDialogComponent],
       providers: [
         provideAppDynamicForms(),
-        { provide: MAT_DIALOG_DATA, useValue: { project } },
-        { provide: MatDialogRef, useValue: ref },
+        { provide: LAB_WINDOW_DATA, useValue: { project } },
+        { provide: LabWindowRef, useValue: ref },
         { provide: ProjectsStore, useValue: store },
         { provide: EnvironmentStore, useValue: { hidesAdult: () => hidesAdult } },
         { provide: ClientLabelsStore, useValue: labels },

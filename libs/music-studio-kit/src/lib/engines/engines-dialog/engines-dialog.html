@@ -1,9 +1,4 @@
-<div class="engines">
-  <header>
-    <h2>{{ t.engines.title }}</h2>
-    <button type="button" class="close" [attr.aria-label]="t.engines.close" data-testid="engines-close" (click)="ref.close()">&times;</button>
-  </header>
-  <p class="lead">{{ t.engines.lead }}</p>
+<div class="engines">  <p class="lead">{{ t.engines.lead }}</p>
 
   @if (unreadable()) {
     <p class="error" role="alert" data-testid="engines-unreadable">{{ t.engines.unreadable }}</p>

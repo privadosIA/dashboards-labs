@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, setWindowTitle } from '@lab/window-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
@@ -43,12 +43,12 @@ export function partLabel(part: InstallPartName): string {
 @Component({
   selector: 'app-music-install-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatIconModule, MatProgressBarModule],
+  imports: [LabWindowClose, MatButtonModule, MatCheckboxModule, MatIconModule, MatProgressBarModule],
   templateUrl: './install-dialog.component.html',
   styleUrl: './install-dialog.component.scss',
 })
 export class InstallDialogComponent implements OnInit, OnDestroy {
-  protected readonly data = inject<InstallDialogData>(MAT_DIALOG_DATA);
+  protected readonly data = inject<InstallDialogData>(LAB_WINDOW_DATA);
   private readonly api = inject(ApiService);
   private readonly stream = inject(InstallStreamService);
   private readonly engines = inject(EnginesStore);
@@ -56,6 +56,13 @@ export class InstallDialogComponent implements OnInit, OnDestroy {
   protected readonly loading = signal(true);
   protected readonly plan = signal<InstallPlan | null>(null);
   protected readonly job = signal<InstallJob | null>(null);
+  protected readonly windowTitle = setWindowTitle(
+    computed(() => {
+      const engine = this.data.engine === 'heartmula' ? 'HeartMuLa' : 'DiffRhythm2';
+      const backend = (this.job()?.backend ?? this.plan()?.backend ?? this.data.backend) === 'docker' ? 'Docker' : '.NET';
+      return `${$localize`:@@mbi.title:Download what is missing`} · ${engine} (${backend})`;
+    }),
+  );
   protected readonly log = signal<string[]>([]);
   protected readonly accepted = signal(false);
   protected readonly starting = signal(false);

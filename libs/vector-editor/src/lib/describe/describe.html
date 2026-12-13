@@ -1,11 +1,7 @@
-<dialog #dialog class="modal" data-testid="describe-dialog" [attr.aria-label]="t.title" (close)="open.set(false)" (click)="backdrop($event)">
+<lab-window [open]="open()" [title]="t.title" size="medium" testid="describe-dialog" parts="describe" [closeLabel]="t.close" (closed)="open.set(false)">
   @if (open()) {
     <div class="box">
-      <header class="bar">
-        <h2>{{ t.title }}</h2>
-        <button type="button" class="close" data-testid="describe-close" [attr.aria-label]="t.close" [attr.title]="t.close" (click)="open.set(false)">×</button>
-      </header>
-
+      
       @if (working()) {
         <p role="status" class="status" data-testid="describe-working">{{ t.writing(modelName()) }}</p>
         <p class="hint">{{ t.waitHint }}</p>
@@ -26,4 +22,4 @@
       }
     </div>
   }
-</dialog>
+</lab-window>

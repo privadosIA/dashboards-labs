@@ -1,5 +1,4 @@
-<h2 mat-dialog-title i18n="@@extract.title">Take it from a video or audio</h2>
-<mat-dialog-content>
+<div>
   <p i18n="@@extract.intro">
     Choose a song (an mp3 or wav) or a video, and its lyrics, language, tempo and key are read and a style is proposed. It is a proposal: nothing is written into the track until you press “Apply”.
   </p>
@@ -18,7 +17,7 @@
     <p class="extract__alert" role="alert" data-testid="extract-no-whisper">
       <mat-icon inline>warning</mat-icon>
       <span i18n="@@extract.noModelFile">The Whisper model is missing.</span>
-      <a mat-dialog-close routerLink="/models" data-testid="extract-models" i18n="@@extract.seeModels">Install it in Models (Music tab)</a>
+      <a labWindowClose routerLink="/models" data-testid="extract-models" i18n="@@extract.seeModels">Install it in Models (Music tab)</a>
     </p>
   }
 
@@ -69,7 +68,7 @@
         <p class="extract__hint extract__methodwhy" data-testid="extract-method-clap-why">
           {{ whyNot(recognizer('clap')) }}
           @if (recognizer('clap')?.reason === 'not_running' || recognizer('clap')?.reason === 'no_service') {
-            <a mat-dialog-close routerLink="/environment" i18n="@@extract.method.goEnv">Go to Environment</a>
+            <a labWindowClose routerLink="/environment" i18n="@@extract.method.goEnv">Go to Environment</a>
           }
         </p>
       }
@@ -241,8 +240,8 @@
       </section>
     }
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end" class="extract__actions">
+</div>
+<div class="lab-window-actions extract__actions">
   <div class="extract__status" data-testid="extract-status" aria-live="polite">
   @if (extract.busy()) {
       <p class="extract__wait" role="status" data-testid="extract-wait">
@@ -275,4 +274,4 @@
       </button>
     }
   }
-</mat-dialog-actions>
+</div>

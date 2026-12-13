@@ -1,5 +1,4 @@
-<h2 mat-dialog-title i18n="@@import.title">Import dataset</h2>
-<mat-dialog-content>
+<div>
   @if (busy()) {
     <mat-progress-bar mode="indeterminate" />
   }
@@ -126,7 +125,7 @@
       </div>
     </mat-step>
   </mat-stepper>
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button [mat-dialog-close]="undefined" i18n="@@confirm.cancel">Cancel</button>
-</mat-dialog-actions>
+</div>
+<div class="lab-window-actions">
+  <button mat-button [labWindowClose]="undefined" i18n="@@confirm.cancel">Cancel</button>
+</div>

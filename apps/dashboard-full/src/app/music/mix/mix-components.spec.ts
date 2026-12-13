@@ -13,7 +13,7 @@ import { ClipPanelComponent } from './clip-panel.component';
 import { MixClipComponent } from './mix-clip.component';
 import { MixDialogComponent } from './mix-dialog.component';
 import { MixEditorComponent } from './mix-editor.component';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { MixTimelineComponent } from './mix-timeline.component';
 
 const PEAKS: PeaksResponse = { duration: 30, buckets: 6, peaks: [0, 0.5, 1, 1, 0.5, 0], active: { start: 1.7, end: 24.6 } };
@@ -157,8 +157,7 @@ describe('the timeline, the panel and the editor', () => {
   let store: MusicStore;
   const dialogData = { index: 0 };
   const dialogClose = vi.fn();
-  const dialogAddClass = vi.fn();
-  const dialogRemoveClass = vi.fn();
+  const dialogTitle = vi.fn();
   const CONFIG: ProjectConfig = {
     project: 'songs',
     output: { mode: 'music', file: '', contact_sheet: false },
@@ -191,8 +190,8 @@ describe('the timeline, the panel and the editor', () => {
     TestBed.configureTestingModule({
       providers: [
         MusicStore,
-        { provide: MAT_DIALOG_DATA, useValue: dialogData },
-        { provide: MatDialogRef, useValue: { close: dialogClose, addPanelClass: dialogAddClass, removePanelClass: dialogRemoveClass } },
+        { provide: LAB_WINDOW_DATA, useValue: dialogData },
+        { provide: LabWindowRef, useValue: { setTitle: dialogTitle, close: dialogClose } },
         { provide: ApiService, useValue: api },
         { provide: RunStreamService, useValue: { connect: vi.fn(() => ({ events: signal([]), lines: signal([]), state: signal(null), ended: signal(false), close: vi.fn() })) } },
         { provide: EnvironmentStore, useValue: { report: signal(null) } },
@@ -833,38 +832,11 @@ describe('the timeline, the panel and the editor', () => {
       return f;
     };
 
-    it('holds the mixer of the chosen mix, with a way to close it', async () => {
+    it('holds the mixer of the chosen mix and sets the title of its window', async () => {
       const f = await make();
       expect(qa(f, 'app-mix-editor')).toHaveLength(1);
       expect(q(f, '[data-testid=mix-0]')).not.toBeNull();
-      expect(q(f, '[data-testid=close-mixer]')).not.toBeNull();
-      expect(q(f, '[data-testid=mixer-handle]')).not.toBeNull(); // the title moves the window
-    });
-
-    it('has a grip on each side and corner to resize it from any of them', async () => {
-      const f = await make();
-      expect(qa(f, '[data-edge]').map((e) => e.getAttribute('data-edge')).sort()).toEqual(['e', 'n', 'ne', 'nw', 's', 'se', 'sw', 'w']);
-    });
-
-    it('maximizes and restores, from the button and with a double click on the bar', async () => {
-      const f = await make();
-      dialogAddClass.mockClear();
-      q(f, '[data-testid=maximize-mixer]')!.click();
-      await settle(f);
-      expect(dialogAddClass).toHaveBeenCalledWith('mo-maximized');
-      expect(qa(f, '[data-edge]')).toHaveLength(0); // nothing to resize while it fills the screen
-      expect(q(f, '[data-testid=maximize-mixer]')!.getAttribute('aria-pressed')).toBe('true');
-      q(f, '[data-testid=mixer-handle]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-      await settle(f);
-      expect(dialogRemoveClass).toHaveBeenCalledWith('mo-maximized');
-      expect(qa(f, '[data-edge]')).toHaveLength(8);
-    });
-
-    it('the X closes it', async () => {
-      const f = await make();
-      q(f, '[data-testid=close-mixer]')!.click();
-      await settle(f);
-      expect(q(f, '[data-testid=close-mixer]')!.hasAttribute('mat-dialog-close')).toBe(true);
+      expect(dialogTitle).toHaveBeenCalledWith('Mezclador');
     });
 
     it('undoes and redoes the last edit with the buttons and with Ctrl+Z, but not while typing in a field', async () => {

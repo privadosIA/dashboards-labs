@@ -98,24 +98,15 @@ describe('EditorPage', () => {
     expect(clock.time()).toBe(1.5);
   });
 
-  it('moves the preview window by its title bar and keeps it where it was left', async () => {
-    const proto = HTMLDialogElement.prototype;
-    proto.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
-    proto.close ??= function (this: HTMLDialogElement) { this.removeAttribute('open'); };
+  it('opens the preview in the shared window: its bar, the maximize and the close', async () => {
     const { el, settle } = await setup('sample-piece');
     await settle(() => expect(el.querySelector('[data-testid="preview-enlarge"]')).not.toBeNull());
     (el.querySelector('[data-testid="preview-enlarge"]') as HTMLButtonElement).click();
     await settle(() => expect(el.querySelector('[data-testid="preview-bar"]')).not.toBeNull());
-    const bar = el.querySelector('[data-testid="preview-bar"]') as HTMLElement;
-    const dialog = el.querySelector('[data-testid="preview-modal"]') as HTMLElement;
-    bar.dispatchEvent(new MouseEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true }));
-    bar.dispatchEvent(new MouseEvent('pointermove', { clientX: 160, clientY: 130, bubbles: true }));
-    bar.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
-    await settle(() => expect(dialog.style.transform).toBe('translate(60px, 30px)'));
-    // a press on the close button does not take the window
-    (el.querySelector('[data-testid="preview-close"]') as HTMLButtonElement).dispatchEvent(new MouseEvent('pointerdown', { clientX: 500, clientY: 500, bubbles: true }));
-    bar.dispatchEvent(new MouseEvent('pointermove', { clientX: 900, clientY: 900, bubbles: true }));
-    expect(dialog.style.transform).toBe('translate(60px, 30px)');
+    expect(el.querySelector('[data-testid="preview-modal"]')?.hasAttribute('open')).toBe(true);
+    expect(el.querySelector('[data-testid="preview-maximize"]')).not.toBeNull();
+    (el.querySelector('[data-testid="preview-close"]') as HTMLButtonElement).click();
+    await settle(() => expect(el.querySelector('[data-testid="preview-modal"]')?.hasAttribute('open')).toBe(false));
   });
 
   it('opens the shortcuts with ? and closes them with the ×', async () => {

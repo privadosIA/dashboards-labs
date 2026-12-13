@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
-import { BusyScope } from '@lab/busy-ui';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { AutoAnimateDirective } from '@lab/motion-ui';
+import { LabWindow } from '@lab/window-ui';
 
 import { formatSeconds } from '../../../core/format';
 import { LanguageService } from '../../../core/language';
@@ -23,7 +23,7 @@ const round = (n: number): number => Math.round(n * 100) / 100;
  */
 @Component({
   selector: 'lab-adjust-piece',
-  imports: [AutoAnimateDirective, AddLine, BusyScope, ChopHistory, ConfirmDelete, LineEditor, PiecePlayer],
+  imports: [AutoAnimateDirective, AddLine, ChopHistory, ConfirmDelete, LabWindow, LineEditor, PiecePlayer],
   templateUrl: './adjust-piece.html',
   styleUrl: './adjust-piece.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,8 +41,8 @@ export class AdjustPiece {
   protected readonly format = formatSeconds;
   /** What the page says after the person stopped waiting for a job started from this window. */
   protected readonly stoppedText = textsFor(inject(LanguageService).lang).busy.stopped;
-  private readonly busyScope = viewChild(BusyScope);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  /** The window it is drawn in: its busy scope takes the jobs the window starts. */
+  private readonly window = viewChild(LabWindow);
 
   private readonly chop = this.store.chop;
   protected readonly pieces = computed(() => this.chop()?.pieces ?? []);
@@ -70,12 +70,13 @@ export class AdjustPiece {
     return now === null || !p ? -1 : p.lines.findIndex((l) => l.start <= now && now < l.end);
   });
 
-  /** The window fills the screen. Its size and place are kept in the element, so that restoring it (or opening it on another piece) puts it back where the person left it. */
-  protected readonly maximized = signal(false);
-  /** The window was put where it is with a style (not centred by the browser any more): it can be moved and resized from its corner. */
-  private pinned = false;
-  /** A press began outside the window (on the dark area): only then may the click that follows close it, so that ending a resize or a move over the dark area does not. */
-  private pressedOutside = false;
+  /** The window is open while a piece is chosen and it exists. */
+  protected readonly isOpen = computed(() => this.n() !== null && this.piece() !== null);
+  /** What the bar says of the piece: where it starts and ends. */
+  protected readonly span = computed(() => {
+    const p = this.piece();
+    return p ? `${this.format(p.start)} – ${this.format(p.end)}` : '';
+  });
 
   protected readonly moveAt = signal('');
   protected readonly splitAt = signal('');
@@ -101,19 +102,9 @@ export class AdjustPiece {
   protected readonly canDelete = computed(() => this.before() !== null && !this.working());
 
   constructor() {
-    // Opening and closing follow `n`; the window starts clean for each piece it is opened on.
-    effect(() => {
-      const el = this.dialog().nativeElement;
-      const open = this.n() !== null && this.piece() !== null;
-      if (open && !el.open) {
-        el.showModal();
-        untracked(() => this.settle());
-      }
-      else if (!open && el.open) el.close();
-    });
     // While the window is open its scope takes the jobs it starts (a hand edit, a line, an undo): they veil this window.
     effect(() => {
-      const scope = this.busyScope() ?? null;
+      const scope = this.window()?.busyScope() ?? null;
       untracked(() => this.store.windowScope.set(scope));
     });
     this.destroyRef.onDestroy(() => this.store.windowScope.set(null));
@@ -139,77 +130,6 @@ export class AdjustPiece {
   /** The window was closed (Esc, the button, the dark area): the step gives the focus back to what opened it. */
   protected onClose(): void {
     this.closed.emit();
-  }
-
-  /** Where a pointer is, against the window: a press and a click on the dark area close it; one that begins on the window and ends outside (a resize) does not. */
-  private outside(event: MouseEvent): boolean {
-    const r = this.dialog().nativeElement.getBoundingClientRect();
-    return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
-  }
-
-  protected outsideStart(event: PointerEvent): void {
-    this.pressedOutside = event.target === this.dialog().nativeElement && this.outside(event);
-  }
-
-  protected backdrop(event: MouseEvent): void {
-    const pressed = this.pressedOutside;
-    this.pressedOutside = false;
-    if (event.target === this.dialog().nativeElement && pressed && this.outside(event)) this.dialog().nativeElement.close();
-  }
-
-  /** Puts the window where the browser centred it with a style, so that moving and resizing it do not make it jump back to the middle; one that was placed before is kept inside the screen. */
-  private settle(): void {
-    const el = this.dialog().nativeElement;
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return;
-    this.place(el, r.left, r.top, r.width, r.height);
-  }
-
-  private place(el: HTMLDialogElement, left: number, top: number, width: number, height: number): void {
-    const view = { w: globalThis.innerWidth, h: globalThis.innerHeight };
-    el.style.inset = 'auto';
-    el.style.margin = '0';
-    el.style.left = `${Math.round(Math.min(Math.max(0, left), Math.max(0, view.w - width)))}px`;
-    el.style.top = `${Math.round(Math.min(Math.max(0, top), Math.max(0, view.h - Math.min(height, 48))))}px`;
-    this.pinned = true;
-  }
-
-  protected toggleMaximized(): void {
-    this.maximized.update((on) => !on);
-  }
-
-  /** A double click on the bar (not on its buttons) maximizes the window and restores it. */
-  protected barDoubleClick(event: MouseEvent): void {
-    if (!(event.target as HTMLElement).closest('button')) this.toggleMaximized();
-  }
-
-  /** Moves the window with the bar: the pointer is captured by it, so it follows over anything and ends where it is let go. The window keeps part of its bar on the screen. */
-  protected dragStart(event: PointerEvent): void {
-    if (event.button !== 0 || this.maximized() || (event.target as HTMLElement).closest('button')) return;
-    const el = this.dialog().nativeElement;
-    const bar = event.currentTarget as HTMLElement;
-    const r = el.getBoundingClientRect();
-    if (!this.pinned) this.place(el, r.left, r.top, r.width, r.height);
-    const offset = { x: event.clientX - r.left, y: event.clientY - r.top };
-    if (typeof bar.setPointerCapture === 'function') bar.setPointerCapture(event.pointerId);
-    const move = (m: PointerEvent): void => {
-      const maxLeft = Math.max(0, globalThis.innerWidth - Math.min(r.width, 96));
-      const maxTop = Math.max(0, globalThis.innerHeight - 48);
-      el.style.left = `${Math.min(Math.max(-(r.width - 96), m.clientX - offset.x), maxLeft)}px`;
-      el.style.top = `${Math.min(Math.max(0, m.clientY - offset.y), maxTop)}px`;
-    };
-    const end = (): void => {
-      bar.removeEventListener('pointermove', move);
-      bar.removeEventListener('pointerup', end);
-      bar.removeEventListener('pointercancel', end);
-    };
-    bar.addEventListener('pointermove', move);
-    bar.addEventListener('pointerup', end);
-    bar.addEventListener('pointercancel', end);
-  }
-
-  protected close(): void {
-    this.dialog().nativeElement.close();
   }
 
   /** What the last change of the lines did and what taking it back would do, as the label of its button. */

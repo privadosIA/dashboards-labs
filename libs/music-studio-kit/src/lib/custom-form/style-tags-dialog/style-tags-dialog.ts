@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 
 import { LanguageService } from '../../core/language';
 import { textsFor } from '../../core/texts';
@@ -21,8 +21,9 @@ export interface StyleTagsDialogData {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StyleTagsDialog {
-  protected readonly ref = inject<MatDialogRef<StyleTagsDialog>>(MatDialogRef);
-  protected readonly data = inject<StyleTagsDialogData>(MAT_DIALOG_DATA);
+  protected readonly ref = inject<LabWindowRef<unknown>>(LabWindowRef);
+  protected readonly data = inject<StyleTagsDialogData>(LAB_WINDOW_DATA);
   protected readonly store = inject(SongDraftStore);
   protected readonly t = textsFor(inject(LanguageService).lang);
+  protected readonly windowTitle = setWindowTitle(this.t.style.pick);
 }

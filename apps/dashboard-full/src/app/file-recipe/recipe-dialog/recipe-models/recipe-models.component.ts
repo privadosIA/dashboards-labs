@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { LabWindowService } from '@lab/window-ui';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -41,7 +41,7 @@ export function stateView(state: string): { icon: string; text: string } {
 })
 export class RecipeModelsComponent {
   private readonly api = inject(ApiService);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly store = inject(ModelsStore);
 
   readonly models = input.required<RecipeModel[]>();
@@ -74,7 +74,7 @@ export class RecipeModelsComponent {
       this.noEntry.update((s) => new Set(s).add(model.file));
       return;
     }
-    const agreed = await firstValueFrom(openLicence(this.dialog, entry));
+    const agreed = await firstValueFrom(openLicence(this.windows, entry));
     if (!agreed) return;
     try {
       if (entry.installed) {

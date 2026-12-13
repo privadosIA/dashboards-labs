@@ -1,5 +1,4 @@
-<h2 mat-dialog-title i18n="@@pkg.title">Import full project</h2>
-<mat-dialog-content>
+<div>
   @if (busy()) {
     <mat-progress-bar mode="indeterminate" />
   }
@@ -170,10 +169,10 @@
       <p class="dim" i18n="@@pkg.notReady">You can create the project now; you will not be able to generate until all the files are there.</p>
     }
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button [mat-dialog-close]="undefined" i18n="@@confirm.cancel">Cancel</button>
+</div>
+<div class="lab-window-actions">
+  <button mat-button [labWindowClose]="undefined" i18n="@@confirm.cancel">Cancel</button>
   <button mat-flat-button type="button" data-testid="package-create" [disabled]="!report() || busy() || projectId.invalid || (report()?.id_taken && projectId.value === report()?.suggested_id)" (click)="create()">
     <ng-container i18n="@@pkg.create">Create project</ng-container>
   </button>
-</mat-dialog-actions>
+</div>

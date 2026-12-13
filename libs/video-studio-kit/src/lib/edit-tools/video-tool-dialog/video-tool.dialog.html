@@ -1,6 +1,4 @@
-<div class="tool-dialog">
-  <h2>{{ title() }}</h2>
-  <p class="description">{{ description() }}</p>
+<div class="tool-dialog">  <p class="description">{{ description() }}</p>
   @if (tool.notes.length) {
     <ul class="notes">
       @for (note of tool.notes; track note) {

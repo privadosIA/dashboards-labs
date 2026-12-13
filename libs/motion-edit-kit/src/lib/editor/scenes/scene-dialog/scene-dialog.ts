@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal , untracked } from '@angular/core';
+import { LabWindow } from '@lab/window-ui';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DynamicFormComponent, type DfFormSchema } from '@core/dynamic-forms';
 import { AnimationFailure, REVIEW_ATTEMPTS_MAX, SCENE_BRIEF_MAX, type ReviewAsk } from '@lab/animation-core';
@@ -31,7 +32,7 @@ export interface SceneApproved {
  */
 @Component({
   selector: 'app-scene-dialog',
-  imports: [AssistantPicker, DraftView, DynamicFormComponent],
+  imports: [LabWindow, AssistantPicker, DraftView, DynamicFormComponent],
   templateUrl: './scene-dialog.html',
   styleUrl: './scene-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,7 +57,6 @@ export class SceneDialog {
   private readonly lang = inject(LanguageService).lang;
   protected readonly t = sceneTextsFor(this.lang).dialog;
   private readonly base = pickSchema('motion-edit-scene', { en, es }, this.lang);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly schema = computed<DfFormSchema>(() => (this.reviewing() ? this.base : { ...this.base, fields: this.base.fields.filter((f) => (f as { key?: string }).key === 'brief') }));
   protected readonly value = signal<Record<string, unknown>>({});
@@ -78,11 +78,7 @@ export class SceneDialog {
 
   constructor() {
     effect(() => {
-      const el = this.dialog().nativeElement;
-      if (this.open() && !el.open) {
-        el.showModal();
-        this.start();
-      } else if (!this.open() && el.open) el.close();
+      if (this.open()) untracked(() => this.start());
     });
   }
 
@@ -119,9 +115,6 @@ export class SceneDialog {
       .subscribe({ next: (m) => this.routingModels.set(m.models.map((x) => x.name)), error: () => undefined });
   }
 
-  protected backdrop(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement) this.open.set(false);
-  }
 
   protected title(): string {
     return this.editPart() ? this.t.editTitle(this.target()?.label ?? '') : this.t.title(this.target()?.label ?? '');

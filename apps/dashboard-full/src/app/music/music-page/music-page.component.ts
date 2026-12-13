@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, ViewContainerRef, computed, inject, input, signal } from '@angular/core';
+import { LabWindowService } from '@lab/window-ui';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -120,6 +121,7 @@ export class MusicPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly api = inject(ApiService);
   private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly confirm = inject(ConfirmService);
   private readonly assist = inject(MusicAssistStore);
   private readonly vcr = inject(ViewContainerRef);
@@ -244,21 +246,15 @@ export class MusicPageComponent implements OnInit {
   /** Adds a track and opens it, closing the others so the new one is what is in front. */
   /** "Add a song of your own": the dialog sees this page's MusicStore (the project it uploads to and follows the run in). */
   protected addOwnSong(): void {
-    this.dialog.open<OwnSongDialogComponent, void, boolean>(OwnSongDialogComponent, {
-      viewContainerRef: this.vcr,
-      width: 'min(640px, 96vw)',
-      autoFocus: 'dialog',
-    });
+    this.windows.open<boolean, void>(OwnSongDialogComponent, {
+      injector: this.vcr.injector, size: 'large' });
   }
 
   /** "Lyrics over your video": the dialog makes the piece and the page opens it in the editor, where the words are heard. */
   protected addOwnVideo(): void {
-    this.dialog
-      .open<OwnVideoDialogComponent, void, string>(OwnVideoDialogComponent, {
-        viewContainerRef: this.vcr,
-        width: 'min(640px, 96vw)',
-        autoFocus: 'dialog',
-      })
+    this.windows
+      .open<string, void>(OwnVideoDialogComponent, {
+        injector: this.vcr.injector, size: 'large' })
       .afterClosed()
       .subscribe((pieceId) => {
         const url = pieceId ? ANIMATION_LINKS.pieceEditor?.(pieceId) : undefined;
@@ -299,21 +295,10 @@ export class MusicPageComponent implements OnInit {
   }
 
   protected openMix(index: number): void {
-    // Anchored by its top-left corner, so that resizing from the opposite corner grows it under the pointer.
-    const width = Math.min(1200, Math.round(window.innerWidth * 0.96));
-    const left = Math.round((window.innerWidth - width) / 2);
-    const top = Math.round(window.innerHeight * 0.06);
-    this.dialog.open<MixDialogComponent, MixDialogData>(MixDialogComponent, {
+    this.windows.open<undefined, MixDialogData>(MixDialogComponent, {
       data: { index },
-      viewContainerRef: this.vcr, // the dialog sees this page's MusicStore
-      panelClass: 'mo-resizable-dialog',
-      backdropClass: 'mo-dialog-backdrop',
-      width: `${width}px`,
-      height: 'min(82vh, 860px)',
-      maxWidth: '100vw', // resizing is limited by the screen, not by this
-      maxHeight: '100vh',
-      position: { top: `${top}px`, left: `${left}px` },
-      autoFocus: false,
+      injector: this.vcr.injector, // the window sees this page's MusicStore
+      size: 'large',
     });
   }
 

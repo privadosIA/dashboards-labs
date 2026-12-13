@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { provideLabForms } from '@lab/forms-kit';
 import { Subject, of, type Observable } from 'rxjs';
 
@@ -33,8 +33,8 @@ async function setup(lang: 'es' | 'en' = 'en', models$: Observable<readonly Imag
       provideLabForms({ lang }),
       { provide: VIDEO_STUDIO_OPTIONS, useValue: { lang, memory } },
       { provide: IMAGE_EDIT, useValue: port },
-      { provide: MAT_DIALOG_DATA, useValue: original },
-      { provide: MatDialogRef, useValue: { close } },
+      { provide: LAB_WINDOW_DATA, useValue: original },
+      { provide: LabWindowRef, useValue: { setTitle: () => undefined, close } },
     ],
   });
   const fixture = TestBed.createComponent(RetouchDialog);

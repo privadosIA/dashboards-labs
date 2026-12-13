@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -21,13 +21,14 @@ import { OwnVideoStore } from './own-video.store';
 @Component({
   selector: 'app-own-video-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatExpansionModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule],
+  imports: [LabWindowClose, MatButtonModule, MatCheckboxModule, MatExpansionModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule],
   providers: [OwnVideoStore],
   templateUrl: './own-video-dialog.component.html',
   styleUrl: './own-video-dialog.component.scss',
 })
 export class OwnVideoDialogComponent {
-  private readonly ref = inject<MatDialogRef<OwnVideoDialogComponent, string>>(MatDialogRef);
+  protected readonly windowTitle = setWindowTitle($localize`:@@ownVideo.title:Lyrics over your video`);
+  private readonly ref = inject<LabWindowRef<string>>(LabWindowRef);
   protected readonly video = inject(OwnVideoStore);
 
   protected readonly languages = VOCAL_LANGUAGES;

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } 
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -42,10 +42,9 @@ export interface VideoclipResult {
 @Component({
   selector: 'app-videoclip-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [LabWindowClose, 
     ModelNoticeComponent,
     ProviderBadgeComponent,
-    MatDialogModule,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -59,8 +58,9 @@ export interface VideoclipResult {
   styleUrl: './videoclip-dialog.component.scss',
 })
 export class VideoclipDialogComponent implements OnInit {
-  protected readonly data = inject<VideoclipDialogData>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<VideoclipDialogComponent, VideoclipResult>);
+  protected readonly windowTitle = setWindowTitle($localize`:@@videoclip.title:Create music video`);
+  protected readonly data = inject<VideoclipDialogData>(LAB_WINDOW_DATA);
+  private readonly ref = inject<LabWindowRef<VideoclipResult>>(LabWindowRef);
   private readonly api = inject(ApiService);
   private readonly env = inject(EnvironmentStore);
   private readonly models = inject(ModelsStore);

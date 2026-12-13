@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { LabWindowService } from '@lab/window-ui';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -126,6 +127,7 @@ export class ProjectsListComponent implements OnInit {
   }
 
   private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly router = inject(Router);
   private readonly api = inject(ApiService);
   private readonly snack = inject(MatSnackBar);
@@ -220,23 +222,21 @@ export class ProjectsListComponent implements OnInit {
   }
 
   protected openStorage(p: ProjectSummary): void {
-    this.dialog
-      .open<StorageDialogComponent, StorageDialogData>(StorageDialogComponent, {
-        data: { projectId: p.id, freeBytes: this.freeBytes() ?? undefined, mediaDir: this.mediaDir() ?? undefined },
-        maxWidth: '95vw',
-      })
+    this.windows
+      .open<undefined, StorageDialogData>(StorageDialogComponent, {
+        data: { projectId: p.id, freeBytes: this.freeBytes() ?? undefined, mediaDir: this.mediaDir() ?? undefined }, size: 'medium' })
       .afterClosed()
       .subscribe(() => void this.loadSizes());
   }
 
   /** Changes the project's name, client and label by field; the store reads the list again after a save. */
   protected openDetails(p: ProjectSummary): void {
-    this.dialog.open<ProjectDetailsDialogComponent, ProjectDetailsData>(ProjectDetailsDialogComponent, { data: { project: p }, width: '28rem', maxWidth: '95vw' });
+    this.windows.open<undefined, ProjectDetailsData>(ProjectDetailsDialogComponent, { data: { project: p }, size: 'medium' });
   }
 
   /** The versions of the project's definition: read one, restore it. */
   protected openHistory(p: ProjectSummary): void {
-    this.dialog.open<ProjectHistoryDialogComponent, ProjectHistoryData>(ProjectHistoryDialogComponent, { data: { projectId: p.id }, width: '44rem', maxWidth: '95vw' });
+    this.windows.open<undefined, ProjectHistoryData>(ProjectHistoryDialogComponent, { data: { projectId: p.id }, size: 'large' });
   }
 
   protected async createProject(): Promise<void> {
@@ -480,11 +480,8 @@ export class ProjectsListComponent implements OnInit {
 
   protected async openPackageImport(): Promise<void> {
     const created = await firstValueFrom(
-      this.dialog
-        .open<PackageImportComponent, void, PackageImportResult>(PackageImportComponent, {
-          width: '820px',
-          maxWidth: '95vw',
-        })
+      this.windows
+        .open<PackageImportResult, void>(PackageImportComponent, { size: 'large' })
         .afterClosed(),
     );
     if (created) {
@@ -495,11 +492,8 @@ export class ProjectsListComponent implements OnInit {
 
   protected async openImport(): Promise<void> {
     const created = await firstValueFrom(
-      this.dialog
-        .open<ImportWizardComponent, void, ImportResult>(ImportWizardComponent, {
-          width: '720px',
-          maxWidth: '95vw',
-        })
+      this.windows
+        .open<ImportResult, void>(ImportWizardComponent, { size: 'large' })
         .afterClosed(),
     );
     if (created) {

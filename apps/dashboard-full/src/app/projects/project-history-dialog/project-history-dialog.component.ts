@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, setWindowTitle } from '@lab/window-ui';
 import { ConfirmService } from '@lab/confirm-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -41,15 +41,15 @@ const REASON: Record<ProjectVersion['reason'], string> = {
 @Component({
   selector: 'app-project-history-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, AutoAnimateDirective, BytesPipe],
+  imports: [LabWindowClose, MatButtonModule, MatIconModule, MatProgressBarModule, AutoAnimateDirective, BytesPipe],
   templateUrl: './project-history-dialog.component.html',
   styleUrl: './project-history-dialog.component.scss',
 })
 export class ProjectHistoryDialogComponent implements OnInit {
-  protected readonly data = inject<ProjectHistoryData>(MAT_DIALOG_DATA);
+  protected readonly data = inject<ProjectHistoryData>(LAB_WINDOW_DATA);
+  protected readonly windowTitle = setWindowTitle($localize`:@@projectHistory.title:Versions of` + ' ' + this.data.projectId);
   private readonly api = inject(ApiService);
   private readonly store = inject(ProjectsStore);
-  private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
 
   protected readonly versions = signal<ProjectVersion[]>([]);

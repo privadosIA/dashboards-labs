@@ -1,9 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { TicketService } from '@lab/server-connection';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 
 import type { FileRecipe } from '../../core/api.models';
 import { RecipeDialogComponent, RecipeDialogData } from './recipe-dialog.component';
@@ -24,8 +24,8 @@ export function mount(recipeFile: File, ignored = 0) {
       provideHttpClientTesting(),
       provideRouter([]),
       { provide: TicketService, useValue: { withTicket: (url: string) => url } },
-      { provide: MAT_DIALOG_DATA, useValue: { file: recipeFile, ignored } satisfies RecipeDialogData },
-      { provide: MatDialogRef, useValue: { close: vi.fn() } },
+      { provide: LAB_WINDOW_DATA, useValue: { file: recipeFile, ignored } satisfies RecipeDialogData },
+      { provide: LabWindowRef, useValue: { close: vi.fn() } },
     ],
   });
   const http = TestBed.inject(HttpTestingController);

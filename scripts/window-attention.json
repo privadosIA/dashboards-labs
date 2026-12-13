@@ -1,0 +1,54 @@
+{
+  "entries": [
+    {
+      "file": "libs/motion-edit-kit/src/lib/editor/vector/leave-dialog/leave-dialog.html",
+      "kind": "attention",
+      "reason": "It only asks the person to choose before something happens (leave the vector editor with work not sent): a question, like the confirmation of a deletion."
+    },
+    {
+      "file": "apps/dashboard-full/src/app/projects/project-name-dialog/project-name-dialog.component.html",
+      "kind": "fits",
+      "reason": "One field and Save: its content always fits (the owner's rule: a modal whose content fits stays as it is)."
+    },
+    {
+      "component": "ProjectNameDialogComponent",
+      "kind": "fits",
+      "reason": "Opener of the project name dialog, which stays as it is."
+    },
+    {
+      "file": "apps/dashboard-full/src/app/shared/client-chips/client-color-dialog/client-color-dialog.component.html",
+      "kind": "fits",
+      "reason": "Choosing a colour: its content always fits."
+    },
+    {
+      "component": "ClientColorDialogComponent",
+      "kind": "fits",
+      "reason": "Opener of the client colour dialog, which stays as it is."
+    },
+    {
+      "file": "apps/dashboard-full/src/app/shared/client-label-dialog/client-label-dialog.component.html",
+      "kind": "fits",
+      "reason": "One field and Save: its content always fits."
+    },
+    {
+      "component": "ClientLabelDialogComponent",
+      "kind": "fits",
+      "reason": "Opener of the client label dialog, which stays as it is."
+    },
+    {
+      "component": "PhoneViewerComponent",
+      "kind": "fullscreen",
+      "reason": "The picture viewer of a phone fills the whole screen and is driven by gestures (swipe, pinch, double tap, swipe down to close); a bar and a corner would only take room from the picture. Asked of the owner."
+    },
+    {
+      "file": "libs/motion-edit-kit/src/lib/shared/hear-dialog/hear-dialog.html",
+      "kind": "attention",
+      "reason": "It asks the person to confirm before the words are heard again, with the choice of separating the voice: a question with its buttons, where Escape and a click outside are Cancel."
+    },
+    {
+      "file": "libs/vector-editor/src/lib/properties/properties.html",
+      "kind": "fits",
+      "reason": "The form that makes a property a parameter (a name, a description and a default with its limits) always fits: it is a short form inside the properties panel."
+    }
+  ]
+}

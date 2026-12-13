@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 
 import { EnvironmentReport, ImportPreview } from '../../core/api.models';
 import { EnvironmentStore } from '../../core/environment.store';
@@ -40,7 +40,7 @@ describe('ImportWizardComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: MatDialogRef, useValue: { close } },
+        { provide: LabWindowRef, useValue: { setTitle: () => undefined, close } },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -176,8 +176,8 @@ describe('ImportWizardComponent opened on a report that was already made', () =>
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: MatDialogRef, useValue: { close } },
-        { provide: MAT_DIALOG_DATA, useValue: { content: '[["intro","t","","prompt"]]', name: 'cat.png', projectId: 'gato', preview: PREVIEW, outputMode: 'images' } },
+        { provide: LabWindowRef, useValue: { setTitle: () => undefined, close } },
+        { provide: LAB_WINDOW_DATA, useValue: { content: '[["intro","t","","prompt"]]', name: 'cat.png', projectId: 'gato', preview: PREVIEW, outputMode: 'images' } },
       ],
     }).compileComponents();
     const http = TestBed.inject(HttpTestingController);

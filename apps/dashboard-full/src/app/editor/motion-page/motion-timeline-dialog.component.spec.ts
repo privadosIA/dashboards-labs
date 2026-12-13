@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 
 import { MotionPage } from '../../core/api.models';
 import { Timeline } from './motion-timeline';
@@ -18,6 +18,7 @@ describe('MotionTimelineDialogComponent', () => {
   let dirty: ReturnType<typeof signal<boolean>>;
   let working: ReturnType<typeof signal<string | null>>;
   let closed: number;
+  const setTitle = vi.fn();
   let calls: string[];
   const q = (sel: string) => (fixture.nativeElement as HTMLElement).querySelector(sel);
 
@@ -28,6 +29,7 @@ describe('MotionTimelineDialogComponent', () => {
     working = signal<string | null>(null);
     closed = 0;
     calls = [];
+    setTitle.mockClear();
     const session: TimelineSession = {
       page, time, playing: signal(false), busy: signal(''), timeline: signal<Timeline | null>(TL), workingHtml: working, dirty,
       toggle: () => calls.push('toggle'), changed: () => calls.push('changed'), save: async () => void calls.push('save'),
@@ -35,8 +37,8 @@ describe('MotionTimelineDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [MotionTimelineDialogComponent],
       providers: [
-        { provide: MAT_DIALOG_DATA, useValue: session },
-        { provide: MatDialogRef, useValue: { close: () => closed++, addPanelClass: () => undefined, removePanelClass: () => undefined } },
+        { provide: LAB_WINDOW_DATA, useValue: session },
+        { provide: LabWindowRef, useValue: { setTitle, close: () => closed++ } },
       ],
     });
     fixture = TestBed.createComponent(MotionTimelineDialogComponent);
@@ -54,16 +56,9 @@ describe('MotionTimelineDialogComponent', () => {
     expect(text()).toContain('0.00 / 6.0 s');
   });
 
-  it('has the bar and the grips of a window: move, maximize, close and eight edges', async () => {
+  it('sets the title of its window', async () => {
     await open();
-    expect(q('[data-testid=timeline-window-handle]')).toBeTruthy();
-    expect(q('[data-testid=timeline-window-maximize]')).toBeTruthy();
-    expect(q('[data-testid=timeline-window-close]')).toBeTruthy();
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-edge]')).toHaveLength(8);
-    (q('[data-testid=timeline-window-maximize]') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-edge]')).toHaveLength(0); // maximized: no grips
-    expect(q('[data-testid=timeline-window-maximize]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(setTitle).toHaveBeenCalledWith('Línea de tiempo');
   });
 
   it('tells the preview in its frame the time and the edited timeline', async () => {

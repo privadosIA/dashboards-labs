@@ -1,5 +1,4 @@
-<h2 mat-dialog-title data-testid="preview-title">{{ t.title }} · {{ data.name }}</h2>
-<mat-dialog-content>
+<div>
   @if (error()) {
     <p class="problem" role="alert" data-testid="preview-error">{{ error() }}</p>
   } @else if (item()) {
@@ -60,7 +59,7 @@
   } @else {
     <p role="status">{{ texts.loading }}</p>
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button type="button" mat-dialog-close data-testid="preview-close">{{ t.close }}</button>
-</mat-dialog-actions>
+</div>
+<div class="lab-window-actions">
+  <button type="button" labWindowClose data-testid="preview-close">{{ t.close }}</button>
+</div>

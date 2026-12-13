@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewContainerRef, computed, inject, input } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -38,7 +38,7 @@ export class TrackTaskComponent {
 
   protected readonly store = inject(MusicStore);
   private readonly api = inject(ApiService);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly vcr = inject(ViewContainerRef);
 
   protected readonly tasks = TASKS;
@@ -71,13 +71,10 @@ export class TrackTaskComponent {
     const source = this.store.audioSources().find((s) => s.name === this.current());
     if (!source) return;
     await firstValueFrom(
-      this.dialog
-        .open<SeparateDialogComponent, SeparateDialogData, number>(SeparateDialogComponent, {
+      this.windows
+        .open<number, SeparateDialogData>(SeparateDialogComponent, {
           data: { from: source },
-          viewContainerRef: this.vcr,
-          width: '640px',
-          maxWidth: '95vw',
-        })
+          injector: this.vcr.injector, size: 'medium' })
         .afterClosed(),
     );
   }

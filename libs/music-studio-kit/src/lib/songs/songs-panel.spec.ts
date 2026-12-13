@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows } from '@lab/window-ui/testing';
 import { BusyService } from '@lab/busy-ui';
 import '@lab/confirm-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
@@ -37,7 +37,7 @@ const all = (f: ComponentFixture<unknown>, sel: string) => [...(f.nativeElement 
 describe('SongsPanel', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });

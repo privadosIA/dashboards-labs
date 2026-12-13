@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { LabWindowService } from '@lab/window-ui';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -30,7 +30,7 @@ import { outputModeOf, suggestProject } from './project-suggestion';
 })
 export class RecipeActionsComponent {
   private readonly api = inject(ApiService);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly router = inject(Router);
   private readonly projects = inject(ProjectsStore);
 
@@ -92,7 +92,7 @@ export class RecipeActionsComponent {
       this.leave.emit();
       const data: ImportWizardStart = { content, name: this.fileName(), projectId, preview, outputMode };
       const created = await firstValueFrom(
-        this.dialog.open<ImportWizardComponent, ImportWizardStart, ImportResult>(ImportWizardComponent, { data, width: '720px', maxWidth: '95vw' }).afterClosed(),
+        this.windows.open<ImportResult, ImportWizardStart>(ImportWizardComponent, { data, size: 'large' }).afterClosed(),
       );
       if (created) {
         await this.projects.load();

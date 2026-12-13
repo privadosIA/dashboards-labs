@@ -62,7 +62,7 @@ describe('floating surfaces and the colours of Material', () => {
   });
 
   it('leaves the phone viewer and the mixer modal their own surface', () => {
-    expect(code).toContain('.cdk-overlay-pane:not(.mo-phone-viewer):not(.mo-resizable-dialog) .mat-mdc-dialog-surface');
+    expect(code).toContain('.cdk-overlay-pane:not(.mo-phone-viewer) .mat-mdc-dialog-surface');
   });
 
   it('draws the surfaces that float with the panel radius and the tokens\' surfaces', () => {

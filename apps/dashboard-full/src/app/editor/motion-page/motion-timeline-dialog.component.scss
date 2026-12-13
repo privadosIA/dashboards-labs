@@ -1,14 +1,8 @@
-@use '../../shared/floating-window/floating-window' as fw;
-
 :host {
-  position: relative;
   display: flex;
   flex-direction: column;
-  height: 100%;
   min-height: 0;
 }
-
-@include fw.window('tl-dialog');
 
 // Fills what the window gives it and scrolls inside (the dialog's own 65vh limit would cut it short).
 .tl-dialog__body {

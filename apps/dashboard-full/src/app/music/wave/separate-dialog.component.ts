@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 
@@ -26,13 +26,14 @@ export interface SeparateDialogData {
 @Component({
   selector: 'app-separate-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatIconModule, RouterLink],
+  imports: [LabWindowClose, MatButtonModule, MatCheckboxModule, MatIconModule, RouterLink],
   templateUrl: './separate-dialog.component.html',
   styleUrl: './separate-dialog.component.scss',
 })
 export class SeparateDialogComponent {
-  protected readonly data = inject<SeparateDialogData>(MAT_DIALOG_DATA);
-  private readonly ref = inject<MatDialogRef<SeparateDialogComponent, number>>(MatDialogRef);
+  protected readonly windowTitle = setWindowTitle($localize`:@@separate.title:Separate into instruments`);
+  protected readonly data = inject<SeparateDialogData>(LAB_WINDOW_DATA);
+  private readonly ref = inject<LabWindowRef<number>>(LabWindowRef);
   protected readonly store = inject(MusicStore);
 
   protected readonly stems = STEMS;

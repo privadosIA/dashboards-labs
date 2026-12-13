@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef, LabWindowService } from '@lab/window-ui';
 import { provideLabForms } from '@lab/forms-kit';
-import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom, of, throwError } from 'rxjs';
 
 import { stubStorage } from '../../../testing/memory-storage';
@@ -18,6 +17,8 @@ import { toSettings, VideoToolDialog } from './video-tool.dialog';
 
 const tool = (id: string) => DEMO_TOOLS.find((t) => t.id === id)!;
 
+const setTitle = vi.fn();
+
 function setup(id: string, create?: (r: VideoEditRequest) => ReturnType<InMemoryVideoEdit['create']>, lang: 'en' | 'es' = 'en', library: MotionLibraryPort = new InMemoryMotionLibrary({ pace: 0, previewUrl: () => 'blob:preview' })) {
   stubStorage({ 'dashboard-full.lang': lang });
   const port = new InMemoryVideoEdit({ pace: 0 });
@@ -25,7 +26,7 @@ function setup(id: string, create?: (r: VideoEditRequest) => ReturnType<InMemory
   port.create = (r) => (requests.push(r), create ? create(r) : InMemoryVideoEdit.prototype.create.call(port, r));
   const close = vi.fn();
   TestBed.configureTestingModule({
-    providers: [provideLabForms({ lang }), { provide: VIDEO_EDIT, useValue: port }, { provide: MOTION_LIBRARY, useValue: library }, { provide: MAT_DIALOG_DATA, useValue: tool(id) }, { provide: MatDialogRef, useValue: { close } }],
+    providers: [provideLabForms({ lang }), { provide: VIDEO_EDIT, useValue: port }, { provide: MOTION_LIBRARY, useValue: library }, { provide: LAB_WINDOW_DATA, useValue: tool(id) }, { provide: LabWindowRef, useValue: { setTitle, close } }],
   });
   const fixture = TestBed.createComponent(VideoToolDialog);
   const el = fixture.nativeElement as HTMLElement;
@@ -49,12 +50,13 @@ function setup(id: string, create?: (r: VideoEditRequest) => ReturnType<InMemory
 const video = (name = 'clip.mp4') => new File([new Uint8Array(8)], name, { type: 'video/mp4' });
 
 describe('VideoToolDialog', () => {
+  beforeEach(() => setTitle.mockClear());
   afterEach(() => vi.unstubAllGlobals());
 
   it('shows the tool, its notes and a form for its settings in the page language', async () => {
     const { el, settle } = setup('scale', undefined, 'es');
     await settle();
-    expect(el.querySelector('h2')?.textContent).toBe('Escalar');
+    expect(setTitle).toHaveBeenCalledWith('Escalar');
     expect(el.querySelectorAll('mat-select')).toHaveLength(2);
     expect(el.textContent).toContain('Cuántas veces más grande');
   });
@@ -62,7 +64,7 @@ describe('VideoToolDialog', () => {
   it('has no settings form for a tool that has no settings, and still asks for the video', async () => {
     const { el, settle } = setup('depth');
     await settle();
-    expect(el.querySelector('h2')?.textContent).toBe('Depth');
+    expect(setTitle).toHaveBeenCalledWith('Depth');
     expect(el.querySelector('dynamic-form')).toBeNull();
     expect(el.querySelector('[data-testid=choose-video]')).not.toBeNull();
   });
@@ -226,7 +228,7 @@ describe('VideoToolDialog for Motion Control', () => {
 
   it('opens the Motion library', async () => {
     const { el, settle } = setup('motion-control');
-    const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue(undefined as never);
+    const open = vi.spyOn(TestBed.inject(LabWindowService), 'open').mockReturnValue(undefined as never);
     await settle();
     el.querySelector<HTMLButtonElement>('[data-testid=open-library]')!.click();
     expect(open).toHaveBeenCalledWith(MotionLibraryDialog, expect.anything());

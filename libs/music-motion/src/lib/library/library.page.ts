@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { LabWindowService } from '@lab/window-ui';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { AutoAnimateDirective } from '@lab/motion-ui';
@@ -9,7 +10,6 @@ import { ANIMATION } from '../animation/tokens';
 import { injectLink } from '../core/links';
 import { LanguageService } from '../core/language';
 import { textsFor } from '../core/texts';
-import { MatDialog } from '@angular/material/dialog';
 import { ConfirmService } from '@lab/confirm-ui';
 import { askConfirm, type ConfirmData } from '../shared/confirm/confirm';
 import { failureText } from '../shared/failure-text';
@@ -31,7 +31,7 @@ type Entry = LibraryItem | LibraryCharacter;
 export class LibraryPage implements OnInit {
   private readonly port = inject(ANIMATION);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   private readonly confirm = inject(ConfirmService);
   private readonly destroyed = inject(DestroyRef);
   protected readonly link = injectLink();
@@ -56,7 +56,7 @@ export class LibraryPage implements OnInit {
 
   /** Opens the item large, painted, with its poses and expressions. */
   protected preview(kind: LibraryKind, item: Entry): void {
-    this.dialog.open<PreviewDialog, PreviewData>(PreviewDialog, { data: { kind, name: item.name }, width: '760px', maxWidth: '95vw' });
+    this.windows.open<undefined, PreviewData>(PreviewDialog, { data: { kind, name: item.name }, size: 'large' });
   }
 
   /** A new item of the person's that starts as a copy of this one (the program's included). */

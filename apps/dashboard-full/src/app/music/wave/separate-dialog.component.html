@@ -1,5 +1,4 @@
-<h2 mat-dialog-title i18n="@@separate.title">Separate into instruments</h2>
-<mat-dialog-content>
+<div>
   <p class="separate__song mo-data" data-testid="separate-song">{{ name() }}</p>
   <p i18n="@@separate.hint">
     Tick the voice or the instruments you want to isolate: one extract track is added and created for each, all from this same song, one after another. The original song does not change.
@@ -35,7 +34,7 @@
     <p class="separate__missing" role="alert" data-testid="separate-missing">
       <mat-icon inline>warning</mat-icon>
       <span i18n="@@separate.missing">No synthesis model other than the turbo is installed, and extracting needs one (the SFT).</span>
-      <a mat-dialog-close routerLink="/models" data-testid="separate-models" i18n="@@music.seeModels">Install them in Models (Music tab)</a>
+      <a labWindowClose routerLink="/models" data-testid="separate-models" i18n="@@music.seeModels">Install them in Models (Music tab)</a>
     </p>
   }
   @if (ready() && count() > manyTracks) {
@@ -47,9 +46,9 @@
   @if (store.sourceError(); as err) {
     <p class="separate__error" role="alert" data-testid="separate-error">{{ err }}</p>
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button type="button" mat-dialog-close data-testid="separate-cancel" i18n="@@separate.cancel">Cancel</button>
+</div>
+<div class="lab-window-actions">
+  <button mat-button type="button" labWindowClose data-testid="separate-cancel" i18n="@@separate.cancel">Cancel</button>
   @if (ready()) {
     <button mat-flat-button type="button" data-testid="separate-create" [disabled]="picked().size === 0 || store.sourceBusy()" (click)="confirm()">
       <mat-icon>playlist_add</mat-icon>
@@ -60,4 +59,4 @@
       }
     </button>
   }
-</mat-dialog-actions>
+</div>

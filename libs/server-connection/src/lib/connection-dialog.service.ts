@@ -1,17 +1,17 @@
 import { Injectable, inject } from '@angular/core';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef, LabWindowService } from '@lab/window-ui';
 
 import { ConnectionDialog } from './connection-dialog/connection-dialog';
 
-/** Opens the connection box from anywhere (the button, a call that answered 401). One at a time. */
+/** Opens the connection box from anywhere (the button, a call that answered 401), in the shared window. One at a time. */
 @Injectable({ providedIn: 'root' })
 export class ConnectionDialogService {
-  private readonly dialog = inject(MatDialog);
-  private ref: MatDialogRef<ConnectionDialog, boolean> | null = null;
+  private readonly windows = inject(LabWindowService);
+  private ref: LabWindowRef<boolean> | null = null;
 
   open(): void {
     if (this.ref) return;
-    this.ref = this.dialog.open(ConnectionDialog, { autoFocus: 'first-tabbable' });
+    this.ref = this.windows.open<boolean>(ConnectionDialog, { size: 'small', testid: 'connection' });
     this.ref.afterClosed().subscribe(() => (this.ref = null));
   }
 

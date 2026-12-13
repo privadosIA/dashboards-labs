@@ -1,4 +1,5 @@
 import { DownloadMenuComponent } from '../../shared/download-menu/download-menu.component';
+import { LabWindowService } from '@lab/window-ui';
 import { SaveLinkDirective } from '../../shared/save-link/save-link.directive';
 import { ShareMenuComponent } from '../../shared/share-menu/share-menu.component';
 import { stripUrl } from '../../shared/strip-url';
@@ -76,6 +77,7 @@ export class GalleryPageComponent implements OnInit {
   private readonly api = inject(ApiService);
   protected readonly sharer = inject(ShareService);
   private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   protected readonly phone = inject(PhoneService).phone;
   private readonly sheet = inject(ActionSheetService);
   private readonly router = inject(Router);
@@ -288,7 +290,7 @@ export class GalleryPageComponent implements OnInit {
       this.dialog.open(PhoneViewerComponent, { data, panelClass: 'mo-phone-viewer', autoFocus: false, enterAnimationDuration: 0, exitAnimationDuration: 0 });
       return;
     }
-    this.dialog.open(GalleryLightboxComponent, { data, maxWidth: '95vw' });
+    this.windows.open(GalleryLightboxComponent, { data, size: 'large' });
   }
 
   /** The actions of an image, as the rows of the bottom sheet a phone opens (the ⋮ button or a long press). */

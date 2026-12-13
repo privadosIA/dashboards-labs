@@ -2,7 +2,7 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, inject, signal, view
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -34,9 +34,8 @@ export interface ImportWizardStart {
 @Component({
   selector: 'app-import-wizard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [LabWindowClose, 
     MatStepperModule,
-    MatDialogModule,
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
@@ -49,12 +48,13 @@ export interface ImportWizardStart {
   styleUrl: './import-wizard.component.scss',
 })
 export class ImportWizardComponent implements AfterViewInit {
+  protected readonly windowTitle = setWindowTitle($localize`:@@import.title:Import dataset`);
   /** Set when the wizard opens on a report that was already made. */
-  private readonly start = inject<ImportWizardStart | null>(MAT_DIALOG_DATA, { optional: true });
+  private readonly start = inject<ImportWizardStart | null>(LAB_WINDOW_DATA, { optional: true });
   private readonly api = inject(ApiService);
   /** The 3D models choice is offered only when the machine has Blender. */
   protected readonly blenderReady = inject(EnvironmentStore).blenderReady;
-  private readonly ref = inject(MatDialogRef<ImportWizardComponent, ImportResult>);
+  private readonly ref = inject<LabWindowRef<ImportResult>>(LabWindowRef);
 
   private readonly stepper = viewChild.required(MatStepper);
 

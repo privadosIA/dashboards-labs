@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { of, throwError } from 'rxjs';
 
 import { InstallJob, InstallPlan } from '../../../core/api.models';
@@ -52,8 +52,8 @@ describe('InstallDialogComponent', () => {
       providers: [
         { provide: ApiService, useValue: api },
         { provide: EnginesStore, useValue: { refresh: vi.fn(() => Promise.resolve()) } },
-        { provide: MatDialogRef, useValue: { close: vi.fn() } },
-        { provide: MAT_DIALOG_DATA, useValue: { engine: 'diffrhythm2', backend: 'docker', ...data } },
+        { provide: LabWindowRef, useValue: { setTitle: () => undefined, close: vi.fn() } },
+        { provide: LAB_WINDOW_DATA, useValue: { engine: 'diffrhythm2', backend: 'docker', ...data } },
         {
           provide: InstallStreamService,
           useValue: {

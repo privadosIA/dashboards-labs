@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { DfSlotDirective, DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
 
@@ -23,11 +23,12 @@ import es from './dynamic/ai.es.json';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AiDialog {
-  protected readonly ref = inject<MatDialogRef<AiDialog, boolean>>(MatDialogRef);
+  protected readonly ref = inject<LabWindowRef<boolean>>(LabWindowRef);
   protected readonly store = inject(SongDraftStore);
   protected readonly writer = inject(SongWriter);
   private readonly lang = inject(LanguageService).lang;
   protected readonly t = textsFor(this.lang);
+  protected readonly windowTitle = setWindowTitle(this.t.ai.title);
   /** The example and the tips are the placeholder of the prompt: they are there until the user writes. */
   protected readonly schema = withPlaceholder(pickSchema('ai', { en, es }, this.lang), 'prompt', [this.t.ai.example, '', this.t.ai.tipsTitle, ...this.t.ai.tips.map((tip) => `• ${tip}`)].join('\n'));
   /** The title the user already wrote is a good start for the description. */

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { catchError, forkJoin, of, switchMap } from 'rxjs';
 
 import { LanguageService } from '../../core/language';
@@ -32,10 +32,11 @@ const NAMES: Record<RowId, string> = { heartmula: 'HeartMuLa', diffrhythm2: 'Dif
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EnginesDialog {
-  protected readonly ref = inject<MatDialogRef<EnginesDialog>>(MatDialogRef);
+  protected readonly ref = inject<LabWindowRef<unknown>>(LabWindowRef);
   private readonly port = inject(SONGS);
   private readonly control = inject(EngineControl);
   protected readonly t = textsFor(inject(LanguageService).lang);
+  protected readonly windowTitle = setWindowTitle(this.t.engines.title);
 
   /** `undefined` until the server has answered, `null` when it could not be read; read again whenever an engine starts, stops or comes up. */
   private readonly data = toSignal(

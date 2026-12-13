@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { of, throwError } from 'rxjs';
 
 import { MusicManifestEntry, ProjectConfig } from '../../core/api.models';
@@ -56,8 +56,8 @@ describe('RepaintDialogComponent', () => {
         { provide: ApiService, useValue: api },
         { provide: RunStreamService, useValue: { connect: vi.fn(() => ({ events: signal([]), lines: signal([]), state: signal(null), ended: signal(false), close: vi.fn() })) } },
         { provide: EnvironmentStore, useValue: { report: signal(null) } },
-        { provide: MAT_DIALOG_DATA, useValue: { entry } },
-        { provide: MatDialogRef, useValue: { close } },
+        { provide: LAB_WINDOW_DATA, useValue: { entry } },
+        { provide: LabWindowRef, useValue: { setTitle: () => undefined, close } },
       ],
     });
     store = TestBed.inject(MusicStore);

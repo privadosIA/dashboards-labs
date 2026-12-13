@@ -137,7 +137,7 @@ describe('lab-vector-send', () => {
     expect(q('send-replace')).not.toBeNull();
     expect(q('send-new')).not.toBeNull();
     expect(q('send-confirm')).toBeNull();
-    expect(q('send')!.getAttribute('aria-label')).toBe('Send to catalog');
+    expect(q('send')!.getAttribute('aria-label')).toBe(q('send-title')!.textContent);
     await click('send-replace');
     expect(sink.replace).toHaveBeenCalledTimes(1);
     expect(sink.replace.mock.calls[0][0]).toBe('spin-logo');

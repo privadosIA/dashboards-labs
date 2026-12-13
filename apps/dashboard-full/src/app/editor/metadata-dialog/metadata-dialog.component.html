@@ -1,5 +1,4 @@
-<h2 mat-dialog-title i18n="@@meta.title">This image carries generation data</h2>
-<mat-dialog-content>
+<div>
   <p class="intro" i18n="@@meta.intro">I can use it in this scene. Check what you want to apply.</p>
 
   @if (data.metadata.prompt; as p) {
@@ -47,17 +46,17 @@
       }
     </div>
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button type="button" data-testid="meta-decline" [mat-dialog-close]="null" i18n="@@meta.decline">Don't apply</button>
+</div>
+<div class="lab-window-actions">
+  <button mat-button type="button" data-testid="meta-decline" [labWindowClose]="null" i18n="@@meta.decline">Don't apply</button>
   <button
     mat-flat-button
     type="button"
     data-testid="meta-apply"
     [disabled]="!any()"
-    [mat-dialog-close]="selection()"
+    [labWindowClose]="selection()"
     i18n="@@meta.apply"
   >
     Apply to scene
   </button>
-</mat-dialog-actions>
+</div>

@@ -1,5 +1,4 @@
-<h2 mat-dialog-title i18n="@@videoclip.title">Create music video</h2>
-<mat-dialog-content>
+<div>
   @if (busy()) {
     <mat-progress-bar mode="indeterminate" />
   }
@@ -108,9 +107,9 @@
       }
     }
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button [mat-dialog-close]="undefined" i18n="@@confirm.cancel">Cancel</button>
+</div>
+<div class="lab-window-actions">
+  <button mat-button [labWindowClose]="undefined" i18n="@@confirm.cancel">Cancel</button>
   <button mat-stroked-button type="button" data-testid="videoclip-create" [disabled]="!plan() || busy() || projectId.invalid" (click)="create(false)">
     <ng-container i18n="@@videoclip.create">Create project</ng-container>
   </button>
@@ -118,4 +117,4 @@
     <mat-icon>play_arrow</mat-icon>
     <ng-container i18n="@@videoclip.generate">Create and generate</ng-container>
   </button>
-</mat-dialog-actions>
+</div>

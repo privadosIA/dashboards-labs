@@ -1,23 +1,14 @@
 import { Injectable, inject } from '@angular/core';
-import { MatDialog, type MatDialogRef } from '@angular/material/dialog';
+import { LabWindowRef, LabWindowService } from '@lab/window-ui';
 
 import { ModelViewerDialog, type ViewerData } from './model-viewer/model-viewer';
 
-/** Opens the viewer on a model, in a dialog: the whole screen on a phone and a large window elsewhere. The focus goes back to where it was opened from when it closes. */
+/** Opens the viewer on a model, in the shared window: it fills the screen on a phone and is large elsewhere. The focus goes back to where it was opened from when it closes. */
 @Injectable({ providedIn: 'root' })
 export class ModelViewer {
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
 
-  open(target: ViewerData): MatDialogRef<ModelViewerDialog> {
-    const phone = globalThis.matchMedia?.('(max-width: 47.99rem)').matches ?? false;
-    return this.dialog.open(ModelViewerDialog, {
-      data: target,
-      width: phone ? '100vw' : 'min(64rem, 96vw)',
-      maxWidth: '100vw',
-      height: phone ? '100dvh' : 'min(44rem, 92dvh)',
-      maxHeight: '100dvh',
-      autoFocus: 'first-tabbable',
-      restoreFocus: true,
-    });
+  open(target: ViewerData): LabWindowRef {
+    return this.windows.open(ModelViewerDialog, { data: target, size: 'large', testid: 'viewer' });
   }
 }

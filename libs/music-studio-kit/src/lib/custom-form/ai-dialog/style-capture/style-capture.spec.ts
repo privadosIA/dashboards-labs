@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows, windowIsOpen } from '@lab/window-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 
 import { stubStorage } from '../../../../testing/memory-storage';
@@ -45,7 +45,7 @@ async function type(fixture: ComponentFixture<unknown>, sel: string, value: stri
 
 describe('StyleCapture', () => {
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     vi.unstubAllGlobals();
   });
 
@@ -115,8 +115,8 @@ describe('StyleCapture', () => {
       const link = q<HTMLButtonElement>(off.fixture, '[data-testid=capture-open-engines]')!;
       expect(link.textContent).toContain('Open the engines to start it');
       link.click();
-      expect(TestBed.inject(MatDialog).getDialogById('engines')).toBeTruthy();
-      TestBed.inject(MatDialog).closeAll();
+      expect(windowIsOpen('engines')).toBe(true);
+      closeAllWindows();
       expect(q((await draw()).fixture, '[data-testid=capture-open-engines]')).toBeNull();
       // MuQ-MuLan without its weights is not something the panel can start
       expect(q((await draw({ muq: false })).fixture, '[data-testid=capture-open-engines]')).toBeNull();

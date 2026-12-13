@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
@@ -58,8 +58,8 @@ describe('SeparateDialogComponent', () => {
         { provide: ApiService, useValue: api },
         { provide: RunStreamService, useValue: { connect: vi.fn(() => ({ events: signal([]), lines: signal([]), state: signal(null), ended: signal(false), close: vi.fn() })) } },
         { provide: EnvironmentStore, useValue: { report: signal({ music }) } },
-        { provide: MAT_DIALOG_DATA, useValue: { from } },
-        { provide: MatDialogRef, useValue: { close } },
+        { provide: LAB_WINDOW_DATA, useValue: { from } },
+        { provide: LabWindowRef, useValue: { setTitle: () => undefined, close } },
       ],
     });
     store = TestBed.inject(MusicStore);

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows, openWindows } from '@lab/window-ui/testing';
 import { Router, provideRouter } from '@angular/router';
 import '@lab/confirm-ui/testing';
 import { provideServerConnection } from '@lab/server-connection';
@@ -18,7 +18,7 @@ function create(title = 'Vídeo') {
 
 describe('SectionHeaderComponent', () => {
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     document.querySelectorAll('lab-confirm-modal').forEach((m) => m.remove());
     document.documentElement.dataset['theme'] = 'dark';
   });
@@ -98,7 +98,7 @@ describe('SectionHeaderComponent', () => {
   it('has the Connection button, which opens the connection box', () => {
     const { el } = create();
     el.querySelector<HTMLButtonElement>('[data-testid="connection"]')!.click();
-    expect(TestBed.inject(MatDialog).openDialogs).toHaveLength(1);
+    expect(openWindows()).toHaveLength(1);
   });
 
   it('offers both languages, with the current one chosen', async () => {

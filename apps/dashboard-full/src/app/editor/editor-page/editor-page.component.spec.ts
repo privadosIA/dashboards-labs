@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { answerConfirm } from '@lab/confirm-ui/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -99,7 +99,7 @@ describe('EditorPageComponent', () => {
     const dialogData = () => (open.mock.calls.at(-1)![1] as { data: { projectId: string; unsaved: boolean; onRestored: (v: number) => void } }).data;
 
     beforeEach(() => {
-      open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(undefined) } as never);
+      open = vi.spyOn(TestBed.inject(LabWindowService), 'open').mockReturnValue({ afterClosed: () => of(undefined) } as never);
     });
 
     it('is a button of the header that opens the history of this project, with no unsaved edits to warn about', async () => {

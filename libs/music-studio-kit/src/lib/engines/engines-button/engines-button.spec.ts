@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { closeAllWindows, openWindows } from '@lab/window-ui/testing';
 import { provideServerConnection } from '@lab/server-connection';
 
 import { stubStorage } from '../../../testing/memory-storage';
@@ -9,7 +9,7 @@ import { EnginesButton } from './engines-button';
 
 describe('EnginesButton', () => {
   afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
+    closeAllWindows();
     vi.unstubAllGlobals();
   });
 
@@ -22,6 +22,6 @@ describe('EnginesButton', () => {
     expect(button.textContent).toContain('Engines');
     button.click();
     button.click();
-    expect(TestBed.inject(MatDialog).openDialogs).toHaveLength(1);
+    expect(openWindows()).toHaveLength(1);
   });
 });

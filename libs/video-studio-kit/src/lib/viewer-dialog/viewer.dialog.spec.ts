@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { TicketService } from '@lab/server-connection';
 
 import { VIDEO_STUDIO_OPTIONS } from '../core/options';
@@ -12,7 +12,7 @@ const done: Generation = { id: 'g1', settings: DEFAULT_SETTINGS, state: 'done', 
 function setup(withTicket: (url: string) => string) {
   stubStorage({ 'dashboard-full.lang': 'en' });
   TestBed.configureTestingModule({
-    providers: [{ provide: MAT_DIALOG_DATA, useValue: done }, { provide: MatDialogRef, useValue: { close: () => undefined } }, { provide: TicketService, useValue: { withTicket } }],
+    providers: [{ provide: LAB_WINDOW_DATA, useValue: done }, { provide: LabWindowRef, useValue: { setTitle: () => undefined, close: () => undefined } }, { provide: TicketService, useValue: { withTicket } }],
   });
   const fixture = TestBed.createComponent(ViewerDialog);
   fixture.detectChanges();
@@ -52,7 +52,7 @@ describe('ViewerDialog look', () => {
     stubStorage({ 'dashboard-full.lang': 'en' });
     const used: Generation = { ...done, inputs: [{ kind: 'start_image', name: 's.png', url: '' }, { kind: 'end_image', name: 'e.png', url: '' }] };
     TestBed.configureTestingModule({
-      providers: [{ provide: MAT_DIALOG_DATA, useValue: used }, { provide: MatDialogRef, useValue: { close: () => undefined } }, { provide: TicketService, useValue: { withTicket: (u: string) => u } }],
+      providers: [{ provide: LAB_WINDOW_DATA, useValue: used }, { provide: LabWindowRef, useValue: { setTitle: () => undefined, close: () => undefined } }, { provide: TicketService, useValue: { withTicket: (u: string) => u } }],
     });
     const fixture = TestBed.createComponent(ViewerDialog);
     fixture.detectChanges();
@@ -62,7 +62,7 @@ describe('ViewerDialog look', () => {
   it.each([[true, 1], [false, 0]])('with memory %s it shows the simulated note %s times', (memory, count) => {
     stubStorage({ 'dashboard-full.lang': 'en' });
     TestBed.configureTestingModule({
-      providers: [{ provide: VIDEO_STUDIO_OPTIONS, useValue: { lang: 'en', memory } }, { provide: MAT_DIALOG_DATA, useValue: done }, { provide: MatDialogRef, useValue: { close: () => undefined } }, { provide: TicketService, useValue: { withTicket: (u: string) => u } }],
+      providers: [{ provide: VIDEO_STUDIO_OPTIONS, useValue: { lang: 'en', memory } }, { provide: LAB_WINDOW_DATA, useValue: done }, { provide: LabWindowRef, useValue: { setTitle: () => undefined, close: () => undefined } }, { provide: TicketService, useValue: { withTicket: (u: string) => u } }],
     });
     const fixture = TestBed.createComponent(ViewerDialog);
     fixture.detectChanges();

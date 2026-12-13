@@ -1,5 +1,4 @@
-<h2 mat-dialog-title i18n="@@licence.title">Licence of {{ name() }}</h2>
-<mat-dialog-content>
+<div>
   <section class="licence" data-testid="licence-terms">
     @if (licence().name) {
       <p class="licence__name" data-testid="licence-name">
@@ -53,14 +52,14 @@
   } @else {
     <mat-checkbox data-testid="licence-accept" [checked]="accepted()" (change)="accepted.set($event.checked)" i18n="@@licence.accept">I have read the licence and I accept it</mat-checkbox>
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button type="button" [mat-dialog-close]="null" data-testid="licence-cancel" i18n="@@confirm.cancel">Cancel</button>
-  <button mat-flat-button type="button" [disabled]="!accepted()" [mat-dialog-close]="confirmId()" data-testid="licence-confirm">
+</div>
+<div class="lab-window-actions">
+  <button mat-button type="button" [labWindowClose]="null" data-testid="licence-cancel" i18n="@@confirm.cancel">Cancel</button>
+  <button mat-flat-button type="button" [disabled]="!accepted()" [labWindowClose]="confirmId()" data-testid="licence-confirm">
     @if (data.acceptOnly) {
       <ng-container i18n="@@licence.confirmOnly">Accept the licence</ng-container>
     } @else {
       <ng-container i18n="@@licence.confirm">Accept and download</ng-container>
     }
   </button>
-</mat-dialog-actions>
+</div>

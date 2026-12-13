@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, setWindowTitle } from '@lab/window-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { type Subscription, firstValueFrom } from 'rxjs';
 
@@ -30,12 +30,12 @@ const STEP = 0.18;
 @Component({
   selector: 'lab-model-viewer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatDialogModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule],
   templateUrl: './model-viewer.html',
   styleUrl: './model-viewer.scss',
 })
 export class ModelViewerDialog {
-  protected readonly data = inject<ViewerData>(MAT_DIALOG_DATA);
+  protected readonly data = inject<ViewerData>(LAB_WINDOW_DATA);
   private readonly port = inject(MODEL_LIBRARY_PORT);
   private readonly loadEngine = inject(VIEWER_ENGINE);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -62,6 +62,7 @@ export class ModelViewerDialog {
   /** The model names pictures in other files, which the server does not serve with it: the viewer draws it without them and says so. */
   protected readonly pictureless = computed(() => this.phase() === 'ready' && (this.model()?.needs.length ?? 0) > 0);
   protected readonly title = computed(() => this.t.title(this.data.name));
+  protected readonly windowTitle = setWindowTitle(this.title);
   protected readonly note = computed(() => {
     switch (this.phase()) {
       case 'notServed':

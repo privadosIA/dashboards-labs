@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { TicketService } from '@lab/server-connection';
 
 import { LanguageService } from '../core/language';
@@ -19,9 +19,10 @@ export type ViewerAction = 'repeat' | 'remove';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ViewerDialog {
-  protected readonly generation = inject<Generation>(MAT_DIALOG_DATA);
-  private readonly ref = inject<MatDialogRef<ViewerDialog, ViewerAction>>(MatDialogRef);
+  protected readonly generation = inject<Generation>(LAB_WINDOW_DATA);
+  private readonly ref = inject<LabWindowRef<ViewerAction>>(LabWindowRef);
   protected readonly t = textsFor(inject(LanguageService).lang);
+  protected readonly windowTitle = setWindowTitle(this.t.viewer.title);
   /** The in-memory adapters make no real video: only then does the studio say so. */
   protected readonly simulated = inject(VIDEO_STUDIO_OPTIONS, { optional: true })?.memory === true;
   protected readonly ratio = cssRatio(this.generation.settings.aspectRatio);

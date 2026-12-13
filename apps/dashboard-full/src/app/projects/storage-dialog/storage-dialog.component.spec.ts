@@ -3,7 +3,7 @@ import { ConfirmService } from '@lab/confirm-ui';
 import { fakeConfirm } from '@lab/confirm-ui/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 import { of } from 'rxjs';
 
 import { StorageDialogComponent } from './storage-dialog.component';
@@ -23,7 +23,7 @@ describe('StorageDialogComponent', () => {
   let confirm = true;
 
   async function open(extra: { mediaDir?: string } = {}) {
-    // The confirm dialog is a MatDialog of its own: the component gets a stand-in the test answers.
+    // The confirmation: the component gets a stand-in the test answers.
     TestBed.overrideComponent(StorageDialogComponent, {
       set: { providers: [{ provide: ConfirmService, useValue: fakeConfirm(() => confirm).service }] },
     });
@@ -32,7 +32,8 @@ describe('StorageDialogComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: MAT_DIALOG_DATA, useValue: { projectId: 'demo', freeBytes: 20e9, ...extra } },
+        { provide: LAB_WINDOW_DATA, useValue: { projectId: 'demo', freeBytes: 20e9, ...extra } },
+        { provide: LabWindowRef, useValue: { setTitle: () => undefined, close: vi.fn() } },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);

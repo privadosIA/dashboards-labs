@@ -1,4 +1,4 @@
-import type { MatDialog } from '@angular/material/dialog';
+import type { LabWindowService } from '@lab/window-ui';
 
 import type { Texts } from '../core/texts';
 import { RetouchDialog } from '../retouch-dialog/retouch.dialog';
@@ -7,7 +7,7 @@ import type { StartImage } from '../video/model';
 
 /** What a tool needs from the page that lists it. */
 export interface EditToolContext {
-  dialog: MatDialog;
+  windows: LabWindowService;
   /** Asks for an image file; resolves with it, or with null when none was given or it was refused (the list says why). */
   pickImage(): Promise<StartImage | null>;
   /** Makes an image the start image of the Create tab and shows that tab. */
@@ -60,7 +60,7 @@ export const EDIT_TOOLS: readonly EditTool[] = [
       const image = await ctx.pickImage();
       if (!image) return;
       const used = await new Promise<StartImage | undefined>((resolve) =>
-        ctx.dialog.open<RetouchDialog, StartImage, StartImage>(RetouchDialog, { data: image, width: '46rem', maxWidth: '95vw', panelClass: 'studio-kit' }).afterClosed().subscribe(resolve),
+        ctx.windows.open<StartImage, StartImage>(RetouchDialog, { data: image, size: 'large', panelClass: 'studio-kit' }).afterClosed().subscribe(resolve),
       );
       if (used) ctx.useAsStartImage(used);
     },

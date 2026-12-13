@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { ConfirmService } from '@lab/confirm-ui';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { LabWindowService } from '@lab/window-ui';
 import { Router, provideRouter } from '@angular/router';
 import { load } from 'js-yaml';
 import { signal } from '@angular/core';
@@ -146,7 +146,7 @@ describe('MusicPageComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: MatDialog, useValue: { open: dialogOpen } },
+        { provide: LabWindowService, useValue: { open: dialogOpen } },
         { provide: ConfirmService, useValue: { ask: confirmAsk } },
         // The studio reads the catalog to offer covers; its requests are not the subject of these tests.
         { provide: EnginesStore, useValue: engines },
@@ -1660,7 +1660,7 @@ describe('MusicPageComponent', () => {
         expect(el().querySelector('app-mix-editor')).toBeNull();
         q('[data-testid="open-mix-0"]').click();
         expect(mixDialogCalls()).toHaveLength(1);
-        expect(mixDialogCalls()[0][1]).toMatchObject({ data: { index: 0 }, panelClass: 'mo-resizable-dialog' });
+        expect(mixDialogCalls()[0][1]).toMatchObject({ data: { index: 0 }, size: 'large' });
       });
 
       describe('managing a mix from its row', () => {

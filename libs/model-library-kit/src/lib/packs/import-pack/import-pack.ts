@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LAB_WINDOW_DATA, LabWindowClose, LabWindowRef, setWindowTitle } from '@lab/window-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { type DfFormSchema, DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
@@ -16,15 +16,16 @@ import es from './dynamic/import-pack.es.json';
 @Component({
   selector: 'lab-import-pack',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DynamicFormComponent, MatButtonModule, MatDialogModule, MatIconModule],
+  imports: [LabWindowClose, DynamicFormComponent, MatButtonModule, MatIconModule],
   templateUrl: './import-pack.html',
   styleUrl: './import-pack.scss',
 })
 export class ImportPack {
-  private readonly store = inject<PacksStore>(MAT_DIALOG_DATA);
-  private readonly ref = inject<MatDialogRef<ImportPack, ModelPack | undefined>>(MatDialogRef);
+  private readonly store = inject<PacksStore>(LAB_WINDOW_DATA);
+  private readonly ref = inject<LabWindowRef<ModelPack | undefined>>(LabWindowRef);
   private readonly lang = inject(LanguageService).lang;
   protected readonly t = textsFor(this.lang).importer;
+  protected readonly windowTitle = setWindowTitle(this.t.title);
   protected readonly schema = pickSchema('import-pack', { en, es }, this.lang) as DfFormSchema;
 
   protected readonly model = signal<Record<string, unknown>>({ id: '', name: '', author: '', licence: '', sourceUrl: '' });

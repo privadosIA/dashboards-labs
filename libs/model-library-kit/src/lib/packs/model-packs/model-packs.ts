@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
+import { LabWindowService } from '@lab/window-ui';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { AutoAnimateDirective } from '@lab/motion-ui';
 
@@ -21,7 +21,7 @@ import { PacksStore } from '../packs.store';
 })
 export class ModelPacks {
   protected readonly store = inject(PacksStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly windows = inject(LabWindowService);
   protected readonly t = textsFor(inject(LanguageService).lang).packs;
   /** A pack was installed, removed or imported: the catalog is worth reading again. */
   readonly changed = output<void>();
@@ -73,8 +73,8 @@ export class ModelPacks {
 
   protected importZip(): void {
     this.store.importProblem.set('');
-    this.dialog
-      .open(ImportPack, { data: this.store, autoFocus: 'first-tabbable' })
+    this.windows
+      .open(ImportPack, { data: this.store, size: 'medium' })
       .afterClosed()
       .subscribe();
   }
