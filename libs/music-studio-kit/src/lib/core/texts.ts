@@ -66,6 +66,8 @@ export interface Texts {
     writing: string;
     errors: Record<'unavailable' | 'busy' | 'refused' | 'unknown', string>;
   };
+  /** What the veil of the busy layer says while a job that blocks the page runs. */
+  busy: { removing: string };
   songs: {
     loading: string;
     empty: string;
@@ -86,12 +88,8 @@ export interface Texts {
     player: string;
     actionFailed: string;
   };
-  confirm: {
-    title: string;
-    message: string;
-    cancel: string;
-    remove: string;
-  };
+  /** The word of the button of the shared confirmation that deletes a song ("Delete song"). */
+  confirm: { noun: string };
   engines: {
     /** The header button and the title of the panel. */
     button: string;
@@ -222,6 +220,7 @@ const es: Texts = {
       unknown: 'No se pudo hablar con el asistente.',
     },
   },
+  busy: { removing: 'Borrando la canción…' },
   songs: {
     loading: 'Cargando tus canciones…',
     empty: 'Aún no hay canciones',
@@ -239,12 +238,7 @@ const es: Texts = {
     player: 'Reproducir',
     actionFailed: 'No se pudo hacer. Inténtalo de nuevo.',
   },
-  confirm: {
-    title: '¿Borrar la canción?',
-    message: 'Se borra del servidor y no se puede recuperar.',
-    cancel: 'Cancelar',
-    remove: 'Borrar',
-  },
+  confirm: { noun: 'canción' },
   engines: {
     button: 'Motores',
     title: 'Motores de música',
@@ -391,6 +385,7 @@ const en: Texts = {
       unknown: 'Could not reach the assistant.',
     },
   },
+  busy: { removing: 'Deleting the song…' },
   songs: {
     loading: 'Loading your songs…',
     empty: 'No songs yet',
@@ -408,12 +403,7 @@ const en: Texts = {
     player: 'Play',
     actionFailed: 'That did not work. Try again.',
   },
-  confirm: {
-    title: 'Delete the song?',
-    message: 'It is deleted from the server and cannot be recovered.',
-    cancel: 'Cancel',
-    remove: 'Delete',
-  },
+  confirm: { noun: 'song' },
   engines: {
     button: 'Engines',
     title: 'Music engines',

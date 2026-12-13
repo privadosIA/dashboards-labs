@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ConfirmService } from '@lab/confirm-ui';
 
 import { EASES, type Ease, type Keyframe, type Property } from '../model/document';
 import { keyframeIndexAt } from '../model/auto-key';
@@ -31,6 +32,7 @@ export class VectorTimeline {
   readonly store = input.required<VectorStore>();
 
   protected readonly t = vectorTexts(inject(VECTOR_EDITOR_LANG));
+  private readonly confirm = inject(ConfirmService);
   protected readonly eases = EASES;
   protected readonly all = signal(false);
   protected readonly selected = signal<Selected | undefined>(undefined);
@@ -137,9 +139,11 @@ export class VectorTimeline {
     this.store().apply((doc) => setEase(doc, s.id, s.property, s.index, ease));
   }
 
-  protected removeSelected(): void {
+  /** The shared confirmation asks first, with the Undo the editor has. */
+  protected async removeSelected(): Promise<void> {
     const s = this.selected();
     if (!s) return;
+    if (!(await this.confirm.ask({ question: this.t.confirm.keyframeQuestion, noun: this.t.confirm.keyframe, undo: true })).confirmed) return;
     this.store().apply((doc) => removeKeyframe(doc, s.id, s.property, s.index));
     this.selected.set(undefined);
   }
@@ -157,7 +161,7 @@ export class VectorTimeline {
   protected keydown(e: KeyboardEvent): void {
     if ((e.key === 'Delete' || e.key === 'Backspace') && this.selected() && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement)) {
       e.preventDefault();
-      this.removeSelected();
+      void this.removeSelected();
     }
   }
 

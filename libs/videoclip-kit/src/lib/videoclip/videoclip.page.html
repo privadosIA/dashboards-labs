@@ -4,81 +4,119 @@
     <p class="vc-note videoclip__song">{{ label() }}</p>
   </header>
 
-  @switch (store.status()) {
-    @case ('loading') {
-      <p class="vc-note" role="status" data-testid="videoclip-loading">{{ t.loading }}</p>
+  <div class="videoclip__tabs" role="tablist" [attr.aria-label]="t.tabs.label" (keydown)="tabKey($event)">
+    @for (id of tabs; track id) {
+      <button
+        type="button"
+        role="tab"
+        class="vc-btn videoclip__tab transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        [id]="'videoclip-tab-' + id"
+        [class.videoclip__tab--open]="tab() === id"
+        [attr.aria-selected]="tab() === id"
+        [attr.aria-controls]="'videoclip-panel-' + id"
+        [attr.tabindex]="tab() === id ? 0 : -1"
+        [attr.data-testid]="'tab-' + id"
+        (click)="showTab(id)"
+      >
+        {{ t.tabs[id] }}
+      </button>
     }
-    @case ('failed') {
-      <div class="vc-card vc-stack" role="alert" data-testid="videoclip-failed">
-        <p>{{ t.loadFailed }}</p>
-        @if (store.failure(); as f) {
-          <p class="vc-note">{{ t.failed }} {{ f.message }}</p>
-        }
-        <div class="vc-row">
-          <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="videoclip-retry" (click)="store.reload()">{{ t.retry }}</button>
-        </div>
-      </div>
-    }
-    @default {
-      <nav [attr.aria-label]="t.stepsLabel">
-        <ol class="videoclip__steps">
-          @for (s of steps(); track s.id) {
-            <li>
-              <button
-                type="button"
-                class="vc-btn step transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
-                [class.step--open]="step() === s.id"
-                [attr.aria-current]="step() === s.id ? 'step' : null"
-                [attr.data-testid]="'step-' + s.id"
-                [attr.data-state]="s.state"
-                (click)="go(s.id)"
-              >
-                <span>{{ t.steps[s.id] }}</span>
-                <span class="step__state">{{ t.stepState[s.state] }}</span>
-              </button>
-            </li>
+  </div>
+
+  <div role="tabpanel" id="videoclip-panel-generation" aria-labelledby="videoclip-tab-generation" [hidden]="tab() !== 'generation'" data-testid="panel-generation">
+    @switch (store.status()) {
+      @case ('loading') {
+        <p class="vc-note" role="status" data-testid="videoclip-loading">{{ t.loading }}</p>
+      }
+      @case ('failed') {
+        <div class="vc-card vc-stack" role="alert" data-testid="videoclip-failed">
+          <p>{{ t.loadFailed }}</p>
+          @if (store.failure(); as f) {
+            <p class="vc-note">{{ t.failed }} {{ f.message }}</p>
           }
-        </ol>
-      </nav>
-
-      <div appAutoAnimate>
-        @if (store.busy()) {
-          <p class="vc-note" role="status" data-testid="videoclip-busy">{{ t.working }}</p>
-        }
-        @if (store.failure(); as f) {
-          <div class="vc-card vc-stack failure" role="alert" data-testid="videoclip-failure">
-            <p>{{ t.failed }}</p>
-            <p class="failure__words">{{ f.message }}</p>
-            <div class="vc-row">
-              <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="videoclip-dismiss" (click)="store.clearFailure()">{{ t.dismiss }}</button>
-            </div>
+          <div class="vc-row">
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="videoclip-retry" (click)="store.reload()">{{ t.retry }}</button>
           </div>
-        }
-      </div>
-
-      @if (need(); as n) {
-        <p class="vc-note" data-testid="step-needs">{{ t.needs[n] }}</p>
+        </div>
       }
-      @switch (step()) {
-        @case ('chop') {
-          <lab-chop-step />
+      @default {
+        <nav [attr.aria-label]="t.stepsLabel">
+          <ol class="videoclip__steps">
+            @for (s of steps(); track s.id) {
+              <li class="videoclip__step" [attr.data-hint]="hint(s.id)">
+                <button
+                  type="button"
+                  class="vc-btn step transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+                  [class.step--open]="step() === s.id"
+                  [class.step--locked]="!s.enabled"
+                  [attr.aria-current]="step() === s.id ? 'step' : null"
+                  [attr.aria-disabled]="s.enabled ? null : 'true'"
+                  [attr.aria-label]="t.steps[s.id] + '. ' + hint(s.id)"
+                  [attr.data-testid]="'step-' + s.id"
+                  [attr.data-state]="s.state"
+                  (click)="go(s.id)"
+                >
+                  <span class="step__name">{{ t.steps[s.id] }}</span>
+                </button>
+              </li>
+            }
+          </ol>
+        </nav>
+
+        <div appAutoAnimate>
+          @if (store.busy()) {
+            <p class="vc-note" role="status" data-testid="videoclip-busy">{{ t.working }}</p>
+          }
+          @if (store.songLostNote(); as note) {
+            <p class="vc-note" role="status" data-testid="song-lost-note">{{ note === 'made' ? t.songLost.made : t.songLost.deleted }}</p>
+          }
+          @if (store.stopped()) {
+            <p class="vc-note" role="status" data-testid="videoclip-stopped">{{ t.busy.stopped }}</p>
+          }
+          @if (store.failure(); as f) {
+            <div class="vc-card vc-stack failure" role="alert" data-testid="videoclip-failure">
+              <p>{{ t.failed }}</p>
+              <p class="failure__words">{{ f.message }}</p>
+              @if (f.kind === 'songLost') {
+                <lab-song-lost />
+              }
+              <div class="vc-row">
+                <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="videoclip-dismiss" (click)="store.clearFailure()">{{ t.dismiss }}</button>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (need(); as n) {
+          <p class="vc-note" data-testid="step-needs">{{ t.needs[n] }}</p>
         }
-        @case ('treatment') {
-          <lab-treatment-step />
-        }
-        @case ('cast') {
-          <lab-cast-step />
-        }
-        @case ('prompts') {
-          <lab-prompts-step />
-        }
-        @case ('project') {
-          <lab-project-step />
-        }
-        @case ('render') {
-          <lab-render-step />
+        @switch (step()) {
+          @case ('chop') {
+            <lab-chop-step />
+          }
+          @case ('treatment') {
+            <lab-treatment-step />
+          }
+          @case ('cast') {
+            <lab-cast-step />
+          }
+          @case ('prompts') {
+            <lab-prompts-step />
+          }
+          @case ('project') {
+            <lab-project-step />
+          }
+          @case ('render') {
+            <lab-render-step />
+          }
         }
       }
     }
-  }
+  </div>
+
+  <div role="tabpanel" id="videoclip-panel-videoclips" aria-labelledby="videoclip-tab-videoclips" [hidden]="tab() !== 'videoclips'" data-testid="panel-videoclips">
+    @if (listOpened() && store.song()) {
+      <lab-videoclips-tab />
+    }
+  </div>
 </section>

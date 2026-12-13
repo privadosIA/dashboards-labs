@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -361,8 +362,7 @@ describe('RunsPageComponent', () => {
       await p;
       await settle();
     };
-    const confirmWith = (answer: boolean) =>
-      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(answer) } as never);
+    const confirmWith = (answer: boolean) => vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue({ confirmed: answer, option: false });
     /** The row of a run in the library's table. */
     const rowOf = (id: string) =>
       Array.from(el().querySelectorAll('.history tbody tr')).find((tr) => tr.querySelector('td a')?.textContent?.trim() === id) as HTMLElement | undefined ?? null;
@@ -394,7 +394,7 @@ describe('RunsPageComponent', () => {
       const spy = confirmWith(true);
       del('run-a')!.click();
       await settle();
-      const msg = (spy.mock.calls[0][1] as { data: { message: string } }).data.message;
+      const msg = (spy.mock.calls[0][0] as { detail: string }).detail;
       expect(msg).toContain('1 run(s)');
       expect(msg).toContain('no se puede deshacer');
       expect(msg).toContain('ficheros que generaron');
@@ -408,9 +408,7 @@ describe('RunsPageComponent', () => {
 
     it('also deletes the output files when the dialog option is ticked', async () => {
       await load();
-      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
-        afterClosed: () => of({ confirmed: true, option: true }),
-      } as never);
+      vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue({ confirmed: true, option: true });
       await tick('run-a');
       (q('[data-testid=delete-selected]') as HTMLButtonElement).click();
       await settle();
@@ -441,7 +439,7 @@ describe('RunsPageComponent', () => {
       const spy = confirmWith(true);
       (q('[data-testid=delete-selected]') as HTMLButtonElement).click();
       await settle();
-      expect((spy.mock.calls[0][1] as { data: { message: string } }).data.message).toContain('2 run(s)');
+      expect((spy.mock.calls[0][0] as { detail: string }).detail).toContain('2 run(s)');
       const req = http.expectOne('/api/runs/delete');
       expect(req.request.method).toBe('POST');
       expect([...req.request.body.ids].sort()).toEqual(['run-a', 'run-c']);
@@ -474,7 +472,7 @@ describe('RunsPageComponent', () => {
       const spy = confirmWith(true);
       (q('[data-testid=delete-all-finished]') as HTMLButtonElement).click();
       await settle();
-      expect((spy.mock.calls[0][1] as { data: { message: string } }).data.message).toContain('3 run(s)');
+      expect((spy.mock.calls[0][0] as { detail: string }).detail).toContain('3 run(s)');
       const req = http.expectOne('/api/runs/delete');
       expect(req.request.body.project).toBe('demo');
       expect([...req.request.body.states].sort()).toEqual(['cancelled', 'failed', 'interrupted', 'succeeded']);

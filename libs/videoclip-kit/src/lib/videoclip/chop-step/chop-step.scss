@@ -7,10 +7,11 @@
 }
 
 .pieces {
-  display: grid;
-  gap: var(--lab-space-2);
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--lab-line);
   list-style: none;
 }
 
@@ -19,15 +20,54 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--lab-space-3);
-  padding: var(--lab-space-2) var(--lab-space-3);
-  border: 1px solid var(--lab-line);
-  border-radius: var(--lab-radius);
+  padding: var(--lab-space-2) var(--lab-space-2);
+  border-bottom: 1px solid var(--lab-line);
+
+  .vc-note {
+    font-variant-numeric: tabular-nums;
+  }
 
   &--outro {
-    border-style: dashed;
+    color: var(--lab-ink-dim);
   }
 }
 
 .piece__name {
   font-weight: var(--lab-fw-control);
+}
+
+.badge-button {
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--lab-accent);
+  }
+}
+
+.adjust {
+  min-height: 0;
+  margin-left: auto;
+  padding: var(--lab-space-1) var(--lab-space-3);
+  border-color: transparent;
+  background: transparent;
+  color: var(--lab-ink-dim);
+
+  &:hover:not(:disabled) {
+    border-color: var(--lab-line);
+    color: var(--lab-ink);
+  }
+}
+
+// The Undo of the lines of a piece sits right beside its Adjust, so it says which piece was changed; the pair goes to the end of the row.
+.undo-lines {
+  min-height: 0;
+  margin-left: auto;
+  padding: var(--lab-space-1) var(--lab-space-3);
+
+  + .adjust {
+    margin-left: 0;
+  }
 }

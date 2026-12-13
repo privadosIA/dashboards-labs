@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 import { provideMotionParts } from '@lab/motion-parts';
 import { of, throwError } from 'rxjs';
@@ -266,6 +267,7 @@ describe('ScriptEditor', () => {
     expect(button(el, 'save-script').disabled).toBe(true);
     await type(fixture, field(el, 'p1', 'end'), '14');
     button(el, 'discard').click();
+    await answerConfirm('yes');
     await settle(fixture);
     expect(field(el, 'p1', 'end').value).toBe('10');
     expect(button(el, 'save-script').disabled).toBe(true);

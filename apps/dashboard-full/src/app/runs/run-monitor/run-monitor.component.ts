@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -23,7 +24,7 @@ import { Run } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { ProjectsStore } from '../../core/projects.store';
 import { RunStream, RunStreamService } from '../../core/run-stream.service';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { DurationPipe } from '../../shared/pipes/duration.pipe';
 import { RunResourcesComponent } from '../run-resources/run-resources.component';
 import { PhaseStripComponent } from '../phase-strip/phase-strip.component';
@@ -61,6 +62,7 @@ export class RunMonitorComponent implements OnInit, OnDestroy {
   private readonly api = inject(ApiService);
   private readonly streams = inject(RunStreamService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly projects = inject(ProjectsStore);
 
   protected readonly run = signal<Run | null>(null);
@@ -138,7 +140,7 @@ export class RunMonitorComponent implements OnInit, OnDestroy {
 
   protected async cancel(): Promise<void> {
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@monitor.cancelTitle:Cancel run`,
         message: $localize`:@@monitor.cancelMessage:Run ${this.id()}:run: and its subprocesses will be stopped. Phases already cached are kept.`,
         confirmLabel: $localize`:@@monitor.cancelAction:Cancel run`,

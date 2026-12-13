@@ -1,0 +1,6 @@
+[
+  {
+    "file": "libs/music-motion/src/lib/datasets/import-report/import-report.html",
+    "reason": "The plan of an animation import is computed in the browser from the file the person chose (up to 20 MB of JSON): its items are not on the server, so there is nothing to ask for a page."
+  }
+]

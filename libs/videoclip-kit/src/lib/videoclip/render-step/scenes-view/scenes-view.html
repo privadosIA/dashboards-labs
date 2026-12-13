@@ -74,7 +74,7 @@
             <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scene-edit" [disabled]="!idle()" (click)="edit(s)">{{ t.render.editPrompt }}</button>
             <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scene-up" [disabled]="!idle() || $first" (click)="ask('up', s.id)">{{ t.render.moveUp }}</button>
             <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scene-down" [disabled]="!idle() || $last" (click)="ask('down', s.id)">{{ t.render.moveDown }}</button>
-            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scene-remove" [disabled]="!idle()" (click)="ask('remove', s.id)">{{ t.render.remove }}</button>
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="scene-remove" [disabled]="!idle()" (click)="removeScene(s.id)">{{ t.render.remove }}</button>
           </div>
         }
       </li>

@@ -3,21 +3,39 @@ import { Router } from '@angular/router';
 import { TicketService } from '@lab/server-connection';
 import { Subject, of, throwError } from 'rxjs';
 
+import { map } from 'rxjs';
+
 import { MUSIC_MOTION_OPTIONS } from '../core/options';
 import { AnimationFailure, type AnimationPort, type Song } from '@lab/animation-core';
 import { ANIMATION } from '../animation/tokens';
 import { stubStorage } from '../../testing/memory-storage';
+import { groupSongs } from './group';
 import { SongsPage } from './songs.page';
 
 const song = (variant: number, extra: Partial<Song> = {}): Song => ({ key: `demo/t/${variant}`, project: 'demo', trackId: 't', variant, title: 'Quiet Town', seconds: 65, instrumental: false, audio: 'http://server/a.mp3', ...extra });
 
-function create(songs: () => unknown, lang: 'es' | 'en' = 'en') {
+/** What the page asked of the server each time: the page, the search. */
+const asked: { limit: number; offset: number; q?: string }[] = [];
+
+/** The server's `group=track`, over the songs a test holds: one item per track with the versions whose title has the search, cut to the page. */
+function create(songs: () => import('rxjs').Observable<readonly Song[]>, lang: 'es' | 'en' = 'en') {
   stubStorage();
+  asked.length = 0;
+  const songsPage = (query: { limit: number; offset: number; q?: string }) => {
+    asked.push({ limit: query.limit, offset: query.offset, ...(query.q ? { q: query.q } : {}) });
+    return songs().pipe(
+      map((all) => {
+        const needle = query.q?.toLowerCase();
+        const tracks = groupSongs(needle ? all.filter((s) => s.title.toLowerCase().includes(needle)) : all);
+        return { items: tracks.slice(query.offset, query.offset + query.limit), total: tracks.length };
+      }),
+    );
+  };
   const navigate = vi.fn().mockResolvedValue(true);
   TestBed.configureTestingModule({
     providers: [
       { provide: MUSIC_MOTION_OPTIONS, useValue: { lang, client: 'dashboard-full' } },
-      { provide: ANIMATION, useValue: { songs } as unknown as AnimationPort },
+      { provide: ANIMATION, useValue: { songsPage } as unknown as AnimationPort },
       { provide: Router, useValue: { navigate } },
       { provide: TicketService, useValue: { withTicket: (u: string) => `${u}?ticket=T` } },
     ],
@@ -109,5 +127,29 @@ describe('SongsPage', () => {
     fixture.detectChanges();
     expect(el.querySelectorAll('app-song-card')).toHaveLength(2);
     expect(el.querySelectorAll('[data-testid="version"]')).toHaveLength(2);
+  });
+
+  it('asks the server for one page of ten tracks, and for the search from the first page once the typing stops', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { fixture, el } = create(() => of([song(0), song(0, { key: 'x/u/0', project: 'x', trackId: 'u', title: 'Morning Light' })]));
+      expect(asked).toEqual([{ limit: 10, offset: 0 }]);
+      const box = el.querySelector<HTMLInputElement>('[data-testid="filter-search"]')!;
+      box.value = 'morning';
+      box.dispatchEvent(new Event('input'));
+      expect(asked).toHaveLength(1);
+      vi.advanceTimersByTime(300);
+      fixture.detectChanges();
+      expect(asked.at(-1)).toEqual({ limit: 10, offset: 0, q: 'morning' });
+      expect(el.querySelectorAll('app-song-card')).toHaveLength(1);
+      box.value = 'zzz';
+      box.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(300);
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="no-match"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="filter-search"]')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

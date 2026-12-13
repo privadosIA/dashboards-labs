@@ -6,7 +6,11 @@
     @if (p.note) {
       <p class="hint" data-testid="usage-prices-note">{{ p.note }}</p>
     }
-    <lab-paged-list [listId]="listId" [data]="page()" [total]="rows().length" [index]="pageIndex()" (pageChange)="goTo($event)" [lang]="lang">
+    <label class="search">
+      <span class="visually-hidden" i18n="@@usage.prices.search">Search a model or provider</span>
+      <input class="cell cell--search" type="search" [value]="search()" (input)="find($any($event.target).value)" placeholder="Search a model or provider" i18n-placeholder="@@usage.prices.search" data-testid="usage-prices-search" />
+    </label>
+    <lab-paged-list listId="usage-prices" [data]="rows()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang">
       <ng-template let-shown>
         <div class="scroll">
           <table>

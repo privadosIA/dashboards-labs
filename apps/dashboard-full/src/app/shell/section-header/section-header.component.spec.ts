@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
+import '@lab/confirm-ui/testing';
 import { provideServerConnection } from '@lab/server-connection';
 
 import { activeLang } from '../../core/language';
@@ -18,6 +19,7 @@ function create(title = 'Vídeo') {
 describe('SectionHeaderComponent', () => {
   afterEach(() => {
     TestBed.inject(MatDialog).closeAll();
+    document.querySelectorAll('lab-confirm-modal').forEach((m) => m.remove());
     document.documentElement.dataset['theme'] = 'dark';
   });
 
@@ -43,9 +45,9 @@ describe('SectionHeaderComponent', () => {
       vi.useRealTimers();
     });
 
-    const dialogText = () => document.querySelector('mat-dialog-container')?.textContent ?? '';
+    const dialogText = () => document.querySelector('[data-testid="confirm-modal"]')?.textContent ?? '';
     const answer = async (label: RegExp): Promise<void> => {
-      const button = [...document.querySelectorAll<HTMLButtonElement>('mat-dialog-container button')].find((b) => label.test(b.textContent ?? ''))!;
+      const button = [...document.querySelectorAll<HTMLButtonElement>('[data-testid="confirm-modal"] button')].find((b) => label.test(b.textContent ?? ''))!;
       button.click();
       await new Promise((r) => setTimeout(r, 0));
     };

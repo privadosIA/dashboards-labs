@@ -4,6 +4,8 @@ export type VectorLang = 'es' | 'en';
 
 /** The words of the editor's components. */
 export interface VectorTexts {
+  /** The words of the shared confirmation before something is removed (every edit of the document has its Undo). */
+  readonly confirm: { readonly parameter: string; readonly keyframe: string; readonly keyframeQuestion: string };
   /** The animatable properties, by name. */
   readonly properties: Readonly<Record<string, string>>;
   readonly canvas: {
@@ -169,6 +171,7 @@ export interface VectorTexts {
 
 const TEXTS: Record<VectorLang, VectorTexts> = {
   es: {
+    confirm: { parameter: 'parámetro', keyframe: 'fotograma clave', keyframeQuestion: '¿Seguro que quieres borrar este fotograma clave?' },
     properties: { x: 'X', y: 'Y', scaleX: 'Escala X', scaleY: 'Escala Y', rotate: 'Giro', opacity: 'Opacidad', fill: 'Relleno', stroke: 'Trazo', strokeWidth: 'Grosor del trazo', width: 'Ancho', height: 'Alto', rx: 'Radio de esquina', fontSize: 'Tamaño del texto' },
     canvas: { label: 'Lienzo', artboard: 'Mesa de trabajo', rotate: 'Girar', anchor: 'Ancla', scale: 'Escalar', marquee: 'Selección' },
     tree: {
@@ -336,6 +339,7 @@ const TEXTS: Record<VectorLang, VectorTexts> = {
     },
   },
   en: {
+    confirm: { parameter: 'parameter', keyframe: 'keyframe', keyframeQuestion: 'Are you sure you want to delete this keyframe?' },
     properties: { x: 'X', y: 'Y', scaleX: 'Scale X', scaleY: 'Scale Y', rotate: 'Rotation', opacity: 'Opacity', fill: 'Fill', stroke: 'Stroke', strokeWidth: 'Stroke width', width: 'Width', height: 'Height', rx: 'Corner radius', fontSize: 'Text size' },
     canvas: { label: 'Canvas', artboard: 'Artboard', rotate: 'Rotate', anchor: 'Anchor', scale: 'Scale', marquee: 'Selection' },
     tree: {

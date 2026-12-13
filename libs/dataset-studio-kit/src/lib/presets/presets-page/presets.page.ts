@@ -1,3 +1,4 @@
+import { BusyService } from '@lab/busy-ui';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -31,6 +32,7 @@ export function ownBundle(presets: readonly Preset[]): PresetBundle {
 })
 export class PresetsPage {
   private readonly port = inject(PROMPTS);
+  private readonly blocking = inject(BusyService);
   protected readonly t = textsFor(inject(LanguageService).lang).presetsPage;
 
   protected readonly version = signal(0);
@@ -55,7 +57,8 @@ export class PresetsPage {
         this.problem.set(this.t.notBundle);
         return;
       }
-      const report = await firstValueFrom(this.port.importBundle(bundle));
+      // Importing leaves nothing else to do: a blocking job of the busy layer, with Stop waiting.
+      const report = await firstValueFrom(this.blocking.run({ label: this.t.busyImporting, onAbandon: 'error', cancel: { kind: 'abort' } }, this.port.importBundle(bundle)));
       this.report.set(report);
       this.version.update((n) => n + 1);
     } catch (e) {

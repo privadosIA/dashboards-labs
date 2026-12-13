@@ -819,6 +819,64 @@
           }
         }
       }
+    },
+    "busy-ui": {
+      "projectType": "library",
+      "root": "libs/busy-ui",
+      "sourceRoot": "libs/busy-ui/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
+    },
+    "confirm-ui": {
+      "projectType": "library",
+      "root": "libs/confirm-ui",
+      "sourceRoot": "libs/confirm-ui/src",
+      "prefix": "lab",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/architect:true",
+          "options": {},
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "lcov",
+              "text-summary"
+            ]
+          }
+        }
+      }
     }
   }
 }

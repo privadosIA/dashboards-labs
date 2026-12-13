@@ -106,6 +106,13 @@
   fill: var(--lab-ink);
 }
 
+// The words are there but too narrow to read at this zoom: the lane says so, in the dimmer ink, so that it does not look empty.
+.words-hint {
+  fill: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+  font-style: italic;
+}
+
 // How a word was timed. No state is told by colour alone: a guess has a dashed line under it, a word moved onto something has a mark at
 // its start (a triangle for an attack of the voice, a dot for a beat), a doubtful one is lighter and italic, and the tooltip says it all.
 .word.guessed {

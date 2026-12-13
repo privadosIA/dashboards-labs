@@ -24,7 +24,7 @@
       }
       <div class="actions">
         <button type="button" class="ctl" data-testid="draft-retry" [disabled]="retrying()" (click)="retry()">{{ retrying() ? t.retrying : t.retry }}</button>
-        <button type="button" class="ctl danger" data-testid="draft-remove" (click)="remove()">{{ removing() ? t.removeAsk : t.remove }}</button>
+        <button type="button" class="ctl danger" data-testid="draft-remove" [labConfirmDelete]="removeAsk()" (confirmed)="remove()">{{ t.remove }}</button>
       </div>
     } @else {
       @if (d.preview.length) {
@@ -105,7 +105,7 @@
         <button type="button" class="ctl" data-testid="draft-template" (click)="useTemplate()">{{ t.template }}</button>
         <button type="button" class="ctl" data-testid="draft-save" [disabled]="!dirty() || saving()" (click)="save()">{{ saving() ? t.saving : t.save }}</button>
         <button type="button" class="ctl primary" data-testid="draft-approve" [disabled]="!canApprove()" (click)="approve()">{{ approving() ? t.approving : t.approve }}</button>
-        <button type="button" class="ctl danger" data-testid="draft-remove" (click)="remove()">{{ removing() ? t.removeAsk : t.remove }}</button>
+        <button type="button" class="ctl danger" data-testid="draft-remove" [labConfirmDelete]="removeAsk()" (confirmed)="remove()">{{ t.remove }}</button>
       </div>
       <p class="meta" data-testid="draft-warning">{{ t.approveWarning }}</p>
     }

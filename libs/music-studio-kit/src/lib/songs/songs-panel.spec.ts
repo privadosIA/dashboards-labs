@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { BusyService } from '@lab/busy-ui';
+import '@lab/confirm-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
-import { BehaviorSubject, NEVER, firstValueFrom, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, firstValueFrom, map, skip, take, throwError } from 'rxjs';
 
 import { stubStorage } from '../../testing/memory-storage';
 import { InMemorySongs } from '../song/in-memory.adapter';
@@ -41,7 +43,7 @@ describe('SongsPanel', () => {
   });
 
   it('says it is loading until the history is read', async () => {
-    const { fixture } = await draw({ songs: () => NEVER } as unknown as SongPort);
+    const { fixture } = await draw({ songsPage: () => NEVER } as unknown as SongPort);
     expect(q(fixture, '[data-testid=songs-loading]')).toBeTruthy();
   });
 
@@ -99,24 +101,44 @@ describe('SongsPanel', () => {
       await settle(made.fixture);
       return made;
     }
-    const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('.confirm button')].find((b) => b.textContent?.trim() === text)!;
+    const button = (answer: 'yes' | 'no') => document.querySelector<HTMLButtonElement>(`[data-testid="confirm-${answer}"]`)!;
 
     it('asks first, and deletes the song when the answer is yes', async () => {
       const { fixture } = await finished();
       q<HTMLButtonElement>(fixture, '[data-testid=song-remove]')!.click();
       await settle(fixture);
-      expect(document.querySelector('.confirm h2')!.textContent).toContain('Delete the song?');
-      button('Delete').click();
+      expect(document.querySelector('[data-testid="confirm-title"]')!.textContent).toContain('delete');
+      expect(document.querySelector('[data-testid="confirm-yes"]')!.textContent).toContain('Delete song');
+      button('yes').click();
       await vi.advanceTimersByTimeAsync(500);
       await settle(fixture);
       expect(q(fixture, '[data-testid=songs-empty]')).toBeTruthy();
+    });
+
+    it('deletes as a blocking job of the busy layer, which lets go when the song is gone', async () => {
+      const { fixture } = await finished();
+      const busy = TestBed.inject(BusyService);
+      const seen: number[] = [];
+      const real = busy.run.bind(busy);
+      vi.spyOn(busy, 'run').mockImplementation((job, source) => {
+        seen.push(busy.running());
+        return real(job, source);
+      });
+      q<HTMLButtonElement>(fixture, '[data-testid=song-remove]')!.click();
+      await settle(fixture);
+      button('yes').click();
+      await vi.advanceTimersByTimeAsync(500);
+      await settle(fixture);
+      expect(seen).toEqual([0]);
+      expect(busy.running()).toBe(0);
+      expect(busy.run).toHaveBeenCalledWith(expect.objectContaining({ label: 'Deleting the song…', cancel: { kind: 'abort' } }), expect.anything());
     });
 
     it('keeps the song when the answer is no', async () => {
       const { fixture } = await finished();
       q<HTMLButtonElement>(fixture, '[data-testid=song-remove]')!.click();
       await settle(fixture);
-      button('Cancel').click();
+      button('no').click();
       await vi.advanceTimersByTimeAsync(500);
       await settle(fixture);
       expect(all(fixture, '[data-testid=song-title]')).toHaveLength(1);
@@ -125,7 +147,7 @@ describe('SongsPanel', () => {
 
   it('says so when the server does not do what was asked', async () => {
     const real = new InMemorySongs({ pace: 10 });
-    const { fixture } = await draw({ songs: () => real.songs(), generate: (r: SongRequest) => real.generate(r), cancel: () => throwError(() => new Error('down')) } as unknown as SongPort);
+    const { fixture } = await draw({ songsPage: (q: { limit: number; offset: number }) => real.songsPage(q), changes: real.changes, generate: (r: SongRequest) => real.generate(r), cancel: () => throwError(() => new Error('down')) } as unknown as SongPort);
     await firstValueFrom(real.generate(REQUEST));
     await settle(fixture);
     q<HTMLButtonElement>(fixture, '[data-testid=song-cancel]')!.click();
@@ -137,7 +159,10 @@ describe('SongsPanel', () => {
     sessionStorage.clear();
     const make = (n: number, phase: 'running' | 'queued' = 'queued') => ({ id: `s${n}`, title: `Song ${n}`, style: 'lo-fi', lyrics: '', instrumental: true, generator: 'heartmula' as const, createdAt: n, state: { phase } });
     const songs$ = new BehaviorSubject(Array.from({ length: 23 }, (_, i) => make(i)));
-    const { fixture } = await draw({ songs: () => songs$.asObservable() } as unknown as SongPort);
+    const { fixture } = await draw({
+      songsPage: (q: { limit: number; offset: number }) => songs$.pipe(take(1), map((all) => ({ items: all.slice(q.offset, q.offset + q.limit), total: all.length }))),
+      changes: songs$.pipe(skip(1), map(() => undefined)),
+    } as unknown as SongPort);
     expect(all(fixture, 'app-song-card')).toHaveLength(5);
     q<HTMLButtonElement>(fixture, 'button.mat-mdc-paginator-navigation-next')!.click();
     await settle(fixture);

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,6 +14,7 @@ import { EditorStore } from '../editor.store';
 import { SceneFormComponent } from '../scene-form/scene-form.component';
 import { SceneReelComponent } from '../scene-reel/scene-reel.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { ProjectMenuComponent } from '../../shared/project-menu/project-menu.component';
 import { ProjectHistoryData, ProjectHistoryDialogComponent } from '../../projects/project-history-dialog/project-history-dialog.component';
 
 /**
@@ -23,8 +25,9 @@ import { ProjectHistoryData, ProjectHistoryDialogComponent } from '../../project
 @Component({
   selector: 'app-editor-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [ConfirmDelete, 
     PageHeaderComponent,
+    ProjectMenuComponent,
     DefaultsPanelComponent,
     BgmPanelComponent,
     MotionDefaultsPanelComponent,
@@ -93,5 +96,15 @@ export class EditorPageComponent implements OnInit {
 
   protected async discard(): Promise<void> {
     await this.store.load(this.id());
+  }
+
+
+  /** Discarding the unsaved changes throws them away: it asks first. */
+  protected discardRequest(): ConfirmRequest {
+    return {
+      question: $localize`:@@editor.discardQuestion:Are you sure you want to discard your unsaved changes?`,
+      confirmLabel: $localize`:@@editor.discardConfirm:Discard changes`,
+      lost: [$localize`:@@editor.discardLost:every change you made since you last saved`],
+    };
   }
 }

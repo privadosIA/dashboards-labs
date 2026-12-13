@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { BusyService } from '@lab/busy-ui';
 import { provideLabForms } from '@lab/forms-kit';
 import { type Observable, of, throwError } from 'rxjs';
 
@@ -186,6 +187,22 @@ describe('BlenderScene', () => {
       expect(port.saves).toEqual([{ context: { scope: 'titulo.scene.json', seconds: 5, aspectRatio: '16:9' }, description: { version: 1, camera: { lens: 35 } } }]);
       expect(q('blender-unsaved')).toBeNull();
       expect(emitted[emitted.length - 1]).toEqual({ version: 1, camera: { lens: 35 } });
+    });
+
+    it('saves as a blocking job of the busy layer, and lets go when the server has answered', async () => {
+      await open({ sceneSeconds: 5 });
+      const busy = TestBed.inject(BusyService);
+      const labels: string[] = [];
+      const real = busy.run.bind(busy);
+      vi.spyOn(busy, 'run').mockImplementation((job, source) => {
+        labels.push(job.label);
+        return real(job, source);
+      });
+      await type('blender-source', 'textarea', '{"version": 1, "camera": {"lens": 35}}');
+      button('blender-save').click();
+      await settle();
+      expect(labels).toContain('Saving the description…');
+      expect(busy.running()).toBe(0);
     });
 
     it('does not send text that is not JSON and says where it breaks, in Spanish', async () => {

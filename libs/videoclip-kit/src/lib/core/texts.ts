@@ -13,10 +13,69 @@ export interface Texts {
   /** The song the page is about: its project, track and version. */
   song: (project: string, track: string, variant: number) => string;
   steps: Record<StepId, string>;
+  /** What the veil of the busy layer says while a job that blocks the page runs, and what the page says after Stop waiting. */
+  busy: {
+    chop: string;
+    hear: string;
+    edit: string;
+    lines: string;
+    undoAll: string;
+    treatment: string;
+    prompts: string;
+    rewrite: (piece: number) => string;
+    project: string;
+    approve: string;
+    draw: (member: string) => string;
+    upload: (member: string) => string;
+    stopped: string;
+    piece: string;
+  };
   stepsLabel: string;
   /** Said under a step that cannot be done yet. */
   needs: Record<Need, string>;
   stepState: { done: string; todo: string; waiting: string; optional: string };
+  /** What the colour of a step means, said in its tooltip and its accessible name. */
+  stepHint: { done: string; todo: string; waiting: string; optional: string };
+  /** The two tabs of the page of a song: the steps that make its videoclip, and the list of the videoclips (pieces) made from it. */
+  tabs: { label: string; generation: string; videoclips: string };
+  /** The list of the videoclips of the song. */
+  videoclips: {
+    title: string;
+    intro: string;
+    search: string;
+    sort: string;
+    sortNewest: string;
+    sortTitle: string;
+    all: string;
+    stateLabel: string;
+    loading: string;
+    readFailed: string;
+    empty: string;
+    emptyHint: string;
+    none: string;
+    makeAnother: string;
+    open: string;
+    openLabel: (title: string) => string;
+    delete: string;
+    deleteLabel: (title: string) => string;
+    video: string;
+    /** The heads of the table's columns. */
+    columns: { title: string; state: string; date: string; size: string; actions: string };
+    states: Record<'draft' | 'queued' | 'running' | 'done' | 'failed', string>;
+    progress: (percent: number) => string;
+    made: (date: string) => string;
+    size: (megabytes: string) => string;
+    /** What the confirmation says is lost with a piece. */
+    lostVideo: string;
+    lostRun: string;
+    /** What the confirmation says of a piece that is being drawn. */
+    willCancel: string;
+    deleteFailed: string;
+    makeFailed: string;
+    working: string;
+  };
+  /** A piece that lost its song (the file is gone): the server's sentence is shown as it came, with these two ways out. */
+  songLost: { deletePiece: string; makeNew: string; hint: string; made: string; deleted: string };
   loading: string;
   loadFailed: string;
   retry: string;
@@ -33,6 +92,7 @@ export interface Texts {
     running: string;
     /** Said once a chop exists: a new one replaces the cuts. */
     replaces: string;
+    guard: { question: string; keep: string; replace: string; cancel: string };
     found: string;
     length: (seconds: string) => string;
     pieces: (count: number) => string;
@@ -43,6 +103,151 @@ export interface Texts {
     outro: string;
     outroNote: string;
     doubtful: string;
+    reset: {
+      formNote: string;
+      undoAll: string;
+      undoAllConfirm: (edits: number) => string;
+      automatic: string;
+      automaticConfirm: (options: string) => string;
+      linesLost: string;
+      confirm: string;
+      cancel: string;
+      working: string;
+      undone: (done: number, total: number) => string;
+      stopped: (done: number, total: number) => string;
+      way: { auto: (min: string, max: string) => string; autoNoLimits: string; line: string; section: string; fixed: (every: string) => string; fixedUnknown: string };
+      frames: (fps: number) => string;
+      sound: { aac: string; pcm: string };
+      tail: { trim: string; outro: string };
+      worked: string;
+    };
+    hear: {
+      title: string;
+      intro: string;
+      introBeats: string;
+      separate: string;
+      choices: { auto: string; yes: string; no: string };
+      time: (mix: number, voice: number) => string;
+      run: string;
+      running: (mix: number, voice: number) => string;
+      result: (before: number, after: number) => string;
+      clean: string;
+      stillBadged: string;
+      source: { heard: string; 'heard-voice': string };
+      noPiece: string;
+      made: string;
+      chopRefused: string;
+    };
+    adjust: {
+      button: string;
+      title: (n: number) => string;
+      close: string;
+      maximize: string;
+      restore: string;
+      dragHint: string;
+      lines: string;
+      noLines: string;
+      heard: { yes: string; missing: string; doubtful: string; squeezed: string };
+      moveTitle: string;
+      moveAt: string;
+      moveRun: string;
+      earlier: string;
+      later: string;
+      splitTitle: string;
+      splitAt: string;
+      splitRun: string;
+      join: string;
+      deleteCut: string;
+      joinFull: string;
+      deleteCutFull: string;
+      deleteCutQuestion: (n: number) => string;
+      deleteCutLost: (n: number) => string;
+      noSnap: string;
+      firstNote: string;
+      lastNote: string;
+      between: (from: string, to: string) => string;
+      inside: (from: string, to: string) => string;
+      byHand: string;
+      notWords: string;
+      working: string;
+      lineEdit: {
+        corrected: string;
+        edit: string;
+        editLabel: (text: string) => string;
+        field: string;
+        save: string;
+        cancel: string;
+        empty: string;
+        unchanged: string;
+        tooLong: (now: number, most: number) => string;
+        delete: string;
+        deleteLabel: (text: string) => string;
+        deleteAsk: string;
+        deleteNoun: string;
+        linesUndo: (what: string) => string;
+        linesRedo: (what: string) => string;
+        linesUndoPlain: string;
+        linesRedoPlain: string;
+        what: { edit: (text: string) => string; delete: (text: string) => string; add: (text: string) => string; retime: (text: string) => string };
+        deleteYes: string;
+        deleteKeep: string;
+        addTitle: string;
+        addText: string;
+        addAfter: string;
+        addFirst: string;
+        addAfterLine: (n: number, text: string) => string;
+        addFrom: string;
+        addTo: string;
+        addRun: string;
+        addTimes: (from: string, to: string) => string;
+        timesTogether: string;
+        timesOutside: (from: string, to: string) => string;
+        needTimes: string;
+        retime: string;
+        retimeLabel: (text: string) => string;
+        retimeFrom: string;
+        retimeTo: string;
+        retimeSave: string;
+        retimeHint: (from: string, to: string) => string;
+        retimeUnchanged: string;
+        retimeStartShort: string;
+        retimeEndShort: string;
+        retimeStartNow: (seconds: string) => string;
+        retimeEndNow: (seconds: string) => string;
+        retimePlayHint: string;
+        retimeHear: string;
+        timelineLabel: string;
+        timelineStart: string;
+        timelineEnd: string;
+        timelineSummary: (from: string, to: string, seconds: string) => string;
+        timelineHelp: string;
+        pace: string;
+        gap: string;
+        newChop: string;
+      };
+      history: {
+        undo: (what: string) => string;
+        redo: (what: string) => string;
+        undoPlain: string;
+        redoPlain: string;
+        what: { move: (n: number) => string; split: (n: number) => string; join: (n: number) => string; deleteCut: (n: number) => string };
+        did: { move: (n: number, at: string) => string; split: (n: number) => string; join: (n: number, from: string, to: string) => string; deleteCut: (n: number, from: string, to: string) => string };
+        undid: { move: (n: number, at: string) => string; split: (n: number, from: string, to: string) => string; join: (n: number) => string; deleteCut: (n: number) => string };
+        dropped: (n: number) => string;
+        promptsNote: string;
+        limit: string;
+      };
+      player: {
+        purpose: string;
+        label: (n: number) => string;
+        at: (time: string) => string;
+        notStarted: (time: string) => string;
+        playFrom: string;
+        standIn: string;
+        failed: string;
+        none: string;
+      };
+    };
     piece: (n: number) => string;
     span: (start: string, end: string) => string;
     busy: string;
@@ -69,6 +274,7 @@ export interface Texts {
     castEmpty: string;
     addMember: string;
     removeMember: string;
+    memberNoun: string;
     memberName: string;
     memberDescription: string;
     memberSinger: string;
@@ -96,6 +302,14 @@ export interface Texts {
     notAPicture: string;
     tooBig: string;
     changeNote: string;
+    promptLabel: string;
+    promptHint: string;
+    modelLabel: string;
+    modelAuto: string;
+    noAdult: string;
+    unavailable: (name: string, reason: string) => string;
+    drawnWith: (name: string) => string;
+    modelsNote: string;
   };
   prompts: {
     intro: string;
@@ -129,6 +343,12 @@ export interface Texts {
     needsChop: string;
     baseTitle: string;
     baseHint: string;
+    completedTitle: string;
+    completedNote: string;
+    advanced: string;
+    advancedNote: string;
+    yamlLabel: string;
+    yamlRequired: string;
     continuityTitle: string;
     continuityNeedsCast: string;
     goToCast: string;
@@ -185,6 +405,7 @@ export interface Texts {
     moveUp: string;
     moveDown: string;
     remove: string;
+    sceneNoun: string;
     losesStart: (scenes: string) => string;
     losesEnd: (scenes: string) => string;
     endsOn: (scene: string) => string;
@@ -201,6 +422,7 @@ export interface Texts {
     sceneProgress: (scene: string, phase: string, done: boolean) => string;
     runEnded: (state: string, error: string) => string;
     video: string;
+    download: string;
     clipsTitle: string;
     piece: string;
     noPieces: string;
@@ -227,9 +449,60 @@ const en: Texts = {
   title: 'Videoclip',
   song: (project, track, variant) => `Song ${track} (version ${variant + 1}) of ${project}`,
   steps: { chop: 'Chop', treatment: 'Treatment', cast: 'Cast', prompts: 'Prompts', project: 'Project', render: 'Render' },
+  busy: {
+    chop: 'Chopping the song…',
+    hear: 'Hearing the words and chopping again…',
+    edit: 'Changing the cuts…',
+    lines: 'Changing the lines…',
+    undoAll: 'Undoing every edit of the cuts…',
+    treatment: 'Writing the treatment…',
+    prompts: 'Writing the prompts…',
+    rewrite: (piece) => `Rewriting the prompts of piece ${piece}…`,
+    project: 'Making the project…',
+    approve: 'Approving the cast…',
+    draw: (member) => `Drawing ${member}…`,
+    upload: (member) => `Saving the picture of ${member}…`,
+    stopped: 'You stopped waiting: the server may still finish it. This is what it holds now.',
+    piece: 'Working on the piece…',
+  },
   stepsLabel: 'Steps of the videoclip',
   needs: { chop: 'Chop the song first.', treatment: 'Write the treatment first.', approved: 'Approve the treatment first.', cast: 'Approve the cast first.' },
   stepState: { done: 'done', todo: 'to do', waiting: 'waiting', optional: 'optional' },
+  stepHint: { done: 'Finished.', todo: 'Not finished yet.', waiting: 'Locked until the step before is finished.', optional: 'Optional: it only matters when the characters must keep their face.' },
+  tabs: { label: 'Parts of this song', generation: 'Generation', videoclips: 'Videoclips' },
+  videoclips: {
+    title: 'Videoclips of this song',
+    intro: 'The pieces made from this song, newest first.',
+    search: 'Search by title',
+    sort: 'Sort by',
+    sortNewest: 'Newest',
+    sortTitle: 'Title',
+    all: 'All',
+    stateLabel: 'State',
+    loading: 'Reading the videoclips…',
+    readFailed: 'The videoclips could not be read.',
+    empty: 'This song has no videoclip yet.',
+    emptyHint: 'Make one and it will be listed here.',
+    none: 'No videoclip matches the search.',
+    makeAnother: 'Make another',
+    open: 'Open',
+    openLabel: (title) => `Open ${title}`,
+    delete: 'Delete',
+    deleteLabel: (title) => `Delete ${title}`,
+    video: 'Watch the video',
+    columns: { title: 'Title', state: 'State', date: 'Made', size: 'Size', actions: 'Actions' },
+    states: { draft: 'Draft', queued: 'Waiting', running: 'Drawing', done: 'Done', failed: 'Failed' },
+    progress: (percent) => `${percent}%`,
+    made: (date) => `Made ${date}`,
+    size: (megabytes) => `${megabytes} MB`,
+    lostVideo: 'its video',
+    lostRun: 'its runs and files',
+    willCancel: 'It is being generated; it will be cancelled.',
+    deleteFailed: 'It could not be deleted.',
+    makeFailed: 'The piece could not be made.',
+    working: 'Working…',
+  },
+  songLost: { deletePiece: 'Delete the piece', makeNew: 'Make a new one from the song', hint: 'The piece needs the song file to hear its words or to render.', made: 'A new piece was made from the song.', deleted: 'The piece was deleted.' },
   loading: 'Reading the song…',
   loadFailed: 'The videoclip of this song could not be read.',
   retry: 'Try again',
@@ -243,6 +516,12 @@ const en: Texts = {
     again: 'Chop again',
     running: 'Chopping…',
     replaces: 'A new chop replaces the cuts of the one before.',
+    guard: {
+      question: 'You have corrected cuts or lines by hand and “Keep what I corrected by hand” is not ticked: this chop would throw them away, and it cannot be taken back.',
+      keep: 'Keep them and chop',
+      replace: 'Throw them away and chop',
+      cancel: 'Cancel',
+    },
     found: 'What was found',
     length: (seconds) => `The video lasts ${seconds}.`,
     pieces: (count) => (count === 1 ? '1 piece' : `${count} pieces`),
@@ -253,6 +532,168 @@ const en: Texts = {
     outro: 'Outro, silence',
     outroNote: 'No lines and no words.',
     doubtful: 'The words of this piece were not sung as written.',
+    reset: {
+      formNote: 'The form shows the options of the chop that is on the server.',
+      undoAll: 'Undo all',
+      undoAllConfirm: (edits) => `Undo the ${edits} edits? The cuts go back to how they were when you started. The prompts the server dropped do not come back.`,
+      automatic: 'Back to the automatic cuts',
+      automaticConfirm: (options) => `Chop the song again with the options of the chop on the server (${options}) and without the cuts made by hand? The hand cuts are replaced, the prompts of the pieces that change are written again and the undo history is emptied.`,
+      linesLost: 'The lines you corrected by hand are put back as the song was heard, and the ones you deleted come back.',
+      confirm: 'Yes, do it',
+      cancel: 'Cancel',
+      working: 'Undoing the edits…',
+      undone: (done, total) => `Undone ${done} of ${total} edits.`,
+      stopped: (done, total) => `Stopped: undone ${done} of ${total} edits.`,
+      way: {
+        auto: (min, max) => `automatic, ${min} to ${max}`,
+        autoNoLimits: 'automatic',
+        line: 'one piece per sung line',
+        section: 'one piece per section',
+        fixed: (every) => `a piece every ${every}`,
+        fixedUnknown: 'a piece every so many seconds, as the form says: the server does not keep it',
+      },
+      frames: (fps) => `${fps} fps`,
+      sound: { aac: 'AAC sound', pcm: 'PCM sound' },
+      tail: { trim: 'silent end left out', outro: 'silent end kept as a last piece' },
+      worked: 'worked out from the pieces',
+    },
+    hear: {
+      title: 'Hear the words again',
+      intro: 'The words of this song may have been heard wrong. Hearing them again only moves their times: what the model sang does not change, so a piece it really sang differently stays badged.',
+      introBeats: 'No words of this song were heard, so the cuts follow the beats and the loudness. Hear them again to cut by the words.',
+      separate: 'Separate the voice first',
+      choices: { auto: 'Auto (the server decides)', yes: 'Yes', no: 'No' },
+      time: (mix, voice) => `It takes about ${mix} min on the mix and about ${voice} min with the voice separated.`,
+      run: 'Hear the words again',
+      running: (mix, voice) => `Hearing the song: about ${mix} to ${voice} min. Then it is cut again, keeping the cuts made by hand.`,
+      result: (before, after) => `Pieces not sung as written: ${before} before, ${after} now.`,
+      clean: 'No piece is badged now.',
+      stillBadged: 'What is still badged was sung differently from the written words: hearing again cannot change that.',
+      source: { heard: 'Heard on the mix.', 'heard-voice': 'Heard on the separated voice.' },
+      noPiece: 'There is no piece of this song in Music in motion to hear its words: make one first.',
+      made: 'The song had no piece in Music in motion, so one was made (without drawing it) to hear its words. You will find it there.',
+      chopRefused: 'The words were heard, but the new chop was refused:',
+    },
+    adjust: {
+      button: 'Adjust',
+      title: (n) => `Adjust piece ${n}`,
+      maximize: 'Maximize the window',
+      restore: 'Restore the size of the window',
+      dragHint: 'Drag the title bar to move the window and its corner to resize it; double-click the bar to maximize it.',
+      close: 'Close',
+      lines: 'Lines of this piece',
+      noLines: 'This piece has no lines.',
+      heard: { yes: 'sung as written', missing: 'not sung', doubtful: 'not sung as written', squeezed: 'squeezed into too little time' },
+      moveTitle: 'Move the start of this piece',
+      moveAt: 'It starts at (seconds)',
+      moveRun: 'Move the cut',
+      earlier: 'One frame earlier',
+      later: 'One frame later',
+      splitTitle: 'Split this piece in two',
+      splitAt: 'Cut at (seconds)',
+      splitRun: 'Split here',
+      join: 'Join next',
+      deleteCut: 'Delete cut',
+      joinFull: 'Join with the next piece',
+      deleteCutFull: 'Delete the cut that starts it',
+      deleteCutQuestion: (n) => `Are you sure you want to delete the cut that starts piece ${n}?`,
+      deleteCutLost: (n) => `Piece ${n} joins the piece before it.`,
+      noSnap: 'Put the cut exactly where I say, without going to the nearest word or beat',
+      firstNote: 'This piece starts the song: its start cannot be moved or deleted.',
+      lastNote: 'This is the last piece: there is no next one to join.',
+      between: (from, to) => `Between ${from} and ${to}.`,
+      inside: (from, to) => `Inside the piece: from ${from} to ${to}.`,
+      byHand: 'The cuts or the lines are by hand. A new chop replaces them unless “Keep what I corrected by hand” is ticked.',
+      notWords: 'These controls move the cuts. They do not change the words the model sang: to put those right, correct the lines below.',
+      working: 'Working…',
+      lineEdit: {
+        corrected: 'corrected by hand',
+        edit: 'Correct the text',
+        editLabel: (text) => `Correct the text of the line: ${text}`,
+        field: 'What is sung in this line',
+        save: 'Save the text',
+        cancel: 'Cancel',
+        empty: 'The text cannot be empty.',
+        unchanged: 'Change the text to save it.',
+        tooLong: (now, most) => `A line takes up to ${most} letters; this one has ${now}.`,
+        delete: 'Delete this line',
+        deleteLabel: (text) => `Delete the line: ${text}`,
+        deleteAsk: 'Delete this line? You can undo it.',
+        deleteNoun: 'line',
+        linesUndo: (what) => `Undo: ${what}`,
+        linesRedo: (what) => `Redo: ${what}`,
+        linesUndoPlain: 'Undo',
+        linesRedoPlain: 'Redo',
+        what: { edit: (text) => `corrected “${text}”`, delete: (text) => `deleted “${text}”`, add: (text) => `added “${text}”`, retime: (text) => `changed the times of “${text}”` },
+        deleteYes: 'Delete',
+        deleteKeep: 'Keep',
+        addTitle: 'Add a line',
+        addText: 'Text of the new line',
+        addAfter: 'It goes',
+        addFirst: 'First, before every line',
+        addAfterLine: (n, text) => `After line ${n}: ${text}`,
+        addFrom: 'From (seconds, optional)',
+        addTo: 'To (seconds, optional)',
+        addRun: 'Add the line',
+        addTimes: (from, to) => `Give its start and its end both, or none: inside the piece, from ${from} to ${to}.`,
+        timesTogether: 'Give the start and the end together, or leave both empty.',
+        timesOutside: (from, to) => `The times must be inside the piece, from ${from} to ${to}, with the end after the start.`,
+        needTimes: 'There is no room for it between its neighbours: give its start and its end.',
+        retime: 'Change the times',
+        retimeLabel: (text) => `Change the times of the line: ${text}`,
+        retimeFrom: 'Start (s)',
+        retimeTo: 'End (s)',
+        retimeSave: 'Save',
+        retimeHint: (from, to) => `In seconds of the song, inside the piece: from ${from} to ${to}. The line keeps its text; it is put again with these times.`,
+        retimeUnchanged: 'Change the start or the end to save them.',
+        retimeStartShort: 'Now',
+        retimeEndShort: 'Now',
+        retimeStartNow: (seconds) => `It starts here (${seconds} s)`,
+        retimeEndNow: (seconds) => `It ends here (${seconds} s)`,
+        retimePlayHint: 'Play the piece and stop it where the line really starts or ends: then take that moment.',
+        timelineLabel: 'Where the line is in the piece',
+        timelineStart: 'Start of the line',
+        timelineEnd: 'End of the line',
+        timelineSummary: (from, to, seconds) => `Starts at ${from}, ends at ${to}: it lasts ${seconds} s.`,
+        timelineHelp: 'Drag the two ends to where the line really starts and ends (the arrows move them a little), or press on the strip to take the player there. The thin bars are the other lines.',
+        retimeHear: 'Hear this',
+        pace: 'The words of a corrected line are lit at an even pace: their times are estimated, not heard.',
+        gap: 'A deleted line leaves a gap: the karaoke and the subtitles skip it, and the piece keeps its length.',
+        newChop: 'A new chop cuts by the words as they were heard, not as you corrected them, and puts the lines back as heard unless “Keep what I corrected by hand” is ticked.',
+      },
+      history: {
+        undo: (what) => `Undo: ${what}`,
+        redo: (what) => `Redo: ${what}`,
+        undoPlain: 'Undo',
+        redoPlain: 'Redo',
+        what: { move: (n) => `moved the start of piece ${n}`, split: (n) => `split piece ${n}`, join: (n) => `joined pieces ${n} and ${n + 1}`, deleteCut: (n) => `deleted the cut of piece ${n}` },
+        did: {
+          move: (n, at) => `Moved the start of piece ${n} to ${at}.`,
+          split: (n) => `Split piece ${n}: it is now pieces ${n} and ${n + 1}.`,
+          join: (n, from, to) => `Joined pieces ${n} and ${n + 1}: piece ${n} is now ${from} to ${to}.`,
+          deleteCut: (n, from, to) => `Deleted the cut of piece ${n}: piece ${n - 1} is now ${from} to ${to}.`,
+        },
+        undid: {
+          move: (n, at) => `Undone: the start of piece ${n} is back at ${at}.`,
+          split: (n, from, to) => `Undone: piece ${n} is whole again, ${from} to ${to}.`,
+          join: (n) => `Undone: pieces ${n} and ${n + 1} are apart again.`,
+          deleteCut: (n) => `Undone: the cut that started piece ${n} is back.`,
+        },
+        dropped: (n) => `The server dropped ${n} prompt${n === 1 ? '' : 's'} of the pieces that changed: write ${n === 1 ? 'it' : 'them'} again in the Prompts step.`,
+        promptsNote: 'This song has prompts: those of the pieces whose limits change are written again.',
+        limit: 'Undo puts the cuts back. It cannot bring back the prompts the server dropped, and a cut that comes back is marked as made by hand.',
+      },
+      player: {
+        purpose: 'Hear the piece and compare it with its lines. This only plays: the text is not changed here.',
+        label: (n) => `Sound of piece ${n}`,
+        at: (time) => `At ${time} of the song.`,
+        notStarted: (time) => `Starts at ${time} of the song.`,
+        playFrom: 'Play from this line',
+        standIn: 'A tone stands for the sound here: there is no song in this mode.',
+        failed: 'The sound of this piece cannot be played now.',
+        none: 'This piece has no sound to play.',
+      },
+    },
     piece: (n) => `Piece ${n}`,
     span: (start, end) => `${start} to ${end}`,
     busy: 'The song is being chopped: try again in a moment.',
@@ -279,6 +720,7 @@ const en: Texts = {
     castEmpty: 'No characters. The video shows no recurring face.',
     addMember: 'Add a character',
     removeMember: 'Remove',
+    memberNoun: 'cast member',
     memberName: 'Name',
     memberDescription: 'Description',
     memberSinger: 'Is the singer',
@@ -306,6 +748,14 @@ const en: Texts = {
     notAPicture: 'The picture must be a png, jpeg or webp.',
     tooBig: 'The picture is over 10 MB.',
     changeNote: 'Any change of a character, its description or its picture takes the approval back.',
+    promptLabel: 'What should the picture show?',
+    promptHint: 'It replaces the description for this picture; the look of the treatment, the pose and the plain background are added. Empty: the description is used. Typing here does not change the treatment.',
+    modelLabel: 'Draw with',
+    modelAuto: 'Automatic (the best one installed)',
+    noAdult: 'not for adult content',
+    unavailable: (name, reason) => `${name}: ${reason}`,
+    drawnWith: (name) => `Drawn with ${name}`,
+    modelsNote: 'Each model follows the text, the look and the plain background in its own way: some cut the figure at the waist or skip the style. Look at the picture before approving the cast.',
   },
   prompts: {
     intro: 'The director writes, for each piece, the picture, the movement and the camera. You can edit any of them or ask for one again.',
@@ -338,6 +788,12 @@ const en: Texts = {
     intro: 'Choose what each piece shows and how the characters stay the same, check it, and make the project.',
     needsChop: 'Chop the song before making its project.',
     baseTitle: 'The project it is made like',
+    completedTitle: 'Completed by the server',
+    completedNote: 'The base project left these out and the server filled them in with these values.',
+    advanced: 'Advanced: the base project (YAML)',
+    advancedNote: 'It starts from the base of this screen. What you write here wins over what the server completes.',
+    yamlLabel: 'The project it is made like (YAML)',
+    yamlRequired: 'The base project cannot be empty.',
     baseHint: 'Output, models, resolution and animation engine, as the YAML of a project. The scenes, the soundtrack and the subtitles are replaced.',
     continuityTitle: 'Continuity',
     continuityNeedsCast: 'Cast, Continuous and Key frames need the cast approved.',
@@ -400,6 +856,7 @@ const en: Texts = {
     moveUp: 'Move up',
     moveDown: 'Move down',
     remove: 'Delete',
+    sceneNoun: 'scene',
     losesStart: (scenes) => `${scenes} go on from this scene and would lose their start.`,
     losesEnd: (scenes) => `${scenes} end on the first picture of this scene and would end on nothing.`,
     endsOn: (scene) => `Ends on ${scene}`,
@@ -416,6 +873,7 @@ const en: Texts = {
     sceneProgress: (scene, phase, done) => `${scene}: ${phase}${done ? ' ✓' : '…'}`,
     runEnded: (state, error) => `The run ${state}.${error ? ` ${error}` : ''}`,
     video: 'The video',
+    download: 'Download the video',
     clipsTitle: 'Clips in a piece',
     piece: 'Piece of the song',
     noPieces: 'No piece of Motion Edit was made from this song yet: make one and come back.',
@@ -442,9 +900,60 @@ const es: Texts = {
   title: 'Videoclip',
   song: (project, track, variant) => `Canción ${track} (versión ${variant + 1}) de ${project}`,
   steps: { chop: 'Corte', treatment: 'Tratamiento', cast: 'Reparto', prompts: 'Prompts', project: 'Proyecto', render: 'Render' },
+  busy: {
+    chop: 'Troceando la canción…',
+    hear: 'Oyendo las palabras y troceando otra vez…',
+    edit: 'Cambiando los cortes…',
+    lines: 'Cambiando las líneas…',
+    undoAll: 'Deshaciendo todas las ediciones de los cortes…',
+    treatment: 'Escribiendo el tratamiento…',
+    prompts: 'Escribiendo los prompts…',
+    rewrite: (piece) => `Reescribiendo los prompts de la pieza ${piece}…`,
+    project: 'Haciendo el proyecto…',
+    approve: 'Aprobando el reparto…',
+    draw: (member) => `Dibujando a ${member}…`,
+    upload: (member) => `Guardando la imagen de ${member}…`,
+    stopped: 'Dejaste de esperar: el servidor puede seguir y terminarlo. Esto es lo que tiene ahora.',
+    piece: 'Trabajando en la pieza…',
+  },
   stepsLabel: 'Pasos del videoclip',
   needs: { chop: 'Corta primero la canción.', treatment: 'Escribe primero el tratamiento.', approved: 'Aprueba primero el tratamiento.', cast: 'Aprueba primero el reparto.' },
   stepState: { done: 'hecho', todo: 'por hacer', waiting: 'en espera', optional: 'opcional' },
+  stepHint: { done: 'Terminado.', todo: 'Aún sin terminar.', waiting: 'Bloqueado hasta que termine el paso anterior.', optional: 'Opcional: solo importa si los personajes deben conservar su cara.' },
+  tabs: { label: 'Partes de esta canción', generation: 'Generación', videoclips: 'Videoclips' },
+  videoclips: {
+    title: 'Videoclips de esta canción',
+    intro: 'Las piezas hechas a partir de esta canción, las más recientes primero.',
+    search: 'Buscar por título',
+    sort: 'Ordenar por',
+    sortNewest: 'Más recientes',
+    sortTitle: 'Título',
+    all: 'Todos',
+    stateLabel: 'Estado',
+    loading: 'Leyendo los videoclips…',
+    readFailed: 'No se pudieron leer los videoclips.',
+    empty: 'Esta canción aún no tiene videoclip.',
+    emptyHint: 'Haz uno y aparecerá aquí.',
+    none: 'Ningún videoclip coincide con la búsqueda.',
+    makeAnother: 'Hacer otro',
+    open: 'Abrir',
+    openLabel: (title) => `Abrir ${title}`,
+    delete: 'Borrar',
+    deleteLabel: (title) => `Borrar ${title}`,
+    video: 'Ver el vídeo',
+    columns: { title: 'Título', state: 'Estado', date: 'Hecho', size: 'Tamaño', actions: 'Acciones' },
+    states: { draft: 'Borrador', queued: 'En espera', running: 'Dibujando', done: 'Hecho', failed: 'Falló' },
+    progress: (percent) => `${percent} %`,
+    made: (date) => `Hecho el ${date}`,
+    size: (megabytes) => `${megabytes} MB`,
+    lostVideo: 'su vídeo',
+    lostRun: 'sus ejecuciones y archivos',
+    willCancel: 'Se está generando; se cancelará.',
+    deleteFailed: 'No se pudo borrar.',
+    makeFailed: 'No se pudo hacer la pieza.',
+    working: 'Trabajando…',
+  },
+  songLost: { deletePiece: 'Borrar la pieza', makeNew: 'Hacer una nueva desde la canción', hint: 'La pieza necesita el archivo de la canción para oír la letra o para generarse.', made: 'Se hizo una pieza nueva desde la canción.', deleted: 'Se borró la pieza.' },
   loading: 'Leyendo la canción…',
   loadFailed: 'No se ha podido leer el videoclip de esta canción.',
   retry: 'Reintentar',
@@ -458,6 +967,12 @@ const es: Texts = {
     again: 'Cortar de nuevo',
     running: 'Cortando…',
     replaces: 'Un corte nuevo sustituye los cortes del anterior.',
+    guard: {
+      question: 'Has corregido cortes o líneas a mano y «Conservar lo que corregí a mano» no está marcado: este corte las tiraría y no se podría deshacer.',
+      keep: 'Conservarlas y cortar',
+      replace: 'Tirarlas y cortar',
+      cancel: 'Cancelar',
+    },
     found: 'Lo que se ha encontrado',
     length: (seconds) => `El vídeo dura ${seconds}.`,
     pieces: (count) => (count === 1 ? '1 pieza' : `${count} piezas`),
@@ -468,6 +983,168 @@ const es: Texts = {
     outro: 'Final, silencio',
     outroNote: 'Sin versos y sin palabras.',
     doubtful: 'Las palabras de esta pieza no se cantaron como están escritas.',
+    reset: {
+      formNote: 'El formulario muestra las opciones del chop que hay en el servidor.',
+      undoAll: 'Deshacer todo',
+      undoAllConfirm: (edits) => `¿Deshacer las ${edits} ediciones? Los cortes vuelven a como estaban al empezar. Los prompts que tiró el servidor no vuelven.`,
+      automatic: 'Volver a los cortes automáticos',
+      automaticConfirm: (options) => `¿Cortar la canción otra vez con las opciones del chop que hay en el servidor (${options}) y sin los cortes hechos a mano? Los cortes a mano se reemplazan, los prompts de las piezas que cambian se escriben otra vez y el historial de deshacer se vacía.`,
+      linesLost: 'Las líneas que corregiste a mano vuelven a como se oyeron en la canción, y las que borraste vuelven.',
+      confirm: 'Sí, hazlo',
+      cancel: 'Cancelar',
+      working: 'Deshaciendo las ediciones…',
+      undone: (done, total) => `Deshechas ${done} de ${total} ediciones.`,
+      stopped: (done, total) => `Se detuvo: deshechas ${done} de ${total} ediciones.`,
+      way: {
+        auto: (min, max) => `automático, de ${min} a ${max}`,
+        autoNoLimits: 'automático',
+        line: 'una pieza por línea cantada',
+        section: 'una pieza por sección',
+        fixed: (every) => `una pieza cada ${every}`,
+        fixedUnknown: 'una pieza cada tantos segundos, como diga el formulario: el servidor no lo guarda',
+      },
+      frames: (fps) => `${fps} fps`,
+      sound: { aac: 'sonido AAC', pcm: 'sonido PCM' },
+      tail: { trim: 'final en silencio fuera', outro: 'final en silencio como última pieza' },
+      worked: 'calculado a partir de las piezas',
+    },
+    hear: {
+      title: 'Oír las palabras otra vez',
+      intro: 'Puede que las palabras de esta canción se oyeran mal. Oírlas otra vez solo mueve sus tiempos: lo que cantó el modelo no cambia, así que una pieza que cantó distinto sigue marcada.',
+      introBeats: 'No se oyó ninguna palabra de esta canción, así que los cortes siguen los pulsos y el volumen. Oírlas otra vez para cortar por las palabras.',
+      separate: 'Separar la voz antes',
+      choices: { auto: 'Auto (decide el servidor)', yes: 'Sí', no: 'No' },
+      time: (mix, voice) => `Tarda unos ${mix} min con la mezcla y unos ${voice} min con la voz separada.`,
+      run: 'Oír las palabras otra vez',
+      running: (mix, voice) => `Oyendo la canción: de ${mix} a ${voice} min. Después se corta otra vez, conservando los cortes hechos a mano.`,
+      result: (before, after) => `Piezas no cantadas como están escritas: ${before} antes, ${after} ahora.`,
+      clean: 'Ya no queda ninguna pieza marcada.',
+      stillBadged: 'Lo que sigue marcado se cantó distinto de lo escrito: oír otra vez no lo puede cambiar.',
+      source: { heard: 'Oídas sobre la mezcla.', 'heard-voice': 'Oídas sobre la voz separada.' },
+      noPiece: 'No hay ninguna pieza de esta canción en Música en movimiento para oír sus palabras: haz una primero.',
+      made: 'La canción no tenía pieza en Música en movimiento, así que se hizo una (sin dibujarla) para oír sus palabras. La encontrarás allí.',
+      chopRefused: 'Las palabras se oyeron, pero el nuevo corte fue rechazado:',
+    },
+    adjust: {
+      button: 'Ajustar',
+      title: (n) => `Ajustar la pieza ${n}`,
+      maximize: 'Maximizar la ventana',
+      restore: 'Devolver la ventana a su tamaño',
+      dragHint: 'Arrastra la barra del título para mover la ventana y su esquina para cambiarle el tamaño; doble clic en la barra para maximizarla.',
+      close: 'Cerrar',
+      lines: 'Líneas de esta pieza',
+      noLines: 'Esta pieza no tiene líneas.',
+      heard: { yes: 'cantada como está escrita', missing: 'no cantada', doubtful: 'no cantada como está escrita', squeezed: 'apretada en muy poco tiempo' },
+      moveTitle: 'Mover el inicio de esta pieza',
+      moveAt: 'Empieza en (segundos)',
+      moveRun: 'Mover el corte',
+      earlier: 'Un fotograma antes',
+      later: 'Un fotograma después',
+      splitTitle: 'Partir esta pieza en dos',
+      splitAt: 'Cortar en (segundos)',
+      splitRun: 'Partir aquí',
+      join: 'Unir siguiente',
+      deleteCut: 'Borrar corte',
+      joinFull: 'Unir con la pieza siguiente',
+      deleteCutFull: 'Borrar el corte con el que empieza',
+      deleteCutQuestion: (n) => `¿Seguro que quieres borrar el corte con el que empieza la pieza ${n}?`,
+      deleteCutLost: (n) => `La pieza ${n} se une a la anterior.`,
+      noSnap: 'Poner el corte justo donde digo, sin ir a la palabra o al pulso más cercano',
+      firstNote: 'Esta pieza abre la canción: su inicio no se puede mover ni borrar.',
+      lastNote: 'Es la última pieza: no hay una siguiente con la que unirla.',
+      between: (from, to) => `Entre ${from} y ${to}.`,
+      inside: (from, to) => `Dentro de la pieza: de ${from} a ${to}.`,
+      byHand: 'Los cortes o las líneas están hechos a mano. Un nuevo corte los reemplaza salvo que esté marcado «Conservar lo que corregí a mano».',
+      notWords: 'Estos controles mueven los cortes. No cambian las palabras que cantó el modelo: para corregirlas, usa las líneas de más abajo.',
+      working: 'Trabajando…',
+      lineEdit: {
+        corrected: 'corregida a mano',
+        edit: 'Corregir el texto',
+        editLabel: (text) => `Corregir el texto de la línea: ${text}`,
+        field: 'Lo que se canta en esta línea',
+        save: 'Guardar el texto',
+        cancel: 'Cancelar',
+        empty: 'El texto no puede estar vacío.',
+        unchanged: 'Cambia el texto para guardarlo.',
+        tooLong: (now, most) => `Una línea admite hasta ${most} letras; esta tiene ${now}.`,
+        delete: 'Borrar esta línea',
+        deleteLabel: (text) => `Borrar la línea: ${text}`,
+        deleteAsk: '¿Borrar esta línea? Puedes deshacerlo.',
+        deleteNoun: 'línea',
+        linesUndo: (what) => `Deshacer: ${what}`,
+        linesRedo: (what) => `Rehacer: ${what}`,
+        linesUndoPlain: 'Deshacer',
+        linesRedoPlain: 'Rehacer',
+        what: { edit: (text) => `corregida «${text}»`, delete: (text) => `borrada «${text}»`, add: (text) => `añadida «${text}»`, retime: (text) => `cambiados los tiempos de «${text}»` },
+        deleteYes: 'Borrar',
+        deleteKeep: 'Conservar',
+        addTitle: 'Añadir una línea',
+        addText: 'Texto de la línea nueva',
+        addAfter: 'Va',
+        addFirst: 'La primera, antes de todas',
+        addAfterLine: (n, text) => `Después de la línea ${n}: ${text}`,
+        addFrom: 'Desde (segundos, opcional)',
+        addTo: 'Hasta (segundos, opcional)',
+        addRun: 'Añadir la línea',
+        addTimes: (from, to) => `Da su inicio y su fin, los dos o ninguno: dentro de la pieza, de ${from} a ${to}.`,
+        timesTogether: 'Da el inicio y el fin juntos, o deja los dos vacíos.',
+        timesOutside: (from, to) => `Los tiempos deben estar dentro de la pieza, de ${from} a ${to}, con el fin después del inicio.`,
+        needTimes: 'No hay sitio entre sus vecinas: da su inicio y su fin.',
+        retime: 'Cambiar los tiempos',
+        retimeLabel: (text) => `Cambiar los tiempos de la línea: ${text}`,
+        retimeFrom: 'Inicio (s)',
+        retimeTo: 'Fin (s)',
+        retimeSave: 'Guardar',
+        retimeHint: (from, to) => `En segundos de la canción, dentro de la pieza: de ${from} a ${to}. La línea conserva su texto; se vuelve a poner con estos tiempos.`,
+        retimeUnchanged: 'Cambia el inicio o el fin para guardarlos.',
+        retimeStartShort: 'Ahora',
+        retimeEndShort: 'Ahora',
+        retimeStartNow: (seconds) => `Empieza aquí (${seconds} s)`,
+        retimeEndNow: (seconds) => `Acaba aquí (${seconds} s)`,
+        retimePlayHint: 'Reproduce la pieza y párala donde la línea empieza o acaba de verdad: después toma ese momento.',
+        timelineLabel: 'Dónde está la línea en la pieza',
+        timelineStart: 'Inicio de la línea',
+        timelineEnd: 'Fin de la línea',
+        timelineSummary: (from, to, seconds) => `Empieza en ${from}, acaba en ${to}: dura ${seconds} s.`,
+        timelineHelp: 'Arrastra los dos extremos hasta donde la línea empieza y acaba de verdad (las flechas los mueven un poco), o pulsa en la tira para llevar el reproductor allí. Las barras finas son las otras líneas.',
+        retimeHear: 'Oír esto',
+        pace: 'Las palabras de una línea corregida se iluminan a ritmo parejo: sus tiempos son estimados, no oídos.',
+        gap: 'Una línea borrada deja un hueco: el karaoke y los subtítulos lo saltan y la pieza conserva su duración.',
+        newChop: 'Un nuevo corte corta por las palabras tal como se oyeron, no como las corregiste, y devuelve las líneas a como se oyeron salvo que esté marcado «Conservar lo que corregí a mano».',
+      },
+      history: {
+        undo: (what) => `Deshacer: ${what}`,
+        redo: (what) => `Rehacer: ${what}`,
+        undoPlain: 'Deshacer',
+        redoPlain: 'Rehacer',
+        what: { move: (n) => `mover el inicio de la pieza ${n}`, split: (n) => `partir la pieza ${n}`, join: (n) => `unir las piezas ${n} y ${n + 1}`, deleteCut: (n) => `borrar el corte de la pieza ${n}` },
+        did: {
+          move: (n, at) => `Movido el inicio de la pieza ${n} a ${at}.`,
+          split: (n) => `Partida la pieza ${n}: ahora son las piezas ${n} y ${n + 1}.`,
+          join: (n, from, to) => `Unidas las piezas ${n} y ${n + 1}: la pieza ${n} ahora va de ${from} a ${to}.`,
+          deleteCut: (n, from, to) => `Borrado el corte de la pieza ${n}: la pieza ${n - 1} ahora va de ${from} a ${to}.`,
+        },
+        undid: {
+          move: (n, at) => `Deshecho: el inicio de la pieza ${n} vuelve a estar en ${at}.`,
+          split: (n, from, to) => `Deshecho: la pieza ${n} vuelve a ser una sola, de ${from} a ${to}.`,
+          join: (n) => `Deshecho: las piezas ${n} y ${n + 1} vuelven a estar separadas.`,
+          deleteCut: (n) => `Deshecho: vuelve el corte con el que empezaba la pieza ${n}.`,
+        },
+        dropped: (n) => `El servidor tiró ${n} prompt${n === 1 ? '' : 's'} de las piezas que cambiaron: escríbelo${n === 1 ? '' : 's'} otra vez en el paso Prompts.`,
+        promptsNote: 'Esta canción tiene prompts: los de las piezas cuyos límites cambian se escriben otra vez.',
+        limit: 'Deshacer vuelve a poner los cortes. No puede recuperar los prompts que tiró el servidor, y un corte que vuelve queda marcado como hecho a mano.',
+      },
+      player: {
+        purpose: 'Oye la pieza y compárala con sus líneas. Esto solo reproduce: aquí no se cambia el texto.',
+        label: (n) => `Sonido de la pieza ${n}`,
+        at: (time) => `En ${time} de la canción.`,
+        notStarted: (time) => `Empieza en ${time} de la canción.`,
+        playFrom: 'Reproducir desde esta línea',
+        standIn: 'Aquí un tono hace de sonido: en este modo no hay canción.',
+        failed: 'El sonido de esta pieza no se puede reproducir ahora.',
+        none: 'Esta pieza no tiene sonido que reproducir.',
+      },
+    },
     piece: (n) => `Pieza ${n}`,
     span: (start, end) => `de ${start} a ${end}`,
     busy: 'La canción se está cortando: inténtalo de nuevo en un momento.',
@@ -494,6 +1171,7 @@ const es: Texts = {
     castEmpty: 'Sin personajes. El vídeo no muestra ninguna cara que se repita.',
     addMember: 'Añadir un personaje',
     removeMember: 'Quitar',
+    memberNoun: 'miembro del reparto',
     memberName: 'Nombre',
     memberDescription: 'Descripción',
     memberSinger: 'Es el cantante',
@@ -521,6 +1199,14 @@ const es: Texts = {
     notAPicture: 'La imagen debe ser png, jpeg o webp.',
     tooBig: 'La imagen pesa más de 10 MB.',
     changeNote: 'Cualquier cambio de un personaje, de su descripción o de su imagen quita la aprobación.',
+    promptLabel: '¿Qué debe mostrar la imagen?',
+    promptHint: 'Sustituye a la descripción para esta imagen; el aspecto del tratamiento, la pose y el fondo liso se añaden. Vacío: se usa la descripción. Escribir aquí no cambia el tratamiento.',
+    modelLabel: 'Dibujar con',
+    modelAuto: 'Automático (el mejor instalado)',
+    noAdult: 'no apto para contenido adulto',
+    unavailable: (name, reason) => `${name}: ${reason}`,
+    drawnWith: (name) => `Dibujado con ${name}`,
+    modelsNote: 'Cada modelo sigue el texto, el aspecto y el fondo liso a su manera: algunos cortan la figura a la cintura o se saltan el estilo. Mira la imagen antes de aprobar el reparto.',
   },
   prompts: {
     intro: 'El director escribe, para cada pieza, la imagen, el movimiento y la cámara. Puedes editar cualquiera o pedir que la escriba de nuevo.',
@@ -553,6 +1239,12 @@ const es: Texts = {
     intro: 'Elige qué muestra cada pieza y cómo se mantienen los personajes, compruébalo y crea el proyecto.',
     needsChop: 'Corta la canción antes de crear su proyecto.',
     baseTitle: 'El proyecto con el que se hace',
+    completedTitle: 'Completado por el servidor',
+    completedNote: 'El proyecto base no decía esto y el servidor lo completó con estos valores.',
+    advanced: 'Avanzado: el proyecto base (YAML)',
+    advancedNote: 'Parte de la base de esta pantalla. Lo que escribas aquí manda sobre lo que el servidor completa.',
+    yamlLabel: 'El proyecto con el que se hace (YAML)',
+    yamlRequired: 'El proyecto base no puede estar vacío.',
     baseHint: 'Salida, modelos, resolución y motor de animación, como el YAML de un proyecto. Las escenas, la banda sonora y los subtítulos se sustituyen.',
     continuityTitle: 'Continuidad',
     continuityNeedsCast: 'Reparto, Continua e Imágenes clave necesitan el reparto aprobado.',
@@ -615,6 +1307,7 @@ const es: Texts = {
     moveUp: 'Subir',
     moveDown: 'Bajar',
     remove: 'Borrar',
+    sceneNoun: 'escena',
     losesStart: (scenes) => `${scenes} continúan desde esta escena y perderían su inicio.`,
     losesEnd: (scenes) => `${scenes} terminan en la primera imagen de esta escena y se quedarían sin final.`,
     endsOn: (scene) => `Termina en ${scene}`,
@@ -631,6 +1324,7 @@ const es: Texts = {
     sceneProgress: (scene, phase, done) => `${scene}: ${phase}${done ? ' ✓' : '…'}`,
     runEnded: (state, error) => `La ejecución terminó: ${state}.${error ? ` ${error}` : ''}`,
     video: 'El vídeo',
+    download: 'Descargar el vídeo',
     clipsTitle: 'Clips en una pieza',
     piece: 'Pieza de la canción',
     noPieces: 'Todavía no hay ninguna pieza de Motion Edit hecha con esta canción: haz una y vuelve.',

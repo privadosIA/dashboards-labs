@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AutoAnimateDirective } from '@lab/motion-ui';
@@ -14,7 +15,7 @@ import { MakingStore } from '../making.store';
 @Component({
   selector: 'lab-model-generations',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, AutoAnimateDirective],
+  imports: [ConfirmDelete, MatButtonModule, MatIconModule, AutoAnimateDirective],
   templateUrl: './model-generations.html',
   styleUrl: './model-generations.scss',
 })
@@ -23,7 +24,6 @@ export class ModelGenerations {
   protected readonly t = textsFor(inject(LanguageService).lang).making.generations;
   /** The id (`<pack>/<name>`) of the model of a generation that is done: the host takes the person to it. */
   readonly showModel = output<string>();
-  protected readonly removing = signal<string | null>(null);
   protected readonly v = textsFor(inject(LanguageService).lang).viewer;
   private readonly viewer = inject(ModelViewer);
   /** The host's client labels, when it keeps them: only then each generation says its label and offers to change it. */
@@ -48,6 +48,11 @@ export class ModelGenerations {
 
   protected async remove(id: string): Promise<void> {
     await this.store.removeGeneration(id);
-    this.removing.set(null);
   }
+
+  /** What the shared confirmation asks before a made model is removed from the list: the model itself stays in the library. */
+  protected removeRequest(g: Generation): ConfirmRequest {
+    return { thing: g.prompt || g.id, noun: this.t.removeNoun, kept: [this.t.removeNote.replace(/\.$/, '')] };
+  }
+
 }

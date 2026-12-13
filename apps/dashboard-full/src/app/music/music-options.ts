@@ -14,6 +14,11 @@ export const VOCAL_LANGUAGES: readonly { value: string; label: string }[] = [
   { value: 'ru', label: 'Русский' },
 ];
 
+/** The languages to choose from, plus the one the server detected when it is not in the list (Whisper knows about a hundred): its code is shown as it came. */
+export function languagesWith(current: string): readonly { value: string; label: string }[] {
+  return !current || VOCAL_LANGUAGES.some((l) => l.value === current) ? VOCAL_LANGUAGES : [...VOCAL_LANGUAGES, { value: current, label: current }];
+}
+
 /** Voices the caption can ask for (`vocals` in scenes.yaml); an empty value leaves the choice to the model. The engine takes it as a hint, so only the voices that came out in listening tests are offered. */
 export const VOCAL_STYLES: readonly { value: string; label: string }[] = [
   { value: 'female', label: $localize`:@@music.vocals.woman:Woman` },
@@ -124,6 +129,11 @@ export function selectedModel(installed: readonly string[], configured: string |
 export function lyricsDiffer(requested: string | undefined, sung: string | undefined): boolean {
   const norm = (s?: string) => (s ?? '').replace(/\r\n/g, '\n').trim();
   return norm(requested) !== '' && norm(requested) !== norm(sung);
+}
+
+/** Whether the page says the model changed the lyrics of a song: never for a song the person brought (`origin: "own"`), which no model sang. */
+export function showsLyricsDiffer(entry: { origin?: string; lyrics_requested?: string; lyrics_sung?: string }): boolean {
+  return entry.origin !== 'own' && lyricsDiffer(entry.lyrics_requested, entry.lyrics_sung);
 }
 
 /** "2:05" for a length in seconds; empty when unknown. */

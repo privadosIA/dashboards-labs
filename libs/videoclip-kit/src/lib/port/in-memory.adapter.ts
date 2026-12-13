@@ -2,7 +2,9 @@ import { dump, load } from 'js-yaml';
 import { Observable, defer, interval, map, of, take, takeWhile, throwError } from 'rxjs';
 
 import type { SongRef } from '../song/song-ref';
-import type { CacheFreed, CacheFreedAll, CastMember, Chop, ChopOptions, ChopPiece, Clip, Direction, Estimate, PiecePrompts, PlannedPiece, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, Scene, Shot, SongPiece, Treatment } from './model';
+import type { SongVideoclip, VideoclipCounts, VideoclipsPage, VideoclipsQuery, CacheFreed, CacheFreedAll, CastMember, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, HearOptions, HeardWords, PieceAudio, Clip, Direction, DrawOptions, Estimate, PiecePrompts, PlannedPiece, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, Scene, Shot, SongPiece, Treatment } from './model';
+import { applyChopEdit } from './chop-edit';
+import { applyLineEdit } from './chop-lines';
 import { VideoclipFailed, type PromptsEdit, type TreatmentEdit, type VideoclipPort, type Writer } from './port';
 
 const FPS = 25;
@@ -11,9 +13,36 @@ const CHAIN_CLIPS = 4;
 const SONG_SECONDS = 48;
 const SILENT_TAIL = 3.2;
 const round = (n: number): number => Math.round(n * 100) / 100;
+
+/** A WAV of a quiet 220 Hz tone (8 kHz, mono, 16 bit) as a `data:` address, as long as `seconds`. */
+export function tone(seconds: number): string {
+  const rate = 8000;
+  const samples = Math.round(seconds * rate);
+  const bytes = new Uint8Array(44 + samples * 2);
+  const view = new DataView(bytes.buffer);
+  const text = (at: number, s: string): void => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF');
+  view.setUint32(4, 36 + samples * 2, true);
+  text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  text(36, 'data');
+  view.setUint32(40, samples * 2, true);
+  for (let i = 0; i < samples; i++) view.setInt16(44 + i * 2, Math.round(Math.sin((2 * Math.PI * 220 * i) / rate) * 2400), true);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:audio/wav;base64,${btoa(binary)}`;
+}
 const refused = (message: string): Observable<never> => throwError(() => new VideoclipFailed('refused', 422, message));
 
 interface State {
+  /** The words of the song were heard again: until then every fourth piece of a chop is badged as not sung as written, to walk the way out of it. */
+  heard: boolean;
   chop: Chop | null;
   treatment: Treatment | null;
   prompts: PiecePrompts[];
@@ -21,6 +50,13 @@ interface State {
 }
 
 /** The videoclip kept in memory, for a dashboard with no server: a song of 48 s with a silent end, a director that writes fixed texts, pictures that are placeholders. */
+/** What the in-memory mode offers to draw with: the best one first, one that is not installed and one that is not for adults. */
+const IN_MEMORY_MODELS: CastModel[] = [
+  { id: 'ideogram-4.6-q4', name: 'Ideogram 4.6 Q4', available: true, noAdult: true },
+  { id: 'flux-kontext-q4', name: 'FLUX.1 Kontext Q4', available: true, noAdult: false },
+  { id: 'qwen-image-edit-q4', name: 'Qwen-Image-Edit Q4', available: false, reason: 'the model is not installed', noAdult: false },
+];
+
 export class InMemoryVideoclip implements VideoclipPort {
   private readonly states = new Map<string, State>();
   private cache = new Map<string, number>();
@@ -32,7 +68,7 @@ export class InMemoryVideoclip implements VideoclipPort {
   private state(song: SongRef): State {
     const key = `${song.project}/${song.track}/${song.variant}`;
     let s = this.states.get(key);
-    if (!s) this.states.set(key, (s = { chop: null, treatment: null, prompts: [], versions: {} }));
+    if (!s) this.states.set(key, (s = { heard: false, chop: null, treatment: null, prompts: [], versions: {} }));
     return s;
   }
 
@@ -59,11 +95,13 @@ export class InMemoryVideoclip implements VideoclipPort {
       const lengthCut = tail === 'trim' ? sound : sound;
       const count = Math.max(1, Math.round(lengthCut / (o.way === 'fixed' ? (o.everySeconds as number) : (o.targetSeconds ?? (min + max) / 2))));
       const len = lengthCut / count;
+      const s = this.state(song);
       const pieces: ChopPiece[] = Array.from({ length: count }, (_, i) => {
         const start = round(i * len);
         const end = round(i === count - 1 ? lengthCut : (i + 1) * len);
         const frames = Math.round((end - start) * fps);
-        return { n: i + 1, start, end, seconds: round(frames / fps), frames, section: i < count / 2 ? 'verse' : 'chorus', outro: false, doubtful: false, lines: [{ text: `Line ${i + 1} of the song`, start, end: round(end - 0.4), heard: 'yes' }] };
+        const badged = !s.heard && count >= 4 && i % 4 === 3;
+        return { n: i + 1, start, end, seconds: round(frames / fps), frames, section: i < count / 2 ? 'verse' : 'chorus', outro: false, doubtful: badged, lines: [{ text: `Line ${i + 1} of the song`, start, end: round(end - 0.4), heard: badged ? 'doubtful' : 'yes' }] };
       });
       if (tail === 'outro') {
         const frames = Math.round(SILENT_TAIL * fps);
@@ -78,11 +116,65 @@ export class InMemoryVideoclip implements VideoclipPort {
         notes: [`${pieces.length} pieces of about ${round(len)} s.`, `The song ends with ${SILENT_TAIL} s of silence: ${trimmed ? 'it is left out' : 'it is kept as the last piece'}.`],
         silence: { tailSeconds: SILENT_TAIL, trimmed },
         pieces,
+        wordsPiece: 'memory-piece',
+        cutBy: 'song_map',
+        options: {
+          way: o.way ?? 'auto',
+          ...((o.way ?? 'auto') === 'auto' ? { minSeconds: min, maxSeconds: max } : {}),
+          ...(o.way === 'fixed' && o.everySeconds !== undefined ? { everySeconds: o.everySeconds } : {}),
+          size: o.size ?? '1280x720',
+          fps,
+          audio: o.audio ?? 'aac',
+          tail,
+        },
       };
-      const s = this.state(song);
       s.chop = chop;
       s.prompts = [];
       return of(chop);
+    });
+  }
+
+  hearWords(song: SongRef, o: HearOptions = {}): Observable<HeardWords> {
+    return defer(() => {
+      const s = this.state(song);
+      if (!s.chop) return throwError(() => new VideoclipFailed('notFound', 0, 'no piece of this song'));
+      s.heard = true;
+      return of<HeardWords>({ piece: 'memory-piece', source: o.separate === false ? 'heard' : 'heard-voice' });
+    });
+  }
+
+  editChop(song: SongRef, edit: ChopEdit): Observable<Chop> {
+    return defer(() => {
+      const s = this.state(song);
+      if (!s.chop) return throwError(() => new VideoclipFailed('notFound', 404, 'the song has not been chopped'));
+      const before = s.chop;
+      let after: Chop;
+      try {
+        after = applyChopEdit(before, edit);
+      } catch (e) {
+        return throwError(() => e);
+      }
+      // The prompts of the pieces whose limits did not change are kept (numbered again); the others are written again by whoever asks.
+      s.prompts = s.prompts.flatMap((p) => {
+        const was = before.pieces.find((q) => q.n === p.n);
+        const now = was && after.pieces.find((q) => q.start === was.start && q.end === was.end);
+        return now ? [{ ...p, n: now.n }] : [];
+      });
+      s.chop = after;
+      return of(after);
+    });
+  }
+
+  editLines(song: SongRef, edit: ChopLineEdit): Observable<Chop> {
+    return defer(() => {
+      const s = this.state(song);
+      if (!s.chop) return throwError(() => new VideoclipFailed('notFound', 404, 'the song has not been chopped'));
+      try {
+        s.chop = applyLineEdit(s.chop, edit);
+      } catch (e) {
+        return throwError(() => e);
+      }
+      return of(s.chop);
     });
   }
 
@@ -100,8 +192,8 @@ export class InMemoryVideoclip implements VideoclipPort {
         look: { palette: 'electric blue, neon pink, silver', lens: '35 mm anamorphic', era: '1980s retro future', grain: 'film grain' },
         arc: 'Verses: alone in the rain. Choruses: the crowd of lights joins.',
         cast: [
-          { name: 'Evan', description: 'A tall young man with short dark hair and a silver jacket', singer: true, reference: null, referenceSource: null },
-          { name: 'Mara', description: 'A woman with a red coat', singer: false, reference: null, referenceSource: null },
+          { name: 'Evan', description: 'A tall young man with short dark hair and a silver jacket', singer: true, reference: null, referenceSource: null, referenceModel: null, referencePrompt: null },
+          { name: 'Mara', description: 'A woman with a red coat', singer: false, reference: null, referenceSource: null, referenceModel: null, referencePrompt: null },
         ],
         castApproved: false,
         by: 'director',
@@ -121,7 +213,7 @@ export class InMemoryVideoclip implements VideoclipPort {
       const before = s.treatment?.cast ?? [];
       const cast: CastMember[] = edit.cast.map((m) => {
         const kept = before.find((b) => b.name === m.name);
-        return { name: m.name, description: m.description, singer: m.singer, reference: kept?.reference ?? null, referenceSource: kept?.referenceSource ?? null };
+        return { name: m.name, description: m.description, singer: m.singer, reference: kept?.reference ?? null, referenceSource: kept?.referenceSource ?? null, referenceModel: kept?.referenceModel ?? null, referencePrompt: kept?.referencePrompt ?? null };
       });
       const same = cast.length === before.length && cast.every((m, i) => m.name === before[i].name && m.description === before[i].description);
       s.treatment = { ...(s.treatment as Treatment), logline: edit.logline, look: edit.look, arc: edit.arc, cast, approved: edit.approved, by: 'user', castApproved: same && s.treatment?.castApproved === true };
@@ -133,19 +225,35 @@ export class InMemoryVideoclip implements VideoclipPort {
     return s.treatment?.cast.find((m) => m.name === name) ?? null;
   }
 
-  private setPicture(song: SongRef, name: string, source: 'generated' | 'own'): Observable<Direction> {
+  private setPicture(song: SongRef, name: string, source: 'generated' | 'own', drawn?: { model: string; prompt: string | null }): Observable<Direction> {
     return defer(() => {
       const s = this.need(song);
       const m = this.member(s, name);
       if (!m || !s.treatment) return throwError(() => new VideoclipFailed('notFound', 404, `the cast has no member "${name}"`));
-      s.treatment = { ...s.treatment, castApproved: false, cast: s.treatment.cast.map((c) => (c.name === name ? { ...c, reference: `cast-${name.toLowerCase()}.png`, referenceSource: source } : c)) };
+      const patch = { reference: `cast-${name.toLowerCase()}.png`, referenceSource: source, referenceModel: drawn?.model ?? null, referencePrompt: drawn ? drawn.prompt : m.referencePrompt };
+      s.treatment = { ...s.treatment, castApproved: false, cast: s.treatment.cast.map((c) => (c.name === name ? { ...c, ...patch } : c)) };
       s.versions[name] = (s.versions[name] ?? 0) + 1;
       return of(this.direction(s));
     });
   }
 
-  drawReference(song: SongRef, member: string): Observable<Direction> {
-    return this.setPicture(song, member, 'generated');
+  /** Like the server: `prompt` replaces the description and is kept, an absent one starts from the kept one, `''` forgets it; a model that cannot draw now is refused and nothing changes. */
+  drawReference(song: SongRef, member: string, options: DrawOptions = {}): Observable<Direction> {
+    return defer(() => {
+      const s = this.need(song);
+      const m = this.member(s, member);
+      if (!m) return throwError(() => new VideoclipFailed('notFound', 404, `the cast has no member "${member}"`));
+      const prompt = options.prompt === undefined ? m.referencePrompt : options.prompt.trim() || null;
+      if (!prompt && !m.description.trim()) return refused('the member has no description and no text to draw from');
+      const chosen = options.model ? IN_MEMORY_MODELS.find((c) => c.id === options.model) : IN_MEMORY_MODELS.find((c) => c.available);
+      if (!chosen) return refused(`"${options.model}" is not an image model`);
+      if (!chosen.available) return refused(`${chosen.name} cannot draw now: ${chosen.reason}`);
+      return this.setPicture(song, member, 'generated', { model: chosen.id, prompt });
+    });
+  }
+
+  castModels(): Observable<CastModel[]> {
+    return of(IN_MEMORY_MODELS);
   }
 
   uploadReference(song: SongRef, member: string, file: Blob): Observable<Direction> {
@@ -154,8 +262,17 @@ export class InMemoryVideoclip implements VideoclipPort {
     return this.setPicture(song, member, 'own');
   }
 
+  /** A quiet tone as long as the piece (at most ten seconds) stands for its sound: there is no song in memory mode. */
+  pieceAudio(_song: SongRef, piece: ChopPiece): PieceAudio | null {
+    return { url: tone(Math.min(10, Math.max(0.5, piece.seconds))), standIn: true };
+  }
+
   referenceUrl(song: SongRef, member: string, version: number): string {
     return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="200"><rect width="160" height="200" fill="#789"/><text x="80" y="108" text-anchor="middle" font-size="22" fill="#fff">${member} ${version}</text></svg>`)}`;
+  }
+
+  referencePicture(song: SongRef, member: string, version: number): Observable<string> {
+    return of(this.referenceUrl(song, member, version));
   }
 
   approveCast(song: SongRef): Observable<Direction> {
@@ -414,8 +531,66 @@ export class InMemoryVideoclip implements VideoclipPort {
     return `about:blank#${project}/${path}`;
   }
 
-  piecesOf(_song: SongRef): Observable<readonly SongPiece[]> {
-    return of([{ id: 'demo-piece', title: 'Demo piece' }]);
+  addressOf(path: string): string {
+    return `about:blank#${path}`;
+  }
+
+  piecesOf(song: SongRef): Observable<readonly SongPiece[]> {
+    return defer(() => of(this.clipsOf(song).map((p) => ({ id: p.id, title: p.title }))));
+  }
+
+  /** The videoclips made from each song in this session (the key is the song), newest first; a song starts with the one demo piece. */
+  private readonly videoclipsBySong = new Map<string, SongVideoclip[]>();
+  private videoclipSeq = 0;
+
+  private clipsOf(song: SongRef): SongVideoclip[] {
+    const key = `${song.project}/${song.track}/${song.variant}`;
+    let list = this.videoclipsBySong.get(key);
+    if (!list) {
+      list = [{ id: 'demo-piece', title: 'Demo piece', state: 'done', progress: 100, createdAt: Date.UTC(2026, 0, 1), video: '/videos/demo-piece.mp4', sizeBytes: 1_200_000 }];
+      this.videoclipsBySong.set(key, list);
+    }
+    return list;
+  }
+
+  videoclips(song: SongRef, query: VideoclipsQuery): Observable<VideoclipsPage> {
+    return defer(() => {
+      const text = (query.q ?? '').trim().toLowerCase();
+      const states = query.state ? query.state.split(',') : [];
+      const all = this.clipsOf(song)
+        .filter((p) => (!text || p.title.toLowerCase().includes(text)) && (states.length === 0 || states.includes(p.state)))
+        .sort((a, b) => (query.sort === 'title' ? a.title.localeCompare(b.title) : b.createdAt - a.createdAt));
+      return of({ items: all.slice(query.offset, query.offset + query.limit), total: all.length });
+    });
+  }
+
+  videoclipCounts(song: SongRef, q?: string): Observable<VideoclipCounts> {
+    return defer(() => {
+      const text = (q ?? '').trim().toLowerCase();
+      const mine = this.clipsOf(song).filter((p) => !text || p.title.toLowerCase().includes(text));
+      const counts: VideoclipCounts = { draft: 0, queued: 0, running: 0, done: 0, failed: 0, total: mine.length };
+      for (const p of mine) counts[p.state] += 1;
+      return of(counts);
+    });
+  }
+
+  makeVideoclip(song: SongRef): Observable<SongVideoclip> {
+    return defer(() => {
+      const list = this.clipsOf(song);
+      const made: SongVideoclip = { id: `piece-${++this.videoclipSeq}`, title: `Piece ${list.length + 1}`, state: 'draft', progress: 0, createdAt: Date.now() };
+      list.unshift(made);
+      return of(made);
+    });
+  }
+
+  deleteVideoclip(id: string): Observable<void> {
+    return defer(() => {
+      for (const list of this.videoclipsBySong.values()) {
+        const at = list.findIndex((p) => p.id === id);
+        if (at >= 0) list.splice(at, 1);
+      }
+      return of(undefined);
+    });
   }
 
   useClips(_piece: string, project: string, _replace: boolean): Observable<void> {

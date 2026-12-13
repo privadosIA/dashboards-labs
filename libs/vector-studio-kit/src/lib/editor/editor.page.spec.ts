@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import '@lab/confirm-ui/testing';
 import { provideRouter } from '@angular/router';
 import { provideLabForms } from '@lab/forms-kit';
 import { ANIMATION, InMemoryAnimation, provideMusicMotion, type AnimationPort } from '@lab/music-motion';
@@ -250,6 +251,9 @@ describe('EditorPage', () => {
     data.set(DRAFT_KEY, JSON.stringify({ doc: sampleDocument(), at: 1 }));
     const a = setup();
     a.click('draft-discard');
+    // the shared confirmation is in the page the moment it is asked: the test presses its yes, and the promise settles on the microtasks
+    document.querySelector<HTMLButtonElement>('[data-testid="confirm-yes"]')!.click();
+    await vi.advanceTimersByTimeAsync(0);
     expect(data.has(DRAFT_KEY)).toBe(false);
     await a.page.openFile('logo.svg', SAMPLE_SVG);
     vi.advanceTimersByTime(DRAFT_DELAY_MS);

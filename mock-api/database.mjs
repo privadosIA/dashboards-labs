@@ -198,6 +198,24 @@ export function databaseHandlers({ db, save, ts, parse, summary, clientOf, listQ
         const at = new Map(p.songs.map((k, i) => [k, i]));
         songs = songs.filter((s) => at.has(s.key)).sort((a, b) => at.get(a.key) - at.get(b.key));
       }
+      const text = (query.get('q') ?? '').toLowerCase();
+      if (query.has('group')) {
+        // one item per track, with the versions that match the filters (a track with none is not listed); `q`, `sort` and the total count tracks
+        if (query.get('group') !== 'track') return err(400, 'invalid_request', 'group: the only value is track');
+        const matching = text ? songs.filter((s) => ['title', 'caption', 'lyrics'].some((f) => String(s[f] ?? '').toLowerCase().includes(text))) : songs;
+        const tracks = new Map();
+        for (const s of matching) {
+          const key = `${s.project}/${s.track_id}`;
+          if (!tracks.has(key)) tracks.set(key, { project: s.project, track_id: s.track_id, title: s.title, versions: [] });
+          tracks.get(key).versions.push(s);
+        }
+        const best = (t, field) => t.versions.map(field).filter((v) => v !== undefined && v !== null).sort((a, b) => b - a)[0];
+        const newestAt = (t) => t.versions.map((s) => s.generated_at ?? '').sort().at(-1);
+        return page([...tracks.values()], {
+          by: { created_at: newestAt, title: (t) => t.title, rating: (t) => best(t, (s) => s.rating), duration: (t) => best(t, (s) => s.duration ?? s.audio_seconds) },
+          natural: listed !== null,
+        });
+      }
       return page(songs, { search: ['title', 'caption', 'lyrics'], by: { created_at: (s) => s.generated_at, duration: (s) => s.duration ?? s.audio_seconds }, natural: listed !== null });
     },
     'GET /api/library/songs/{key}': ({ params, query }) => {

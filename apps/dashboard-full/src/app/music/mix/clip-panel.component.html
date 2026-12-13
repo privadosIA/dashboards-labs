@@ -33,7 +33,7 @@
       <mat-icon>content_cut</mat-icon>
       <ng-container i18n="@@mix.trimSilences">Trim silences</ng-container>
     </button>
-    <button mat-button type="button" class="danger" data-testid="remove-clip" (click)="remove()">
+    <button mat-button type="button" class="danger" data-testid="remove-clip" [labConfirmDelete]="removeRequest()" (confirmed)="remove()">
       <mat-icon>delete</mat-icon>
       <ng-container i18n="@@mix.removeClip">Remove track</ng-container>
     </button>

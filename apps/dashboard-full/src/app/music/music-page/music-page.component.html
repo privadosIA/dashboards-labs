@@ -24,6 +24,7 @@
     <mat-icon>music_note</mat-icon>
     <ng-container i18n="@@music.createAll">Create</ng-container>
   </button>
+  <app-project-menu moActions [projectId]="store.projectId()" />
 </mo-page-header>
 
 @if (store.loading() || store.saving() || store.launching()) {

@@ -1,0 +1,80 @@
+@if (mode() === 'edit') {
+  <form class="edit" novalidate data-testid="line-form" (submit)="save($event)" (keydown.escape)="cancel($event)">
+    <div class="edit__row">
+      <label class="edit__field">
+        <span class="vc-note">{{ t.lineEdit.field }}</span>
+        <input
+          #field
+          class="field"
+          type="text"
+          data-testid="line-field"
+          autocomplete="off"
+          [value]="draft()"
+          [attr.aria-invalid]="problem() ? 'true' : null"
+          [attr.aria-describedby]="problem() ? 'line-' + piece() + '-' + index() + '-why' : null"
+          (input)="draft.set($any($event.target).value)"
+        />
+      </label>
+      <div class="edit__buttons">
+        <button type="submit" class="vc-btn vc-btn--small vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-save" [disabled]="problem() !== null || working()">{{ working() ? t.working : t.lineEdit.save }}</button>
+        <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-cancel" (click)="cancel()">{{ t.lineEdit.cancel }}</button>
+      </div>
+    </div>
+    @if (problem(); as why) {
+      <p class="vc-note" [id]="'line-' + piece() + '-' + index() + '-why'" data-testid="line-problem">{{ why }}</p>
+    }
+  </form>
+} @else if (mode() === 'times') {
+  <form class="edit" novalidate data-testid="line-times-form" (submit)="saveTimes($event)" (keydown.escape)="cancel($event)">
+    @if (span(); as piece) {
+      <lab-line-timeline [piece]="piece" [index]="index()" [from]="fromNumber()" [to]="toNumber()" [now]="now()" [audioUrl]="audioUrl()" (rangeChange)="setRange($event)" (seek)="seek.emit($event)" />
+    }
+    <div class="edit__row edit__row--times">
+      <div class="edit__time">
+        <label class="edit__field edit__field--time">
+          <span class="vc-note">{{ t.lineEdit.retimeFrom }}</span>
+          <input class="field" type="number" inputmode="decimal" step="any" data-testid="line-from" [value]="from()" (input)="from.set($any($event.target).value)" />
+        </label>
+        <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-take-from" [disabled]="nowSeconds() === null" [attr.title]="nowSeconds() === null ? t.lineEdit.retimePlayHint : t.lineEdit.retimeStartNow('' + nowSeconds())" [attr.aria-label]="t.lineEdit.retimeStartNow('' + nowSeconds())" (click)="take('from')">{{ t.lineEdit.retimeStartShort }}</button>
+      </div>
+      <div class="edit__time">
+        <label class="edit__field edit__field--time">
+          <span class="vc-note">{{ t.lineEdit.retimeTo }}</span>
+          <input class="field" type="number" inputmode="decimal" step="any" data-testid="line-to" [value]="to()" (input)="to.set($any($event.target).value)" />
+        </label>
+        <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-take-to" [disabled]="nowSeconds() === null" [attr.title]="nowSeconds() === null ? t.lineEdit.retimePlayHint : t.lineEdit.retimeEndNow('' + nowSeconds())" [attr.aria-label]="t.lineEdit.retimeEndNow('' + nowSeconds())" (click)="take('to')">{{ t.lineEdit.retimeEndShort }}</button>
+      </div>
+      <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-hear" [disabled]="!playable()" (click)="hear()">{{ t.lineEdit.retimeHear }}</button>
+      <div class="edit__buttons">
+        <button type="submit" class="vc-btn vc-btn--small vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-times-save" [disabled]="timesProblem() !== null || working()">{{ working() ? t.working : t.lineEdit.retimeSave }}</button>
+        <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-times-cancel" (click)="cancel()">{{ t.lineEdit.cancel }}</button>
+      </div>
+    </div>
+    @if (nowSeconds() === null) {
+      <p class="vc-note" data-testid="line-take-hint">{{ t.lineEdit.retimePlayHint }}</p>
+    }
+    <p class="vc-note">{{ t.lineEdit.retimeHint(format(span()?.start ?? 0), format(span()?.end ?? 0)) }}</p>
+    @if (timesProblem(); as why) {
+      <p class="vc-note" data-testid="line-times-problem">{{ why }}</p>
+    }
+  </form>
+} @else {
+  <div class="row">
+    <button type="button" class="line__body" data-testid="adjust-line-play" [disabled]="!playable()" [attr.aria-label]="t.player.playFrom + ': ' + line().text" (click)="play.emit()">
+      <span class="line__text">{{ line().text }}</span>
+      <span class="line__meta">
+        <span class="vc-note">{{ format(line().start) }} – {{ format(line().end) }}</span>
+        @if (line().edited) {
+          <span class="vc-badge vc-badge--ok" data-testid="line-corrected">{{ t.lineEdit.corrected }}</span>
+        } @else {
+          <span class="vc-badge" [class.vc-badge--warn]="line().heard && line().heard !== 'yes'">{{ t.heard[line().heard ?? 'yes'] }}</span>
+        }
+      </span>
+    </button>
+    <div class="actions">
+      <button type="button" #editButton class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-edit" [attr.aria-label]="t.lineEdit.editLabel(line().text)" [disabled]="working()" (click)="startEdit()">{{ t.lineEdit.edit }}</button>
+      <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-retime" [attr.aria-label]="t.lineEdit.retimeLabel(line().text)" [disabled]="working()" (click)="startTimes()">{{ t.lineEdit.retime }}</button>
+      <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-delete" [attr.aria-label]="t.lineEdit.deleteLabel(line().text)" [disabled]="working()" [labConfirmDelete]="deleteRequest()" (confirmed)="remove()">{{ t.lineEdit.delete }}</button>
+    </div>
+  </div>
+}

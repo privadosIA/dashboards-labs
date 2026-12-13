@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSliderModule } from '@angular/material/slider';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -11,7 +12,7 @@ import { MotionPage } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { AvailabilityStore } from '../../core/availability.store';
 import { EnvironmentStore } from '../../core/environment.store';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { ModelNoticeComponent } from '../../shared/model-notice/model-notice.component';
 import { EditorStore } from '../editor.store';
 import { windowOptions } from '../../shared/floating-window/floating-window';
@@ -50,6 +51,7 @@ export class MotionPageComponent implements OnInit {
   protected readonly availability = inject(AvailabilityStore);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
 
   protected readonly page = signal<MotionPage | null>(null);
   protected readonly busy = signal<'' | 'loading' | 'generating' | 'saving' | 'revising'>('');
@@ -159,7 +161,7 @@ export class MotionPageComponent implements OnInit {
     this.reviseError.set('');
     if (this.timelineDirty()) {
       const saveFirst = await firstValueFrom(
-        openConfirm(this.dialog, {
+        openConfirm(this.confirm, {
           title: $localize`:@@motion.revise.saveTitle:Save your changes first`,
           message: $localize`:@@motion.revise.saveMessage:The motion is changed on the saved page, and you have timeline changes not saved yet. Save them and then change the motion?`,
           confirmLabel: $localize`:@@motion.revise.saveConfirm:Save and change the motion`,

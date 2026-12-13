@@ -1,0 +1,142 @@
+@use '../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.clips__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--lab-space-3);
+}
+
+.clips__title {
+  margin: 0;
+  font-size: var(--lab-fs-section);
+  font-weight: var(--lab-fw-title);
+}
+
+.clips__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lab-space-3) var(--lab-space-4);
+  align-items: flex-end;
+}
+
+// The buttons of this list are small and square-cornered, like the ones of the Projects page.
+.vc-btn {
+  border-radius: var(--lab-radius);
+}
+
+.clips__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-1);
+}
+
+.clips__input {
+  width: 12rem;
+  min-height: calc(var(--lab-control-h) * 0.8);
+  padding: 0 var(--lab-space-2);
+  border: 1px solid var(--lab-control-line);
+  border-radius: var(--lab-radius);
+  font-size: var(--lab-fs-meta);
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+  font-family: inherit;
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus);
+    outline-offset: 2px;
+  }
+}
+
+.clips__bar {
+  height: 3px;
+  border-radius: var(--lab-radius-pill);
+  background: linear-gradient(90deg, transparent, var(--lab-accent), transparent);
+  background-size: 200% 100%;
+  animation: clips-bar 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes clips-bar {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clips__bar {
+    animation: none;
+  }
+}
+
+// The table is drawn like the ones of the Projects page: a rounded, bordered container, a grey head with bold titles in small capitals, and a
+// row that lights up under the pointer. A dashboard that has its own depth (gradient, elevation) adds it to `.clips__scroll` in its global styles.
+.clips__scroll {
+  overflow-x: auto;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel, var(--lab-radius));
+  background: var(--lab-surface);
+}
+
+.clips__table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    padding: var(--lab-space-3);
+    border-bottom: 1px solid var(--lab-line);
+    background: var(--lab-surface-high);
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  th.num {
+    text-align: right;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.failure {
+  color: var(--lab-danger);
+}
+
+.clips__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lab-space-2);
+}
+
+.chip {
+
+  &--on {
+    border-color: var(--lab-accent);
+    color: var(--lab-accent);
+  }
+}
+
+.chip__count {
+  margin-left: var(--lab-space-1);
+  color: var(--lab-ink-dim);
+}

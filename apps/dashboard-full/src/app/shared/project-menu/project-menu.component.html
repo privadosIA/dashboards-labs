@@ -1,0 +1,12 @@
+<button
+  mat-stroked-button
+  type="button"
+  class="project-delete"
+  data-testid="project-delete"
+  matTooltip="Delete this project and everything it holds"
+  i18n-matTooltip="@@projectMenu.deleteTip"
+  (click)="deleteProject()"
+>
+  <mat-icon>delete</mat-icon>
+  <ng-container i18n="@@projectMenu.delete">Delete</ng-container>
+</button>

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, signal } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DynamicFormComponent, type DfFormSchema } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
@@ -20,7 +21,7 @@ import es from './dynamic/search.es.json';
  */
 @Component({
   selector: 'lab-preset-browser',
-  imports: [DynamicFormComponent],
+  imports: [ConfirmDelete, DynamicFormComponent],
   templateUrl: './preset-browser.html',
   styleUrl: './preset-browser.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -114,5 +115,10 @@ export class PresetBrowser {
       },
       error: (e: unknown) => this.problem.set(this.t.deleteFailed(e instanceof Error ? e.message : String(e))),
     });
+  }
+
+  /** What the shared confirmation asks before an own preset is deleted: it cannot be undone. */
+  protected removeAsk(p: Preset): ConfirmRequest {
+    return { thing: p.title, noun: this.t.deleteNoun };
   }
 }

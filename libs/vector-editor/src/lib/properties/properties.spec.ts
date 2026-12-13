@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 
 import { sampleDocument } from '../../testing/sample-document';
 import { shapesDocument } from '../../testing/shapes-document';
@@ -161,7 +162,7 @@ describe('lab-vector-properties', () => {
     expect(q<HTMLInputElement>('field-x').value).toBe('9');
   });
 
-  it('makes a fill a parameter, and then shows it as one and gives it back', () => {
+  it('makes a fill a parameter, and then shows it as one and gives it back', async () => {
     const { store, el, select, click, type, q, node, fixture } = setup();
     select('wing-b');
     click('param-fill');
@@ -176,6 +177,7 @@ describe('lab-vector-properties', () => {
     expect(q('is-parameter').textContent).toContain('parameter of the part');
     expect(el.querySelector('[data-testid="key-fill"]')).toBeNull();
     click('remove-param-fill');
+    await answerConfirm('yes');
     expect(store.doc().params.map((p) => p.name)).toEqual(['title']);
     expect(node('wing-b').fill).toEqual({ kind: 'keep' });
   });
@@ -191,11 +193,12 @@ describe('lab-vector-properties', () => {
     expect(q('param-form')).not.toBeNull();
   });
 
-  it('offers a text parameter on a text element, starting from its text', () => {
+  it('offers a text parameter on a text element, starting from its text', async () => {
     const { store, select, click, q, fixture } = setup();
     select('label');
     expect(q('is-parameter-text')).not.toBeNull();
     click('remove-param-text');
+    await answerConfirm('yes');
     expect(store.doc().params).toHaveLength(0);
     click('param-text');
     expect(q<HTMLInputElement>('param-default').value).toBe('LOGO');

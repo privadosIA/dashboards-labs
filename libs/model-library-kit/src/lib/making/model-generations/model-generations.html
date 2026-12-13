@@ -42,12 +42,8 @@
           }
           @if (live(g)) {
             <button mat-button type="button" data-testid="generation-cancel" [disabled]="store.busy().has(g.id)" (click)="cancel(g.id)">{{ t.cancel }}</button>
-          } @else if (removing() === g.id) {
-            <span class="note">{{ t.removeNote }}</span>
-            <button mat-flat-button type="button" data-testid="generation-remove-yes" [disabled]="store.busy().has(g.id)" (click)="remove(g.id)">{{ t.remove }}</button>
-            <button mat-button type="button" (click)="removing.set(null)">×</button>
           } @else {
-            <button mat-button type="button" data-testid="generation-remove" [disabled]="store.busy().has(g.id)" (click)="removing.set(g.id)">
+            <button mat-button type="button" data-testid="generation-remove" [disabled]="store.busy().has(g.id)" [labConfirmDelete]="removeRequest(g)" (confirmed)="remove(g.id)">
               <mat-icon>delete</mat-icon>{{ t.remove }}
             </button>
           }

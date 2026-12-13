@@ -1,0 +1,34 @@
+@use '../../../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+// The sound in one row: the player takes the width and the time of the song it is at goes beside it (below it when the window is narrow).
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-1) var(--lab-space-3);
+}
+
+.player audio {
+  flex: 1 1 15rem;
+  min-width: 0;
+  height: 2.5rem;
+}
+
+.player > p {
+  flex: 0 1 auto;
+}
+
+.player > .refusal {
+  flex-basis: 100%;
+}
+
+.refusal {
+  margin: 0;
+  color: var(--lab-danger);
+}

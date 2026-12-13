@@ -1,16 +1,17 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
 import { AutoAnimateDirective } from '@lab/motion-ui';
-import { PagedList } from '@lab/paged-list';
+import { PagedList, serverPager } from '@lab/paged-list';
 
 import type { LibraryCharacter, LibraryItem, LibraryKind } from '@lab/animation-core';
 import { ANIMATION } from '../animation/tokens';
 import { injectLink } from '../core/links';
 import { LanguageService } from '../core/language';
 import { textsFor } from '../core/texts';
-import { ConfirmDialog, type ConfirmData } from '../shared/confirm-dialog/confirm.dialog';
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
+import { askConfirm, type ConfirmData } from '../shared/confirm/confirm';
 import { failureText } from '../shared/failure-text';
 import { ListLoading } from '../shared/list-loading/list-loading';
 import { LibraryCard } from './library-card/library-card';
@@ -31,6 +32,7 @@ export class LibraryPage implements OnInit {
   private readonly port = inject(ANIMATION);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly destroyed = inject(DestroyRef);
   protected readonly link = injectLink();
   protected readonly lang = inject(LanguageService).lang;
@@ -38,24 +40,18 @@ export class LibraryPage implements OnInit {
   protected readonly t = this.texts.library;
   protected readonly common = this.texts;
 
-  /** One list for each kind, `null` until it is read. */
-  protected readonly sections = LIBRARY_KINDS.map((kind) => ({ kind, items: signal<readonly Entry[] | null>(null) }));
-  /** Why a list could not be read, or a deletion did not happen, in the server's words. */
+  /** One list for each kind, read a page at a time from the server. */
+  protected readonly sections = LIBRARY_KINDS.map((kind) => ({ kind, pager: serverPager<Entry>({ listId: `library-${kind}`, read: (query) => this.port.libraryPage(kind, query) }) }));
+  /** Why a deletion did not happen, in the server's words. */
   protected readonly refused = signal('');
 
   ngOnInit(): void {
-    for (const { kind, items } of this.sections) {
-      this.port
-        .libraryItems(kind)
-        .pipe(takeUntilDestroyed(this.destroyed))
-        .subscribe({
-          next: (list) => items.set(list),
-          error: (e) => {
-            items.set([]);
-            this.refused.set(`${this.t.readFailed} ${failureText(e, this.texts)}`);
-          },
-        });
-    }
+    for (const { pager } of this.sections) pager.reload();
+  }
+
+  /** The words for a read that failed: what could not be read, and the server's reason. */
+  protected readFailure(failure: unknown): string {
+    return `${this.t.readFailed} ${failureText(failure, this.texts)}`;
   }
 
   /** Opens the item large, painted, with its poses and expressions. */
@@ -74,10 +70,8 @@ export class LibraryPage implements OnInit {
 
   /** Asks, then deletes; the server's refusal is shown as it says it. */
   protected remove(kind: LibraryKind, item: Entry): void {
-    const data: ConfirmData = { title: this.t.removeTitle(item.name), message: this.t.removeMessage, action: this.t.removeAction, danger: true };
-    this.dialog
-      .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, { data })
-      .afterClosed()
+    const data: ConfirmData = { title: this.t.removeTitle(item.name), message: this.t.removeMessage, action: this.t.removeAction };
+    askConfirm(this.confirm, data)
       .subscribe((yes) => {
         if (yes) this.delete(kind, item);
       });
@@ -89,7 +83,7 @@ export class LibraryPage implements OnInit {
       .removeLibraryItem(kind, item.name)
       .pipe(takeUntilDestroyed(this.destroyed))
       .subscribe({
-        next: () => this.sections.find((s) => s.kind === kind)?.items.update((list) => list?.filter((i) => i.name !== item.name) ?? null),
+        next: () => this.sections.find((s) => s.kind === kind)?.pager.reload(),
         error: (e) => this.refused.set(failureText(e, this.texts)),
       });
   }

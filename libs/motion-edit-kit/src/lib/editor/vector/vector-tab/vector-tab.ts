@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ConfirmService } from '@lab/confirm-ui';
+import { discardRequest } from '../../../core/confirm-request';
 import { VectorEditorPage, VectorSend, type Beat, type LoudnessAt, type VectorDocument } from '@lab/vector-editor';
 
 import { LanguageService } from '../../../core/language';
@@ -40,6 +42,8 @@ export class VectorTab {
 
   protected readonly sink = inject(PartSink);
   protected readonly t = textsFor(inject(LanguageService).lang).vector;
+  private readonly confirmTexts = textsFor(inject(LanguageService).lang).confirm;
+  private readonly confirm = inject(ConfirmService);
   protected readonly sendOpen = signal(false);
   private readonly asNew = signal(false);
 
@@ -65,8 +69,8 @@ export class VectorTab {
     if (!open) this.closed.emit();
   }
 
-  protected discard(): void {
-    if (!this.dirty() || confirm(this.t.discardAsk)) this.session().discard();
+  protected async discard(): Promise<void> {
+    if (!this.dirty() || (await this.confirm.ask(discardRequest(this.t.discardAsk, this.confirmTexts.discard))).confirmed) this.session().discard();
   }
 
   protected sent(name: string): void {

@@ -52,7 +52,7 @@
       <a class="button" [routerLink]="link" data-testid="song-videoclip">{{ t.songs.videoclip }}</a>
     }
     @if (finished()) {
-      <button type="button" class="danger" data-testid="song-remove" (click)="remove.emit(song())">{{ t.songs.remove }}</button>
+      <button type="button" class="danger" data-testid="song-remove" [labConfirmDelete]="removeRequest()" (confirmed)="remove.emit(song())">{{ t.songs.remove }}</button>
     }
   </footer>
 </article>

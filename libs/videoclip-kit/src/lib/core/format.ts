@@ -26,3 +26,9 @@ export function formatDuration(seconds: number): string {
   const minutes = Math.round(seconds / 60);
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
 }
+
+/** The minutes hearing the words of a song again may take: about a third of the song on the mix, a little more than the song with the voice separated (at least one each). */
+export const minutesOf = (seconds: number): { readonly mix: number; readonly voice: number } => ({
+  mix: Math.max(1, Math.ceil(seconds / 3 / 60)),
+  voice: Math.max(1, Math.ceil((seconds * 1.1) / 60)),
+});

@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { load } from 'js-yaml';
@@ -98,6 +99,7 @@ describe('SceneFormComponent: the scene\'s own clip', () => {
     expect(q('[data-testid=clip-unused]')?.textContent).toContain('spare.mp4');
     expect(q('[data-testid=clip-unused]')?.textContent).not.toContain('stand-up.mp4');
     (q('[data-testid="clip-delete-spare.mp4"]') as HTMLButtonElement).click();
+    await answerConfirm('yes');
     http.expectOne({ method: 'DELETE', url: '/api/projects/demo/sources/spare.mp4' }).flush(null, { status: 204, statusText: 'No Content' });
     await new Promise((r) => setTimeout(r));
     http.expectOne('/api/projects/demo/sources').flush({ sources: SOURCES.filter((x) => x.name !== 'spare.mp4') });

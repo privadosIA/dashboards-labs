@@ -1,0 +1,110 @@
+@use '../../../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.timeline {
+  display: grid;
+  gap: var(--lab-space-2);
+}
+
+// The strip is the whole piece, from its first to its last moment: what is drawn in it is placed by percentages of that time.
+.strip {
+  position: relative;
+  height: 5rem;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.wave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--lab-ink-dim);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+// The other lines, as thin bars along the bottom: where the rest of the piece is sung.
+.other {
+  position: absolute;
+  bottom: var(--lab-space-1);
+  height: 0.35rem;
+  border-radius: var(--lab-radius-pill, var(--lab-radius));
+  background: var(--lab-ink-dim);
+  opacity: 0.55;
+}
+
+// The line being set: a tinted stretch between its two ends.
+.chosen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--lab-accent) 22%, transparent);
+  border-block: 2px solid var(--lab-accent);
+  pointer-events: none;
+}
+
+.head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--lab-ink);
+  pointer-events: none;
+}
+
+// An end to drag: a tall grip, wider than it looks so it is easy to catch with a finger.
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5rem;
+  margin-left: -0.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: ew-resize;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 0.25rem);
+    width: 0.5rem;
+    border-radius: var(--lab-radius);
+    background: var(--lab-accent);
+  }
+
+  &:hover::before,
+  &:focus-visible::before {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lab-accent) 35%, transparent);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.scale {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--lab-space-3);
+}
+
+.summary {
+  font-size: var(--lab-fs-meta);
+  font-weight: var(--lab-fw-title);
+  text-align: center;
+}

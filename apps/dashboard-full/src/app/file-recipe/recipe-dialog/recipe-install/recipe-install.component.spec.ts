@@ -67,6 +67,63 @@ describe('RecipeInstallComponent: what the person decides', () => {
     expect(q('install-keys-link')).not.toBeNull();
   });
 
+  it('lists the licence of a file outside the catalog with its terms and nothing ticked, says a licence the server could not read, and says what a gated model needs', () => {
+    const { q } = mount({
+      install: [
+        { kind: 'model', action: 'install', id: '', name: 'style.safetensors', size: 1, outside: true, host: 'huggingface.co', licence: 'hf:acme/styles', licence_name: 'Other (custom terms)', role: 'lora', files: [{ name: 'style.safetensors', url: 'https://huggingface.co/acme/styles/resolve/main/style.safetensors' }] },
+        { kind: 'model', action: 'install', id: '', name: 'vae.safetensors', size: 1, outside: true, host: 'models.example.org', licence: 'outside:models.example.org', role: 'vae', files: [{ name: 'vae.safetensors', url: 'https://models.example.org/vae.safetensors' }] },
+        { kind: 'model', action: 'install', id: '', name: 'text.safetensors', size: 1, outside: true, host: 'huggingface.co', token: 'huggingface', files: [{ name: 'text.safetensors', url: 'https://huggingface.co/acme/gated/resolve/main/text.safetensors' }] },
+      ],
+      licences: [
+        { id: 'hf:acme/styles', items: ['style.safetensors'], terms: { id: 'hf:acme/styles', name: 'Other (custom terms)', url: 'https://huggingface.co/acme/styles', commercial: 'unknown' } },
+        { id: 'outside:models.example.org', items: ['vae.safetensors'], terms: { id: 'outside:models.example.org', name: 'outside:models.example.org', commercial: 'unknown' } },
+      ],
+      tokens: ['huggingface'],
+    });
+    expect(q('install-licence-hf:acme/styles')?.textContent).toContain('style.safetensors');
+    expect(q('install-licence-hf:acme/styles')?.querySelector('[data-testid="install-licence-unread"]')).toBeNull();
+    expect(q('install-licence-outside:models.example.org')?.querySelector('[data-testid="install-licence-unread"]')?.textContent).toContain('outside:models.example.org');
+    expect(q('install-licence-accepted')).toBeNull();
+    expect(q('install-tokens')?.textContent).toContain('huggingface');
+    expect(q('install-token-gated')?.textContent).toContain('restringe');
+  });
+
+  describe('a licence of a file outside the catalog', () => {
+    const outsidePlan: Partial<ImportInstallPlan> = {
+      install: [{ kind: 'model', action: 'install', id: '', name: 'style.safetensors', size: 1, outside: true, host: 'huggingface.co', licence: 'hf:acme/styles', files: [{ name: 'style.safetensors', url: 'https://huggingface.co/acme/styles/resolve/main/style.safetensors' }] }],
+      licences: [{ id: 'hf:acme/styles', items: ['style.safetensors'], terms: { id: 'hf:acme/styles', name: 'Other (custom terms)', commercial: 'unknown' } }],
+      tokens: [],
+    };
+    const send = async (m: ReturnType<typeof mount>) => {
+      (m.q('install-go') as HTMLButtonElement).click();
+      await Promise.resolve();
+      return m.http.expectOne('/api/import/install');
+    };
+
+    it('sends no licence nobody ticked', async () => {
+      const m = mount(outsidePlan, 'hf:acme/styles');
+      (m.q('install-confirm')?.querySelector('input') as HTMLInputElement).click();
+      m.fixture.detectChanges();
+      const req = await send(m);
+      expect(req.request.body.accept_licences).toEqual([]);
+      req.flush({ downloads: [], skipped: [{ item: 'style.safetensors', reason: 'its licence (hf:acme/styles) was not accepted' }] }, { status: 202, statusText: 'x' });
+      expect(m.open).not.toHaveBeenCalled();
+    });
+
+    it('sends exactly the licence the person read and ticked in its dialog', async () => {
+      const m = mount(outsidePlan, 'hf:acme/styles');
+      (m.q('install-licence-read') as HTMLButtonElement).click();
+      await settle(m.http);
+      m.fixture.detectChanges();
+      expect(m.open).toHaveBeenCalledOnce();
+      (m.q('install-confirm')?.querySelector('input') as HTMLInputElement).click();
+      m.fixture.detectChanges();
+      const req = await send(m);
+      expect(req.request.body.accept_licences).toEqual(['hf:acme/styles']);
+      req.flush({ downloads: [{ id: 'dl-1', item: 'style.safetensors' }], skipped: [] }, { status: 202, statusText: 'x' });
+    });
+  });
+
   it('accepts a licence only when the person agrees in its dialog', async () => {
     const { fixture, http, q, component } = mount();
     (q('install-licence-read') as HTMLButtonElement).click();

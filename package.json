@@ -21,6 +21,8 @@
     "client:check": "node scripts/generate-client.mjs --check",
     "dynamic:check": "node scripts/check-dynamic.mjs",
     "theme:check": "node scripts/check-theme.mjs",
+    "delete:check": "node scripts/check-delete-confirm.mjs --strict",
+    "paging:check": "node scripts/check-paging.mjs",
     "dashboard-full:mock": "node scripts/serve-against-server.mjs dashboard-full --mock",
     "tutorial:shots": "node scripts/tutorial-shots.mjs",
     "sample:video": "node scripts/make-sample-video.mjs",

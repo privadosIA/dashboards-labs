@@ -1,4 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
+import { fakeConfirm, settleConfirm } from '@lab/confirm-ui/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -9,12 +11,12 @@ import { UsageStore } from '../usage.store';
 import { UsageForgetComponent } from './usage-forget.component';
 
 function mount(confirm: boolean) {
-  const open = vi.fn(() => ({ afterClosed: () => of(confirm) }));
+  const ask = fakeConfirm(confirm);
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting(), UsageStore, { provide: TicketService, useValue: { withTicket: (u: string) => u } }],
   });
-  TestBed.overrideComponent(UsageForgetComponent, { add: { providers: [{ provide: MatDialog, useValue: { open } }] } });
+  TestBed.overrideComponent(UsageForgetComponent, { add: { providers: [{ provide: ConfirmService, useValue: ask.service }] } });
   const store = TestBed.inject(UsageStore);
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(UsageForgetComponent);
@@ -27,7 +29,7 @@ function mount(confirm: boolean) {
     day.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   };
-  return { fixture, store, http, open, day, button, pick };
+  return { fixture, store, http, ask, day, button, pick };
 }
 
 describe('UsageForgetComponent', () => {
@@ -39,15 +41,15 @@ describe('UsageForgetComponent', () => {
     expect(button.disabled).toBe(true);
   });
 
-  it('asks for confirmation saying the day, then forgets, says how many and asks the report again', () => {
-    const { store, http, open, button, pick } = mount(true);
+  it('asks for confirmation saying the day, then forgets, says how many and asks the report again', async () => {
+    const { store, http, ask, button, pick } = mount(true);
     store.opened.set(true);
     pick('2026-11-01');
     button.click();
-    const data = (open.mock.calls[0] as unknown[])[1] as { data: { message: string; destructive: boolean } };
-    expect(data.data.message).toContain('2026-11-01');
-    expect(data.data.message).toContain('no se puede deshacer');
-    expect(data.data.destructive).toBe(true);
+    await settleConfirm();
+    const request = ask.requests[0] as { question: string; detail: string };
+    expect(request.detail).toContain('2026-11-01');
+    expect(request.detail).toContain('no se puede deshacer');
     const del = http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/usage');
     expect(del.request.params.get('before')).toBe('2026-11-01');
     del.flush({ deleted: 120 });
@@ -57,10 +59,11 @@ describe('UsageForgetComponent', () => {
     http.match(() => true);
   });
 
-  it('sends nothing when the confirmation is closed', () => {
+  it('sends nothing when the confirmation is closed', async () => {
     const { http, button, pick } = mount(false);
     pick('2026-11-01');
     button.click();
+    await settleConfirm();
     http.expectNone((r) => r.method === 'DELETE');
   });
 });

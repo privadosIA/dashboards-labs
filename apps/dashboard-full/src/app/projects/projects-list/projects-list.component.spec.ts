@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -56,6 +57,8 @@ describe('ProjectsListComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: MatDialog, useValue: { open: dialogOpen } },
+        // the confirmation of a deletion is the shared one: it says yes when the test set `dialogResult` to true
+        { provide: ConfirmService, useValue: { ask: () => Promise.resolve({ confirmed: dialogResult === true, option: false }) } },
         provideRouter([]),
         provideAppDynamicForms(),
         { provide: ServerModelLibrary, useValue: { engines: () => of(engines) } },
@@ -154,7 +157,7 @@ describe('ProjectsListComponent', () => {
     // Confirmed but busy: 409 propagates, project stays listed.
     dialogResult = true;
     const done = cmp.deleteProject(TWO[0]).catch(() => 'rejected');
-    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 0));
     http
       .expectOne({ method: 'DELETE', url: '/api/projects/demo' })
       .flush(
@@ -166,7 +169,7 @@ describe('ProjectsListComponent', () => {
 
     // Confirmed and free: DELETE + reload.
     const done2 = cmp.deleteProject(TWO[0]);
-    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 0));
     http
       .expectOne({ method: 'DELETE', url: '/api/projects/demo' })
       .flush(null, { status: 204, statusText: 'No Content' });
@@ -936,14 +939,14 @@ describe('ProjectsListComponent', () => {
       const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open').mockReturnValue(undefined as never);
       dialogResult = true;
       const refused = cmp.deleteProject(PIECE);
-      await Promise.resolve();
+      await new Promise((r) => setTimeout(r, 0));
       http.expectNone({ method: 'DELETE', url: '/api/projects/sample-piece' });
       http.expectOne({ method: 'DELETE', url: '/api/music-motion/pieces/sample-piece' }).flush({ error: { code: 'conflict', message: 'piece is being drawn' } }, { status: 409, statusText: 'Conflict' });
       await refused;
       expect(snack).toHaveBeenCalledWith('piece is being drawn', expect.any(String), expect.anything());
       expect(storeOf(fixture).projects().some((p) => p.id === 'sample-piece')).toBe(true);
       const done = cmp.deleteProject(PIECE);
-      await Promise.resolve();
+      await new Promise((r) => setTimeout(r, 0));
       http.expectOne({ method: 'DELETE', url: '/api/music-motion/pieces/sample-piece' }).flush(null, { status: 204, statusText: 'No Content' });
       await Promise.resolve();
       http.expectOne('/api/projects?managed=all').flush([]);

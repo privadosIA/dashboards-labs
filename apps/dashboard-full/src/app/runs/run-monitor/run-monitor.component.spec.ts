@@ -1,4 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
+import { fakeConfirm } from '@lab/confirm-ui/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -68,7 +70,7 @@ describe('RunMonitorComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(dialogResult) }) } },
+        { provide: ConfirmService, useValue: fakeConfirm(() => dialogResult).service },
       ],
     }).compileComponents();
     const svc = TestBed.inject(RunStreamService);

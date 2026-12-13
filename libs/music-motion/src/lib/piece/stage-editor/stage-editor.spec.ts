@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 
 import { MUSIC_MOTION_OPTIONS } from '../../core/options';
@@ -78,6 +79,7 @@ describe('StageEditor', () => {
   it('removes a character, and reports no stage when nothing is left', async () => {
     const { fixture, el, change } = await create({ characters: stage().characters });
     button(el, 'remove-character').click();
+    await answerConfirm('yes');
     await settle(fixture);
     expect(change).toHaveBeenCalledWith(null);
   });

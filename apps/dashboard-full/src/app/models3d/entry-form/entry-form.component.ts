@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
@@ -33,7 +34,7 @@ const toModel = (e: ModelEntry): FormModel => ({ id: e.id, prompt: e.prompt ?? '
 @Component({
   selector: 'app-model-entry-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DynamicFormComponent, MatButtonModule, MatButtonToggleModule, MatIconModule],
+  imports: [ConfirmDelete, DynamicFormComponent, MatButtonModule, MatButtonToggleModule, MatIconModule],
   templateUrl: './entry-form.component.html',
   styleUrl: './entry-form.component.scss',
 })
@@ -114,5 +115,10 @@ export class EntryFormComponent {
 
   protected engineHint(): string {
     return this.defaults().engine ?? '';
+  }
+
+
+  protected removeRequest(): ConfirmRequest {
+    return { question: $localize`:@@m3p.removeQuestion:Are you sure you want to remove this entry?`, confirmLabel: $localize`:@@m3p.removeConfirm:Remove entry` };
   }
 }

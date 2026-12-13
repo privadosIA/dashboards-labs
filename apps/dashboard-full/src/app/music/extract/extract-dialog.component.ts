@@ -15,9 +15,10 @@ import { ApiService } from '../../core/api.service';
 import { AvailabilityStore } from '../../core/availability.store';
 import { EnvironmentStore } from '../../core/environment.store';
 import { isKeepableVideo, isVideoFile } from '../../core/source-name';
+import { DetectedLanguageComponent } from '../../shared/detected-language/detected-language.component';
 import { SourceUrlComponent } from '../../shared/source-url/source-url.component';
 import { MusicStore } from '../music.store';
-import { VOCAL_LANGUAGES } from '../music-options';
+import { languagesWith } from '../music-options';
 import { ActivityService } from '../../core/activity.service';
 import { ExtractProposal, SongExtractStore } from './song-extract.store';
 
@@ -62,6 +63,7 @@ interface Draft {
     MatSelectModule,
     RouterLink,
     SourceUrlComponent,
+    DetectedLanguageComponent,
   ],
   providers: [SongExtractStore],
   templateUrl: './extract-dialog.component.html',
@@ -77,7 +79,7 @@ export class ExtractDialogComponent {
   private readonly availability = inject(AvailabilityStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly languages = VOCAL_LANGUAGES;
+  protected readonly languagesWith = languagesWith;
   protected readonly track = computed<Track | undefined>(() => this.music.tracks()[this.data.index]);
   protected readonly generator = computed(() => this.music.settings().generator ?? 'ace-step');
   /** HeartMuLa and DiffRhythm2 take tags, and have no tempo or key to set. */
@@ -223,7 +225,7 @@ export class ExtractDialogComponent {
 
   private draftOf(p: ExtractProposal): Draft {
     return {
-      language: this.languages.some((l) => l.value === p.language) ? p.language : '',
+      language: p.language,
       lyrics: p.lyrics,
       caption: p.caption,
       tags: p.tags,

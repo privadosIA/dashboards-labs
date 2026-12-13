@@ -137,6 +137,14 @@ describe('OwnVideoDialogComponent', () => {
     expect(q('[data-testid="own-video-clip"]')).toBeNull();
   });
 
+  it('hears nothing before adding, so it has no detected-language sentence and its language field keeps "detect it"', async () => {
+    await open();
+    await store().pick(mp4());
+    await tick();
+    expect(q('[data-testid="detected-sentence"]')).toBeNull();
+    expect(q('[data-testid="detected-unclear"]')).toBeNull();
+  });
+
   it('sends transcribe false and the rights, follows the run and closes with the id of the piece', async () => {
     await open();
     await store().pick(mp4());

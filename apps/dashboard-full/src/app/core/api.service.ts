@@ -1,5 +1,6 @@
 import { HttpClient, HttpContext, HttpEventType, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import { BusyService } from '@lab/busy-ui';
 import { Observable, catchError, filter, map, of, switchMap, tap } from 'rxjs';
 
 import { SKIP_ERROR_TOAST } from './api-error.interceptor';
@@ -65,6 +66,7 @@ import {
   OwnVideoResponse,
   UsagePrice,
   UsagePrices,
+  UsagePricesPage,
   UsageQuery,
   UsageReport,
   OwnSongResponse,
@@ -177,6 +179,15 @@ export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly conn = inject(ConnectionService);
   private readonly tickets = inject(TicketService);
+  private readonly busy = inject(BusyService);
+
+  /**
+   * A call that leaves nothing else to do while it runs (a delete, an import, a save, a rescan) is a **blocking job** of the busy layer: the whole application is veiled meanwhile, with what is being done
+   * and Stop waiting (these calls cannot be stopped at the server). Stopping the wait gives a `BusyAbandoned` error, which the caller shows like any failure: it did not get its answer.
+   */
+  private blocking<T>(label: string, call: Observable<T>): Observable<T> {
+    return this.busy.run({ label, onAbandon: 'error', cancel: { kind: 'abort' } }, call);
+  }
 
   private get base(): string {
     return `${this.conn.server()}/api`;
@@ -236,7 +247,7 @@ export class ApiService {
   /** A generation API item or an animation is deleted by its own endpoint (by its `kind`, else its id's prefix); `DELETE /projects/{id}` refuses it. */
   deleteProject(id: string, kind?: ProjectKind): Observable<void> {
     const own = ownRoute(id, kind);
-    return this.http.delete<void>(own ? `${this.base}/${own}/${id}` : `${this.base}/projects/${id}`);
+    return this.blocking($localize`:@@busy.deleteProject:Deleting the project…`, this.http.delete<void>(own ? `${this.base}/${own}/${id}` : `${this.base}/projects/${id}`));
   }
 
   /** Changes the name, the client or the adult label of a project by field; only what is sent changes. The dialog explains `409` and `422`. */
@@ -277,7 +288,7 @@ export class ApiService {
 
   /** Makes a version the definition of the project; what it replaces is kept as a new version. The dialog explains `409` and `422`. */
   restoreProjectVersion(id: string, version: number): Observable<ProjectRestored> {
-    return this.http.post<ProjectRestored>(`${this.base}/projects/${encodeURIComponent(id)}/versions/${version}/restore`, {}, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+    return this.blocking($localize`:@@busy.restoreVersion:Restoring the version…`, this.http.post<ProjectRestored>(`${this.base}/projects/${encodeURIComponent(id)}/versions/${version}/restore`, {}, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
 
   getConfig(id: string): Observable<ConfigResponse> {
@@ -285,10 +296,10 @@ export class ApiService {
   }
 
   saveConfig(id: string, yaml: string): Observable<{ saved: boolean; warnings?: string[] }> {
-    return this.http.put<{ saved: boolean; warnings?: string[] }>(
+    return this.blocking($localize`:@@busy.saveProject:Saving the project…`, this.http.put<{ saved: boolean; warnings?: string[] }>(
       `${this.base}/projects/${id}/config`,
       { yaml },
-    );
+    ));
   }
 
   getCache(id: string): Observable<CacheReport> {
@@ -302,11 +313,11 @@ export class ApiService {
 
   /** Uploads an audio file as a source. A taken name (409) is explained by the caller. */
   uploadSource(projectId: string, name: string, file: Blob): Observable<{ name: string }> {
-    return this.http.put<{ name: string }>(
+    return this.blocking($localize`:@@busy.upload:Uploading the file…`, this.http.put<{ name: string }>(
       `${this.base}/projects/${projectId}/sources/${encodeURIComponent(name)}`,
       file,
       { context: new HttpContext().set(SKIP_ERROR_TOAST, true) },
-    );
+    ));
   }
 
   /**
@@ -315,11 +326,11 @@ export class ApiService {
    * the file had, if any.
    */
   uploadPicture(projectId: string, name: string, file: Blob): Observable<PictureUploadResult> {
-    return this.http.put<PictureUploadResult>(
+    return this.blocking($localize`:@@busy.upload:Uploading the file…`, this.http.put<PictureUploadResult>(
       `${this.base}/projects/${projectId}/sources/${encodeURIComponent(name)}?as=picture`,
       file,
       { context: new HttpContext().set(SKIP_ERROR_TOAST, true) },
-    );
+    ));
   }
 
   /**
@@ -382,11 +393,11 @@ export class ApiService {
 
   /** Uploads a video a scene will use as its own clip. A taken name (409) is explained by the caller. */
   uploadClip(projectId: string, name: string, file: Blob): Observable<{ name: string }> {
-    return this.http.put<{ name: string }>(
+    return this.blocking($localize`:@@busy.upload:Uploading the file…`, this.http.put<{ name: string }>(
       `${this.base}/projects/${projectId}/sources/${encodeURIComponent(name)}?as=clip`,
       file,
       { context: new HttpContext().set(SKIP_ERROR_TOAST, true) },
-    );
+    ));
   }
 
   /** The clips the other projects kept for their scenes (`exclude` leaves one project out). */
@@ -466,14 +477,14 @@ export class ApiService {
 
   /** Deletes one exported song (audio, cover and manifest entry) of a music project; `variant` is 0-based. */
   deleteSong(projectId: string, trackId: string, variant: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/projects/${projectId}/songs/${encodeURIComponent(trackId)}/${variant}`);
+    return this.blocking($localize`:@@busy.deleteSong:Deleting the song…`, this.http.delete<void>(`${this.base}/projects/${projectId}/songs/${encodeURIComponent(trackId)}/${variant}`));
   }
 
   deleteSource(projectId: string, name: string): Observable<void> {
-    return this.http.delete<void>(
+    return this.blocking($localize`:@@busy.deleteFile:Deleting the file…`, this.http.delete<void>(
       `${this.base}/projects/${projectId}/sources/${encodeURIComponent(name)}`,
       { context: new HttpContext().set(SKIP_ERROR_TOAST, true) },
-    );
+    ));
   }
 
   // --- 3D model library (docs/MODEL_LIBRARY.md) -------------------------------------
@@ -499,13 +510,13 @@ export class ApiService {
   }
 
   deleteModelPack(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/models3d/packs/${encodeURIComponent(id)}`, this.quiet());
+    return this.blocking($localize`:@@busy.deletePack:Deleting the pack…`, this.http.delete<void>(`${this.base}/models3d/packs/${encodeURIComponent(id)}`, this.quiet()));
   }
 
   /** Imports a zip as a pack; `licence` is required (the server keeps it and does not judge it). */
   importModelPack(params: { id: string; licence: string; name?: string; author?: string; source_url?: string }, zip: Blob): Observable<ModelPackInfo> {
     const query = new HttpParams({ fromObject: Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== '')) as Record<string, string> });
-    return this.http.post<ModelPackInfo>(`${this.base}/models3d/packs/import`, zip, { ...this.quiet(), params: query, headers: { 'Content-Type': 'application/zip' } });
+    return this.blocking($localize`:@@busy.importPack:Importing the pack…`, this.http.post<ModelPackInfo>(`${this.base}/models3d/packs/import`, zip, { ...this.quiet(), params: query, headers: { 'Content-Type': 'application/zip' } }));
   }
 
   /** The models of the installed packs; the page is in the query and the total in the body. */
@@ -597,7 +608,7 @@ export class ApiService {
 
   /** Removes the generation and its project, not the model it made. */
   deleteModelGeneration(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/models3d/generations/${encodeURIComponent(id)}`, this.quiet());
+    return this.blocking($localize`:@@busy.deleteModel:Deleting the model…`, this.http.delete<void>(`${this.base}/models3d/generations/${encodeURIComponent(id)}`, this.quiet()));
   }
 
   /** Copies a model of the library, with its pictures, into a project's sources: `201` when written, `200` when it was already there. */
@@ -746,8 +757,21 @@ export class ApiService {
     return this.http.get(`${this.base}/usage/export.csv`, { params: usageParams({ ...query, group: undefined }), responseType: 'blob', context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
   }
 
-  getUsagePrices(): Observable<UsagePrices> {
-    return this.http.get<UsagePrices>(`${this.base}/usage/prices`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  /**
+   * One page of the prices in use, searched by model or provider and sorted by `model` or `provider`. The page is `effective`; `overrides` come whole (so the person's own list can be edited and sent
+   * from any page) and `defaults` come empty. The total is `X-Total-Count`.
+   */
+  getUsagePricesPage(query: { limit: number; offset: number; q?: string; sort?: string }): Observable<UsagePricesPage> {
+    let params = new HttpParams().set('limit', query.limit).set('offset', query.offset);
+    if (query.q) params = params.set('q', query.q);
+    if (query.sort) params = params.set('sort', query.sort);
+    return this.http.get<UsagePrices>(`${this.base}/usage/prices`, { params, observe: 'response', context: new HttpContext().set(SKIP_ERROR_TOAST, true) }).pipe(
+      map((res) => {
+        const prices = res.body as UsagePrices;
+        const total = Number(res.headers.get('X-Total-Count'));
+        return { items: prices.effective, total: res.headers.has('X-Total-Count') && Number.isFinite(total) ? total : prices.effective.length, prices };
+      }),
+    );
   }
 
   /** Replaces the prices the person set (an empty list goes back to the table that ships). The caller explains a 400. */
@@ -852,9 +876,9 @@ export class ApiService {
   }
 
   deleteProvider(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/providers/${encodeURIComponent(id)}`, {
+    return this.blocking($localize`:@@busy.deleteProvider:Deleting the provider…`, this.http.delete<void>(`${this.base}/providers/${encodeURIComponent(id)}`, {
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
-    });
+    }));
   }
 
   /** Lists the provider's models; saves nothing. */
@@ -969,12 +993,12 @@ export class ApiService {
 
   /** Imports the state kept in files: every entity not imported yet, or the one named (again, whatever its state). The card explains `404` and `409`. */
   importData(entity?: string): Observable<DataImportAnswer> {
-    return this.http.post<DataImportAnswer>(`${this.base}/data/import`, entity === undefined ? {} : { entity }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+    return this.blocking($localize`:@@busy.importData:Importing the data…`, this.http.post<DataImportAnswer>(`${this.base}/data/import`, entity === undefined ? {} : { entity }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
 
   /** Deletes the state files of the entities named, all or nothing. The card explains `404` and `409`. */
   cleanLegacyData(entities: string[]): Observable<DataCleanAnswer> {
-    return this.http.post<DataCleanAnswer>(`${this.base}/data/legacy/clean`, { entities }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+    return this.blocking($localize`:@@busy.cleanData:Cleaning the old data…`, this.http.post<DataCleanAnswer>(`${this.base}/data/legacy/clean`, { entities }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
 
   /**
@@ -1196,12 +1220,12 @@ export class ApiService {
   /** Deletes one finished run from the history; its files are kept unless `deleteFiles`. */
   deleteRun(id: string, deleteFiles = false): Observable<void> {
     const params = deleteFiles ? '?delete_files=true' : '';
-    return this.http.delete<void>(`${this.base}/runs/${id}${params}`);
+    return this.blocking($localize`:@@busy.deleteRuns:Deleting from the history…`, this.http.delete<void>(`${this.base}/runs/${id}${params}`));
   }
 
   /** Deletes finished runs by ids or by filter; active runs are skipped and reported. */
   deleteRuns(req: RunsDeleteRequest): Observable<RunsDeleteResult> {
-    return this.http.post<RunsDeleteResult>(`${this.base}/runs/delete`, req);
+    return this.blocking($localize`:@@busy.deleteRuns:Deleting from the history…`, this.http.post<RunsDeleteResult>(`${this.base}/runs/delete`, req));
   }
 
   cancelRun(id: string): Observable<{ run: Run }> {
@@ -1219,7 +1243,7 @@ export class ApiService {
   }
 
   cleanProjectStorage(projectId: string, parts: string[]): Observable<StorageCleanResult> {
-    return this.http.post<StorageCleanResult>(`${this.base}/projects/${projectId}/storage/clean`, { parts });
+    return this.blocking($localize`:@@busy.cleanStorage:Cleaning the storage of the project…`, this.http.post<StorageCleanResult>(`${this.base}/projects/${projectId}/storage/clean`, { parts }));
   }
 
   // --- project review ---------------------------------------------------------
@@ -1242,11 +1266,11 @@ export class ApiService {
   }
 
   deleteReview(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/reviews/${id}`);
+    return this.blocking($localize`:@@busy.deleteReview:Deleting the review…`, this.http.delete<void>(`${this.base}/reviews/${id}`));
   }
 
   deleteReviews(req: ReviewsDeleteRequest): Observable<{ deleted: number; skipped_active: string[] }> {
-    return this.http.post<{ deleted: number; skipped_active: string[] }>(`${this.base}/reviews/delete`, req);
+    return this.blocking($localize`:@@busy.deleteReview:Deleting the review…`, this.http.post<{ deleted: number; skipped_active: string[] }>(`${this.base}/reviews/delete`, req));
   }
 
   createFinding(reviewId: string, body: FindingRequest): Observable<Finding> {
@@ -1324,7 +1348,7 @@ export class ApiService {
 
   /** Reads the projects again for audio put or removed by hand. It may take a while. */
   rescanLibrary(): Observable<RescanResult> {
-    return this.http.post<RescanResult>(`${this.base}/library/rescan`, {}, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+    return this.blocking($localize`:@@busy.rescan:Scanning the library…`, this.http.post<RescanResult>(`${this.base}/library/rescan`, {}, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
 
   listPlaylists(): Observable<LibraryPlaylistSummary[]> {
@@ -1347,7 +1371,7 @@ export class ApiService {
   }
 
   deletePlaylist(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/library/playlists/${encodeURIComponent(id)}`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+    return this.blocking($localize`:@@busy.deleteList:Deleting the list…`, this.http.delete<void>(`${this.base}/library/playlists/${encodeURIComponent(id)}`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
 
   // --- environment -------------------------------------------------------------
@@ -1418,19 +1442,19 @@ export class ApiService {
    * to the field by the caller, so the generic error snackbar is skipped.
    */
   saveToken(service: TokenService, token: string): Observable<void> {
-    return this.http.put<void>(`${this.base}/tokens/${service}`, { token }, {
+    return this.blocking($localize`:@@busy.saveToken:Saving the token…`, this.http.put<void>(`${this.base}/tokens/${service}`, { token }, {
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
-    });
+    }));
   }
 
   removeToken(service: TokenService): Observable<void> {
-    return this.http.delete<void>(`${this.base}/tokens/${service}`, {
+    return this.blocking($localize`:@@busy.removeToken:Removing the token…`, this.http.delete<void>(`${this.base}/tokens/${service}`, {
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
-    });
+    }));
   }
 
   deleteAsset(kind: AssetKind, name: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/assets/${kind}/${encodeURIComponent(name)}`);
+    return this.blocking($localize`:@@busy.deleteFile:Deleting the file…`, this.http.delete<void>(`${this.base}/assets/${kind}/${encodeURIComponent(name)}`));
   }
 
   createDownload(req: DownloadRequest): Observable<{ download: DownloadRecord }> {

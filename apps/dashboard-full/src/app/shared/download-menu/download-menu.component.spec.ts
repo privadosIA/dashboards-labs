@@ -44,4 +44,9 @@ describe('DownloadMenuComponent', () => {
     const text = mount('/a.png', { label: 'final.mp4' });
     expect(text.nativeElement.querySelector('[data-testid=dl]').textContent).toContain('final.mp4');
   });
+  it('saves a file at another origin from memory: its two links carry the save-link directive', async () => {
+    const { plain, strip } = await items(mount('http://192.168.50.180:4666/api/projects/p/artifacts/out/a.png?ticket=t', { name: 'a' }));
+    expect(plain.hasAttribute('appsavelink')).toBe(true);
+    expect(strip.hasAttribute('appsavelink')).toBe(true);
+  });
 });

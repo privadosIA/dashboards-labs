@@ -5,22 +5,32 @@
     <a class="new" data-testid="new-animation" [routerLink]="link('new')">{{ common.nav.new }}</a>
   </header>
 
-  <app-load-example />
+  <app-load-example (changed)="pager.reload()" />
 
   @if (refused()) {
     <p class="refused" role="alert" data-testid="refused">{{ refused() }}</p>
   }
 
-  @if (pieces() === null) {
+  @if (pager.failure()) {
+    <p class="refused" role="alert" data-testid="load-failed">
+      {{ failed() }}
+      <button type="button" data-testid="retry" (click)="pager.reload()">{{ common.retry }}</button>
+    </p>
+  }
+
+  @if (!pager.loaded()) {
     <app-list-loading [label]="common.loading" />
-  } @else if (pieces()!.length === 0) {
+  } @else if (pager.total() === 0 && !pager.search().trim() && !pager.failure() && !pager.filters().state) {
     <div class="notice" data-testid="empty">
       <p>{{ t.empty }}</p>
       <p class="hint">{{ t.emptyHint }} <a [routerLink]="link('songs')">{{ common.nav.songs }}</a></p>
     </div>
-  } @else {
-    <app-list-filter [label]="common.filters.state" [options]="chips()" [(value)]="state" [searchLabel]="common.filters.searchPieces" [(query)]="query" />
-    <lab-paged-list listId="motion-pieces" [data]="pieces()!" [lang]="lang" [filter]="match()" [emptyFilterText]="common.filters.none">
+  } @else if (pager.total() > 0 || pager.search().trim() || pager.filters().state) {
+    <app-list-filter [label]="common.filters.state" [options]="chips()" [value]="chosen()" (valueChange)="choose($event)" [searchLabel]="common.filters.searchPieces" [query]="pager.search()" (queryChange)="pager.setSearch($event)" />
+    @if (pager.loading()) {
+      <p class="hint" role="status" data-testid="reading">{{ common.loading }}</p>
+    }
+    <lab-paged-list listId="motion-pieces" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang">
       <ng-template let-page>
         <ul class="list">
           @for (p of page; track p.id) {
@@ -29,5 +39,8 @@
         </ul>
       </ng-template>
     </lab-paged-list>
+    @if (pager.total() === 0) {
+      <p class="hint" role="status" data-testid="no-match">{{ common.filters.none }}</p>
+    }
   }
 </section>

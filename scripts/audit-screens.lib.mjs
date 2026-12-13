@@ -48,7 +48,7 @@ export const FORM_PLAN = {
       { name: 'model-entry', path: '/projects/demo-modelos/models3d', steps: [{ wait: 900 }] },
       // the videoclip of a song of the library: the Chop step and, once chopped, the Project step with a row for each piece
       { name: 'videoclip-chop', path: '/videoclip/song/demo-musica/track-1/0', steps: [{ wait: 700 }, { click: '[data-testid="step-chop"]' }, { wait: 400 }] },
-      { name: 'videoclip-project', path: '/videoclip/song/demo-musica/track-1/0', steps: [{ wait: 700 }, { click: '[data-testid="step-chop"]' }, { wait: 400 }, { click: '[data-testid="chop-run"]' }, { wait: 900 }, { click: '[data-testid="step-project"]' }, { wait: 900 }] },
+      { name: 'videoclip-project', path: '/videoclip/song/demo-musica/track-1/0', steps: [{ wait: 700 }, { click: '[data-testid="step-chop"]' }, { wait: 400 }, { click: '[data-testid="chop-run"]' }, { wait: 900 }, { click: '[data-testid="step-treatment"]' }, { wait: 400 }, { click: '[data-testid="treatment-write"]' }, { wait: 1500 }, { click: '[data-testid="treatment-approve"]' }, { wait: 900 }, { click: '[data-testid="step-project"]' }, { wait: 900 }] },
     ],
   },
 };

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -14,10 +15,11 @@ import { firstValueFrom } from 'rxjs';
 import { Finding, Fix, FixKind, Review, ReviewDetail, ReviewSummary, Scene } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { EnvironmentStore } from '../../core/environment.store';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PanelComponent } from '../../shared/panel/panel.component';
+import { ProjectMenuComponent } from '../../shared/project-menu/project-menu.component';
 import { ProviderBadgeComponent } from '../../shared/provider-badge/provider-badge.component';
 import { AvailabilityStore } from '../../core/availability.store';
 
@@ -54,6 +56,7 @@ function remembered(): string {
     ProviderBadgeComponent,
     PageHeaderComponent,
     PanelComponent,
+    ProjectMenuComponent,
     EmptyStateComponent,
     MatButtonModule,
     MatCheckboxModule,
@@ -74,6 +77,7 @@ export class ReviewPageComponent implements OnInit, OnDestroy {
 
   private readonly api = inject(ApiService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly snack = inject(MatSnackBar);
   protected readonly env = inject(EnvironmentStore);
 
@@ -371,7 +375,7 @@ export class ReviewPageComponent implements OnInit, OnDestroy {
 
   protected async deleteReview(r: ReviewSummary): Promise<void> {
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@review.deleteTitle:Delete the review`,
         message: $localize`:@@review.deleteMsg:Review ${r.id}:id: will be deleted with its findings and its frames. The clips and the video are not touched.`,
         confirmLabel: $localize`:@@review.deleteConfirm:Delete review`,
@@ -392,7 +396,7 @@ export class ReviewPageComponent implements OnInit, OnDestroy {
     const n = this.reviews().filter((r) => r.state !== 'analyzing').length;
     if (n === 0) return;
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@review.deleteAllTitle:Delete the reviews`,
         message: $localize`:@@review.deleteAllMsg:${n}:n: reviews of this project will be deleted with their findings and frames.`,
         confirmLabel: $localize`:@@review.deleteAllConfirm:Delete all`,

@@ -58,7 +58,7 @@
                   }
                 </select>
               </label>
-              <button type="button" class="ctl danger" data-testid="animate-remove" [disabled]="locked()" (click)="removeFrame(row.def)">{{ t.removeKeyframe }}</button>
+              <button type="button" class="ctl danger" data-testid="animate-remove" [disabled]="locked()" [labConfirmDelete]="removeAsk(false)" (confirmed)="removeFrame(row.def)">{{ t.removeKeyframe }}</button>
             </div>
           }
           <button type="button" class="ctl add" data-testid="animate-add" [disabled]="locked()" (click)="add(row.def, row)">◆ + {{ row.shown }}</button>
@@ -69,7 +69,7 @@
       <p class="meta" data-testid="animate-why">{{ t.why }}</p>
     }
     @if (hasAny()) {
-      <button type="button" class="ctl danger" data-testid="animate-remove-all" [disabled]="locked()" (click)="removeAll()">{{ t.removeAll }}</button>
+      <button type="button" class="ctl danger" data-testid="animate-remove-all" [disabled]="locked()" [labConfirmDelete]="removeAsk(true)" (confirmed)="removeAll()">{{ t.removeAll }}</button>
     }
   </section>
 }

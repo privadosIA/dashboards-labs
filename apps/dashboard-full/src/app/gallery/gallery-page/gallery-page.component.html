@@ -122,12 +122,12 @@
             </details>
           }
           @if (differs(e)) {
-            <p class="song__note" i18n="@@gallery.lyricsDiffer">The model changed the lyrics you asked for.</p>
+            <p class="song__note" data-testid="gallery-lyrics-differ" i18n="@@gallery.lyricsDiffer">The model changed the lyrics you asked for.</p>
           }
           @if (phone()) {
             <button mat-icon-button type="button" (click)="openFileSheet(fileName(e), songUrl(e), fileName(e), true)" i18n-aria-label="@@gallery.actions" aria-label="Actions" data-testid="gallery-song-actions"><mat-icon>more_vert</mat-icon></button>
           } @else {
-          <a class="song__download" [href]="songUrl(e)" [attr.download]="fileName(e)" data-testid="gallery-song-download">
+          <a class="song__download" appSaveLink [href]="songUrl(e)" [attr.download]="fileName(e)" data-testid="gallery-song-download">
             <mat-icon inline>download</mat-icon>
             <ng-container i18n="@@gallery.download">Download</ng-container>
           </a>
@@ -250,11 +250,11 @@
                 <mat-icon>receipt_long</mat-icon>
                 <ng-container i18n="@@share.withRecipe">Share with its recipe</ng-container>
               </button>
-              <a mat-menu-item [href]="imageUrl(img)" [attr.download]="img.scene_id" data-testid="gallery-image-download">
+              <a mat-menu-item appSaveLink [href]="imageUrl(img)" [attr.download]="img.scene_id" data-testid="gallery-image-download">
                 <mat-icon>download</mat-icon>
                 <ng-container i18n="@@gallery.download">Download</ng-container>
               </a>
-              <a mat-menu-item [href]="stripped(imageUrl(img))" [attr.download]="img.scene_id" data-testid="gallery-image-download-strip">
+              <a mat-menu-item appSaveLink [href]="stripped(imageUrl(img))" [attr.download]="img.scene_id" data-testid="gallery-image-download-strip">
                 <mat-icon>hide_source</mat-icon>
                 <ng-container i18n="@@download.noMetadata">Download without metadata</ng-container>
               </a>

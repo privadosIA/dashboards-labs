@@ -127,6 +127,9 @@
     <app-diffrhythm2-card [diffrhythm2]="diffrhythm2()" (changed)="diffrhythm2.set($event)" />
     <app-clap-card />
   }
+  @case ('video') {
+    <app-video-vision-card />
+  }
   @case ('data') {
     <app-database-card />
     <app-data-card />

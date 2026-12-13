@@ -14,10 +14,14 @@
 //   song      Veritmo, a song (MP3/WAV/FLAC/Ogg)        model3d   Veritmo, a GLB                  graphic   Veritmo, a graphic (a WebP picture)
 //   piece     a piece chopped from a song: `again` is refused, chop the song again
 //   install, installfull, installbad, installok   a picture whose answer carries a plan to get what it needs (see `import-install.mjs`)
+// A ComfyUI workflow saved as `.json` is read by its content (see `workflowCase`): the API format (or `{"prompt": graph}`) answers like `comfyui`; the editor format (nodes and
+// links, subgraphs too) cannot be made again but, when it names models with an address (`properties.models`), answers `kind: workflow` with `refused`, `models` and the plan
+// to download them (see `workflowPlan` in `import-install.mjs`) and is 422 when it names none; any other JSON is 415, a graph over 4 MiB is 422.
 // Anything else that is one of the kinds the server reads has no recipe (422); another kind of file is 415; over 512 MB is 413.
 import { H3_LICENCE_ID, licencesState } from './licences.mjs';
 
 export const MAX_FILE_BYTES = 512 * 1024 * 1024;
+export const MAX_WORKFLOW_BYTES = 4 * 1024 * 1024;
 export const LEVELS = ['full', 'dataset', 'basic', 'none'];
 const MARKER = /VERITMO-MOCK:([a-z0-9]+)/;
 
@@ -30,6 +34,50 @@ const at = (b, from, text) => b.length >= from + text.length && b.subarray(from,
 export const isOpenable = (b) =>
   isPng(b) || isMp4(b) || (at(b, 0, 'RIFF') && (at(b, 8, 'WEBP') || at(b, 8, 'WAVE'))) || (b.length >= 4 && b.readUInt32BE(0) === 0x1a45dfa3) ||
   at(b, 0, 'ID3') || (b.length >= 2 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0) || at(b, 0, 'fLaC') || at(b, 0, 'OggS') || at(b, 0, 'glTF');
+
+const isNode = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && typeof v.class_type === 'string' && v.inputs !== null && typeof v.inputs === 'object';
+/** A graph in ComfyUI's API format: an object whose keys are node ids, each with a `class_type` and its `inputs`. */
+const isApiGraph = (g) => g !== null && typeof g === 'object' && !Array.isArray(g) && Object.keys(g).length > 0 && Object.values(g).every(isNode);
+
+/** The models an editor-format workflow names with an address (`properties.models` of each node, also inside its subgraphs): `{name, url, directory}`, each once. */
+export function namedModels(doc) {
+  const found = new Map();
+  const walk = (nodes) => {
+    for (const node of Array.isArray(nodes) ? nodes : []) {
+      for (const m of Array.isArray(node?.properties?.models) ? node.properties.models : []) {
+        if (m && typeof m.name === 'string' && typeof m.url === 'string' && m.url) found.set(m.name, { name: m.name, url: m.url, directory: typeof m.directory === 'string' ? m.directory : '' });
+      }
+    }
+  };
+  walk(doc.nodes);
+  for (const sub of Array.isArray(doc.definitions?.subgraphs) ? doc.definitions.subgraphs : []) walk(sub?.nodes);
+  return [...found.values()];
+}
+
+/**
+ * A ComfyUI workflow in `.json`, read by its content like the server does. Null when the bytes do not start like a JSON document (a binary file the mock does not read);
+ * otherwise `{ kase: 'comfyui' }` for a graph in the API format (also wrapped as `{"prompt": graph}`), `{ kase: 'workflow', models }` for an editor-format one that names models, or the answer to give instead (an error).
+ */
+export function workflowCase(data) {
+  const first = data.subarray(0, 64).toString('latin1').trimStart()[0];
+  if (first !== '{' && first !== '[') return null;
+  if (data.length > MAX_WORKFLOW_BYTES) return { error: err(422, 'validation_failed', 'this ComfyUI workflow is larger than 4 MiB, which is more than Veritmo reads') };
+  let doc;
+  try {
+    doc = JSON.parse(data.toString('utf8'));
+  } catch {
+    doc = undefined;
+  }
+  if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
+    if (isApiGraph(doc.prompt) || isApiGraph(doc)) return { kase: 'comfyui' };
+    if (Array.isArray(doc.nodes) && 'links' in doc) {
+      const models = namedModels(doc);
+      if (models.length) return { kase: 'workflow', models };
+      return { error: err(422, 'validation_failed', 'this is a ComfyUI workflow in the editor format (nodes and links), which Veritmo cannot read: save it again in ComfyUI with «Save (API format)» and open that file') };
+    }
+  }
+  return { error: err(415, 'invalid_request', 'this JSON file is not a ComfyUI workflow: Veritmo opens a workflow saved with «Save (API format)» (an object of nodes, each with its class_type and inputs)') };
+}
 
 /** The bytes of the `file` part of a multipart form, or null when there is none. */
 function filePart(buffer, type) {
@@ -47,6 +95,10 @@ function filePart(buffer, type) {
   }
   return null;
 }
+
+const WORKFLOW_REFUSED = 'a ComfyUI workflow in the editor format cannot be made again as a project (its settings are saved by position, not by name): save it with «Save (API format)» for that; the models it names can be downloaded';
+/** What a model is for in a workflow, from the folder ComfyUI keeps it in. */
+export const roleOf = (directory) => ({ loras: 'lora', vae: 'vae', text_encoders: 'text_encoder', clip: 'text_encoder', diffusion_models: 'diffusion_model', unet: 'diffusion_model', checkpoints: 'checkpoint' })[directory] ?? directory ?? '';
 
 const PARAMETERS = 'a grey cat asleep on a windowsill, soft morning light\nNegative prompt: blurry, text\nSteps: 28, CFG scale: 6, Seed: 12345, Size: 768x512, Model: v1-5-pruned-emaonly';
 const RECIPE = (kind, model) => ({ v: 1, kind, mode: 'images', project: 'gato', engine: 'comfy-sd', model, settings: { seed: 12345, steps: 28, cfg: 6, width: 768, height: 512 } });
@@ -124,8 +176,19 @@ export function recipeHandlers({ db, readDataset, installPlan = () => null }) {
     else if (type.startsWith('multipart/form-data') && body?.buffer) data = filePart(body.buffer, type);
     if (!data) return err(400, 'invalid_request', 'send the file as the body with Content-Type: application/octet-stream, or as the "file" part of a multipart form');
     if (data.length > MAX_FILE_BYTES) return err(413, 'payload_too_large', 'the file is larger than 512 MB');
-    if (!isOpenable(data)) return err(415, 'unsupported_media_type', 'only a picture (PNG, WebP), a video (MP4, MOV, WebM, MKV), a song (MP3, WAV, FLAC, Ogg), a 3D model (GLB) or a graphic Veritmo makes is opened');
-    const kase = MARKER.exec(data.toString('latin1'))?.[1];
+    const workflow = isOpenable(data) ? null : workflowCase(data);
+    if (workflow?.error) return workflow.error;
+    if (!workflow && !isOpenable(data)) return err(415, 'unsupported_media_type', 'only a picture (PNG, WebP), a video (MP4, MOV, WebM, MKV), a song (MP3, WAV, FLAC, Ogg), a 3D model (GLB) or a graphic Veritmo makes is opened');
+    if (workflow?.kase === 'workflow') {
+      const install = installPlan('workflow', { ...workflow, roleOf });
+      const left = new Map((install?.install.install ?? []).map((i) => [i.name, i]));
+      const models = workflow.models.map((m) => {
+        const item = left.get(m.name);
+        return !item ? { file: m.name, role: roleOf(m.directory), state: 'present' } : { file: m.name, role: roleOf(m.directory), state: item.licence ? 'licence' : 'missing', ...(item.licence ? { licence: item.licence } : {}) };
+      });
+      return [200, { source: 'comfyui', kind: 'workflow', parameters: '', models, differs: false, again: '', refused: WORKFLOW_REFUSED, ...(install ?? {}) }];
+    }
+    const kase = workflow?.kase ?? MARKER.exec(data.toString('latin1'))?.[1];
     const found = plan(kase, { db });
     if (!found) return err(422, 'validation_failed', 'the file carries no recipe: it was not made by Veritmo or ComfyUI, or its owner chose not to write it');
     const { refusedUnless, noRecipe, ...answer } = found;

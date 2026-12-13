@@ -13,7 +13,7 @@
         <mat-icon>content_copy</mat-icon>
         <ng-container i18n="@@m3p.duplicate">Duplicate</ng-container>
       </button>
-      <button mat-button type="button" class="danger" data-testid="entry-remove" (click)="remove.emit()">
+      <button mat-button type="button" class="danger" data-testid="entry-remove" [labConfirmDelete]="removeRequest()" (confirmed)="remove.emit()">
         <mat-icon>delete</mat-icon>
         <ng-container i18n="@@m3p.remove">Remove</ng-container>
       </button>

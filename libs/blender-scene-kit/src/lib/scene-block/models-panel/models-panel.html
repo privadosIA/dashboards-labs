@@ -41,18 +41,12 @@
           }
         </div>
         <div class="actions">
-          @if (confirming() === model.name) {
-            <span class="note" role="alert">{{ t.removeAsk(model.name) }}</span>
-            <button mat-flat-button type="button" data-testid="model-remove-yes" [disabled]="busy()" (click)="remove(model.name)">{{ t.removeYes }}</button>
-            <button mat-button type="button" data-testid="model-remove-no" (click)="confirming.set(null)">{{ t.removeNo }}</button>
-          } @else {
-            <button mat-stroked-button type="button" data-testid="model-place" [disabled]="!canPlace() || busy()" [title]="canPlace() ? '' : t.needScene" (click)="place1(model)">
-              <mat-icon>add_circle</mat-icon>{{ t.place }}
-            </button>
-            <button mat-button type="button" data-testid="model-remove" [disabled]="busy()" (click)="confirming.set(model.name)">
-              <mat-icon>delete</mat-icon>{{ t.remove }}
-            </button>
-          }
+          <button mat-stroked-button type="button" data-testid="model-place" [disabled]="!canPlace() || busy()" [title]="canPlace() ? '' : t.needScene" (click)="place1(model)">
+            <mat-icon>add_circle</mat-icon>{{ t.place }}
+          </button>
+          <button mat-button type="button" data-testid="model-remove" [disabled]="busy()" [labConfirmDelete]="removeRequest(model.name)" (confirmed)="remove(model.name)">
+            <mat-icon>delete</mat-icon>{{ t.remove }}
+          </button>
         </div>
       </li>
     }

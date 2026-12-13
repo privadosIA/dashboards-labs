@@ -20,6 +20,20 @@
       @if (item.for?.length) {
         <span class="item__for" i18n="@@recipe.install.for">For {{ item.for?.join(', ') }}</span>
       }
+      @if (item.role) {
+        <span class="item__meta" data-testid="install-role"><mat-icon aria-hidden="true">label</mat-icon><ng-container i18n="@@recipe.install.roleIs">Used as: {{ roleName(item.role) }}</ng-container></span>
+      }
+      @if (item.licence_name) {
+        <span class="item__meta" data-testid="install-licence-name">
+          <mat-icon aria-hidden="true">gavel</mat-icon>
+          <ng-container i18n="@@recipe.install.licenceIs">Licence:</ng-container>
+          @if (link(item.licence_url); as url) {
+            <a class="item__link" [href]="url" target="_blank" rel="noopener noreferrer">{{ item.licence_name }}</a>
+          } @else {
+            {{ item.licence_name }}
+          }
+        </span>
+      }
       @if (item.differs) {
         <span class="item__for" data-testid="install-differs" i18n="@@recipe.install.differs">The catalog file is not byte for byte the one it was made with.</span>
       }

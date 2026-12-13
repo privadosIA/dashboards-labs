@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
@@ -73,7 +74,7 @@ async function setup(options: { features?: string[]; track?: boolean; clip?: boo
     saveProblem(): string;
     clock: { seek(t: number): void };
     onSelectVideo(id: string | null): void;
-    onRemoveVideo(id: string): void;
+    onRemoveVideo(id: string): Promise<void>;
     onPickVideoGap(gap: { start: number; end: number }): void;
     onCutVideo(cut: { item: string; at: number }): void;
     onJoinVideo(join: { first: string; second: string }): void;
@@ -127,7 +128,8 @@ describe('EditorPage, the video track', () => {
     expect(page.selectedVideo()).toBe('v1');
     expect(page.selection()).toEqual({ piece: page.doc().script.pieces[0].id });
     await settle(() => expect(q('video-block')).not.toBeNull());
-    page.onRemoveVideo('v1');
+    void page.onRemoveVideo('v1');
+    await answerConfirm('yes');
     await settle(() => expect(page.doc().script.video).toBeUndefined());
     expect(page.selectedVideo()).toBeNull();
     expect(page.store().canUndo()).toBe(true);

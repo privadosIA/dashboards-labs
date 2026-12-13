@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { MOTION_EDIT_OPTIONS } from '../../core/options';
 import { firstValueFrom } from 'rxjs';
 import type { Catalog, PieceDetail, ScriptPiece } from '@lab/animation-core';
@@ -154,6 +155,7 @@ describe('Inspector, a piece', () => {
     expect(lines.some((l) => l.text === 'My own words')).toBe(true);
 
     (el.querySelector('[data-testid="remove-line"]') as HTMLButtonElement).click();
+    await answerConfirm('yes');
     expect(after().script.pieces[0].lines!.length).toBe(lines.length - 1);
   });
 
@@ -208,6 +210,7 @@ describe('Inspector, a piece', () => {
     expect(after().script.pieces[0].with!.map((w) => w.part)).toEqual(['toggle', 'counter', 'parallax-cards']);
     expect(el.querySelector('select.add-extra')).toBeNull();
     (el.querySelectorAll('[data-testid="remove-extra"]')[0] as HTMLButtonElement).click();
+    await answerConfirm('yes');
     expect(after().script.pieces[0].with!.map((w) => w.part)).toEqual(['counter', 'parallax-cards']);
   });
 

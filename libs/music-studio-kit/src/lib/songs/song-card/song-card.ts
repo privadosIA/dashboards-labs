@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { RouterLink } from '@angular/router';
 import { TicketService } from '@lab/server-connection';
 
@@ -13,7 +14,7 @@ import { parseTags } from '../../song/style';
 /** One song of the history: what it is, where it is, and what can be done with it. It decides nothing: the panel listens. */
 @Component({
   selector: 'app-song-card',
-  imports: [RouterLink],
+  imports: [ConfirmDelete, RouterLink],
   templateUrl: './song-card.html',
   styleUrl: './song-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,4 +53,9 @@ export class SongCard {
     const s = this.state();
     return s.phase === 'queued' && s.position ? this.t.songs.queuedAt.replace('{n}', String(s.position)) : this.t.songs.queued;
   });
+
+  /** What the shared confirmation asks before the song is deleted from the server. */
+  protected removeRequest(): ConfirmRequest {
+    return { thing: this.song().title, noun: this.t.confirm.noun };
+  }
 }

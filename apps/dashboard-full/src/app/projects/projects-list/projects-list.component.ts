@@ -5,7 +5,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { HttpErrorResponse } from '@angular/common/http';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DfCellDirective, DynamicFormComponent } from '@core/dynamic-forms';
@@ -25,7 +24,7 @@ import { easyConfigForNewProject, machineOf } from '../../editor/auto-plan';
 import { applyEditEntry, applyStyleEntry, applyTier, loadOverrides, pickEditEntry, pickStyleEntry } from '../../editor/quality-tiers';
 import { ClientChipsComponent } from '../../shared/client-chips/client-chips.component';
 import { isAnimation, projectKindLabel } from '../../shared/project-kind';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { ProjectDeleteService } from '../../shared/project-delete/project-delete.service';
 import { schemaFor } from '../../shared/dynamic/schema-loader';
 import { BytesPipe } from '../../shared/pipes/bytes.pipe';
 import { ProjectDetailsData, ProjectDetailsDialogComponent } from '../project-details-dialog/project-details-dialog.component';
@@ -130,6 +129,7 @@ export class ProjectsListComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly api = inject(ApiService);
   private readonly snack = inject(MatSnackBar);
+  private readonly deleter = inject(ProjectDeleteService);
   protected readonly availability = inject(AvailabilityStore);
   private readonly library = inject(ServerModelLibrary);
   /** The server has the 3D service (its engines answer): only then a project that makes 3D models is offered, because it could not be run otherwise. */
@@ -473,26 +473,9 @@ export class ProjectsListComponent implements OnInit {
   protected readonly isAnimation = isAnimation;
   protected readonly kindLabel = projectKindLabel;
 
+  /** The delete is the shared one (the pages inside a project use it too): the same question, the same call and the same refusals. */
   protected async deleteProject(p: ProjectSummary): Promise<void> {
-    const animation = isAnimation(p.kind);
-    const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
-        title: $localize`:@@projects.deleteTitle:Delete “${p.id}:project:”`,
-        message: animation
-          ? $localize`:@@projects.deleteAnimationMessage:The animation “${p.id}:project:” will be deleted with its script, its design and its renders. This cannot be undone.`
-          : $localize`:@@projects.deleteMessage:The project “${p.id}:project:” will be deleted with its scenes.yaml and its tmp/ (cache and intermediates) and out/ (results and the clips kept for each scene) folders. This cannot be undone.`,
-        confirmLabel: animation ? $localize`:@@projects.deleteAnimationAction:Delete animation` : $localize`:@@projects.deleteAction:Delete project`,
-        destructive: true,
-      }),
-    );
-    if (!ok) return;
-    try {
-      await this.store.remove(p.id, p.kind);
-    } catch (err) {
-      // The notice of the error interceptor skips the music motion routes (their screens say the reason), so an animation says it here.
-      if (!animation) throw err;
-      this.snack.open((err as HttpErrorResponse)?.error?.error?.message ?? $localize`:@@projects.deleteAnimationFailed:The animation could not be deleted.`, $localize`:@@projects.exportClose:Close`, { duration: 8000 });
-    }
+    await this.deleter.confirmAndDelete(p);
   }
 
   protected async openPackageImport(): Promise<void> {

@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { TicketService } from '@lab/server-connection';
@@ -75,6 +76,7 @@ describe('ImportHostsCardComponent', () => {
   it('removes a host saving the list without it', async () => {
     const { http, q, settle, changed } = mount(['a.example.org', 'b.example.org']);
     (q('import-host-a.example.org')?.querySelector('button') as HTMLButtonElement).click();
+    await answerConfirm('yes');
     const req = http.expectOne('/api/settings');
     expect(req.request.body).toEqual({ import_hosts: ['b.example.org'] });
     req.flush({ ollama: {}, import_hosts: ['b.example.org'] });
@@ -82,9 +84,10 @@ describe('ImportHostsCardComponent', () => {
     expect(changed).toHaveBeenCalledWith(['b.example.org']);
   });
 
-  it('empties the list with [] when the last one is removed', () => {
+  it('empties the list with [] when the last one is removed', async () => {
     const { http, q } = mount(['a.example.org']);
     (q('import-host-a.example.org')?.querySelector('button') as HTMLButtonElement).click();
+    await answerConfirm('yes');
     const req = http.expectOne('/api/settings');
     expect(req.request.body).toEqual({ import_hosts: [] });
     req.flush({ ollama: {}, import_hosts: [] });

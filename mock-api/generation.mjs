@@ -148,7 +148,8 @@ export function generationHandlers({ db, save, ts, speed }) {
   return {
     'GET /api/generation/options': () => {
       const options = fx.generationOptions();
-      return [200, { ...options, video: videoOptionsOf(db, options.video), image_models: imageModelsOf(db, fx.IMAGE_MODELS) }];
+      const models = imageModelsOf(db, fx.IMAGE_MODELS);
+      return [200, { ...options, video: videoOptionsOf(db, options.video), image_models: process.env.MOCK_CAST_MODELS === 'none' ? models.map((m) => ({ ...m, text_to_image: false })) : models }];
     },
 
     'POST /api/generations': ({ body }) => {

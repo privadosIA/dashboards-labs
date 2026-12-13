@@ -1,0 +1,30 @@
+@let d = detected();
+@if (d.unclear) {
+  <div class="detected detected--unclear" role="status" data-testid="detected-unclear">
+    <p class="detected__line">
+      <mat-icon aria-hidden="true">help</mat-icon>
+      <span i18n="@@detected.unclear">It is not clear which language is sung. Choose it before the lyrics are used.</span>
+    </p>
+    <div class="detected__choices" data-testid="detected-candidates">
+      @for (c of d.candidates; track c.language) {
+        <button mat-stroked-button type="button" class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" [attr.data-testid]="'detected-candidate-' + c.language" (click)="chosen.emit(c.language)">
+          @if (c.percent !== undefined) {
+            <ng-container i18n="@@detected.candidate">{{ c.name }}, {{ c.percent }} %</ng-container>
+          } @else {
+            <ng-container i18n="@@detected.guess">{{ c.name }} (best guess)</ng-container>
+          }
+        </button>
+      }
+    </div>
+    <p class="detected__hint" i18n="@@detected.other">Or choose another one in the language field.</p>
+  </div>
+} @else {
+  <p class="detected detected__line" role="status" data-testid="detected-sentence">
+    <mat-icon aria-hidden="true">translate</mat-icon>
+    @if (levelText(); as level) {
+      <span i18n="@@detected.sentence">Detected language: {{ d.name }} ({{ level }})</span>
+    } @else {
+      <span i18n="@@detected.sentenceNoLevel">Detected language: {{ d.name }}</span>
+    }
+  </p>
+}

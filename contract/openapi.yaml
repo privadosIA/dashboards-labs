@@ -784,7 +784,7 @@ paths:
       tags: [Projects]
       summary: Lyrics of a project audio or video (Whisper)
       description: >-
-        Reads with `whisper-cli`, on this machine and on the CPU, an `.mp3`, a `.wav` or a preserved video from `sources/` and returns the language, the segments with their times and the text. Without `language` the language is detected once at the start and kept for the whole file (`language_detected: true`). It does not carry the previous text from one window to the next, and empty segments or ones containing only musical notes are discarded, as are repetitions of more than 3 identical consecutive lines (`dropped` says how many). A wordless audio answers 200 with an empty `text`. It is a transcription to be reviewed: sung voice is transcribed worse than spoken voice, especially with instruments. Another source or a language that is not an ISO code answer 400; a nonexistent source, 404; while a run is queued or active, 409; an unreadable audio, 422; without `whisper-cli`, without a model, without ffmpeg or without memory, 503; if it takes more than 10 minutes, 504.
+        Reads with `whisper-cli`, on this machine and on the CPU, an `.mp3`, a `.wav` or a preserved video from `sources/` and returns the language, the segments with their times and the text. Without `language` the language is detected first on up to three 30-second windows of the audio that have sound (the loudest stretches, 30 s apart at least, never silence; a file under 30 s is read whole), the language with the highest summed probability wins and the whole file is read in it (`language_detected: true`, `language_confidence` the mean probability of the winner, `language_candidates` each language with its share when the windows disagree); a file the detection cannot read (silent, not a 16 kHz mono WAV) falls back to Whisper detecting it once at the start. With `language` no detection runs and the two extra fields are absent. The word timing of a music-motion piece (`transcribe` of a piece, own songs and own videos) detects the language the same way when none is given, and its notes say so when the detection is not sure. It does not carry the previous text from one window to the next, and empty segments or ones containing only musical notes are discarded, as are repetitions of more than 3 identical consecutive lines (`dropped` says how many). A wordless audio answers 200 with an empty `text`. It is a transcription to be reviewed: sung voice is transcribed worse than spoken voice, especially with instruments. Another source or a language that is not an ISO code answer 400; a nonexistent source, 404; while a run is queued or active, 409; an unreadable audio, 422; without `whisper-cli`, without a model, without ffmpeg or without memory, 503; if it takes more than 10 minutes, 504.
       parameters:
         - { $ref: "#/components/parameters/ProjectId" }
       requestBody:
@@ -807,6 +807,15 @@ paths:
                 properties:
                   language: { type: string }
                   language_detected: { type: boolean }
+                  language_confidence: { type: number, minimum: 0, maximum: 1, description: "Only when the language was detected: the mean probability of the winning language over the windows that chose it. Under 0.6 it is not sure." }
+                  language_candidates:
+                    type: array
+                    description: "Only when the windows disagreed: every language detected with its share of the summed probability, most likely first."
+                    items:
+                      type: object
+                      properties:
+                        language: { type: string }
+                        share: { type: number }
                   text: { type: string, description: The segments joined with line breaks. }
                   segments:
                     type: array
@@ -1028,6 +1037,7 @@ paths:
         - { name: min_rating, in: query, required: false, description: "Only the songs with at least this many stars (1 to 5).", schema: { type: integer, minimum: 1, maximum: 5 } }
         - { name: favorite, in: query, required: false, description: "`true` keeps only the favourites of their projects.", schema: { type: string, enum: ["true"] } }
         - { name: playlist, in: query, required: false, description: "Only the songs of this playlist (`404` if there is none).", schema: { type: string } }
+        - { name: group, in: query, required: false, description: "`track`: the page counts tracks, not songs. Each item is `{project, track_id, title, versions}` with every version of the track that matches the filters (in the order the songs have), `limit` and `offset` take tracks and `X-Total-Count` is how many tracks match; the tracks come newest first (their newest version) unless `sort` says another order, applied to the best version of each (the highest rating, the longest, the first title). A track with no version that matches is not in the answer. Any other value: `400`.", schema: { type: string, enum: [track] } }
         - { name: generator, in: query, required: false, description: "Only the songs this generator made (the `generator` each song carries); `400` for another value. It combines with the rest of the filters and the `X-Total-Count` counts only what it keeps.", schema: { type: string, enum: [ace-step, heartmula, diffrhythm2] } }
       description: A query on the database. Each song is the item `GET /api/library` shows, with `rating` (its stars, absent when it has none). With none of `limit`, `offset`, `sort` and `q` it answers every song, newest first.
       responses:
@@ -1039,8 +1049,12 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/LibrarySong" }
+                oneOf:
+                  - type: array
+                    items: { $ref: "#/components/schemas/LibrarySong" }
+                  - type: array
+                    description: With `group=track`.
+                    items: { $ref: "#/components/schemas/LibraryTrack" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/library/songs/{key}:
@@ -1640,7 +1654,7 @@ paths:
                 way: { type: string, enum: [auto, line, section, fixed], description: "How the song is cut. `auto` (the default) cuts between `min_seconds` and `max_seconds`; `line` makes one piece per sung line (a line whose words were not sung as written has no cut of its own), `section` one per section of the song and `fixed` one every `every_seconds` on the nearest beat. The last three ignore the limits: the size of the pieces is the user's, and a cut closer than half a second to the one before is dropped. Any other value is `422`." }
                 every_seconds: { type: number, description: "The length of a piece for `way: fixed` (1 to 600); required with it, `422` without." }
                 tail: { type: string, enum: [trim, outro], description: "What to do with a silent end of the song (more than 1 s under -50 dBFS): `trim` (the default) leaves it out of the pieces and of the video, `outro` keeps it as the last piece, marked `outro` (several of up to `max_seconds` when it is longer). A silent start is reported in `cut.silence` and kept, so that the words keep their times." }
-                keep_edits: { type: boolean, description: "Keep the cuts made by hand (`.../chop/edit`) in the earlier chop of the song: they go into the new cuts (the ones of the way closer than half a second to them go). Without it the new way replaces them." }
+                keep_edits: { type: boolean, description: "Keep the cuts made by hand (`.../chop/edit`) and the lines corrected by hand (`.../chop/lines`) in the earlier chop of the song: the cuts go into the new cuts (the ones of the way closer than half a second to them go) and the corrections are put back over the lines. Without it the new way replaces them." }
       responses:
         "200": { description: "`{folder, words_piece?, manifest: {version, song, seconds, samples, rate, channels, size, fps, container: mp4|mov, audio_codec: aac|pcm_s16le, preview?, cut: {by: song_map|beats, way: auto|line|section|fixed, edited?, min_seconds, max_seconds, relaxed?, snapped, kinds?, not_heard?: [{line, text, heard: missing|doubtful|squeezed, start, end}], voice_onsets?: {cuts, near, within_seconds}, notes?, silence?: {head_seconds?, tail_seconds?, tail_from_sample?, trimmed?, song_samples, threshold_db}}, checks: {samples, wavs, mp4s, preview}, pieces: [{n, file, audio, start, end, seconds, frames, from_sample, to_sample, section?, cut, snapped?, doubtful?, outro?, lines: [{text, start, end, heard?}], words: [{text, start, end, line}]}]}}`. `from_sample`/`to_sample` are the cut in samples of the song: a piece is `[from_sample, to_sample)`. Every cut is on a frame boundary of `fps` (half a frame from where the cutting put it at most, and never after the start of the word it precedes), so `frames` is the number of video frames of the piece's MP4 and `seconds` is `frames / fps`; with a silent end left out (`cut.silence.trimmed`) the manifest's `seconds` and `samples` are those of the sound (`silence.song_samples` is the whole song); the last piece ends where the song does, its video has the frames that cover its audio and the audio of its MP4 is padded with silence to them (its WAV is not)." }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -1681,6 +1695,51 @@ paths:
                 no_snap: { type: boolean, description: "Put the cut where `at` says, on a frame boundary, instead of at the nearest word start or beat." }
       responses:
         "200": { description: "`{folder, wrote: [file], manifest}`: the manifest as the chop answers it (`cut.edited` is true) and the files this change wrote." }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /api/projects/{id}/songs/{track}/{variant}/chop/lines:
+    post:
+      tags: [Music]
+      summary: Corrects, deletes or adds the lines of a piece of a chopped song by hand
+      description: >-
+        The person hears a piece (`NNN.wav`) and sees that a written line was never sung, was sung otherwise, or that a sung line is not in the lyrics.
+        `op` is `edit` (the text of line `line` of piece `piece`, both from 1, becomes `text`), `delete` (line `line` is taken out of the piece) or `add`
+        (a line `text` is put in the piece after line `after`, 0 to put it first). An edited line keeps its `start` and `end`, and its words (the text split at
+        spaces) share them in proportion to their letters; an added line takes `start` and `end` (both or neither, inside the piece) or the gap between its
+        neighbours (`422` when it is under 0.3 s: give the times). The text is up to 300 letters, its whitespace made single spaces. The corrected or added line
+        is `edited: true` and `heard: yes`; the piece is `doubtful` only if another of its words still is, and `cut.not_heard` (and the note that lists it) loses
+        the lines that were put right or deleted; `cut.lines_edited` is true. A deleted line leaves a gap: the cuts and the piece's length do not change, and a
+        karaoke or subtitle simply skips it. The count of lines can change freely: nothing is spread again. The correction lives in the chop (`pieces.json`, and
+        `lines.json` beside it, which has the corrections to put them back): a cut moved by hand (`chop/edit`) keeps it, a chop with `keep_edits` puts it back
+        over the lines as heard (a deleted line stays deleted), and a chop without it starts from the lines as heard. `chop/project` (`lyrics: karaoke` or
+        `subtitle`) draws the corrected text; a piece whose only doubtful lines were corrected is karaoke again, with a warning that the words of the corrected
+        lines are lit at an even pace. The music-motion piece the words come from is not changed. Only `pieces.json` and `lines.json` are written (no
+        ffmpeg). `404` if the song has not been chopped, `409` while it is being chopped, `422` for a piece or a line that does not exist, an empty or too long
+        text, a wrong `op` or times outside the piece.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectId" }
+        - { name: track, in: path, required: true, schema: { type: string } }
+        - { name: variant, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [op, piece]
+              properties:
+                op: { type: string, enum: [edit, delete, add] }
+                piece: { type: integer, minimum: 1, description: "The number of the piece, from 1." }
+                line: { type: integer, minimum: 1, description: "The line of the piece, from 1 (`edit` and `delete`)." }
+                after: { type: integer, minimum: 0, description: "The line of the piece the new one goes after; 0 puts it first (`add`)." }
+                text: { type: string, maxLength: 300, description: "The text of the line (`edit` and `add`)." }
+                start: { type: number, description: "Seconds in the song where the added line starts; with `end`." }
+                end: { type: number, description: "Seconds in the song where the added line ends; with `start`." }
+      responses:
+        "200": { description: "`{folder, wrote: [pieces.json, lines.json], manifest}`: the manifest as the chop answers it, with `lines: [{text, start, end, heard?, edited?}]` in the pieces and `edited?` in their words." }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -1761,7 +1820,7 @@ paths:
                 cast: { type: array, items: { type: object, properties: { name: { type: string }, description: { type: string }, singer: { type: boolean } } }, description: "The members of the cast. Their reference pictures are made apart (`.../chop/cast/{name}/reference`): a member sent back without `reference` keeps the picture it had, and a change in the cast takes the approval of its pictures (`cast_approved`) back." }
                 approved: { type: boolean }
       responses:
-        "200": { description: "`{folder, direction: {treatment: {logline, look, arc, cast: [{name, description, singer?, reference?, reference_source?}], cast_approved?, by, approved, note?, provider?, model?}, pieces: [{from_sample, to_sample, image_prompt, video_prompt, camera, shot_size, energy, cast, singer_on_camera, continuity_note, by, note?, review?, provider?, model?}]}, written, pieces, review?, fallback?, suggestion?}`: what is written and how many of the `pieces` of the chop have prompts. `image_prompt` ends with the style of the treatment, put there once by Veritmo. `review` lists the faults the checks found (shared tail, the same camera or shot size three times in a row, the same continuity note, the singer on camera without being in the piece, a cast member or a lens size never used, chorus and verse with the same energy) that the model did not put right when asked again; a piece with the same picture as another is asked again naming it and, if it repeats, written by the fallback (`by: fallback`, never with the music prompt of the song). `provider` and `model` say what wrote each piece. In the answer, `review` and `fallback` count those pieces and `suggestion` says to route the assistant task to a larger model." }
+        "200": { description: "`{folder, direction: {treatment: {logline, look, arc, cast: [{name, description, singer?, reference?, reference_source?, reference_model?, reference_prompt?}], cast_approved?, by, approved, note?, provider?, model?}, pieces: [{from_sample, to_sample, image_prompt, video_prompt, camera, shot_size, energy, cast, singer_on_camera, continuity_note, by, note?, review?, provider?, model?}]}, written, pieces, review?, fallback?, suggestion?}`: what is written and how many of the `pieces` of the chop have prompts. `image_prompt` ends with the style of the treatment, put there once by Veritmo. `review` lists the faults the checks found (shared tail, the same camera or shot size three times in a row, the same continuity note, the singer on camera without being in the piece, a cast member or a lens size never used, chorus and verse with the same energy) that the model did not put right when asked again; a piece with the same picture as another is asked again naming it and, if it repeats, written by the fallback (`by: fallback`, never with the music prompt of the song). `provider` and `model` say what wrote each piece. In the answer, `review` and `fallback` count those pieces and `suggestion` says to route the assistant task to a larger model." }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -1772,9 +1831,15 @@ paths:
       tags: [Music]
       summary: Draws the reference picture of a cast member
       description: >-
-        Draws a picture of the member from its description (the person alone, in a neutral pose on a plain background, in the look of the treatment) with the
-        image model of this machine. A new seed each time, so asking again gives another picture (or send `seed`). It takes the approval of the cast back.
-        `404` when the cast has no such member, `409` without a treatment, `503` when no image model can draw it.
+        Draws a picture of the member (the person alone, in a neutral pose on a plain background, in the look of the treatment) from its description, or
+        from `prompt` when the person says what they want, with the image model of this machine, or with `model`. A new seed each time, so asking again
+        gives another picture (or send `seed`). It takes the approval of the cast back. `prompt` replaces the description for this draw (the look, the pose
+        and the background are still added) and is kept in the member as `reference_prompt`: a later draw that sends no `prompt` starts from it, and an
+        empty `prompt` forgets it. `model` is the `id` of an entry of `image_models` in `GET /api/generation/options` (every one has `text_to_image: true`
+        today); the member says which one drew its picture in `reference_model` (the id of the one chosen for it when `model` is empty), and the person's
+        own picture (`PUT`) has none. `404` when the cast has no such member, `409` without a treatment, `422` when `model` is not an image model, is not
+        installed, has its licence unaccepted, does not fit this machine or needs `bin/sd-ideogram` (the reason is in the message; nothing is drawn and the
+        member keeps its picture, its model and its text), `503` when no image model can draw it.
       parameters:
         - { $ref: "#/components/parameters/ProjectId" }
         - { name: track, in: path, required: true, schema: { type: string } }
@@ -1786,9 +1851,11 @@ paths:
             schema:
               type: object
               properties:
-                seed: { type: integer, description: "The seed of the picture (random when absent)." }
+                seed: { type: integer, description: "The seed of the picture (random when absent). It is the seed of the model that draws, so the same seed gives different pictures with different models." }
+                prompt: { type: string, description: "What the picture should show, instead of the description of the member. Absent: the `reference_prompt` kept in the member, else the description; empty: forget the kept one and use the description." }
+                model: { type: string, description: "The `id` of an entry of `image_models` in `GET /api/generation/options`. Empty or absent: the best image model installed on this machine." }
       responses:
-        "200": { description: "The direction, as `GET .../chop/direction` answers it: the member now has `reference` and `reference_source: generated`." }
+        "200": { description: "The direction, as `GET .../chop/direction` answers it: the member now has `reference`, `reference_source: generated`, `reference_model` and, when there was one, `reference_prompt`." }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -1956,6 +2023,11 @@ paths:
         lines (and only those: a motion piece with no lines writes no words of its own and no section name, at most the title of the song on the first or the last, and one that shows its lines has lyrics `none` unless it asks). The `outro` piece of a chop that kept its silent end is `black` unless it asks for another kind and never has lyrics. The lyrics are drawn over the finished video, per piece `none`, `subtitle` or `karaoke` (the project gets an ASS file in its sources and a `subtitles`
         block); a karaoke piece with lines the model did not sing as written is a subtitle, and says so in `warnings`. The pieces are cut exactly at their
         boundaries unless a `crossfade` is asked for (and then `warnings` says the cuts move). With `dry_run` nothing is made and the project that would be is answered.
+        The `yaml` only has to name what it wants to change: an empty `output.file` of a video project is completed with `out/<id>.mp4` and the model files
+        of its animation engine that it leaves empty (`defaults.animate`: `diffusion_model`, `llm`, `vae`, `audio_vae`, `connectors` for LTX-2.3; the first four for
+        MiniMax-H3; Wan and AnimateDiff are not completed) with the ones installed on the machine; what the `yaml` writes itself always wins. Each thing completed
+        is one line of `warnings`, `<field> was not set: <value>` (for example `defaults.animate.vae was not set: models/video/...`). An engine that is not installed
+        and whose files the `yaml` does not name is a `422` that names the engine. An id that already exists is a `409`, answered before anything else.
       parameters:
         - { $ref: "#/components/parameters/ProjectId" }
         - { name: track, in: path, required: true, schema: { type: string } }
@@ -2160,13 +2232,20 @@ paths:
   /api/import/file:
     post:
       tags: [Import]
-      summary: Opens a picture, video, song or 3D model and says how it was made, to make it again or use it as a dataset entry (creates nothing)
+      summary: Opens a picture, video, song, 3D model or ComfyUI workflow and says how it was made, to make it again or use it as a dataset entry (creates nothing)
       description: |
         Reads the recipe a file carries: the one Veritmo writes in every PNG and MP4 it makes (the `parameters` text, a `veritmo.dataset` entry and a `veritmo.recipe`),
         or the API graph ComfyUI leaves in its own pictures and videos (`prompt`), which is translated to a scene for the common cases (text to image, image to image,
         chains of LoRAs, Wan and LTX image to video) and lists what it could not translate in `report` (`differs`). The file is the body (`Content-Type: application/octet-stream`) or the
         `file` part of a `multipart/form-data` form, up to 512 MB; it is read by its content, not its name. PNG, WebP, MP4/MOV/WebM/MKV, MP3, WAV, FLAC, Ogg/Opus and GLB are opened (the
         others are `415`). A song, a 3D model, a graphic and a final video (made again from the recipes of its parts) are made again like a picture or a clip.
+
+        A **ComfyUI workflow saved as `.json`** (ComfyUI's *Save (API format)*: an object whose keys are node ids, each with a `class_type` and its `inputs`; the same graph that
+        is read from the `prompt` of its pictures, also when wrapped as `{"prompt": graph}` with the editor graph beside it as `workflow`) is opened too, by its content and
+        not its name or `Content-Type`, and answers the same shape (`source: comfyui`). A workflow in the editor format (`nodes` and `links`) cannot be made again (its widgets are by position, not by name): when it names models with an
+        address (`properties.models`, also inside its subgraphs) the answer is `200` with `kind: workflow`, `refused` saying why, no `again` or `dataset`, the `models` it names and
+        the `install` plan to download them (each under the licence of its model page, see `install`); when it names none it is `422` and says to save it again with *Save (API format)*; any other JSON (a dataset, a `scenes.yaml` written as JSON, a list) is `415` with a message that says what is accepted; a graph over
+        4 MiB is `422`.
 
         The answer lists the `models` the file names with what this server has of each (`present`; `missing` with the catalog entry that can install it; `unknown`,
         not in the catalog; `licence`, whose licence nobody accepted here). `again` is a `scenes.yaml` with the same settings and seed, to create the project with
@@ -2774,11 +2853,17 @@ paths:
       summary: Run history, most recent first
       parameters:
         - { name: project, in: query, schema: { type: string } }
-        - { name: limit, in: query, schema: { type: integer } }
+        - { name: limit, in: query, description: "With no `offset`, `client` or `sort` it is the first runs, as it always was. With any of them it is the size of a page (1 to 500).", schema: { type: integer } }
+        - { name: offset, in: query, description: "Skips that many runs: asks for a page. `X-Total-Count` says how many runs match in all and `Link` where the other pages are.", schema: { type: integer, minimum: 0 } }
+        - { name: client, in: query, description: "Only the runs of those clients, comma separated: names, `embedded` (the dashboard of the server itself) or `unknown` (the API with no client given).", schema: { type: string } }
+        - { name: sort, in: query, description: "`-created_at` (default, newest first) or `created_at` (oldest first).", schema: { type: string } }
         - { name: mode, in: query, description: "Only the runs of projects of those types: `video`, `images`, `music`, `models3d` or `animation` (the pieces of the music-motion mode, projects `api-mm-`), comma-separated; anything else is 400. Without it the list has every run, as before.", schema: { type: string } }
       responses:
         "200":
-          description: List of runs.
+          description: List of runs. With `offset`, `client` or `sort` the headers `X-Total-Count` and `Link` say how many runs match (hidden projects are not counted) and where the other pages are.
+          headers:
+            X-Total-Count: { $ref: "#/components/headers/XTotalCount" }
+            Link: { $ref: "#/components/headers/Link" }
           content:
             application/json:
               schema:
@@ -4899,6 +4984,8 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  # private:start
+  # private:end
   /api/hyperframes/blocks:
     get:
       tags: [HyperFrames]
@@ -5156,12 +5243,13 @@ paths:
         scenes written for a piece are left out unless `scene=true` (only them) or `piece` is given (only those of that piece, which implies
         `scene=true`). A list that can be paged (see the parameters `limit`, `offset`, `sort` and `q`): it sorts by `name` (the default) or
         `updated_at` (the parts that come with the program have none), `q` is searched in the name and the description, and without any of
-        the four it answers every part as the catalog does. `400` for a `source`, `scene` or `sort` that is not one of the values.
+        the four it answers every part as the catalog does. `400` for a `source`, `scene`, `kind` or `sort` that is not one of the values.
       parameters:
         - { name: source, in: query, required: false, schema: { type: string, enum: [user, builtin] } }
         - { name: level, in: query, required: false, description: "Only the parts that support the level.", schema: { type: string, enum: [simple, medium, advanced] } }
         - { name: scene, in: query, required: false, schema: { type: string, enum: ["true", "false"] } }
         - { name: piece, in: query, required: false, description: "The id of a piece: only the scenes written for it.", schema: { type: string } }
+        - { name: kind, in: query, required: false, description: "`vector`: only the parts drawn in the vector editor, those whose fragment carries a `<script data-vector-model>`; it is applied before the page is cut, so `X-Total-Count` and the page count only them. The model inside is not validated here.", schema: { type: string, enum: [vector] } }
         - { $ref: "#/components/parameters/ListLimit" }
         - { $ref: "#/components/parameters/ListOffset" }
         - { $ref: "#/components/parameters/ListSort" }
@@ -5274,12 +5362,14 @@ paths:
       description: >-
         A draft is a new part written by the assistant from a sentence and, if given, an image. It
         is not in the catalog until it is approved. The list carries neither `manifest` nor `fragment` (they are in the read of one).
-        `state` and `piece` (the drafts of the scenes written for that piece) narrow it, `q` is searched in the request and the name without
+        `state`, `piece` (the drafts of the scenes written for that piece) and `kind` (`scene`: a draft written for a scene of a piece; `part`: a part of
+        the catalog) narrow it, they combine, `q` is searched in the request and the name without
         regard to case, `sort` is `created_at` (newest first by default) or `name`, and `limit` and `offset` take a page; with none of `state`,
-        `piece`, `q`, `sort`, `limit` and `offset` it answers every draft, as it always did. `400` for a value that is not valid.
+        `piece`, `kind`, `q`, `sort`, `limit` and `offset` it answers every draft, as it always did. `400` for a value that is not valid.
       parameters:
         - { name: state, in: query, required: false, schema: { type: string, enum: [writing, ready, failed] } }
         - { name: piece, in: query, required: false, description: "The id of a piece: only the drafts of the scenes written for it.", schema: { type: string } }
+        - { name: kind, in: query, required: false, description: "`scene`: only the drafts written for a scene of a piece; `part`: only the drafts of a part of the catalog.", schema: { type: string, enum: [scene, part] } }
         - { $ref: "#/components/parameters/ListLimit" }
         - { $ref: "#/components/parameters/ListOffset" }
         - { $ref: "#/components/parameters/ListSort" }
@@ -5770,8 +5860,10 @@ paths:
       tags: [Music motion]
       summary: The learnings, newest first
       description: >-
-        `reference` (or `reference_id`, its old name) keeps the learnings of that reference and `state` the ones in that state. With any of
-        them, or with `sort` (`created_at`), `limit` or `offset`, it is a filtered or paged list; with none it answers every learning.
+        `reference` (or `reference_id`, its old name) keeps the learnings of that reference and `state` the ones in that state; `q` is searched,
+        without regard to case, in the text a learning lists (why it failed, the names of the styles and part drafts it learned, what it discarded and
+        what it skipped, with the reasons). With any of them, or with `sort` (`created_at`), `limit` or `offset`, it is a filtered or paged list;
+        with none it answers every learning.
       parameters:
         - { name: reference, in: query, description: "Only the learnings of this reference.", schema: { type: string } }
         - { name: reference_id, in: query, description: "The old name of `reference`.", schema: { type: string } }
@@ -5779,6 +5871,7 @@ paths:
         - { $ref: "#/components/parameters/ListLimit" }
         - { $ref: "#/components/parameters/ListOffset" }
         - { $ref: "#/components/parameters/ListSort" }
+        - { $ref: "#/components/parameters/ListQuery" }
       responses:
         "200":
           description: The learnings. With a filter or a page parameter the headers `X-Total-Count` and `Link` say how many match and where the other pages are.
@@ -5880,9 +5973,18 @@ paths:
         Summaries, without the script, the design or the song map (they are in `GET /api/music-motion/pieces/{id}`). A list that can be
         paged: `limit` and `offset` take a page, `sort` is `created_at` (newest first by default) or `title` (`-` before it for descending
         order), `q` is searched in the title without regard to case and `client` keeps the pieces of one client; they combine. With none of
-        `limit`, `offset`, `sort` and `q` it answers every piece, as it always did. `400` for a parameter that is not valid.
+        `limit`, `offset`, `sort` and `q` it answers every piece, as it always did. `project`, `track_id` and `variant` keep only the pieces made from
+        one song (the videoclips of a song) and `state` (one or several of `draft`, `queued`, `running`, `done`, `failed`, comma separated) the
+        pieces in those states; they combine with the others. The state of a piece is kept with it and updated when its run is queued, starts,
+        succeeds, fails, is cancelled or is interrupted, when the server starts, when its storage is cleaned and each time the piece is read, so the
+        state a piece answers is the one the filter uses; a video deleted by hand is seen at the next of those. `q` also matches the title the song had
+        when the piece was made. `400` for a parameter that is not valid.
       parameters:
         - { name: client, in: query, required: false, description: "Only the pieces of this client.", schema: { type: string } }
+        - { name: project, in: query, required: false, description: "Only the pieces made from a song of this music project.", schema: { type: string } }
+        - { name: track_id, in: query, required: false, description: "Only the pieces made from this track (the `source.track_id` of the piece).", schema: { type: string } }
+        - { name: variant, in: query, required: false, description: "Only the pieces made from this version of the track, counted from 0 (the `v1` of a song is 0). Not a whole number from 0: `400`.", schema: { type: integer, minimum: 0 } }
+        - { name: state, in: query, required: false, description: "Only the pieces in these states, comma separated: `draft`, `queued`, `running`, `done`, `failed`. Any other: `400`.", schema: { type: string } }
         - { $ref: "#/components/parameters/ListLimit" }
         - { $ref: "#/components/parameters/ListOffset" }
         - { $ref: "#/components/parameters/ListSort" }
@@ -5925,6 +6027,30 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "422": { $ref: "#/components/responses/Unprocessable" }
+
+  /api/music-motion/pieces/counts:
+    get:
+      tags: [Music motion]
+      summary: How many pieces there are in each state
+      description: >-
+        The number of pieces in each state under the filters of the list except `state` (`client`, `project`, `track_id`, `variant` and `q`; `sort`,
+        `limit` and `offset` are not read), so that a screen that pages the list counts its chips without reading pages. A piece whose state was never
+        kept counts as a draft. Pieces that the server does not show (content for adults on a server that hides it) are not counted. `400` for a filter
+        that is not valid.
+      parameters:
+        - { name: client, in: query, required: false, schema: { type: string } }
+        - { name: project, in: query, required: false, schema: { type: string } }
+        - { name: track_id, in: query, required: false, schema: { type: string } }
+        - { name: variant, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: q, in: query, required: false, description: "Searched in the title of the piece and the title of its song.", schema: { type: string } }
+      responses:
+        "200":
+          description: The counts; `total` is the sum of the five.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MusicPieceCounts" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
 
   /api/music-motion/pieces/{id}:
     get:
@@ -5976,6 +6102,8 @@ paths:
     delete:
       tags: [Music motion]
       summary: Cancels and deletes a piece with its files and its run history
+      description: >-
+        When a run is drawing the piece it is cancelled first and then the piece is deleted. `409` when the run did not stop in time: try again.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
@@ -6942,7 +7070,8 @@ paths:
         Validates the script, writes the piece's project (one scene per script piece, with its page and its song
         map, and the song as the soundtrack), launches its run on the usual queue and answers `202` with the
         run identifier and the time forecast. Scenes whose piece has not changed come from the cache. `409`
-        if it is already being drawn; `503` if there is no Chrome or Chromium.
+        if it is already being drawn, or with `reason: piece_song_missing` when the song file of the piece is no longer in its folder (make the piece
+        again from the song in the library); `503` if there is no Chrome or Chromium.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
@@ -6976,7 +7105,9 @@ paths:
         reused. If the user did not edit the script, it is rebuilt with the fixed rule; if they edited it, it is kept and `script_warning` says
         how many of its pieces end up more than a second from a boundary of the new sections. It does not change the design, the level, the
         style or the frames. Without words heard it returns the piece as it was, with `words_note`. `409` if a run is in progress (also the
-        piece's own: Whisper and the separator need memory), `503` with the reason if Whisper is not installed or does not fit in memory (or,
+        piece's own: Whisper and the separator need memory), or with `reason: piece_song_missing` when the song file of the piece is no longer in
+        its folder (an old piece whose folder was emptied: delete it, or make it again from the song in the library; the message says it in words and
+        a client should recognise it by the `reason`), `503` with the reason if Whisper is not installed or does not fit in memory (or,
         with `separate: true`, the separator), `404` if the piece does not exist, `422` for a `separate` that is not valid.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
@@ -7168,6 +7299,45 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/VideoEditOptions" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/video/history:
+    get:
+      tags: [Generation]
+      summary: The generations and the video edits in one list, most recent first
+      description: >-
+        One list, in one order, of what was made with video: the generations (`GET /api/generations`) and the video edits (`GET /api/video-edits`)
+        together, newest first by `created_at` (the only sort), so that a screen pages, searches and filters it without reading two lists and merging
+        them. Each item is the body its own route answers for it plus `kind` (`generation` or `video_edit`). `kind` keeps one of them, `client` keeps
+        the calls of those clients and `q` is searched, without regard to case, in the prompt or the instruction each one was made from.
+        `X-Total-Count` counts both kinds under the filters. What the server does not show (content for adults on a server that hides it) is left
+        out and not counted. With no parameter it answers every record. `400` for a value that is not valid.
+      parameters:
+        - { name: kind, in: query, required: false, description: "Only this kind: `generation` or `video_edit`. Any other: `400`.", schema: { type: string, enum: [generation, video_edit] } }
+        - { name: client, in: query, required: false, description: "Only the calls made by these clients (comma separated: names, `embedded` or `unknown`).", schema: { type: string } }
+        - { name: q, in: query, required: false, description: "Searched, without regard to case, in the prompt of a generation and the instruction of an edit.", schema: { type: string } }
+        - { $ref: "#/components/parameters/ListLimit" }
+        - { $ref: "#/components/parameters/ListOffset" }
+        - { name: sort, in: query, required: false, description: "`created_at` (newest first by default); a `-` before it reverses the order.", schema: { type: string } }
+      responses:
+        "200":
+          description: The records. The headers `X-Total-Count` and `Link` say how many there are and where the other pages are.
+          headers:
+            X-Total-Count: { $ref: "#/components/headers/XTotalCount" }
+            Link: { $ref: "#/components/headers/Link" }
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  oneOf:
+                    - allOf:
+                        - { $ref: "#/components/schemas/Generation" }
+                        - { type: object, required: [kind], properties: { kind: { type: string, enum: [generation] } } }
+                    - allOf:
+                        - { $ref: "#/components/schemas/VideoEdit" }
+                        - { type: object, required: [kind], properties: { kind: { type: string, enum: [video_edit] } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
   /api/video-edits:
@@ -8348,7 +8518,7 @@ paths:
         tokens in, cached and out (characters / 4, marked `estimated`, when a provider reports none), the time, the result and the project and job it belongs to.
         A local call costs 0; a remote one costs what the provider says it did (OpenRouter) or what the dated price table gives for its model
         (`PUT /api/usage/prices` sets prices), and a remote model without a price has `cost_usd: null` and is listed in `without_price`. `compression` is what
-        the optional text compression service shrank when it is on: the tokens saved and, for the calls that went to a paid model, the money saved at that model's input price. A server that
+        it shrank: the tokens saved and, for the calls that went to a paid model, the money saved at that model's input price. A server that
         hides adult content leaves out the calls of the projects it hides.
       parameters:
         - { name: from, in: query, schema: { type: string, format: date }, description: "First day (YYYY-MM-DD), included." }
@@ -8366,7 +8536,8 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [totals, groups, without_price, compression, all_local, prices_as_of]
+                required: [totals, groups, without_price, compression, all_local, prices_as_of]  # [private-line]
+                # [public-line] required: [totals, groups, without_price, all_local, prices_as_of]
                 properties:
                   from: { type: string }
                   to: { type: string }
@@ -8390,6 +8561,7 @@ paths:
                         model: { type: string }
                         provider_id: { type: string }
                         calls: { type: integer }
+                # private:start
                   compression:
                     allOf:
                       - { $ref: "#/components/schemas/UsageCompression" }
@@ -8398,6 +8570,7 @@ paths:
                           service_stats: { type: string, description: "The address of the compression service's own statistics, when it is on (Veritmo links to them and does not copy them)." }
                           by_engine: { type: array, items: { $ref: "#/components/schemas/UsageCompressionGroup" } }
                           by_result: { type: array, items: { $ref: "#/components/schemas/UsageCompressionGroup" } }
+                # private:end
                   all_local: { type: boolean, description: "No call went to a remote provider: everything was free, only tokens and time are worth showing." }
                   prices_as_of: { type: string, description: "The date of the price table that ships with the program." }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -8446,11 +8619,22 @@ paths:
     get:
       tags: [Assistant]
       summary: The prices the cost of a remote call is computed with
+      parameters:
+        - { $ref: "#/components/parameters/ListLimit" }
+        - { $ref: "#/components/parameters/ListOffset" }
+        - { name: sort, in: query, required: false, description: "`model` (default) or `provider`, with `-` before it for descending order.", schema: { type: string } }
+        - { name: q, in: query, required: false, description: "Searched in the model and the provider, without regard to case.", schema: { type: string } }
       description: |
+        With any of `limit`, `offset`, `sort` and `q`, `effective` is a page of the table in use (`X-Total-Count` and `Link` say how many match and where
+        the other pages are), `defaults` is not repeated (it is empty: ask with no parameters for the shipped table) and `overrides`, the person's own, come
+        whole. With none of them the answer is the whole view, as it always was.
         USD per million tokens. `defaults` is the table that ships with the program (dated `as_of`: check it against the provider's page), `overrides` what the person set and `effective` what is used.
       responses:
         "200":
           description: The prices.
+          headers:
+            X-Total-Count: { $ref: "#/components/headers/XTotalCount" }
+            Link: { $ref: "#/components/headers/Link" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/UsagePrices" }
@@ -8667,8 +8851,11 @@ components:
                     size: { type: integer, format: int64 }
                     url: { type: string }
                     convert: { type: string }
-              licence: { type: string, description: "The licence to accept first." }
-              token: { type: string, description: "The account (huggingface, civitai) whose key it needs." }
+              licence: { type: string, description: "The licence to accept first (a file outside the catalog: `hf:<owner/repo>` of its model page, or `outside:<host>` for a host whose licence cannot be read)." }
+              licence_name: { type: string, description: "The licence a file outside the catalog is published under, as its model page says; shown even when nothing has to be accepted (Apache, MIT…)." }
+              licence_url: { type: string }
+              role: { type: string, description: "What the file is for in the workflow that named it (lora, vae, text_encoder, diffusion_model…)." }
+              token: { type: string, description: "The account (huggingface, civitai) whose key it needs; a model Hugging Face gates needs the key of an account that agreed to its terms." }
               for: { type: array, items: { type: string }, description: "The files of the recipe it gives." }
               outside: { type: boolean, description: "Not in the catalog: it comes from the address the file recorded, on `host`." }
               host: { type: string }
@@ -8731,6 +8918,7 @@ components:
         estimated_calls: { type: integer, description: "Calls whose tokens are characters / 4 because the provider reported none." }
         remote_calls: { type: integer }
         local_calls: { type: integer }
+    # private:start
     UsageCompression:
       type: object
       required: [count, chars_in, chars_out, tokens_in, tokens_out, tokens_saved, saved_pct, saved_usd, duration_ms]
@@ -8751,6 +8939,7 @@ components:
           required: [key]
           properties:
             key: { type: string }
+    # private:end
     UsagePrice:
       type: object
       required: [model, input, output]
@@ -9689,6 +9878,8 @@ components:
         name: { type: string }
         svg: { type: string }
         source: { type: string, enum: [builtin, user] }
+    # private:start
+    # private:end
     HFBlock:
       type: object
       required: [name, title, width, height, duration, state, origin, thumbnail]
@@ -10732,6 +10923,27 @@ components:
               from: { type: string }
               to: { type: string }
         notes: { type: array, items: { type: string }, description: "What the proposal did not use of what it was given: a reference with no rhythm sheet (analysed before shots existed: run its breakdown) or one that is no longer in the library." }
+    LibraryTrack:
+      type: object
+      description: A track of the library with the versions of it that match the filters (`GET /api/library/songs?group=track`).
+      required: [project, track_id, title, versions]
+      properties:
+        project: { type: string }
+        track_id: { type: string }
+        title: { type: string, description: The title of the first version in the list. }
+        versions:
+          type: array
+          items: { $ref: "#/components/schemas/LibrarySong" }
+    MusicPieceCounts:
+      type: object
+      required: [draft, queued, running, done, failed, total]
+      properties:
+        draft: { type: integer, minimum: 0 }
+        queued: { type: integer, minimum: 0 }
+        running: { type: integer, minimum: 0 }
+        done: { type: integer, minimum: 0 }
+        failed: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0, description: "The sum of the five." }
     MusicRenderAnswer:
       type: object
       required: [run_id, estimate]
@@ -10783,7 +10995,7 @@ components:
         max_seconds: { type: number, description: "Maximum duration of each video or audio." }
     ImageModel:
       type: object
-      required: [id, name, description, kind, available, strength, negative_prompt, max_variants, default]
+      required: [id, name, description, kind, available, text_to_image, strength, negative_prompt, max_variants, default]
       properties:
         id: { type: string }
         name: { type: string }
@@ -10796,6 +11008,7 @@ components:
         strength: { type: boolean, description: "Whether it accepts `strength`." }
         negative_prompt: { type: boolean, description: "Whether it accepts `negative_prompt`." }
         max_variants: { type: integer }
+        text_to_image: { type: boolean, description: "The model can draw a picture from a text alone, with no picture to start from (the reference pictures of a videoclip's cast, `POST .../chop/cast/{name}/reference` with `model`). True for every model today, the editing ones included (measured with Ideogram 4.6, FLUX.1 Kontext and Qwen-Image-Edit); a list should offer only those that have it." }
         default: { type: boolean }
         no_adult: { type: boolean, description: "The model is not used for anything labelled `adult` (Krea 2 and its fine-tunes, Ideogram 4.6): its licence or usage policy forbids it. Present and true only for those; the same flag is in the catalog entry." }
         family: { type: string, description: "`ideogram4` for Ideogram 4.6 (own model set, `bin/sd-ideogram`, non-commercial licence); absent for the others. `id` is the id of the entry in `GET /api/assets/catalog`; `available` and `default` already take into account that the program is built and that the licence is accepted: a model whose licence was not accepted is `available: false` with the licence to accept in `reason`, and the next model takes its place (Krea 2 and FLUX.1 Kontext too; a picture or video labelled `adult` is never made with Krea 2 or Ideogram)." }
@@ -11080,6 +11293,9 @@ components:
       properties:
         name: { type: string }
         size: { type: integer, format: int64, description: "Bytes (the sum of its files, for an adapter folder)." }
+        origin: { type: string, description: "Where the file came from when Veritmo recorded it: `comfyui` for a model downloaded from the address a ComfyUI workflow named. Omitted for any other file." }
+        licence: { type: string, description: "The licence a model with an `origin` is published under, as read when it was downloaded." }
+        licence_url: { type: string }
         speakers:
           type: array
           description: The speakers of a Piper voice that has several (omitted on the usual single-speaker one).
@@ -11226,6 +11442,7 @@ components:
             dir: { type: string, description: That folder. Absent when it is not managed. }
             command: { type: string, description: "What to type to open the page of the install, for example `veritmo setup --dir '/home/me/Veritmo'`." }
             can_open: { type: boolean }
+            server_only: { type: boolean, description: "The install was made as the server only: it serves no dashboard and opens on its management page (`/setup/`). Absent when it is not." }
         dictation:
           type: object
           description: Whether a spoken request can be transcribed here and, if not, why.

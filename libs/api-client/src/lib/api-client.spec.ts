@@ -33,6 +33,25 @@ describe('ApiClient', () => {
     req.flush({});
   });
 
+  it('reads a page of a paged list with its total from X-Total-Count', async () => {
+    const { api, http } = setup();
+    const done = firstValueFrom(api.getPage('/api/music-motion/presets', { query: { limit: 2, offset: 4 } }));
+    const req = http.expectOne((r) => r.url === '/api/music-motion/presets');
+    expect(req.request.params.get('limit')).toBe('2');
+    expect(req.request.params.get('offset')).toBe('4');
+    req.flush([{ id: 'a' }, { id: 'b' }], { headers: { 'X-Total-Count': '12' } });
+    const page = await done;
+    expect(page.total).toBe(12);
+    expect(page.items).toHaveLength(2);
+  });
+
+  it('takes the page itself as the total when the server sends no X-Total-Count', async () => {
+    const { api, http } = setup();
+    const done = firstValueFrom(api.getPage('/api/music-motion/presets'));
+    http.expectOne('/api/music-motion/presets').flush([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+    expect((await done).total).toBe(3);
+  });
+
   it('sends the body of a write as JSON with the right method', () => {
     const { api, http } = setup();
     api.put('/api/settings', { body: { ollama_host: '192.168.1.50' } }).subscribe();

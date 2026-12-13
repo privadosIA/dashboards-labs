@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { catchError, forkJoin, of } from 'rxjs';
+import { serverPager } from '@lab/paged-list';
+import { catchError, forkJoin, of, tap } from 'rxjs';
 
 import { UsageGroup, UsagePrice, UsagePrices, UsageQuery, UsageReport } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
@@ -58,7 +59,13 @@ export class UsageStore {
   readonly models = signal<string[]>([]);
 
   readonly prices = signal<UsagePrices | null>(null);
-  readonly pricesFailed = signal(false);
+  /** The prices in use, a page at a time (the server pages, searches by model or provider and sorts); `prices` holds the table's date, note and the person's own list of the last page read. */
+  readonly pricesPager = serverPager<UsagePrice>({
+    listId: 'usage-prices',
+    sort: 'model',
+    read: (query) => this.api.getUsagePricesPage(query).pipe(tap((page) => this.prices.set(page.prices))),
+  });
+  readonly pricesFailed = computed(() => this.pricesPager.failure() !== null && !this.pricesPager.loaded());
   /** A model the "No price" tile sent to the prices block: its row is added there, ready to fill. */
   readonly priceFocus = signal<{ model: string; provider?: string; wasClosed?: boolean } | null>(null);
   /** Which sections of the card are open: the charts, the data behind them and the prices. The data and the prices start closed, which keeps the page short. */
@@ -159,11 +166,7 @@ export class UsageStore {
   }
 
   loadPrices(): void {
-    this.pricesFailed.set(false);
-    this.api.getUsagePrices().subscribe({
-      next: (p) => this.prices.set(p),
-      error: () => this.pricesFailed.set(true),
-    });
+    this.pricesPager.reload();
   }
 
   /** Sends the prices the person set (the whole list) and shows what the server keeps. The caller shows a refusal. */
@@ -174,6 +177,7 @@ export class UsageStore {
   /** The prices are saved: the table is refreshed and the report asked again, because the unpriced models may now have a cost. */
   pricesSaved(prices: UsagePrices): void {
     this.prices.set(prices);
+    this.pricesPager.reload();
     if (this.opened()) this.load();
   }
 

@@ -63,8 +63,9 @@ lab-blender-scene {
 }
 
 .note.count {
-  // The counter belongs to the sound box above it: it takes back the space a field leaves under itself (the form's field gap and the grid's), keeping a small one.
-  margin-top: calc(var(--lab-space-1) - var(--lab-field-gap) - var(--lab-space-2));
+  // The counter belongs to the sound box above it: it takes back the space a field leaves under itself (the form's field gap), keeping a small one that is not glued to the border.
+  // Measured in a browser: the gap to the box is what this margin adds to the field gap, so `--lab-space-2` less the field gap leaves 8 px.
+  margin-top: calc(var(--lab-space-2) - var(--lab-field-gap));
   text-align: right;
 }
 

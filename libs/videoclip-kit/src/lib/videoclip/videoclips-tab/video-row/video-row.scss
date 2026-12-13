@@ -1,0 +1,84 @@
+@use '../../../styles/parts';
+
+@include parts.parts();
+
+// The host is a row of the table of the list (it takes the display of a table row from the browser).
+:host {
+  border-bottom: 1px solid var(--lab-line);
+}
+
+:host(:last-child) {
+  border-bottom: 0;
+}
+
+:host(:hover) {
+  background: var(--lab-surface-high);
+}
+
+.cell {
+  padding: var(--lab-space-2) var(--lab-space-3);
+  font-size: var(--lab-fs-body);
+  vertical-align: middle;
+
+  &--title {
+    max-width: 28rem;
+    overflow-wrap: anywhere;
+  }
+
+  &--dim {
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+    white-space: nowrap;
+  }
+
+  &--num {
+    text-align: right;
+  }
+
+  &--actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.row__title {
+  font-weight: var(--lab-fw-title);
+}
+
+.state {
+  margin-right: var(--lab-space-2);
+}
+
+.row__actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: var(--lab-space-1);
+
+  // Small, square-cornered and quiet: the action shows its edge when the pointer is on it.
+  .vc-btn {
+    display: inline-flex;
+    align-items: center;
+    border-color: transparent;
+    border-radius: var(--lab-radius);
+    background: transparent;
+    color: var(--lab-ink-dim);
+    text-decoration: none;
+
+    &:hover:not(:disabled) {
+      border-color: var(--lab-line);
+      color: var(--lab-ink);
+    }
+  }
+}
+
+.state[data-state='done'] {
+  color: var(--lab-success);
+}
+
+.state[data-state='failed'] {
+  color: var(--lab-danger);
+}
+
+.refusal {
+  color: var(--lab-danger);
+}

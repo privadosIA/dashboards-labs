@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
@@ -114,6 +115,7 @@ describe('EditorPage, keyframes', () => {
     diamonds()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle(() => expect(page.selection()).toMatchObject({ param: 'to', keyframe: 0 }));
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+    await answerConfirm('yes');
     await settle(() => expect(page.doc().script.pieces.find((p) => p.id === counterId())!.animate!['to']).toHaveLength(1));
     expect(page.selection()).toEqual({ piece: counterId() });
   });
@@ -154,6 +156,7 @@ describe('EditorPage, keyframes', () => {
     expect((q('save') as HTMLButtonElement).disabled).toBe(true);
     expect(q('save')!.getAttribute('title')).toContain('does not accept animated parameters');
     q('animate-blocked-remove')!.click();
+    await answerConfirm('yes');
     await settle(() => expect(q('animate-blocked')).toBeNull());
     expect((q('save') as HTMLButtonElement).disabled).toBe(false);
     expect(el.querySelectorAll('[data-testid="kf-row"]')).toHaveLength(0);

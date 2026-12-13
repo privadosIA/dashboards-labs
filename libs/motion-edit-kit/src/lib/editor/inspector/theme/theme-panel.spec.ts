@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import type { Catalog, Design, PieceDetail } from '@lab/animation-core';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 import type { Doc } from '@lab/motion-editor';
 import { InMemoryAnimation } from '@lab/music-motion';
@@ -84,6 +85,7 @@ describe('ThemePanel', () => {
     expect(q('theme-asset-pending')).toBeNull();
     const doc = after();
     q('theme-asset-remove')!.click();
+    await answerConfirm('yes');
     // the removal is the last request: replaying all of them leaves no theme at all
     expect('theme' in after()).toBe(false);
     expect(doc.design.theme!.assets).toEqual({ my_mascot: SVG });

@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { EngineAvailability, EnvironmentReport } from '../../core/api.models';
+import { EnginesStore } from '../../core/engines.store';
 import { EnvironmentStore } from '../../core/environment.store';
 import { MusicContainersComponent } from './music-containers.component';
 
@@ -26,7 +27,7 @@ describe('MusicContainersComponent', () => {
   let fixture: ComponentFixture<MusicContainersComponent>;
   const el = () => fixture.nativeElement as HTMLElement;
 
-  async function open(engines: Record<string, EngineAvailability>) {
+  async function open(engines: Record<string, EngineAvailability>, kind: 'music' | 'video' = 'music') {
     await TestBed.configureTestingModule({
       imports: [MusicContainersComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -34,8 +35,10 @@ describe('MusicContainersComponent', () => {
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(EnvironmentStore).report.set(REPORT);
     fixture = TestBed.createComponent(MusicContainersComponent);
+    fixture.componentRef.setInput('kind', kind);
     fixture.detectChanges();
-    http.expectOne('/api/music/engines?stats=1').flush({ engines });
+    if (kind === 'video') TestBed.inject(EnginesStore).data.set(engines);
+    else http.expectOne('/api/music/engines?stats=1').flush({ engines });
     await fixture.whenStable();
     fixture.detectChanges();
   }
@@ -72,6 +75,19 @@ describe('MusicContainersComponent', () => {
     http.expectOne('/api/music/engines/clap/start').flush({ container: { state: 'starting' } });
     await fixture.whenStable();
     http.expectOne('/api/music/engines?stats=1').flush({ engines: { clap: { ...stopped, container: { state: 'starting' } } } });
+  });
+
+  it('lists the video services (Video vision, MuseTalk) in their own list, with the same start button, and none of the music ones', async () => {
+    await open({ videovision: stopped, musetalk: stopped, heartmula: stopped }, 'video');
+    expect(el().querySelector('[data-testid=containers-panel-video]')?.textContent).toContain('Servicios de vídeo');
+    expect(el().querySelector('[data-testid=container-heartmula]')).toBeNull();
+    expect(el().querySelector('[data-testid=container-musetalk]')!.textContent).toContain('MuseTalk');
+    const row = el().querySelector('[data-testid=container-videovision]')!;
+    expect(row.textContent).toContain('Video vision');
+    row.querySelector<HTMLButtonElement>('[data-testid=container-start]')!.click();
+    http.expectOne('/api/music/engines/videovision/start').flush({ container: { state: 'starting' } });
+    await fixture.whenStable();
+    http.expectOne('/api/music/engines?stats=1').flush({ engines: { videovision: { ...stopped, container: { state: 'starting' } } } });
   });
 
   it('stops a running one', async () => {

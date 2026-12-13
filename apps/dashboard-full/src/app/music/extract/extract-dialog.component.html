@@ -118,7 +118,7 @@
       <mat-label i18n="@@extract.language">Language of the lyrics</mat-label>
       <mat-select data-testid="extract-language" [value]="language()" (selectionChange)="language.set($event.value)" [disabled]="extract.busy()">
         <mat-option value="" i18n="@@extract.languageAuto">— detect it —</mat-option>
-        @for (l of languages; track l.value) {
+        @for (l of languagesWith(language()); track l.value) {
           <mat-option [value]="l.value">{{ l.label }}</mat-option>
         }
       </mat-select>
@@ -168,14 +168,16 @@
           <mat-label i18n="@@extract.languageFound">Language</mat-label>
           <mat-select data-testid="extract-language-found" [value]="d.language" (selectionChange)="edit({ language: $event.value })">
             <mat-option value="" i18n="@@extract.languageKeep">— do not change it —</mat-option>
-            @for (l of languages; track l.value) {
+            @for (l of languagesWith(d.language); track l.value) {
               <mat-option [value]="l.value">{{ l.label }}</mat-option>
             }
           </mat-select>
-          @if (p.languageDetected) {
-            <mat-hint i18n="@@extract.languageDetected">Detected by Whisper</mat-hint>
-          }
         </mat-form-field>
+        @if (p.detected; as detected) {
+          @if (detected.unclear ? d.language === '' : d.language === detected.language) {
+            <app-detected-language class="extract__wide" [detected]="detected" (chosen)="edit({ language: $event })" />
+          }
+        }
 
         @if (p.withoutAssistant) {
           <p class="extract__hint" role="note" data-testid="extract-noassist" i18n="@@extract.noAssist">

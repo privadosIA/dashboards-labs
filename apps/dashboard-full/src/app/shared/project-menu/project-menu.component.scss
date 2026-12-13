@@ -1,0 +1,9 @@
+:host {
+  display: inline-flex;
+}
+
+// The danger is said by the colour, the icon and the word; the confirmation that follows names what is removed.
+.project-delete,
+.project-delete .mat-icon {
+  color: var(--lab-danger);
+}

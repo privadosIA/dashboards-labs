@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
+import { removeRequest } from '../../../core/confirm-request';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, switchMap, takeWhile, timer } from 'rxjs';
 import { AnimationFailure, isWriting, verdictOf, type Draft } from '@lab/animation-core';
@@ -16,6 +18,7 @@ import { PART_TEMPLATE } from '../template';
  */
 @Component({
   selector: 'app-draft-view',
+  imports: [ConfirmDelete],
   templateUrl: './draft-view.html',
   styleUrl: './draft-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,7 +49,6 @@ export class DraftView {
   protected readonly saved = signal(false);
   protected readonly saving = signal(false);
   protected readonly approving = signal(false);
-  protected readonly removing = signal(false);
   protected readonly retrying = signal(false);
   protected readonly refused = signal('');
 
@@ -204,10 +206,6 @@ export class DraftView {
   }
 
   protected remove(): void {
-    if (!this.removing()) {
-      this.removing.set(true);
-      return;
-    }
     this.port
       .removeDraft(this.id())
       .pipe(takeUntilDestroyed(this.destroyed))
@@ -217,9 +215,13 @@ export class DraftView {
           this.closed.emit();
         },
         error: (e) => {
-          this.removing.set(false);
           this.refused.set(this.reasonOf(e));
         },
       });
+  }
+
+  /** What the shared confirmation asks before a draft of the server is deleted: it cannot be undone. */
+  protected removeAsk(): ConfirmRequest {
+    return removeRequest(textsFor(this.lang).confirm, 'draft', { thing: this.name() || undefined });
   }
 }

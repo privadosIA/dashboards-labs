@@ -1,4 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
+import { fakeConfirm } from '@lab/confirm-ui/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -76,7 +78,7 @@ describe('OwnSongDialogComponent', () => {
       ],
     });
     // the dialog imports MatDialogModule, which provides its own MatDialog: the confirmation is stubbed on the component
-    TestBed.overrideComponent(OwnSongDialogComponent, { add: { providers: [{ provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(confirm) }) } }] } });
+    TestBed.overrideComponent(OwnSongDialogComponent, { add: { providers: [{ provide: ConfirmService, useValue: fakeConfirm(() => confirm).service }] } });
     await TestBed.inject(MusicStore).load('songs');
     fixture = TestBed.createComponent(OwnSongDialogComponent);
     fixture.detectChanges();
@@ -156,6 +158,79 @@ describe('OwnSongDialogComponent', () => {
     expect(q<HTMLTextAreaElement>('[data-testid="own-song-lyrics"]')!.value).toBe(HEARD.text);
     expect(song().song.language()).toBe('es');
     expect(api['addOwnSong']).not.toHaveBeenCalled();
+  });
+
+  describe('the language that Transcribe detected', () => {
+    const transcribe = async (answer: object | null, chosen?: string) => {
+      await open();
+      if (answer) api['transcribeSource'].mockReturnValue(of(answer));
+      await song().song.pick(mp3());
+      if (chosen) song().song.language.set(chosen);
+      await settle();
+      await (q('[data-testid="own-song-transcribe"]') as HTMLButtonElement).click();
+      await settle();
+    };
+
+    it('says a clear detection in words with its confidence, fills the field and keeps the lyrics', async () => {
+      await transcribe({ ...HEARD, language_confidence: 0.999 });
+      expect(q('[data-testid="detected-sentence"]')!.textContent).toContain('Idioma detectado: Español (confianza alta)');
+      expect(q('[data-testid="detected-unclear"]')).toBeNull();
+      expect(song().song.language()).toBe('es');
+      expect(q<HTMLTextAreaElement>('[data-testid="own-song-lyrics"]')!.value).toBe(HEARD.text);
+    });
+
+    it('says it is not clear under 0.6, leaves the field on "detect it" and keeps the lyrics', async () => {
+      await transcribe({ ...HEARD, language_confidence: 0.42 });
+      expect(q('[data-testid="detected-unclear"]')!.textContent).toContain('No está claro');
+      expect(song().song.language()).toBe('');
+      expect(q<HTMLTextAreaElement>('[data-testid="own-song-lyrics"]')!.value).toBe(HEARD.text);
+    });
+
+    it('with candidates offers each with its share, and choosing one fills the field, hides the question and is what is sent as vocal_language', async () => {
+      await transcribe({ ...HEARD, language_confidence: 0.9, language_candidates: [{ language: 'es', share: 0.682 }, { language: 'en', share: 0.318 }] });
+      expect(song().song.language()).toBe('');
+      expect(q('[data-testid="detected-candidate-es"]')!.textContent).toContain('Español, 68 %');
+      expect(q('[data-testid="detected-candidate-en"]')!.textContent).toContain('English, 32 %');
+      q<HTMLElement>('[data-testid="detected-candidate-en"]')!.click();
+      await settle();
+      expect(song().song.language()).toBe('en');
+      expect(q('[data-testid="detected-unclear"]')).toBeNull();
+      await type('[data-testid="own-song-title"]', 'Mi canción');
+      q<HTMLElement>('[data-testid="own-song-rights-tick"] input')!.click();
+      await settle();
+      await (q('[data-testid="own-song-add"]') as HTMLButtonElement).click();
+      await settle();
+      expect(api['addOwnSong'].mock.calls[0][1]).toMatchObject({ vocal_language: 'en' });
+    });
+
+    it('uses a clear language that is not in the list (Whisper knows about a hundred) and shows its code as an option', async () => {
+      await transcribe({ ...HEARD, language: 'ca', language_confidence: 0.97 });
+      expect(song().song.language()).toBe('ca');
+      expect(q('[data-testid="detected-sentence"]')!.textContent).toContain('Idioma detectado: ca (confianza alta)');
+      expect(q('[data-testid="own-song-language"]')!.textContent).toContain('ca');
+    });
+
+    it('with no confidence from the server (an older one) says the language alone and fills the field as before', async () => {
+      await transcribe(null);
+      expect(q('[data-testid="detected-sentence"]')!.textContent).toContain('Idioma detectado: Español');
+      expect(q('[data-testid="detected-sentence"]')!.textContent).not.toContain('confianza');
+      expect(song().song.language()).toBe('es');
+    });
+
+    it('with a language chosen first sends it and says nothing about detection', async () => {
+      await transcribe({ ...HEARD, language: 'en', language_detected: false }, 'en');
+      expect(api['transcribeSource']).toHaveBeenCalledWith('songs', 'mi-cancion.mp3', 'en');
+      expect(q('[data-testid="detected-sentence"]')).toBeNull();
+      expect(q('[data-testid="detected-unclear"]')).toBeNull();
+      expect(song().song.language()).toBe('en');
+    });
+
+    it('stops saying a clear detection when the person changes the language by hand', async () => {
+      await transcribe({ ...HEARD, language_confidence: 0.999 });
+      song().song.language.set('fr');
+      await settle();
+      expect(q('[data-testid="detected-sentence"]')).toBeNull();
+    });
   });
 
   it('asks before replacing lyrics that are already there, and keeps them when the person says no', async () => {

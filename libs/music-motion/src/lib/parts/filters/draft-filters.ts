@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
 import type { DraftState } from '@lab/animation-core';
 
 import { LanguageService } from '../../core/language';
@@ -8,13 +8,12 @@ import { textsFor } from '../../core/texts';
 export type StateFilter = DraftState | 'all';
 /** What the kind chips choose: the scene drafts a piece's batch writes, the drafts of a part, or both. */
 export type KindFilter = 'scene' | 'part' | 'all';
-
 const STATES: readonly StateFilter[] = ['all', 'writing', 'ready', 'failed'];
 const KINDS: readonly KindFilter[] = ['all', 'scene', 'part'];
 
 /**
- * The two rows of chips above the drafts list: the state and the kind. Each row is a group of toggle buttons where one is pressed; the failed
- * chip carries how many failed drafts there are, whatever is chosen. The page owns the choice and the filtering.
+ * The two rows of chips above the drafts list: the state and the kind (scene or part). Each is a group of toggle buttons where one is pressed; the page owns the choices and sends them to
+ * the server. There is no count on the failed chip: a page of the list cannot say how many drafts of the whole list failed, and the server has no counts for drafts.
  */
 @Component({
   selector: 'app-draft-filters',
@@ -29,8 +28,6 @@ export class DraftFilters {
 
   readonly state = model<StateFilter>('all');
   readonly kind = model<KindFilter>('all');
-  /** How many drafts failed, in the whole list. */
-  readonly failed = input(0);
 
   protected readonly stateChips = computed(() => STATES.map((value) => ({ value, label: value === 'all' ? this.f.all : this.t.states[value] })));
   protected readonly kindChips = computed(() => KINDS.map((value) => ({ value, label: value === 'all' ? this.f.all : value === 'scene' ? this.f.scenes : this.f.parts })));

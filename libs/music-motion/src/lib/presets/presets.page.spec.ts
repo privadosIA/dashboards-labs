@@ -1,11 +1,14 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import '@lab/confirm-ui/testing';
 import { Router, provideRouter } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
+
 
 import { MUSIC_MOTION_OPTIONS } from '../core/options';
 import { AnimationFailure, type AnimationPort, type Design, type Preset, type Reference } from '@lab/animation-core';
 import { ANIMATION } from '../animation/tokens';
 import { DESIGN } from '../../testing/design';
+import { fakeServerPage } from '../../testing/fake-server-page';
 import { stubStorage } from '../../testing/memory-storage';
 import { PresetsPage } from './presets.page';
 
@@ -25,15 +28,19 @@ const own = (id: string, extra: object = {}) => ({ id, name: `Own ${id}`, design
 
 function create(initial: readonly Preset[], references: readonly Reference[] = [ref('ref-1')], overrides: Partial<AnimationPort> = {}, lang: 'es' | 'en' = 'en', kept: readonly object[] = []) {
   stubStorage(kept.length ? { 'music-motion.styles.dashboard-full': JSON.stringify(kept) } : {});
-  const removePreset = vi.fn(() => of(undefined));
-  const port = { presets: () => of(initial), references: () => new BehaviorSubject(references).asObservable(), removePreset, ...overrides } as unknown as AnimationPort;
+  const server = fakeServerPage<Preset>(initial, (p) => p.name);
+  const removePreset = vi.fn((id: string) => {
+    server.items = server.items.filter((p) => p.id !== id);
+    return of(undefined);
+  });
+  const port = { presetsPage: server.page, references: () => new BehaviorSubject(references).asObservable(), removePreset, ...overrides } as unknown as AnimationPort;
   TestBed.configureTestingModule({ providers: [ { provide: MUSIC_MOTION_OPTIONS, useValue: { lang, client: 'dashboard-full' } },provideRouter([]), { provide: ANIMATION, useValue: port }] });
   const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const fixture = TestBed.createComponent(PresetsPage);
   const el = fixture.nativeElement as HTMLElement;
-  return { fixture, el, removePreset, navigate, text: () => el.textContent ?? '' };
+  return { fixture, el, server, removePreset, navigate, text: () => el.textContent ?? '' };
 }
-const confirm = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`)!;
+const confirm = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid === 'confirm' ? 'confirm-yes' : 'confirm-no'}"]`)!;
 
 describe('PresetsPage', () => {
   it('lists the styles with their rhythm and parts, and says all the usual ones when there are none chosen', async () => {
@@ -101,20 +108,66 @@ describe('PresetsPage', () => {
     expect(text()).toContain('Todas las habituales');
   });
 
-  it('pages the styles ten at a time, with no paginator for a short list', async () => {
+  it('asks the server for one page at a time, ten by default, and goes to the next on request', async () => {
     sessionStorage.clear();
     const long = create(Array.from({ length: 23 }, (_, i) => preset(`p${i}`)));
     await settle(long.fixture);
+    expect(long.server.calls).toEqual([{ limit: 10, offset: 0 }]);
     expect(long.el.querySelectorAll('li.card')).toHaveLength(10);
+    expect(long.el.textContent).toContain('1 – 10 of 23');
     long.el.querySelector<HTMLButtonElement>('button.mat-mdc-paginator-navigation-next')!.click();
     long.el.querySelector<HTMLButtonElement>('button.mat-mdc-paginator-navigation-next')!.click();
     await settle(long.fixture);
+    expect(long.server.calls.at(-1)).toEqual({ limit: 10, offset: 20 });
     expect(long.el.querySelectorAll('li.card')).toHaveLength(3);
     TestBed.resetTestingModule();
     const short = create([preset('a'), preset('b'), preset('c')]);
     await settle(short.fixture);
     expect(short.el.querySelectorAll('li.card')).toHaveLength(3);
     expect(short.el.querySelector('mat-paginator')).toBeNull();
+  });
+
+  it('sends the search once, over the name, and says nothing matches when the server has none', async () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, el, server } = create([preset('a'), preset('b', { name: 'Night drive' })]);
+      await settle(fixture);
+      const box = el.querySelector<HTMLInputElement>('[data-testid="filter-search"]')!;
+      for (const text of ['n', 'ni', 'night']) {
+        box.value = text;
+        box.dispatchEvent(new Event('input'));
+      }
+      expect(server.calls).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(300);
+      await settle(fixture);
+      expect(server.calls.at(-1)).toEqual({ q: 'night', limit: 10, offset: 0 });
+      expect(el.querySelectorAll('li.card')).toHaveLength(1);
+      box.value = 'zzz';
+      box.dispatchEvent(new Event('input'));
+      await vi.advanceTimersByTimeAsync(300);
+      await settle(fixture);
+      expect(el.querySelector('[data-testid="paged-list-no-match"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="empty"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the page and offers to try again when a read fails', async () => {
+    const { fixture, el, server } = create([preset('a')]);
+    await settle(fixture);
+    server.fail = new AnimationFailure('unavailable', 'the server is down');
+    el.querySelector<HTMLButtonElement>('[data-testid="remove"]')!.click();
+    await settle(fixture);
+    confirm('confirm').click();
+    await new Promise((r) => setTimeout(r, 300));
+    await settle(fixture);
+    expect(el.querySelector('[data-testid="load-failed"]')!.textContent).toContain('the server is down');
+    expect(el.querySelectorAll('li.card')).toHaveLength(1);
+    server.fail = undefined;
+    el.querySelector<HTMLButtonElement>('[data-testid="retry"]')!.click();
+    await settle(fixture);
+    expect(el.querySelector('[data-testid="load-failed"]')).toBeNull();
   });
 });
 

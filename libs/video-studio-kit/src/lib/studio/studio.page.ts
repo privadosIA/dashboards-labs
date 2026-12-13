@@ -1,10 +1,12 @@
 import { DOCUMENT } from '@angular/common';
+import { ConfirmService, type ConfirmRequest } from '@lab/confirm-ui';
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { filter, switchMap } from 'rxjs';
+import { filter, from, switchMap } from 'rxjs';
 
+import { BusyService } from '@lab/busy-ui';
 import { LanguageService } from '../core/language';
 import { textsFor } from '../core/texts';
 import { finished } from '../video/finished';
@@ -13,7 +15,6 @@ import { VIDEO_GENERATION } from '../video/tokens';
 import { Notifier } from '../shared/notifier';
 import { ModelsLink } from '../shared/models-link/models-link';
 import { isModelMissing } from '../shared/models-link/model-missing';
-import { ConfirmDialog } from '../shared/confirm-dialog/confirm.dialog';
 import { CreatePanel } from '../create-panel/create-panel';
 import { EditTools } from '../edit-tools/edit-tools';
 import { History } from '../history/history';
@@ -41,16 +42,20 @@ export class StudioPage {
   private readonly port = inject(VIDEO_GENERATION);
   private readonly editPort = inject(VIDEO_EDIT);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly notifier = inject(Notifier);
   private readonly document = inject(DOCUMENT);
   protected readonly t = textsFor(inject(LanguageService).lang);
+  /** Deleting leaves nothing else to do: a blocking job of the busy layer, with Stop waiting (the lists are live, so they show what the server holds). */
+  private readonly blocking = inject(BusyService);
 
   protected readonly tab = signal<StudioTab>('create');
   private readonly create = viewChild.required(CreatePanel);
   protected readonly draft = signal<GenerationSettings>({ ...DEFAULT_SETTINGS });
-  protected readonly generations = toSignal(this.port.list(), { initialValue: [] });
-  protected readonly edits = toSignal(this.editPort.list(), { initialValue: [] });
+  /** The generations of the page the history shows (it pages against the server), to tell which finished. */
+  protected readonly generations = signal<readonly Generation[]>([]);
+  private readonly history = viewChild(History);
   protected readonly models = toSignal(this.port.models(), { initialValue: [] });
   protected readonly createError = signal('');
   /** The refusal is a model that is not installed: the notice then leads to where it is downloaded. */
@@ -83,7 +88,10 @@ export class StudioPage {
     this.createError.set('');
     this.createMissingModel.set(false);
     this.port.create(settings).subscribe({
-      next: () => this.failArmed.set(false),
+      next: () => {
+        this.failArmed.set(false);
+        this.history()?.reload();
+      },
       error: (e: unknown) => {
         this.createError.set(e instanceof Error ? e.message : String(e));
         this.createMissingModel.set(isModelMissing(e));
@@ -117,14 +125,12 @@ export class StudioPage {
   }
 
   protected remove(generation: Generation): void {
-    this.dialog
-      .open<ConfirmDialog, void, boolean>(ConfirmDialog)
-      .afterClosed()
+    from(this.confirm.ask(this.removeRequest()))
       .pipe(
-        filter((confirmed) => confirmed === true),
-        switchMap(() => this.port.remove(generation.id)),
+        filter((answer) => answer.confirmed),
+        switchMap(() => this.blocking.run({ label: this.t.busy.removing, cancel: { kind: 'abort' } }, this.port.remove(generation.id))),
       )
-      .subscribe();
+      .subscribe(() => this.history()?.reload());
   }
 
   protected openEdit(edit: VideoEdit): void {
@@ -137,14 +143,17 @@ export class StudioPage {
   }
 
   protected removeEdit(edit: VideoEdit): void {
-    this.dialog
-      .open<ConfirmDialog, void, boolean>(ConfirmDialog)
-      .afterClosed()
+    from(this.confirm.ask(this.removeRequest()))
       .pipe(
-        filter((confirmed) => confirmed === true),
-        switchMap(() => this.editPort.remove(edit.id)),
+        filter((answer) => answer.confirmed),
+        switchMap(() => this.blocking.run({ label: this.t.busy.removing, cancel: { kind: 'abort' } }, this.editPort.remove(edit.id))),
       )
-      .subscribe();
+      .subscribe(() => this.history()?.reload());
+  }
+
+  /** What the shared confirmation asks before a generation or an edit is deleted. */
+  private removeRequest(): ConfirmRequest {
+    return { question: this.t.confirm.question, noun: this.t.confirm.noun };
   }
 
   protected failNext(event: Event): void {

@@ -13,11 +13,11 @@
   </button>
 }
 <mat-menu #menu="matMenu">
-  <a mat-menu-item [href]="url()" [attr.download]="name() || ''" [attr.data-testid]="testid() + '-plain'">
+  <a mat-menu-item appSaveLink [href]="url()" [attr.download]="name() || ''" [attr.data-testid]="testid() + '-plain'">
     <mat-icon>download</mat-icon>
     <ng-container i18n="@@gallery.download">Download</ng-container>
   </a>
-  <a mat-menu-item [href]="stripped()" [attr.download]="name() || ''" [attr.data-testid]="testid() + '-strip'">
+  <a mat-menu-item appSaveLink [href]="stripped()" [attr.download]="name() || ''" [attr.data-testid]="testid() + '-strip'">
     <mat-icon>hide_source</mat-icon>
     <ng-container i18n="@@download.noMetadata">Download without metadata</ng-container>
   </a>

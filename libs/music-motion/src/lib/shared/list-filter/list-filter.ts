@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
-import type { Piece, PieceState } from '@lab/animation-core';
+import type { Piece, PieceCounts, PieceState } from '@lab/animation-core';
 
 export interface FilterOption {
   readonly value: string;
@@ -37,6 +37,13 @@ const PIECE_STATES: readonly PieceState[] = ['draft', 'queued', 'running', 'done
 export function pieceStateChips(list: readonly Piece[], states: Record<PieceState, string>, all: string): FilterOption[] {
   const present = PIECE_STATES.filter((s) => list.some((p) => p.state === s));
   return [{ value: 'all', label: all, count: list.length }, ...present.map((s) => ({ value: s, label: states[s], count: list.filter((p) => p.state === s).length }))];
+}
+
+/** One chip for all the pieces, and one for each state the server counted at least one in (the one chosen stays even at zero), each with its number. */
+export function pieceStateChipsOf(counts: PieceCounts | undefined, chosen: string, states: Record<PieceState, string>, all: string): FilterOption[] {
+  if (!counts) return [];
+  const present = PIECE_STATES.filter((s) => counts[s] > 0 || s === chosen);
+  return [{ value: 'all', label: all, count: counts.total }, ...present.map((s) => ({ value: s, label: states[s], count: counts[s] }))];
 }
 
 /** The pieces in `state` (any when `all`) whose title has `query`, ignoring case; `null` when nothing narrows, so the list is left as it is. */

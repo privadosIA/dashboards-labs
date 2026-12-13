@@ -1,0 +1,38 @@
+<details class="fold" data-testid="add-line-fold">
+<summary class="title">{{ t.lineEdit.addTitle }}</summary>
+<form class="add" novalidate data-testid="add-line" (submit)="add($event)">
+  <label class="lbl">
+    <span class="vc-note">{{ t.lineEdit.addText }}</span>
+    <input class="field" type="text" autocomplete="off" data-testid="add-line-text" [value]="text()" [attr.aria-invalid]="problem() && !both() ? 'true' : null" (input)="type('text', $event)" />
+  </label>
+  <label class="lbl">
+    <span class="vc-note">{{ t.lineEdit.addAfter }}</span>
+    <select class="field" data-testid="add-line-after" [value]="position()" (change)="after.set($any($event.target).value)">
+      <option value="0" [selected]="position() === 0">{{ t.lineEdit.addFirst }}</option>
+      @for (l of piece().lines; track $index) {
+        <option [value]="$index + 1" [selected]="position() === $index + 1">{{ t.lineEdit.addAfterLine($index + 1, l.text) }}</option>
+      }
+    </select>
+  </label>
+  <div class="times">
+    <label class="lbl">
+      <span class="vc-note">{{ t.lineEdit.addFrom }}</span>
+      <input class="field" type="number" inputmode="decimal" step="any" data-testid="add-line-from" [value]="from()" (input)="type('from', $event)" />
+    </label>
+    <label class="lbl">
+      <span class="vc-note">{{ t.lineEdit.addTo }}</span>
+      <input class="field" type="number" inputmode="decimal" step="any" data-testid="add-line-to" [value]="to()" (input)="type('to', $event)" />
+    </label>
+  </div>
+  <p class="vc-note">{{ t.lineEdit.addTimes(format(range().from), format(range().to)) }}</p>
+  @if (problem(); as why) {
+    <p class="vc-note problem" data-testid="add-line-problem">{{ why }}</p>
+  }
+  @if (needTimes()) {
+    <p class="vc-note problem" data-testid="add-line-need-times">{{ t.lineEdit.needTimes }}</p>
+  }
+  <div class="vc-row">
+    <button type="submit" class="vc-btn vc-btn--small vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="add-line-run" [disabled]="!canAdd()">{{ working() ? t.working : t.lineEdit.addRun }}</button>
+  </div>
+</form>
+</details>

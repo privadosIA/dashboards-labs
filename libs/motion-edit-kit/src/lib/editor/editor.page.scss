@@ -291,6 +291,13 @@
   gap: var(--lab-space-3);
 }
 
+// The link to the videoclip is one of the controls of the header: it looks like its neighbours (a pill, no underline) and stands after them, not before.
+a.ctl {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 // As tall as the tab bar beside them (the editor's `.ctl` sets a fixed height).
 .viewbar .tools .ctl {
   height: auto;

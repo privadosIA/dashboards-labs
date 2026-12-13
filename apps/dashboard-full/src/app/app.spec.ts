@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
+import { BusyService } from '@lab/busy-ui';
 import { provideServerConnection } from '@lab/server-connection';
 
 import { signal } from '@angular/core';
@@ -34,6 +35,25 @@ describe('App shell', () => {
     await fixture.whenStable();
     expect(http.match('/api/models/availability')).toHaveLength(1);
     expect(http.match('/api/routing')).toHaveLength(1);
+  });
+
+  it('is one busy scope: a blocking job makes the navigation and the screen inert, and both are usable again when it ends', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideServerConnection({ lang: 'en' })] });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const scope = el.querySelector('lab-busy-scope.busy-shell') as HTMLElement;
+    const content = scope.querySelector(':scope > [data-testid="busy-content"]') as HTMLElement;
+    expect(content.querySelector('mat-nav-list')).not.toBeNull();
+    expect(content.querySelector('router-outlet')).not.toBeNull();
+    expect(content.hasAttribute('inert')).toBe(false);
+    const job = TestBed.inject(BusyService).start({ label: 'Working…' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(content.hasAttribute('inert')).toBe(true);
+    job.end();
+    fixture.detectChanges();
+    expect(content.hasAttribute('inert')).toBe(false);
   });
 
   const NAV = [

@@ -281,6 +281,14 @@ describe('GalleryPageComponent: music projects', () => {
     expect(el().querySelector('[data-testid=gallery-song-base-0] details')).toBeNull();
   });
 
+  it('says the model changed the lyrics of a generated song, and never of a song of your own', async () => {
+    const [first, ...rest] = MUSIC.tracks;
+    await pickMusic({ ...MUSIC, tracks: [{ ...first, lyrics_sung: '[Verse]\nOther' }, { ...first, variant: 3, file: 'out/balada/mia.mp3', origin: 'own', lyrics_sung: undefined }, ...rest] });
+    expect(el().querySelector('[data-testid=gallery-song-balada-0] [data-testid=gallery-lyrics-differ]')).not.toBeNull();
+    expect(el().querySelector('[data-testid=gallery-song-balada-3]')).not.toBeNull();
+    expect(el().querySelector('[data-testid=gallery-song-balada-3] [data-testid=gallery-lyrics-differ]')).toBeNull();
+  });
+
   it('links each track to the music studio of the project', async () => {
     await pickMusic(MUSIC);
     const link = el().querySelector('[data-testid=gallery-studio-balada]') as HTMLAnchorElement;

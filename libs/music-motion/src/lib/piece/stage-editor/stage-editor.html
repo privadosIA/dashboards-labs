@@ -7,7 +7,7 @@
   }
   <div class="actions">
     @for (c of characters(); track $index; let i = $index) {
-      <button type="button" data-testid="remove-character" [disabled]="locked()" (click)="remove(i)">{{ t.remove }} {{ i + 1 }}</button>
+      <button type="button" data-testid="remove-character" [disabled]="locked()" [labConfirmDelete]="removeAsk(i)" (confirmed)="remove(i)">{{ t.remove }} {{ i + 1 }}</button>
     }
     <button type="button" class="add" data-testid="add-character" [disabled]="locked() || !catalog().characters.length" (click)="add()">{{ t.add }}</button>
   </div>

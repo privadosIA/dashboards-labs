@@ -76,6 +76,14 @@ describe('Models3dPageComponent (the tests run in Spanish: the app’s translati
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('has the menu with Delete project… first in the header, apart from the primary action', async () => {
+    await open();
+    const actions = root().querySelector('[data-testid="page-actions"]') as HTMLElement;
+    expect(actions.lastElementChild?.tagName.toLowerCase()).toBe('app-project-menu');
+    expect(actions.firstElementChild?.tagName.toLowerCase()).not.toBe('app-project-menu');
+    expect(q('m3p-run')).not.toBeNull();
+  });
+
   it('shows the entries of the project and the defaults, and nothing is made or changed yet', async () => {
     await open();
     expect(root().querySelectorAll('app-model-entry-form').length).toBe(1);

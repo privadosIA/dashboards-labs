@@ -28,19 +28,102 @@
   list-style: none;
 }
 
-.step {
-  display: flex;
-  gap: var(--lab-space-2);
-  align-items: baseline;
+// What the colour of a step means appears in a bubble under it when the pointer is over it or it has the focus (the native tooltip is slow and some
+// browsers do not draw it). It lives on the `li`, so the dimming of a locked step does not dim it.
+.videoclip__step {
+  position: relative;
 
-  &--open {
-    border-color: var(--lab-accent);
+  &[data-hint]:hover::after,
+  &[data-hint]:focus-within::after {
+    content: attr(data-hint);
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + var(--lab-space-2));
+    left: 0;
+    width: max-content;
+    max-width: 20rem;
+    padding: var(--lab-space-2) var(--lab-space-3);
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius);
+    background: var(--lab-surface-high);
+    color: var(--lab-ink);
+    font-size: var(--lab-fs-meta);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--lab-ink) 18%, transparent);
+    pointer-events: none;
   }
 }
 
-.step__state {
+// The steps are quiet underline tabs, like the other windows: a small dot before the name carries the state (done in the host's success colour with a check,
+// not finished in its warning colour, optional hollow, locked dimmed and not pressable); the tooltip and the accessible name say what it means.
+// The open step takes the accent underline and a heavier weight.
+.videoclip__steps {
+  border-bottom: 1px solid var(--lab-line);
+  gap: var(--lab-space-1);
+}
+
+.step {
+  --step-tone: var(--lab-ink-dim);
+
+  min-height: var(--lab-control-h);
+  padding: 0 var(--lab-space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  background: transparent;
   color: var(--lab-ink-dim);
-  font-size: var(--lab-fs-meta);
+
+  &:hover:not(:disabled) {
+    border-color: transparent;
+    border-bottom-color: var(--lab-line);
+    color: var(--lab-ink);
+  }
+
+  &[data-state='done'] {
+    --step-tone: var(--lab-success);
+  }
+
+  &[data-state='todo'] {
+    --step-tone: var(--lab-warn);
+  }
+
+  .step__name::before {
+    content: '';
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: var(--lab-space-2);
+    border: 1px solid var(--step-tone);
+    border-radius: 50%;
+    background: var(--step-tone);
+    vertical-align: 0.05em;
+  }
+
+  &[data-state='optional'] .step__name::before {
+    background: transparent;
+  }
+
+  &[data-state='done'] .step__name::after {
+    content: ' ✓';
+    color: var(--step-tone);
+  }
+
+  &--open,
+  &--open:hover:not(:disabled) {
+    border-bottom-color: var(--lab-accent);
+    color: var(--lab-ink);
+    font-weight: var(--lab-fw-title);
+  }
+
+  &--locked {
+    opacity: 0.55;
+    cursor: not-allowed;
+
+    &:hover,
+    &:active {
+      transform: none;
+    }
+  }
 }
 
 .failure {
@@ -58,4 +141,37 @@
 :host ::ng-deep .df-form .mat-mdc-form-field-subscript-wrapper:empty,
 :host ::ng-deep .df-form .mat-mdc-form-field:not(.mat-form-field-invalid) .mat-mdc-form-field-subscript-wrapper {
   display: none;
+}
+
+.videoclip__tabs {
+  display: flex;
+  gap: var(--lab-space-4);
+  margin-bottom: var(--lab-space-4);
+  border-bottom: 1px solid var(--lab-line);
+}
+
+.videoclip__tab {
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--lab-ink-dim);
+
+  &:hover:not(:disabled) {
+    border-color: transparent;
+    color: var(--lab-ink);
+  }
+
+  &--open,
+  &--open:hover:not(:disabled) {
+    border-bottom-color: var(--lab-accent);
+    color: var(--lab-ink);
+    font-weight: var(--lab-fw-title);
+  }
+}
+
+[hidden] {
+  display: none !important;
 }

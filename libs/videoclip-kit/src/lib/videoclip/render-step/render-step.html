@@ -43,6 +43,9 @@
       @if (store.videoUrl(); as url) {
         <h3 class="vc-title">{{ t.render.video }}</h3>
         <video class="video" controls [src]="url" data-testid="render-video"></video>
+        <div class="vc-row">
+          <a class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" [href]="url" download data-testid="render-download">{{ t.render.download }}</a>
+        </div>
       }
     </div>
 

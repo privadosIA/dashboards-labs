@@ -4,12 +4,13 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { Router, RouterLink } from '@angular/router';
 import { ConnectionDialogService, ConnectionService } from '@lab/server-connection';
 
 import { activeLang, chooseLang, Lang } from '../../core/language';
 import { ThemeService } from '../../core/theme.service';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { openedByThisApp } from '../open-section';
 
 /**
@@ -33,6 +34,7 @@ export class SectionHeaderComponent {
   protected readonly connectionDialog = inject(ConnectionDialogService);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
 
   /**
    * The way back to Projects. A tab that another tab of the app opened closes itself, which leaves the person in the tab they came from (going to Projects here would load a second copy
@@ -42,7 +44,7 @@ export class SectionHeaderComponent {
     if (!openedByThisApp()) return;
     event.preventDefault();
     // Closing a window leaves the page: it says so first, so that what is not saved can be saved.
-    openConfirm(this.dialog, {
+    openConfirm(this.confirm, {
       title: $localize`:@@sectionHeader.closeTitle:Close this window?`,
       message: $localize`:@@sectionHeader.closeMessage:You are about to leave this page: the window closes and you go back to the tab you came from. Save what you want to keep first; what is not saved is lost.`,
       confirmLabel: $localize`:@@sectionHeader.closeConfirm:Close the window`,

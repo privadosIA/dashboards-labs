@@ -11,13 +11,14 @@
     <mat-icon>play_circle</mat-icon>
     <ng-container i18n="@@editor.toRuns">Project runs</ng-container>
   </a>
-  <button moActions mat-stroked-button type="button" data-testid="editor-discard" [disabled]="!store.dirty() || store.saving()" (click)="discard()">
+  <button moActions mat-stroked-button type="button" data-testid="editor-discard" [disabled]="!store.dirty() || store.saving()" [labConfirmDelete]="discardRequest()" (confirmed)="discard()">
     <ng-container i18n="@@editor.discard">Discard changes</ng-container>
   </button>
   <button moActions mat-flat-button [disabled]="!store.canSave()" (click)="save()">
     <mat-icon>save</mat-icon>
     <ng-container i18n="@@editor.save">Save</ng-container>
   </button>
+  <app-project-menu moActions [projectId]="store.projectId()" />
 </mo-page-header>
 
 @if (store.loading() || store.saving()) {

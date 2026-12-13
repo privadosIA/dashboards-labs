@@ -11,9 +11,6 @@
         (click)="state.set(c.value)"
       >
         {{ c.label }}
-        @if (c.value === 'failed' && failed() > 0) {
-          <span class="count" data-testid="failed-count">{{ failed() }}</span>
-        }
       </button>
     }
   </div>

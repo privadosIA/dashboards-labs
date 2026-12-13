@@ -214,6 +214,11 @@ describe('the styles, the words and the notices', () => {
     expect(fromDesign(unknown).verse_style).toBe('neon');
   });
 
+  it('hands the words_note to the notice as the server wrote it, also when it says the language was detected with a low confidence', () => {
+    const note = 'the language was detected as "es" with a confidence of 0.42 (en 0.31): if it is not the one sung, choose it and hear the words again';
+    expect(toDetail(serverDetail({ words_note: note })).notice).toBe(note);
+  });
+
   it('carry words_note and script_warning only when the answer has them', () => {
     expect(toDetail(serverDetail({ words_note: 'no whisper', script_warning: '3 pieces' }))).toMatchObject({ notice: 'no whisper', scriptWarning: '3 pieces' });
     const quiet = toDetail(serverDetail());

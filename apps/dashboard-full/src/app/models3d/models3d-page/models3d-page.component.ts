@@ -9,7 +9,9 @@ import { styleLabel } from '../../editor/quality-tiers';
 import { PhaseStripComponent } from '../../runs/phase-strip/phase-strip.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { ProjectMenuComponent } from '../../shared/project-menu/project-menu.component';
 import { PanelComponent } from '../../shared/panel/panel.component';
+import { SaveLinkDirective } from '../../shared/save-link/save-link.directive';
 import { EntryFormComponent } from '../entry-form/entry-form.component';
 import { Models3dProjectStore, type ModelsManifestLine } from '../models3d-project.store';
 import type { ModelEntry } from '../../core/api.models';
@@ -27,7 +29,7 @@ export interface MadeModel {
 @Component({
   selector: 'app-models3d-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeaderComponent, PanelComponent, EmptyStateComponent, PhaseStripComponent, EntryFormComponent, ModelCard, MatButtonModule, MatIconModule, RouterLink],
+  imports: [PageHeaderComponent, ProjectMenuComponent, PanelComponent, EmptyStateComponent, PhaseStripComponent, EntryFormComponent, ModelCard, MatButtonModule, MatIconModule, RouterLink, SaveLinkDirective],
   providers: [Models3dProjectStore, Thumbnails],
   templateUrl: './models3d-page.component.html',
   styleUrl: './models3d-page.component.scss',

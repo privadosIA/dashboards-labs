@@ -1,6 +1,9 @@
 import type { Lang } from '@lab/forms-kit';
 
 /** Every text the dashboard shows, in each language. Add a key here and TypeScript asks for both languages. */
+/** What the editors can remove, for the words of the shared confirmation. */
+export type RemoveKind = 'piece' | 'slot' | 'item' | 'layer' | 'keyframe' | 'allKeyframes' | 'allLayers' | 'line' | 'extra' | 'asset' | 'draft' | 'flow' | 'clip';
+
 export interface Texts {
   nav: { pieces: string; flow: string };
   flow: {
@@ -143,6 +146,7 @@ export interface Texts {
       title: string;
       video: string;
       noVideo: string;
+      download: string;
       exportDataset: string;
       exported: (name: string) => string;
       exportFailed: (reason: string) => string;
@@ -186,7 +190,8 @@ export interface Texts {
       empty: string;
       resume: string;
       delete: string;
-      deleteAsk: (prompt: string) => string;
+      /** What the shared confirmation says is NOT deleted with a flow. */
+      deleteKept: string;
       export: string;
       import: string;
       importBad: string;
@@ -213,8 +218,10 @@ export interface Texts {
     adultHint: string;
     loadExample: string;
     exampleLoaded: string;
+    readFailed: string;
+    retry: string;
     states: Record<'draft' | 'queued' | 'running' | 'done' | 'failed', string>;
-    filters: { all: string; state: string; search: string; none: string };
+    filters: { search: string; none: string; all: string; state: string };
     drawing: (percent: number) => string;
     format: (width: number, height: number, fps: number) => string;
   };
@@ -290,7 +297,6 @@ export interface Texts {
     approveWarning: string;
     approved: (name: string) => string;
     remove: string;
-    removeAsk: string;
     guideTitle: string;
     guide: readonly string[];
     reason: string;
@@ -374,6 +380,16 @@ export interface Texts {
     noRoom: string;
     savedFirst: string;
     routeFailed: (why: string) => string;
+  };
+  /** The shared confirmation of every removal and discard of the editors: the word of each thing, the question when it has no name, and the words of the buttons. */
+  confirm: {
+    nouns: Record<RemoveKind, string>;
+    questions: Record<RemoveKind, string>;
+    discard: string;
+    leave: string;
+    loadProposal: string;
+    revert: string;
+    saveAnyway: string;
   };
   editing: {
     undo: string;
@@ -680,6 +696,7 @@ const es: Texts = {
       title: 'Hecho',
       video: 'El vídeo',
       noVideo: 'Todavía no hay vídeo.',
+      download: 'Descargar el vídeo',
       exportDataset: 'Exportar el dataset',
       exported: (name) => `Guardado como ${name}.`,
       exportFailed: (reason) => `No se pudo exportar: ${reason}`,
@@ -722,7 +739,7 @@ const es: Texts = {
       empty: 'Todavía no hay flujos guardados.',
       resume: 'Seguir',
       delete: 'Borrar',
-      deleteAsk: (prompt) => `¿Borrar el flujo «${prompt}»? Lo hecho en el servidor no se borra.`,
+      deleteKept: 'lo que hizo en el servidor',
       export: 'Exportar',
       import: 'Importar un flujo',
       importBad: 'Ese archivo no es un flujo.',
@@ -749,8 +766,10 @@ const es: Texts = {
     adultHint: 'Pieza para adultos',
     loadExample: 'Cargar ejemplo',
     exampleLoaded: 'Ejemplo cargado.',
+    readFailed: 'No se pudieron leer las piezas:',
+    retry: 'Reintentar',
     states: { draft: 'Borrador', queued: 'En cola', running: 'Dibujando', done: 'Lista', failed: 'Fallida' },
-    filters: { all: 'Todas', state: 'Estado', search: 'Buscar una pieza', none: 'Nada coincide con estos filtros.' },
+    filters: { search: 'Buscar una pieza', none: 'Nada coincide con estos filtros.', all: 'Todas', state: 'Estado' },
     drawing: (p) => `Dibujando ${p}%`,
     format: (w, h, fps) => `${w}×${h} · ${fps} fps`,
   },
@@ -836,7 +855,6 @@ const es: Texts = {
     approveWarning: 'Una parte aprobada entra en el catálogo y desde aquí no se puede editar ni quitar.',
     approved: (n) => `La parte «${n}» está en la biblioteca.`,
     remove: 'Borrar el borrador',
-    removeAsk: '¿Borrar este borrador?',
     guideTitle: 'Cómo es una parte',
     guide: [
       'El manifiesto dice el nombre (en minúsculas y con guiones, que no tenga ya el catálogo), la descripción, los niveles y los parámetros con sus límites.',
@@ -995,6 +1013,29 @@ const es: Texts = {
     noRoom: 'No hay hueco libre para otro tramo ahí.',
     savedFirst: 'Se guardó el guion antes de cortar o unir: el servidor trabaja sobre el guardado.',
     routeFailed: (why) => `El servidor no pudo: ${why}`,
+  },
+  confirm: {
+    nouns: {piece: 'pieza', slot: 'hueco', item: 'elemento', layer: 'capa', keyframe: 'fotograma clave', allKeyframes: 'todos los fotogramas clave', allLayers: 'todas las capas', line: 'línea', extra: 'parte extra', asset: 'recurso', draft: 'borrador', flow: 'flujo', clip: 'clip de vídeo' },
+    questions: {
+      piece: '¿Seguro que quieres vaciar o quitar esta pieza?',
+      slot: '¿Seguro que quieres quitar este hueco?',
+      item: '¿Seguro que quieres quitar este elemento?',
+      layer: '¿Seguro que quieres quitar esta capa con todo lo que lleva?',
+      keyframe: '¿Seguro que quieres quitar este fotograma clave?',
+      allKeyframes: '¿Seguro que quieres quitar todos los fotogramas clave del guion?',
+      allLayers: '¿Seguro que quieres quitar todas las capas del guion?',
+      line: '¿Seguro que quieres quitar esta línea?',
+      extra: '¿Seguro que quieres quitar esta parte extra?',
+      asset: '¿Seguro que quieres quitar este recurso del tema?',
+      draft: '¿Seguro que quieres borrar este borrador?',
+      flow: '¿Seguro que quieres borrar este flujo?',
+    clip: '¿Seguro que quieres quitar este clip de vídeo de la pieza?',
+    },
+    discard: 'Descartar',
+    leave: 'Salir y perder',
+    loadProposal: 'Cargar la propuesta',
+    revert: 'Volver a escribir',
+    saveAnyway: 'Guardar igualmente',
   },
   editing: {
     undo: 'Deshacer',
@@ -1311,6 +1352,7 @@ const en: Texts = {
       title: 'Done',
       video: 'The video',
       noVideo: 'There is no video yet.',
+      download: 'Download the video',
       exportDataset: 'Export dataset',
       exported: (name) => `Saved as ${name}.`,
       exportFailed: (reason) => `It could not be exported: ${reason}`,
@@ -1353,7 +1395,7 @@ const en: Texts = {
       empty: 'There are no kept flows yet.',
       resume: 'Resume',
       delete: 'Delete',
-      deleteAsk: (prompt) => `Delete the flow "${prompt}"? What it made on the server is not deleted.`,
+      deleteKept: 'what it made on the server',
       export: 'Export',
       import: 'Import a flow',
       importBad: 'That file is not a flow.',
@@ -1380,8 +1422,10 @@ const en: Texts = {
     adultHint: 'Piece for adults',
     loadExample: 'Load example',
     exampleLoaded: 'Example loaded.',
+    readFailed: 'The pieces could not be read:',
+    retry: 'Try again',
     states: { draft: 'Draft', queued: 'Queued', running: 'Drawing', done: 'Ready', failed: 'Failed' },
-    filters: { all: 'All', state: 'State', search: 'Search a piece', none: 'Nothing matches these filters.' },
+    filters: { search: 'Search a piece', none: 'Nothing matches these filters.', all: 'All', state: 'State' },
     drawing: (p) => `Drawing ${p}%`,
     format: (w, h, fps) => `${w}×${h} · ${fps} fps`,
   },
@@ -1467,7 +1511,6 @@ const en: Texts = {
     approveWarning: 'An approved part enters the catalog and cannot be edited or removed from here.',
     approved: (n) => `The part "${n}" is in the library.`,
     remove: 'Delete the draft',
-    removeAsk: 'Delete this draft?',
     guideTitle: 'What a part is like',
     guide: [
       'The manifest gives the name (lowercase with dashes, one the catalog does not have yet), the description, the levels and the parameters with their limits.',
@@ -1626,6 +1669,29 @@ const en: Texts = {
     noRoom: 'There is no free room for another stretch there.',
     savedFirst: 'The script was saved before cutting or joining: the server works on the saved one.',
     routeFailed: (why) => `The server could not: ${why}`,
+  },
+  confirm: {
+    nouns: {piece: 'piece', slot: 'slot', item: 'item', layer: 'layer', keyframe: 'keyframe', allKeyframes: 'all keyframes', allLayers: 'all layers', line: 'line', extra: 'extra part', asset: 'asset', draft: 'draft', flow: 'flow', clip: 'video clip' },
+    questions: {
+      piece: 'Are you sure you want to empty or remove this piece?',
+      slot: 'Are you sure you want to remove this slot?',
+      item: 'Are you sure you want to remove this item?',
+      layer: 'Are you sure you want to remove this layer and everything on it?',
+      keyframe: 'Are you sure you want to remove this keyframe?',
+      allKeyframes: 'Are you sure you want to remove every keyframe of the script?',
+      allLayers: 'Are you sure you want to remove every layer of the script?',
+      line: 'Are you sure you want to remove this line?',
+      extra: 'Are you sure you want to remove this extra part?',
+      asset: 'Are you sure you want to remove this asset from the theme?',
+      draft: 'Are you sure you want to delete this draft?',
+      flow: 'Are you sure you want to delete this flow?',
+    clip: 'Are you sure you want to remove this video clip from the piece?',
+    },
+    discard: 'Discard',
+    leave: 'Leave and lose',
+    loadProposal: 'Load the proposal',
+    revert: 'Write it again',
+    saveAnyway: 'Save anyway',
   },
   editing: {
     undo: 'Undo',

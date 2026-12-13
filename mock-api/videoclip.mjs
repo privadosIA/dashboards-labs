@@ -1,13 +1,23 @@
 // The videoclip of a chopped song, simulated as the contract and the server's own samples say (assets/videoclip/): the chop of a song of the library,
 // the director's treatment and prompts, the cast and its pictures, and the project made from the chop with the continuity `look`, `cast`, `continuous` or `keyframes`
 // (scenes that `depends_on` the one before, scenes that `retouch` a cast picture), and the cache of a project. Every refusal is a 422 with the server's text.
+// The words of a chop come, as on the server, from the newest music-motion piece of the song whose words were heard (`words_piece`); with none the cuts follow the beats and the
+// chop says so. The mock invents one rule to let the flow be walked: hearing the words once leaves every fourth piece badged as not sung as written, hearing them again clears them.
 // The song is the triple `{project, track_id, variant}` of the library. Nothing here makes a picture: the pictures are the placeholder one.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as yaml from 'js-yaml';
+import { load as loadYaml } from 'js-yaml';
 import { LIBRARY_SONGS } from './fixtures.mjs';
-import { ideogramInstalled, ideogramReady, ideogramState } from './ideogram.mjs';
+import { editManifest } from './chop-edit.mjs';
+import { editLines } from './chop-lines.mjs';
+import { ideogramInstalled, ideogramReady, ideogramState, imageModelsOf as ideogramModelsOf } from './ideogram.mjs';
+import { IMAGE_MODELS } from './fixtures.mjs';
+import { imageModelsWithLicences } from './licences.mjs';
+
+// `MOCK_CAST_MODELS=none`: a server that does not say which models can draw a person from a text (no `image_models` entry has `text_to_image: true`).
+const NO_CAST_MODELS = process.env.MOCK_CAST_MODELS === 'none';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const err = (status, code, message) => [status, { error: { code, message } }];
@@ -88,6 +98,12 @@ export function videoclipHandlers({ db, save, ts }) {
   /** Seconds of silence the library songs end with: the first version of the first song has a quiet tail, to show the choice. */
   const silentTail = (song) => (song.project === 'demo-musica' && song.variant === 0 ? 3.2 : 0);
 
+  /** The newest music-motion piece made from the song whose words were heard, or `null`. */
+  const heardPieceOf = (song) =>
+    Object.values(db.pieces ?? {})
+      .filter((r) => r.source?.project === song.project && r.source.track_id === song.track_id && r.source.variant === song.variant && ['heard', 'heard-voice', 'edited'].includes(r.song_map?.words_source))
+      .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))[0] ?? null;
+
   function makeChop({ song, folder }, body = {}) {
     const way = body.way ?? 'auto';
     if (!['auto', 'line', 'section', 'fixed'].includes(way)) return refuse(`way "${way}" is not auto, line, section or fixed`);
@@ -110,6 +126,8 @@ export function videoclipHandlers({ db, save, ts }) {
     const count = Math.max(1, Math.round((silence && tail === 'outro' ? sound : cutTo) / target));
     const len = (silence && tail === 'outro' ? sound : cutTo) / count;
     const sections = ['intro', 'verse-1', 'chorus', 'verse-2', 'chorus', 'outro'];
+    const words = heardPieceOf(song);
+    const badged = (i) => words !== null && (words.hearings ?? 0) < 2 && count >= 4 && i % 4 === 3;
     const pieces = [];
     for (let i = 0; i < count; i++) {
       const start = round(i * len);
@@ -119,7 +137,8 @@ export function videoclipHandlers({ db, save, ts }) {
       pieces.push({
         n: i + 1, file: `${String(i + 1).padStart(3, '0')}.mp4`, audio: `${String(i + 1).padStart(3, '0')}.wav`, start, end, seconds: round(frames / fps), frames,
         from_sample: Math.round(start * rate), to_sample: Math.round(end * rate), section, cut: i === 0 ? 'start' : way === 'fixed' ? 'beat' : 'line',
-        lines: [{ text: `Line ${i + 1} of the song`, start, end: round(end - 0.4), heard: 'yes' }], words: [],
+        lines: words ? [{ text: `Line ${i + 1} of the song`, start, end: round(end - 0.4), heard: badged(i) ? 'doubtful' : 'yes' }] : [], words: [],
+        ...(badged(i) ? { doubtful: true } : {}),
       });
     }
     if (silence && tail === 'outro') {
@@ -132,14 +151,14 @@ export function videoclipHandlers({ db, save, ts }) {
       version: 1, song: song.title, seconds: trimmed ? round(sound) : total, samples: Math.round((trimmed ? sound : total) * rate), rate, channels: 2, size, fps, container: body.audio === 'pcm' ? 'mov' : 'mp4',
       audio_codec: body.audio === 'pcm' ? 'pcm_s16le' : 'aac', preview: 'preview.mov',
       cut: {
-        by: 'song_map', way, min_seconds: min, max_seconds: max, snapped: pieces.length - 1,
-        notes: [`The words come from the song's map: ${pieces.length} pieces of about ${round(len)} s.`, ...(silence ? [`The song ends with ${silence} s of silence: ${trimmed ? 'it is left out' : 'it is kept as the last piece'}.`] : [])],
+        by: words ? 'song_map' : 'beats', way, min_seconds: way === 'auto' ? min : 0, max_seconds: way === 'auto' ? max : 0, snapped: pieces.length - 1,
+        notes: [words ? `The words come from the song's map: ${pieces.length} pieces of about ${round(len)} s.` : `The words of this song were not heard, so the cuts follow the beats and the loudness: hear the words of a music-motion piece of the song first.`, ...(silence ? [`The song ends with ${silence} s of silence: ${trimmed ? 'it is left out' : 'it is kept as the last piece'}.`] : [])],
         ...(silence ? { silence: { tail_seconds: silence, tail_from_sample: Math.round(sound * rate), trimmed, song_samples: Math.round(total * rate), threshold_db: -50 } } : {}),
       },
       checks: { samples: true, wavs: true, mp4s: true, preview: true },
       pieces,
     };
-    return { folder, manifest };
+    return { folder, ...(words ? { words_piece: words.id } : {}), manifest };
   }
 
   // ------------------------------------------------------------ the direction
@@ -258,9 +277,40 @@ export function videoclipHandlers({ db, save, ts }) {
     return { pieces: out, scenes, warnings };
   }
 
-  const yamlOf = (id, scenes, retouch, ideogram = false) => {
+  // What the server completes in the base of the project when the base leaves it empty (the files of LTX 2.3 installed on the machine); what the base writes itself wins.
+  const LTX_FILES = {
+    diffusion_model: 'models/video/ltx-2.3-22b-distilled_transformer.safetensors',
+    llm: 'models/text/gemma-3-12b-it-qat.safetensors',
+    vae: 'models/video/ltx-2.3-22b-distilled_video_vae.safetensors',
+    audio_vae: 'models/video/ltx-2.3-22b-distilled_audio_vae.safetensors',
+    connectors: 'models/video/ltx-2.3-22b-distilled_embeddings_connectors.safetensors',
+  };
+  /** The output file and the animation files of the project: the base's own, or the server's completion with one `"<field> was not set: <value>"` warning for each. */
+  function completed(base, id) {
+    let given = {};
+    try {
+      const parsed = loadYaml(base);
+      if (parsed && typeof parsed === 'object') given = parsed;
+    } catch {
+      // a base that is not YAML is the validation of the real server's; the mock keeps what it can
+    }
+    const warnings = [];
+    const file = given.output?.file || `out/${id}.mp4`;
+    if (!given.output?.file) warnings.push(`output.file was not set: ${file}`);
+    const engine = given.defaults?.animate?.engine || 'ltx-2.3';
+    const animate = { engine };
+    if (engine === 'ltx-2.3') {
+      for (const [field, path] of Object.entries(LTX_FILES)) {
+        animate[field] = given.defaults?.animate?.[field] || path;
+        if (!given.defaults?.animate?.[field]) warnings.push(`defaults.animate.${field} was not set: ${path}`);
+      }
+    }
+    return { file, animate, warnings };
+  }
+
+  const yamlOf = (id, scenes, retouch, ideogram = false, base = { file: `out/${id}.mp4`, animate: { engine: 'ltx-2.3' } }) => {
     const q = (v) => JSON.stringify(v);
-    const lines = [`project: ${id}`, 'output:', '  mode: video', `  file: out/${id}.mp4`, 'defaults:', '  resolution: 768x416', '  animate:', '    engine: ltx-2.3'];
+    const lines = [`project: ${id}`, 'output:', '  mode: video', `  file: ${base.file}`, 'defaults:', '  resolution: 768x416', '  animate:', ...Object.entries(base.animate).map(([k, v]) => `    ${k}: ${v}`)];
     if (retouch && ideogram) lines.push('  retouch:', '    model_set:', '      ideogram: true', '      edit: true', '      diffusion_model: models/ideogram_4.6-Q4_K_M.gguf', '      llm: models/Qwen3-VL-8B-Instruct-Q4_K_M.gguf', '      vae: models/flux2-vae.safetensors', '      cfg_scale: 1', '    steps: 12');
     else if (retouch) lines.push('  retouch:', '    steps: 20');
     lines.push('scenes:');
@@ -307,7 +357,8 @@ export function videoclipHandlers({ db, save, ts }) {
     const { pieces, scenes, warnings: chainWarnings } = plan(c, body, ideogram);
     const problems = configProblems(scenes);
     if (problems) return refuse(problems);
-    const warnings = [...chainWarnings];
+    const base = completed(body.yaml, body.id ?? 'preview');
+    const warnings = [...chainWarnings, ...base.warnings];
     for (const p of pieces) if (p.kind === 'picture' && p.seconds > 4) warnings.push(`piece ${p.n}: a picture of ${p.seconds} s is cut into shots of at most 4 s`);
     const unwritten = pieces.filter((p) => p.kind === 'generated' && !c.prompts?.[p.n - 1]);
     if (unwritten.length && !c.treatment?.approved) warnings.push(`the treatment is not approved: ${unwritten.length} piece(s) were made from the fallback`);
@@ -324,7 +375,7 @@ export function videoclipHandlers({ db, save, ts }) {
       });
       shotStart = round(shotStart + p.seconds);
     }
-    const yaml = yamlOf(body.id ?? 'preview', scenes, continuity !== 'look', ideogram);
+    const yaml = yamlOf(body.id ?? 'preview', scenes, continuity !== 'look', ideogram, base);
     const answer = { yaml, pieces, ...(warnings.length ? { warnings } : {}), lyrics_file: false, shots };
     if (body.dry_run) return [200, answer];
     if (!body.id || !/^[a-z0-9-]{1,64}$/.test(body.id)) return err(400, 'invalid_request', 'invalid project id');
@@ -352,14 +403,43 @@ export function videoclipHandlers({ db, save, ts }) {
     [`POST ${base}`]: ({ params, body }) => {
       const found = songOf(params);
       if (bad(found)) return found;
+      const c = entry(found.key);
+      // A chop that keeps the cuts and the lines made by hand answers the chop as it is (the mock cuts one way only); without `keep_edits` the new chop starts from the lines as heard.
+      if (body?.keep_edits && (c.chop?.manifest.cut.edited || c.chop?.manifest.cut.lines_edited)) return [200, c.chop];
       const made = makeChop(found, body ?? {});
       if (bad(made)) return made;
-      const c = entry(found.key);
       const keepPrompts = c.chop && c.prompts ? c.prompts.filter((p) => made.manifest.pieces.some((q) => q.from_sample === p.from_sample && q.to_sample === p.to_sample)) : [];
       c.chop = made;
       c.prompts = keepPrompts.length ? keepPrompts : undefined;
       save();
       return [200, made];
+    },
+    [`POST ${base}/edit`]: ({ params, body }) => {
+      const found = songOf(params);
+      if (bad(found)) return found;
+      const missing = needChop(found.key);
+      if (missing) return missing;
+      const c = entry(found.key);
+      const done = editManifest(c.chop.manifest, body);
+      if (bad(done)) return done;
+      // The prompts of the pieces whose limits did not change are kept, as the server does.
+      const keep = (c.prompts ?? []).filter((p) => done.manifest.pieces.some((q) => q.from_sample === p.from_sample && q.to_sample === p.to_sample));
+      c.chop = { folder: c.chop.folder, manifest: done.manifest };
+      c.prompts = keep.length ? keep : undefined;
+      save();
+      return [200, { folder: c.chop.folder, wrote: done.wrote, manifest: done.manifest }];
+    },
+    [`POST ${base}/lines`]: ({ params, body }) => {
+      const found = songOf(params);
+      if (bad(found)) return found;
+      const missing = needChop(found.key);
+      if (missing) return missing;
+      const c = entry(found.key);
+      const done = editLines(c.chop.manifest, body);
+      if (bad(done)) return done;
+      c.chop = { folder: c.chop.folder, manifest: done.manifest };
+      save();
+      return [200, { folder: c.chop.folder, wrote: done.wrote, manifest: done.manifest }];
     },
     [`GET ${base}/direction`]: ({ params }) => {
       const found = songOf(params);
@@ -387,7 +467,7 @@ export function videoclipHandlers({ db, save, ts }) {
       const before = c.treatment?.cast ?? [];
       const cast = (body.cast ?? []).map((m) => {
         const kept = before.find((b) => b.name === m.name);
-        return { name: m.name, description: m.description ?? '', ...(m.singer ? { singer: true } : {}), ...(kept?.reference ? { reference: kept.reference, reference_source: kept.reference_source } : {}) };
+        return { name: m.name, description: m.description ?? '', ...(m.singer ? { singer: true } : {}), ...(kept?.reference ? { reference: kept.reference, reference_source: kept.reference_source, ...(kept.reference_model ? { reference_model: kept.reference_model } : {}), ...(kept.reference_prompt ? { reference_prompt: kept.reference_prompt } : {}) } : {}) };
       });
       const same = cast.length === before.length && cast.every((m, i) => m.name === before[i].name && m.description === before[i].description);
       const changed = ['logline', 'arc'].some((k) => body[k] !== c.treatment?.[k]) || JSON.stringify(body.look) !== JSON.stringify(c.treatment?.look);
@@ -395,14 +475,31 @@ export function videoclipHandlers({ db, save, ts }) {
       save();
       return [200, directionOf(c)];
     },
-    [`POST ${base}/cast/{name}/reference`]: ({ params }) => {
+    [`POST ${base}/cast/{name}/reference`]: ({ params, body }) => {
       const found = songOf(params);
       if (bad(found)) return found;
       const c = entry(found.key);
       const member = memberOf(c, params.name);
       if (!member) return err(404, 'not_found', `the cast has no member "${params.name}"`);
+      if (!c.treatment) return err(409, 'conflict', 'the song has no treatment yet');
+      // `prompt` replaces the description, is kept in the member, an absent one starts from the kept one and `""` forgets it
+      const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : undefined;
+      const text = prompt === undefined ? (member.reference_prompt ?? '') : prompt;
+      if (!text && !(member.description ?? '').trim()) return refuse('the member has no description and no text to draw from');
+      // `model` is the id of an image model that can draw from a text; empty or absent is the best one installed (the kept model is not reused)
+      const models = imageModelsWithLicences(db, ideogramModelsOf(db, IMAGE_MODELS));
+      const drawing = NO_CAST_MODELS ? [] : models.filter((m) => m.text_to_image === true);
+      const asked = typeof body?.model === 'string' ? body.model : '';
+      const chosen = asked ? models.find((m) => m.id === asked) : (drawing.find((m) => m.default && m.available) ?? drawing.find((m) => m.available));
+      if (asked && !chosen) return refuse(`"${asked}" is not an image model: use one of the identifiers of GET /api/generation/options`);
+      if (chosen && asked && !drawing.includes(chosen)) return refuse(`${chosen.name} cannot draw a picture from a text alone`);
+      if (!chosen) return err(503, 'unavailable', 'no image model can draw it now');
+      if (!chosen.available) return refuse(`${chosen.name} cannot draw now: ${chosen.reason ?? 'it is not ready'}`);
       member.reference = `cast-${slug(member.name)}.png`;
       member.reference_source = 'generated';
+      member.reference_model = chosen.id;
+      if (text) member.reference_prompt = text;
+      else delete member.reference_prompt;
       castChanged(c);
       save();
       return [200, directionOf(c)];
@@ -419,6 +516,7 @@ export function videoclipHandlers({ db, save, ts }) {
       if (body.buffer.length > MAX_PICTURE) return err(413, 'payload_too_large', 'the picture is over 10 MB');
       member.reference = `cast-${slug(member.name)}.${type.split('/')[1]}`;
       member.reference_source = 'own';
+      delete member.reference_model;
       castChanged(c);
       save();
       return [200, directionOf(c)];

@@ -134,7 +134,7 @@
         @for (e of extras(); track $index; let k = $index) {
           <li data-testid="extra">
             <span class="extra-name">{{ k + 1 }}. {{ e.part }}</span>
-            <button type="button" class="ctl danger remove" data-testid="remove-extra" [disabled]="locked()" (click)="remove(k)">{{ t.removeExtra }}</button>
+            <button type="button" class="ctl danger remove" data-testid="remove-extra" [disabled]="locked()" [labConfirmDelete]="removeAsk(e.part)" (confirmed)="remove(k)">{{ t.removeExtra }}</button>
           </li>
         }
       </ul>

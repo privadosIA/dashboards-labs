@@ -170,4 +170,147 @@ describe('InMemoryVideoclip', () => {
     expect(all.freedBytes).toBe(part.cacheBytes);
     expect(all.skipped).toEqual([]);
   });
+
+  it('edits the cuts by hand, keeps the prompts of the pieces that did not move and refuses what cannot be done', async () => {
+    const a = new InMemoryVideoclip();
+    await expect(go(a.editChop(SONG, { op: 'join', piece: 1 }))).rejects.toMatchObject({ kind: 'notFound' });
+    await ready(a);
+    await go(a.writePrompts(SONG, false, {}));
+    const before = (await go(a.load(SONG))).chop!;
+    const edited = await go(a.editChop(SONG, { op: 'join', piece: before.pieces.length - 2 }));
+    expect(edited.pieces.length).toBe(before.pieces.length - 1);
+    expect(edited.edited).toBe(true);
+    const clip = await go(a.load(SONG));
+    expect(clip.chop?.pieces.length).toBe(edited.pieces.length);
+    expect(clip.direction.prompts.length).toBe(edited.pieces.length - 1);
+    expect(clip.direction.prompts.map((p) => p.n)).toEqual(edited.pieces.filter((p) => p.n !== before.pieces.length - 2).map((p) => p.n));
+    await expect(go(a.editChop(SONG, { op: 'move', piece: 1, at: 1 }))).rejects.toMatchObject({ kind: 'refused', status: 422 });
+    expect((await go(a.load(SONG))).chop?.pieces.length).toBe(edited.pieces.length);
+  });
+
+  it('corrects, deletes and adds the lines of a piece with the rules of the contract, and refuses what cannot be done', async () => {
+    const a = new InMemoryVideoclip();
+    await expect(go(a.editLines(SONG, { op: 'delete', piece: 1, line: 1 }))).rejects.toMatchObject({ kind: 'notFound' });
+    await ready(a);
+    const first = (await go(a.load(SONG))).chop!;
+    const doubtful = first.pieces.find((p) => p.doubtful)!;
+    expect(doubtful).toBeTruthy();
+    const fixed = await go(a.editLines(SONG, { op: 'edit', piece: doubtful.n, line: 1, text: '  What   was sung ' }));
+    const line = fixed.pieces[doubtful.n - 1].lines[0];
+    expect(line).toMatchObject({ text: 'What was sung', start: doubtful.lines[0].start, end: doubtful.lines[0].end, heard: 'yes', edited: true });
+    expect(fixed.pieces[doubtful.n - 1].doubtful).toBe(false);
+    expect(fixed.linesEdited).toBe(true);
+    expect(fixed.edited).toBeUndefined();
+    expect((await go(a.load(SONG))).chop?.linesEdited).toBe(true);
+
+    const gone = await go(a.editLines(SONG, { op: 'delete', piece: 1, line: 1 }));
+    expect(gone.pieces[0].lines).toEqual([]);
+    expect([gone.pieces[0].start, gone.pieces[0].end]).toEqual([first.pieces[0].start, first.pieces[0].end]);
+    const added = await go(a.editLines(SONG, { op: 'add', piece: 1, after: 0, text: 'A new one', start: first.pieces[0].start + 1, end: first.pieces[0].start + 2 }));
+    expect(added.pieces[0].lines).toEqual([{ text: 'A new one', start: first.pieces[0].start + 1, end: first.pieces[0].start + 2, heard: 'yes', edited: true }]);
+    const gap = await go(a.editLines(SONG, { op: 'add', piece: 1, after: 1, text: 'In the gap' }));
+    expect(gap.pieces[0].lines[1]).toMatchObject({ text: 'In the gap', start: first.pieces[0].start + 2, end: first.pieces[0].end });
+
+    const refused = async (edit: Parameters<InMemoryVideoclip['editLines']>[1]): Promise<void> => {
+      await expect(go(a.editLines(SONG, edit))).rejects.toMatchObject({ kind: 'refused', status: 422 });
+    };
+    await refused({ op: 'edit', piece: 99, line: 1, text: 'x' });
+    await refused({ op: 'delete', piece: 1, line: 9 });
+    await refused({ op: 'edit', piece: 1, line: 1, text: '   ' });
+    await refused({ op: 'edit', piece: 1, line: 1, text: 'x'.repeat(301) });
+    await refused({ op: 'add', piece: 1, after: 5, text: 'x' });
+    await refused({ op: 'add', piece: 1, after: 0, text: 'x', start: -1, end: 1 });
+    await refused({ op: 'add', piece: 1, after: 0, text: 'x', start: first.pieces[0].start + 3, end: first.pieces[0].start + 2 });
+    expect((await go(a.load(SONG))).chop?.pieces[0].lines).toEqual(gap.pieces[0].lines);
+  });
+
+  it('refuses an added line with no times when the neighbours leave no room', async () => {
+    const a = new InMemoryVideoclip();
+    await ready(a);
+    const p = (await go(a.load(SONG))).chop!.pieces[0];
+    await go(a.editLines(SONG, { op: 'add', piece: 1, after: 1, text: 'fills the rest', start: p.lines[0].end + 0.01, end: p.end }));
+    await expect(go(a.editLines(SONG, { op: 'add', piece: 1, after: 1, text: 'no room' }))).rejects.toMatchObject({ status: 422, message: expect.stringContaining('give its start and its end') });
+  });
+
+  it('badges every fourth piece until the words are heard again, and the next chop has none', async () => {
+    const a = new InMemoryVideoclip();
+    await expect(go(a.hearWords(SONG))).rejects.toMatchObject({ kind: 'notFound', status: 0 });
+    const first = await go(a.chop(SONG, { way: 'fixed', everySeconds: 4 }));
+    expect(first.pieces.length).toBeGreaterThanOrEqual(8);
+    expect(first.wordsPiece).toBe('memory-piece');
+    const badged = first.pieces.filter((p) => p.doubtful).map((p) => p.n);
+    expect(badged).toEqual(first.pieces.filter((p) => p.n % 4 === 0).map((p) => p.n));
+    expect(first.pieces.find((p) => p.doubtful)?.lines[0].heard).toBe('doubtful');
+    expect(await go(a.hearWords(SONG, { separate: false }))).toEqual({ piece: 'memory-piece', source: 'heard' });
+    expect((await go(a.hearWords(SONG))).source).toBe('heard-voice');
+    const second = await go(a.chop(SONG, { way: 'fixed', everySeconds: 4 }));
+    expect(second.pieces.some((p) => p.doubtful)).toBe(false);
+  });
+
+  it('stands a tone for the sound of a piece, as long as the piece and a valid WAV', async () => {
+    const a = new InMemoryVideoclip();
+    const chop = await go(a.chop(SONG, {}));
+    const audio = a.pieceAudio(SONG, chop.pieces[0])!;
+    expect(audio.standIn).toBe(true);
+    expect(audio.url.startsWith('data:audio/wav;base64,')).toBe(true);
+    const bytes = Uint8Array.from(atob(audio.url.split(',')[1]), (c) => c.charCodeAt(0));
+    expect(String.fromCharCode(...bytes.subarray(0, 4))).toBe('RIFF');
+    expect(String.fromCharCode(...bytes.subarray(8, 12))).toBe('WAVE');
+    const seconds = (bytes.length - 44) / 2 / 8000;
+    expect(seconds).toBeCloseTo(Math.min(10, chop.pieces[0].seconds), 1);
+    expect(Math.max(...[...bytes.subarray(44, 600)])).toBeGreaterThan(0);
+  });
+
+  it('answers the options the chop was made with, with the limits only for the automatic way', async () => {
+    const a = new InMemoryVideoclip();
+    expect((await go(a.chop(SONG, {}))).options).toEqual({ way: 'auto', minSeconds: 4, maxSeconds: 8, size: '1280x720', fps: 25, audio: 'aac', tail: 'trim' });
+    expect((await go(a.chop(SONG, { way: 'fixed', everySeconds: 6, size: '1024x576', fps: 24, audio: 'pcm', tail: 'outro' }))).options).toEqual({ way: 'fixed', everySeconds: 6, size: '1024x576', fps: 24, audio: 'pcm', tail: 'outro' });
+    expect((await go(a.chop(SONG, { way: 'line' }))).options).toEqual({ way: 'line', size: '1280x720', fps: 25, audio: 'aac', tail: 'trim' });
+  });
+
+  describe('the videoclips of a song', () => {
+    const SONG = { project: 'p', track: 't', variant: 0 };
+
+    it('starts with one piece, pages and searches the pieces, newest first', async () => {
+      const port = new InMemoryVideoclip();
+      const made = await firstValueFrom(port.makeVideoclip(SONG));
+      expect(made.state).toBe('draft');
+      const page = await firstValueFrom(port.videoclips(SONG, { limit: 1, offset: 0 }));
+      expect(page.total).toBe(2);
+      expect(page.items.map((p) => p.id)).toEqual([made.id]);
+      const next = await firstValueFrom(port.videoclips(SONG, { limit: 1, offset: 1 }));
+      expect(next.items.map((p) => p.id)).toEqual(['demo-piece']);
+      const found = await firstValueFrom(port.videoclips(SONG, { limit: 10, offset: 0, q: 'demo' }));
+      expect(found.total).toBe(1);
+    });
+
+    it('keeps the pieces of each song apart and deletes one without error twice', async () => {
+      const port = new InMemoryVideoclip();
+      await firstValueFrom(port.makeVideoclip(SONG));
+      const other = await firstValueFrom(port.videoclips({ ...SONG, variant: 1 }, { limit: 10, offset: 0 }));
+      expect(other.total).toBe(1);
+      await firstValueFrom(port.deleteVideoclip('demo-piece'));
+      await firstValueFrom(port.deleteVideoclip('demo-piece'));
+      expect((await firstValueFrom(port.videoclips(SONG, { limit: 10, offset: 0 }))).total).toBe(1);
+      expect(await firstValueFrom(port.piecesOf(SONG))).toHaveLength(1);
+    });
+  });
+
+  it('draws like the server: the text replaces the description and is kept, an empty one forgets it, a model that cannot draw is refused', async () => {
+    const a = new InMemoryVideoclip();
+    await ready(a);
+    const first = await go(a.drawReference(SONG, 'Evan', { prompt: 'an octopus in a sailor hat', model: 'flux-kontext-q4' }));
+    expect(first.treatment?.cast[0]).toMatchObject({ referenceSource: 'generated', referenceModel: 'flux-kontext-q4', referencePrompt: 'an octopus in a sailor hat' });
+    const again = await go(a.drawReference(SONG, 'Evan'));
+    expect(again.treatment?.cast[0]).toMatchObject({ referenceModel: 'ideogram-4.6-q4', referencePrompt: 'an octopus in a sailor hat' });
+    const forgotten = await go(a.drawReference(SONG, 'Evan', { prompt: '' }));
+    expect(forgotten.treatment?.cast[0].referencePrompt).toBeNull();
+    await expect(go(a.drawReference(SONG, 'Evan', { model: 'qwen-image-edit-q4' }))).rejects.toMatchObject({ kind: 'refused', status: 422 });
+    await expect(go(a.drawReference(SONG, 'Evan', { model: 'nope' }))).rejects.toMatchObject({ kind: 'refused' });
+    const kept = (await go(a.load(SONG))).direction.treatment?.cast[0];
+    expect(kept).toMatchObject({ referenceModel: 'ideogram-4.6-q4', referencePrompt: null });
+    const own = await go(a.uploadReference(SONG, 'Evan', new Blob(['x'], { type: 'image/png' })));
+    expect(own.treatment?.cast[0]).toMatchObject({ referenceSource: 'own', referenceModel: null });
+    expect((await go(a.castModels())).map((m) => m.id)).toEqual(['ideogram-4.6-q4', 'flux-kontext-q4', 'qwen-image-edit-q4']);
+  });
 });

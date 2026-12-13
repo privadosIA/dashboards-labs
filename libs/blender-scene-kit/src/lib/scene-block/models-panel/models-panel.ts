@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MODEL_PLACE_PORT, ModelPicker, type PlacedFile, libraryReason, modelLibraryTexts } from '@lab/model-library-kit';
@@ -24,7 +25,7 @@ export interface PlaceModel {
 @Component({
   selector: 'lab-scene-models',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, AutoAnimateDirective],
+  imports: [MatButtonModule, MatIconModule, AutoAnimateDirective, ConfirmDelete],
   templateUrl: './models-panel.html',
   styleUrl: './models-panel.scss',
 })
@@ -47,7 +48,6 @@ export class SceneModels {
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
-  protected readonly confirming = signal<string | null>(null);
   /** What `size` means for the next model placed; the height unless the person says otherwise. */
   protected readonly fit = signal<Fit>('height');
   protected readonly models = computed(() => this.files().filter((f) => f.kind === 'model'));
@@ -117,7 +117,6 @@ export class SceneModels {
   }
 
   protected async remove(name: string): Promise<void> {
-    this.confirming.set(null);
     await this.run(async () => {
       await firstValueFrom(this.port.remove(name));
       await this.reload();
@@ -127,5 +126,10 @@ export class SceneModels {
   protected async add(): Promise<void> {
     const added = await this.picker.open(this.t.placeName[this.place()], this.injector);
     if (added.length > 0) await this.reload();
+  }
+
+  /** What the shared confirmation asks before a model is removed from the list. */
+  protected removeRequest(name: string): ConfirmRequest {
+    return { thing: name, noun: this.t.removeNoun };
   }
 }

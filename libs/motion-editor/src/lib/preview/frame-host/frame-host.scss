@@ -41,14 +41,8 @@
 }
 
 .video-note {
-  position: absolute;
-  left: var(--lab-space-2);
-  bottom: var(--lab-space-2);
-  max-width: 70%;
-  margin: 0;
-  padding: var(--lab-space-1) var(--lab-space-2);
-  border-radius: var(--lab-radius-pill);
-  background: var(--lab-surface-high);
+  // A line under the frame, not a pill over it: over it, it covered the bottom of the picture.
+  margin: var(--lab-space-2) 0 0;
   color: var(--lab-ink-dim);
   font-size: var(--lab-fs-meta);
 }

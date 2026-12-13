@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AutoAnimateDirective } from '@lab/motion-ui';
@@ -10,7 +11,7 @@ import { firstValueFrom } from 'rxjs';
 import { ProjectVersion } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { ProjectsStore } from '../../core/projects.store';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { formatDateTime } from '../../shared/format';
 import { BytesPipe } from '../../shared/pipes/bytes.pipe';
 
@@ -49,6 +50,7 @@ export class ProjectHistoryDialogComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly store = inject(ProjectsStore);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
 
   protected readonly versions = signal<ProjectVersion[]>([]);
   protected readonly loaded = signal(false);
@@ -111,7 +113,7 @@ export class ProjectHistoryDialogComponent implements OnInit {
       ? ' ' + $localize`:@@projectHistory.unsaved:The changes you have not saved in the editor will be lost.`
       : '';
     const confirmed = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@projectHistory.restoreTitle:Restore version ${v.version}:version:`,
         message: $localize`:@@projectHistory.restoreMessage:The project goes back to the definition of version ${v.version}:version:. The definition it has now is kept as a new version, so you can come back to it.` + unsaved,
         confirmLabel: $localize`:@@projectHistory.restoreConfirm:Restore version ${v.version}:version:`,

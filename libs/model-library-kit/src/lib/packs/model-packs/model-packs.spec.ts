@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { answerConfirm, confirmIsOpen } from '@lab/confirm-ui/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideLabForms } from '@lab/forms-kit';
 
@@ -99,13 +100,13 @@ describe('ModelPacks', () => {
     for (let i = 0; i < 20 && card('kenney-food-kit').getAttribute('data-state') !== 'installed'; i++) await settle(5);
     inCard('kenney-food-kit', 'pack-remove')?.click();
     await settle();
-    expect(inCard('kenney-food-kit', 'pack-remove-ask')?.textContent).toContain('already copied');
-    inCard('kenney-food-kit', 'pack-remove-no')?.click();
+    expect(confirmIsOpen()).toBe(true);
+    expect(document.querySelector('[data-testid="confirm-kept"]')?.textContent).toContain('already copied');
+    await answerConfirm('no');
     await settle();
     expect(card('kenney-food-kit').getAttribute('data-state')).toBe('installed');
     inCard('kenney-food-kit', 'pack-remove')?.click();
-    await settle();
-    inCard('kenney-food-kit', 'pack-remove-yes')?.click();
+    await answerConfirm('yes');
     await settle(5);
     expect(card('kenney-food-kit').getAttribute('data-state')).toBe('available');
   });

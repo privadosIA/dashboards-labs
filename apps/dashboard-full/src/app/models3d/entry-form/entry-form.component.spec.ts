@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 
 import type { ModelEntry, SourceInfo } from '../../core/api.models';
@@ -121,6 +122,7 @@ describe('EntryFormComponent (in Spanish: the app’s translation is loaded)', (
     (q('entry-make') as HTMLElement).click();
     (q('entry-duplicate') as HTMLElement).click();
     (q('entry-remove') as HTMLElement).click();
+    await answerConfirm('yes');
     expect(events).toEqual(['make', 'duplicate', 'remove']);
   });
 

@@ -6,6 +6,7 @@ import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validatio
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -34,7 +35,7 @@ import { EnvironmentStore } from '../../core/environment.store';
 import { ModelsStore } from '../../core/models.store';
 import { openLicence } from './licence-dialog/licence-dialog.component';
 import { InstallDialogComponent } from '../../settings/music-backend/install-dialog/install-dialog.component';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { BytesPipe } from '../../shared/pipes/bytes.pipe';
 import { MiddleEllipsisPipe } from '../../shared/pipes/middle-ellipsis.pipe';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
@@ -132,6 +133,7 @@ export class ModelsPageComponent implements OnInit {
   protected readonly target = signal<string | null>(this.route.snapshot.queryParamMap.get('entry'));
   protected readonly env = inject(EnvironmentStore);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(ApiService);
 
   // The guide starts folded and remembers when it is opened
@@ -474,7 +476,7 @@ export class ModelsPageComponent implements OnInit {
         ? ' ' + $localize`:@@models.keys.removeShared:Other Hugging Face tools use the same file and will also lose it.`
         : '';
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@models.keys.removeTitle:Remove the ${label}:service: key`,
         message: $localize`:@@models.keys.removeMessage:The key saved on the server will be deleted; ${label}:service: downloads that need it will stop working until you save another one.` + shared,
         confirmLabel: $localize`:@@models.keys.removeAction:Remove key`,
@@ -745,7 +747,7 @@ export class ModelsPageComponent implements OnInit {
 
   protected async remove(kind: AssetKind, name: string): Promise<void> {
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@models.deleteTitle:Delete ${name}:name:`,
         message: $localize`:@@models.deleteMessage:The file “${name}:name:” will be removed from disk. Projects that use it will stop running until you pick another one.`,
         confirmLabel: $localize`:@@models.deleteAction:Delete file`,

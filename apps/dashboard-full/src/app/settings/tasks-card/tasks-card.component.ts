@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -10,7 +11,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiErrorBody, ProviderInfo, ROUTING_TASKS, RoutingResponse, RoutingTask } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { RoutingStore } from '../../core/routing.store';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { PanelComponent } from '../../shared/panel/panel.component';
 import { ProviderBadgeComponent } from '../../shared/provider-badge/provider-badge.component';
 import { AvailabilityStore } from '../../core/availability.store';
@@ -31,6 +32,7 @@ import { AvailabilityStore } from '../../core/availability.store';
 export class TasksCardComponent {
   private readonly api = inject(ApiService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly store = inject(RoutingStore);
   private readonly availability = inject(AvailabilityStore);
 
@@ -110,7 +112,7 @@ export class TasksCardComponent {
     let acknowledge = false;
     if (p && !p.builtin && p.remote) {
       const ok = await firstValueFrom(
-        openConfirm(this.dialog, {
+        openConfirm(this.confirm, {
           title: $localize`:@@tasks.consentTitle:Send data outside this computer`,
           message: $localize`:@@tasks.consentMessage:This task will send ${this.sends(task)}:what: to ${p.name}:name: (${p.base_url}:address:), which is not this computer. Use it only if you trust that provider.`,
           confirmLabel: $localize`:@@tasks.consentConfirm:Accept and use ${p.name}:name:`,

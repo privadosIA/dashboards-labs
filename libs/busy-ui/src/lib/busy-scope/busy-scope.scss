@@ -1,0 +1,22 @@
+// The scope is a box the veil is laid over; it takes the size of what it wraps (the shell sets its own with a class).
+:host {
+  position: relative;
+  display: block;
+  min-height: 0;
+}
+
+.content {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+// Said to a screen reader and never drawn.
+.live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

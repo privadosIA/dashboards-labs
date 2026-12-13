@@ -1,11 +1,13 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import '@lab/confirm-ui/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideLabForms } from '@lab/forms-kit';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { MUSIC_MOTION_OPTIONS } from '../core/options';
-import { AnimationFailure, type Learning, type AnimationPort, type Reference, type ReferenceInput } from '@lab/animation-core';
+import { AnimationFailure, type PageRequest, type Learning, type AnimationPort, type Reference, type ReferenceInput } from '@lab/animation-core';
 import { ANIMATION } from '../animation/tokens';
+import { fakeServerPage } from '../../testing/fake-server-page';
 import { stubStorage } from '../../testing/memory-storage';
 import { ReferencesPage } from './references.page';
 
@@ -21,16 +23,26 @@ const settle = async (fixture: ComponentFixture<unknown>) => {
 
 function create(initial: readonly Reference[], overrides: Partial<AnimationPort> = {}, lang: 'es' | 'en' = 'en') {
   stubStorage();
-  const list = new BehaviorSubject<readonly Reference[]>(initial);
+  const server = fakeServerPage<Reference, PageRequest & { state?: string }>(initial, (r) => [r.title, r.notes, ...r.tags].join(' '), { state: (r, state) => r.state === state });
   const addReference = vi.fn((input: ReferenceInput) => of(reference('new', { state: 'analysing', title: input.title ?? 'new' })));
-  const removeReference = vi.fn(() => of(undefined));
-  const port = { references: () => list.asObservable(), learnings: () => of([]), addReference, removeReference, ...overrides } as unknown as AnimationPort;
+  const removeReference = vi.fn((id: string) => {
+    server.items = server.items.filter((r) => r.id !== id);
+    return of(undefined);
+  });
+  const port = { referencesPage: server.page, learnings: () => of([]), addReference, removeReference, ...overrides } as unknown as AnimationPort;
   TestBed.configureTestingModule({ providers: [ { provide: MUSIC_MOTION_OPTIONS, useValue: { lang, client: 'dashboard-full' } },provideRouter([]), provideLabForms({ lang }), { provide: ANIMATION, useValue: port }] });
   const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const fixture = TestBed.createComponent(ReferencesPage);
   const el = fixture.nativeElement as HTMLElement;
-  return { fixture, el, list, addReference, removeReference, navigate, text: () => el.textContent ?? '' };
+  return { fixture, el, server, addReference, removeReference, navigate, text: () => el.textContent ?? '' };
 }
+
+/** Lets the page settle under fake timers: `whenStable` would wait for the forms' own timers, which never run there. */
+const tick = async (fixture: ComponentFixture<unknown>, ms = 0) => {
+  fixture.detectChanges();
+  await vi.advanceTimersByTimeAsync(ms);
+  fixture.detectChanges();
+};
 
 const type = async (fixture: ComponentFixture<unknown>, name: string, value: string) => {
   const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(`input[id*="_input_${name}_"]`)!;
@@ -39,7 +51,7 @@ const type = async (fixture: ComponentFixture<unknown>, name: string, value: str
   await settle(fixture);
 };
 const add = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('[data-testid="add"]')!;
-const confirm = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`)!;
+const confirm = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid === 'confirm' ? 'confirm-yes' : 'confirm-no'}"]`)!;
 
 describe('ReferencesPage', () => {
   it('says on a card how many styles and parts the newest learning of that reference kept', async () => {
@@ -97,13 +109,23 @@ describe('ReferencesPage', () => {
     expect(el.querySelector('[data-testid="add-reference"]')).not.toBeNull();
   });
 
-  it('reflects the list when it changes, without a reload', async () => {
-    const { fixture, el, list } = create([reference('b', { state: 'analysing' })]);
-    await settle(fixture);
-    list.next([reference('b')]);
-    await settle(fixture);
-    expect(el.querySelector('[data-testid="reference-b"] [data-testid="state"]')!.textContent).toContain('Ready');
-    expect(el.querySelector('[data-testid="analysing"]')).toBeNull();
+  it('reads the page again by itself while a reference is analysing, and stops when none is', async () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, el, server } = create([reference('b', { state: 'analysing' })]);
+      await tick(fixture);
+      expect(server.calls).toHaveLength(1);
+      server.items = [reference('b')];
+      await vi.advanceTimersByTimeAsync(1500);
+      fixture.detectChanges();
+      expect(server.calls).toHaveLength(2);
+      expect(el.querySelector('[data-testid="reference-b"] [data-testid="state"]')!.textContent).toContain('Ready');
+      expect(el.querySelector('[data-testid="analysing"]')).toBeNull();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(server.calls).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('opens a reference', async () => {
@@ -200,21 +222,66 @@ describe('ReferencesPage', () => {
     expect(text()).toContain('Analizando');
   });
 
-  it('pages the list ten at a time, and goes back to the last page when its last item goes', async () => {
+  it('asks the server for ten at a time, and goes back to the last page when its last item goes', async () => {
     sessionStorage.clear();
-    const { fixture, el, list } = create(Array.from({ length: 25 }, (_, i) => reference(`r${i}`)));
+    const { fixture, el, server } = create(Array.from({ length: 21 }, (_, i) => reference(`r${i}`)));
     const next = () => el.querySelector<HTMLButtonElement>('button.mat-mdc-paginator-navigation-next')!;
     await settle(fixture);
+    expect(server.calls).toEqual([{ limit: 10, offset: 0 }]);
     expect(el.querySelectorAll('app-reference-card')).toHaveLength(10);
     expect(el.querySelector('[data-testid="add-reference"]')).not.toBeNull();
     next().click();
     next().click();
     await settle(fixture);
-    expect(el.querySelectorAll('app-reference-card')).toHaveLength(5);
-    list.next(Array.from({ length: 20 }, (_, i) => reference(`r${i}`)));
+    expect(server.calls.at(-1)).toEqual({ limit: 10, offset: 20 });
+    expect(el.querySelectorAll('app-reference-card')).toHaveLength(1);
+    el.querySelector<HTMLButtonElement>('[data-testid="remove"]')!.click();
+    await settle(fixture);
+    confirm('confirm').click();
+    await new Promise((r) => setTimeout(r, 300));
     await settle(fixture);
     expect(el.querySelectorAll('app-reference-card')).toHaveLength(10);
     expect(el.querySelector('[data-testid="reference-r19"]')).not.toBeNull();
+    expect(server.calls.at(-1)).toEqual({ limit: 10, offset: 10 });
+  });
+
+  it('sends the state the chip chooses and the search typed, and says nothing matches when the server has none', async () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, el, server } = create([reference('a'), reference('b', { state: 'failed', error: 'no video stream' })]);
+      await tick(fixture);
+      el.querySelector<HTMLButtonElement>('[data-testid="filter-failed"]')!.click();
+      await tick(fixture);
+      expect(server.calls.at(-1)).toEqual({ state: 'failed', limit: 10, offset: 0 });
+      expect(el.querySelectorAll('app-reference-card')).toHaveLength(1);
+      expect(el.querySelector('[data-testid="filter-failed"] .count')).toBeNull();
+      const box = el.querySelector<HTMLInputElement>('[data-testid="filter-search"]')!;
+      box.value = 'zzz';
+      box.dispatchEvent(new Event('input'));
+      await tick(fixture, 300);
+      expect(server.calls.at(-1)).toEqual({ state: 'failed', q: 'zzz', limit: 10, offset: 0 });
+      expect(el.querySelector('[data-testid="paged-list-no-match"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="empty"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the page and offers to try again when a read fails', async () => {
+    const { fixture, el, server } = create([reference('a')]);
+    await settle(fixture);
+    server.fail = new AnimationFailure('unavailable', 'the server is down');
+    el.querySelector<HTMLButtonElement>('[data-testid="remove"]')!.click();
+    await settle(fixture);
+    confirm('confirm').click();
+    await new Promise((r) => setTimeout(r, 300));
+    await settle(fixture);
+    expect(el.querySelector('[data-testid="load-failed"]')!.textContent).toContain('the server is down');
+    expect(el.querySelectorAll('app-reference-card')).toHaveLength(1);
+    server.fail = undefined;
+    el.querySelector<HTMLButtonElement>('[data-testid="retry"]')!.click();
+    await settle(fixture);
+    expect(el.querySelector('[data-testid="load-failed"]')).toBeNull();
   });
 
   it('has no paginator for a short list, and its paginator speaks Spanish in Spanish', async () => {

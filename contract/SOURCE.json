@@ -1,9 +1,9 @@
 {
-  "source": "/tmp/veritmo-bea0.yaml",
-  "fetchedAt": "2026-12-12T09:30:23.467Z",
-  "sha256": "2dae882f24d12e09757e99d18ed0812d849520bf0d0e5293e4d25dd14f4b40d7",
+  "source": "../veritmo/internal/server/openapi.yaml",
+  "fetchedAt": "2026-12-13T11:36:05.501Z",
+  "sha256": "153e96673dded644e81cc8db76eba9d4fb4f99a6af7127bc7b5d26c2c1792c18",
   "openapi": "3.0.3",
   "title": "Veritmo API",
   "version": "1",
-  "operations": 320
+  "operations": 323
 }

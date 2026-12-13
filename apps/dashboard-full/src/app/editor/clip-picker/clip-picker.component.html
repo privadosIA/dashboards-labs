@@ -63,7 +63,8 @@
           mat-icon-button
           type="button"
           [attr.data-testid]="'clip-delete-' + u.name"
-          (click)="remove(u.name)"
+          [labConfirmDelete]="removeRequest(u.name)"
+          (confirmed)="remove(u.name)"
           i18n-aria-label="@@clip.delete"
           aria-label="Delete this video"
         >

@@ -1,0 +1,25 @@
+<div class="history vc-stack" data-testid="chop-history">
+  @if (inWindow() && hasPrompts()) {
+    <p class="vc-note" data-testid="history-prompts-note">{{ t.promptsNote }}</p>
+  }
+  @if (sentence(); as said) {
+    <p role="status" data-testid="history-did">{{ said }}</p>
+  }
+  @if (store.promptsDropped() > 0) {
+    <p class="vc-note" data-testid="history-dropped">{{ t.dropped(store.promptsDropped()) }}</p>
+  }
+  @if (undoStep() || redoStep()) {
+    <div class="vc-row">
+      <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="history-undo" [disabled]="!undoStep() || working()" (click)="undo()">
+        {{ undoStep() ? t.undo(what(undoStep()!)) : t.undoPlain }}
+      </button>
+      <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="history-redo" [disabled]="!redoStep() || working()" (click)="redo()">
+        {{ redoStep() ? t.redo(what(redoStep()!)) : t.redoPlain }}
+      </button>
+    </div>
+    <p class="vc-note" data-testid="history-limit">{{ t.limit }}</p>
+  }
+  @if (!inWindow() && store.editFailure(); as f) {
+    <p class="refusal" role="alert" data-testid="history-failure">{{ f.message }}</p>
+  }
+</div>

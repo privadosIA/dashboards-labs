@@ -1,4 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
+import { fakeConfirm } from '@lab/confirm-ui/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -48,8 +50,13 @@ describe('TasksCardComponent', () => {
         provideHttpClientTesting(),
         { provide: AvailabilityStore, useValue: { refresh: () => Promise.resolve() } },
         {
-          provide: MatDialog,
-          useValue: { open: (_c: unknown, cfg: { data: { message: string; title: string } }) => ((lastDialog = cfg.data), { afterClosed: () => of(accept) }) },
+          provide: ConfirmService,
+          useValue: {
+            ask: (request: { detail?: string; question: string }) => {
+              lastDialog = { message: request.detail, title: request.question };
+              return Promise.resolve({ confirmed: accept, option: false });
+            },
+          },
         },
       ],
     }).compileComponents();
@@ -181,7 +188,7 @@ describe('TasksCardComponent: a choice that is not saved', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AvailabilityStore, useValue: { refresh: () => Promise.resolve() } },
-        { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(false) }) } },
+        { provide: ConfirmService, useValue: fakeConfirm(false).service },
       ],
     }).compileComponents();
     const http = TestBed.inject(HttpTestingController);

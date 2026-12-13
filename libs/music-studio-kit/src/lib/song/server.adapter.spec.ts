@@ -1,6 +1,6 @@
 import { ApiError } from '@lab/api-client';
 import { load } from 'js-yaml';
-import { type Observable, firstValueFrom, of, throwError } from 'rxjs';
+import { type Observable, firstValueFrom, map, of, throwError } from 'rxjs';
 
 import { ServerSongs, type SongsApi } from './server.adapter';
 import type { Song, SongRequest } from './model';
@@ -29,6 +29,7 @@ function fake(routes: Record<string, Handler>) {
   };
   const api = {
     get: call('GET'),
+    getPage: (path: string, args: { query?: Json } = {}) => (call('GET')(path, args) as Observable<Json[]>).pipe(map((items) => ({ items, total: items.length + 5 }))),
     post: call('POST'),
     put: call('PUT'),
     delete: call('DELETE'),
@@ -348,6 +349,26 @@ describe('ServerSongs', () => {
       expect(list[0]).toMatchObject({ title: 'Night drive', style: 'lo-fi, chill', generator: 'heartmula' });
     });
 
+    it('reads a page of the music runs of this dashboard from the server, newest first, and keeps the total of the server', async () => {
+      const { api, calls } = history([run({ state: 'running' }), run({ id: 'r2', project: 'api-edit-1', state: 'failed' })]);
+      const page = await firstValueFrom(new ServerSongs(api, { client: 'dashboard-full' }).songsPage({ limit: 5, offset: 10 }));
+      expect(calls.find((c) => c.key === 'GET /api/runs')?.args.query).toEqual({ client: 'dashboard-full', mode: 'music', sort: '-created_at', limit: 5, offset: 10 });
+      // the run of another kind is not a song: it leaves the page, the total is the server's
+      expect(page.items.map((s) => s.id)).toEqual(['ms-1']);
+      expect(page.total).toBe(7);
+    });
+
+    it('asks for the runs of every client when the host shows them all, and says when a song was asked for, cancelled or removed', async () => {
+      const { api, calls } = history([run({ state: 'failed' })], { 'DELETE /api/projects/{id}': () => ({}) });
+      const port = new ServerSongs(api, { allClients: true });
+      await firstValueFrom(port.songsPage({ limit: 5, offset: 0 }));
+      expect(calls.find((c) => c.key === 'GET /api/runs')?.args.query).toEqual({ mode: 'music', sort: '-created_at', limit: 5, offset: 0 });
+      const changed = vi.fn();
+      port.changes.subscribe(changed);
+      await firstValueFrom(port.remove('ms-1'));
+      expect(changed).toHaveBeenCalledTimes(1);
+    });
+
     it('lists the runs of the client the host gave and none of the studio\'s own', async () => {
       const { api } = history([run({ id: 'r1', project: 'ms-1', client: 'dashboard-full' }), run({ id: 'r2', project: 'ms-2', client: 'dashboard' })]);
       const list = await songs(new ServerSongs(api, { client: 'dashboard-full' }));
@@ -416,6 +437,8 @@ describe('ServerSongs', () => {
       ['api-gen-1', 'DELETE /api/generations/{id}'],
       ['api-edit-1', 'DELETE /api/image-edits/{id}'],
       ['api-vid-1', 'DELETE /api/video-edits/{id}'],
+      ['api-mm-1', 'DELETE /api/music-motion/pieces/{id}'],
+      ['api-m3d-1', 'DELETE /api/models3d/generations/{id}'],
     ])('deletes %s through its own endpoint, not the project one', async (project, route) => {
       const { api, calls } = fake({ 'GET /api/runs': () => [run({ project, state: 'failed' })], 'GET /api/projects/{id}/config': () => config(), [route]: () => ({}) });
       const s = new ServerSongs(api);
@@ -426,6 +449,16 @@ describe('ServerSongs', () => {
       expect(calls.some((c) => c.key === route)).toBe(true);
       expect(calls.some((c) => c.key === 'DELETE /api/projects/{id}')).toBe(false);
       expect(seen.at(-1)).toEqual([]);
+    });
+
+    it('lists only songs: edits, animations, 3D models and projects that make something else stay out', async () => {
+      const runs = ['ms-1', 'api-gen-1', 'api-edit-1', 'api-vid-1', 'api-mm-1', 'api-m3d-1', 'mobile-1'].map((project) => run({ project, state: 'failed', client: 'dashboard' }));
+      const { api } = fake({ 'GET /api/runs': () => runs, 'GET /api/projects/{id}/config': (a) => (a.path?.['id'] === 'mobile-1' ? config({ output: { mode: 'video' } }) : config()) });
+      const s = new ServerSongs(api);
+      const seen: (readonly Song[])[] = [];
+      s.songs().subscribe((l) => seen.push(l));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(seen.at(-1)?.map((x) => x.id).sort()).toEqual(['api-gen-1', 'ms-1']);
     });
 
     it('takes out of the list a song whose project the server no longer has (404 on the delete)', async () => {

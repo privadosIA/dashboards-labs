@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ConfirmService } from '@lab/confirm-ui';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
 import { AutoAnimateDirective } from '@lab/motion-ui';
@@ -31,6 +32,7 @@ type Pending = { kind: 'remove' | 'up' | 'down'; scene: string } | null;
 export class ScenesView {
   protected readonly store = inject(RenderStore);
   private readonly clip = inject(VideoclipStore);
+  private readonly confirmService = inject(ConfirmService);
   private readonly lang = inject(LanguageService).lang;
   protected readonly t = textsFor(this.lang);
   protected readonly promptSchema = pickSchema('scene-prompt', { en: enPrompt, es: esPrompt }, this.lang);
@@ -87,11 +89,19 @@ export class ScenesView {
     this.editing.set(null);
   }
 
-  /** Moves or deletes at once, unless another scene goes on from this one or ends on its picture: then it asks. */
-  protected ask(kind: 'remove' | 'up' | 'down', id: string): void {
+  /** Moves at once, unless another scene goes on from this one or ends on its picture: then it asks. */
+  protected ask(kind: 'up' | 'down', id: string): void {
     if (!this.idle()) return;
     if (this.losing(id) || this.losingEnd(id)) this.pending.set({ kind, scene: id });
     else this.apply(kind, id);
+  }
+
+  /** Deleting a scene always asks, in the shared confirmation: it names the scene and says which others lose their start or their end. */
+  protected async removeScene(id: string): Promise<void> {
+    if (!this.idle()) return;
+    const lost = [this.losing(id) ? this.t.render.losesStart(this.losing(id)) : '', this.losingEnd(id) ? this.t.render.losesEnd(this.losingEnd(id)) : ''].filter(Boolean);
+    const { confirmed } = await this.confirmService.ask({ thing: id, noun: this.t.render.sceneNoun, ...(lost.length ? { lost } : {}) });
+    if (confirmed) this.apply('remove', id);
   }
 
   protected confirm(): void {

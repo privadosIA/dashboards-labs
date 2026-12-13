@@ -1,6 +1,6 @@
 .sources {
   display: grid;
-  gap: var(--lab-space-2);
+  gap: var(--lab-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -11,7 +11,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--lab-space-2);
-  padding: var(--lab-space-2) var(--lab-space-3);
+  padding: var(--lab-space-3);
   border: 1px solid var(--lab-line);
   border-radius: var(--lab-radius);
 }

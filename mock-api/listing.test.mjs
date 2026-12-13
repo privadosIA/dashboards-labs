@@ -99,6 +99,7 @@ test('the sort fields of every list are the ones its contract names', () => {
     '/api/projects': ['id', 'name', 'updated_at'],
     '/api/projects/{id}/versions': ['version'],
     '/api/library/songs': ['created_at', 'title', 'rating', 'duration'],
+    '/api/runs': ['created_at'],
     '/api/prompts': ['title', 'created_at'],
     '/api/generations': ['created_at'],
     '/api/models3d/generations': ['created_at'],
@@ -113,6 +114,8 @@ test('the sort fields of every list are the ones its contract names', () => {
     '/api/music-motion/library/backgrounds': ['name'],
     '/api/image-edits': ['created_at'],
     '/api/video-edits': ['created_at'],
+    '/api/video/history': ['created_at'],
+    '/api/usage/prices': ['model', 'provider'],
     '/api/motions': ['created_at', 'title'],
     '/api/models3d/models': [],
   });

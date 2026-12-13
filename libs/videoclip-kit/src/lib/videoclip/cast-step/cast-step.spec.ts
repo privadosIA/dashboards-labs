@@ -122,3 +122,99 @@ describe('CastStep', () => {
     expect(q(el, 'videoclip-failure')?.textContent).toContain('the cast member "Evan" has no reference picture yet: generate it or upload yours');
   });
 });
+
+describe('CastStep: what to draw and with which model', () => {
+  const card = (el: HTMLElement, name: string) => all(el, 'cast-card').find((c) => c.dataset['member'] === name)!;
+  const inside = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement;
+  const type = async (fixture: ComponentFixture<unknown>, box: HTMLTextAreaElement, text: string) => {
+    box.value = text;
+    box.dispatchEvent(new Event('input'));
+    await settle(fixture);
+  };
+  const choose = async (fixture: ComponentFixture<unknown>, select: HTMLSelectElement, id: string) => {
+    select.value = id;
+    select.dispatchEvent(new Event('change'));
+    await settle(fixture);
+  };
+
+  it('fills the box with the description, offers Automatic first and disables the model that is not installed with the server\'s reason', async () => {
+    const { el, store } = await open(withTreatment);
+    const evan = card(el, 'Evan');
+    expect((inside(evan, 'cast-prompt') as HTMLTextAreaElement).value).toBe(store.treatment()!.cast[0].description);
+    const options = [...(inside(evan, 'cast-model') as HTMLSelectElement).options];
+    expect(options.map((o) => o.value)).toEqual(['', 'ideogram-4.6-q4', 'flux-kontext-q4', 'qwen-image-edit-q4']);
+    expect(options[0].textContent).toContain('Automatic');
+    expect(options[1].textContent).toContain('not for adult content');
+    expect(options[3].disabled).toBe(true);
+    expect(options[3].textContent).toContain('the model is not installed');
+    expect(q(el, 'cast-models-note')).toBeTruthy();
+  });
+
+  it('draws with the text and the model that were chosen, shows the model that drew it and keeps it for drawing again', async () => {
+    const { fixture, el, port } = await open(withTreatment);
+    const draw = vi.spyOn(port, 'drawReference');
+    const evan = card(el, 'Evan');
+    await type(fixture, inside(evan, 'cast-prompt') as HTMLTextAreaElement, 'an octopus in a sailor hat');
+    await choose(fixture, inside(evan, 'cast-model') as HTMLSelectElement, 'ideogram-4.6-q4');
+    inside(evan, 'cast-draw').click();
+    await settle(fixture);
+    expect(draw).toHaveBeenCalledWith(SONG, 'Evan', { prompt: 'an octopus in a sailor hat', model: 'ideogram-4.6-q4' });
+    expect(inside(card(el, 'Evan'), 'cast-model-badge').textContent).toContain('Drawn with Ideogram 4.6 Q4');
+    expect((inside(card(el, 'Evan'), 'cast-model') as HTMLSelectElement).value).toBe('ideogram-4.6-q4');
+    inside(card(el, 'Evan'), 'cast-draw').click();
+    await settle(fixture);
+    expect(draw).toHaveBeenLastCalledWith(SONG, 'Evan', { model: 'ideogram-4.6-q4' });
+  });
+
+  it('sends nothing new when the person only presses Draw', async () => {
+    const { fixture, el, port } = await open(withTreatment);
+    const draw = vi.spyOn(port, 'drawReference');
+    inside(card(el, 'Mara'), 'cast-draw').click();
+    await settle(fixture);
+    expect(draw).toHaveBeenCalledWith(SONG, 'Mara', {});
+    expect(q(el, 'cast-model-badge')).toBeTruthy();
+  });
+
+  it('says the server\'s words under the refusal of a model and keeps what was typed and the picture', async () => {
+    const { fixture, el, store } = await open(withTreatment);
+    inside(card(el, 'Evan'), 'cast-draw').click();
+    await settle(fixture);
+    const before = store.treatment()!.cast[0].reference;
+    const evan = card(el, 'Evan');
+    await type(fixture, inside(evan, 'cast-prompt') as HTMLTextAreaElement, 'an octopus');
+    const select = inside(evan, 'cast-model') as HTMLSelectElement;
+    select.value = 'qwen-image-edit-q4';
+    store.setCastModel('Evan', 'qwen-image-edit-q4');
+    inside(evan, 'cast-draw').click();
+    await settle(fixture);
+    expect(q(el, 'videoclip-failure')?.textContent).toContain('cannot draw now');
+    expect((inside(card(el, 'Evan'), 'cast-prompt') as HTMLTextAreaElement).value).toBe('an octopus');
+    expect(store.treatment()!.cast[0].reference).toBe(before);
+  });
+
+  it('does not take the approval back by typing, and disables the box and the select while a picture is drawn', async () => {
+    const { fixture, el, store } = await open(withTreatment);
+    inside(card(el, 'Evan'), 'cast-draw').click();
+    inside(card(el, 'Mara'), 'cast-draw').click();
+    await settle(fixture);
+    inside(el, 'cast-approve').click();
+    await settle(fixture);
+    expect(q(el, 'cast-state')?.textContent).toContain('Cast approved');
+    await type(fixture, inside(card(el, 'Evan'), 'cast-prompt') as HTMLTextAreaElement, 'an octopus');
+    expect(q(el, 'cast-state')?.textContent).toContain('Cast approved');
+    store.busy.set('draw:Evan');
+    await settle(fixture);
+    expect((inside(card(el, 'Evan'), 'cast-prompt') as HTMLTextAreaElement).disabled).toBe(true);
+    expect((inside(card(el, 'Evan'), 'cast-model') as HTMLSelectElement).disabled).toBe(true);
+  });
+
+  it('has no select, and draws with the box alone, when the server lists no model', async () => {
+    const { fixture, el, store } = await open(withTreatment);
+    store.castModels.set([]);
+    await settle(fixture);
+    expect(q(el, 'cast-model')).toBeNull();
+    expect(q(el, 'cast-models-note')).toBeNull();
+    expect(q(el, 'cast-prompt')).toBeTruthy();
+  });
+});
+

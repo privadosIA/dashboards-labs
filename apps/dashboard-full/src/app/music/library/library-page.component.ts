@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, LOCALE_ID, OnInit, comp
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -17,9 +18,10 @@ import { firstValueFrom } from 'rxjs';
 
 import { LibrarySong, RescanResult } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { AudioPlayerComponent } from '../../shared/audio-player/audio-player.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { SaveLinkDirective } from '../../shared/save-link/save-link.directive';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { clock } from '../music-options';
 import { LibrarySort, LibraryStore, VIEW_ALL, VIEW_FAVORITES, VIEW_RATED } from './library.store';
@@ -46,6 +48,7 @@ import { isOwnSong } from '../own-song/own-song';
     MatSelectModule,
     MatTooltipModule,
     AudioPlayerComponent,
+    SaveLinkDirective,
     EmptyStateComponent,
     PagedList,
     PageHeaderComponent,
@@ -57,6 +60,7 @@ export class LibraryPageComponent implements OnInit {
   protected readonly store = inject(LibraryStore);
   private readonly api = inject(ApiService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly snack = inject(MatSnackBar);
 
   /** The language of the paginator of the list. */
@@ -108,6 +112,10 @@ export class LibraryPageComponent implements OnInit {
   protected url(s: LibrarySong): string {
     return this.api.artifactUrl(s.project, s.file);
   }
+  /** The name the file is saved with: the song's own file name. */
+  protected fileName(s: LibrarySong): string {
+    return s.file.split('/').pop() ?? s.file;
+  }
   protected coverUrl(s: LibrarySong): string {
     return this.api.artifactUrl(s.project, s.cover ?? '');
   }
@@ -122,7 +130,7 @@ export class LibraryPageComponent implements OnInit {
   }
   protected async deleteSong(s: LibrarySong): Promise<void> {
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@library.deleteSongTitle:Delete the song “${s.title}:title:”`,
         message: $localize`:@@library.deleteSongMessage:The audio of variant ${s.variant + 1}:variant: is deleted from the project “${s.project}:project:”. The track stays: you can create it again. This cannot be undone.`,
         confirmLabel: $localize`:@@library.deleteSongAction:Delete song`,
@@ -188,7 +196,7 @@ export class LibraryPageComponent implements OnInit {
     const p = this.store.activePlaylist();
     if (!p) return;
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@library.deleteTitle:Delete the playlist “${p.name}:name:”`,
         message: $localize`:@@library.deleteMessage:The songs are not deleted, only the playlist.`,
         confirmLabel: $localize`:@@library.delete:Delete`,

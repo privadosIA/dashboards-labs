@@ -1,6 +1,7 @@
 @if (demo) {
   <app-demo-notice />
 }
+<lab-busy-scope class="busy-shell" [page]="true">
 <mat-sidenav-container class="shell" [class.shell--rail]="!phone() && !mobileShell() && !section()" [class.shell--rail-collapsed]="collapsed()" [class.shell--tabs]="mobileShell()" [class.shell--window]="!!section()">
   @if (!mobileShell() && !section()) {
     <mat-sidenav
@@ -127,4 +128,5 @@
     }
   </mat-sidenav-content>
 </mat-sidenav-container>
+</lab-busy-scope>
 <app-drop-overlay />

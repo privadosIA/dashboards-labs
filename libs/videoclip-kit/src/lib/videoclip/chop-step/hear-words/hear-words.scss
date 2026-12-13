@@ -1,0 +1,29 @@
+@use '../../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.hear {
+  padding-top: var(--lab-space-3);
+  border-top: 1px solid var(--lab-line);
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lab-space-2);
+  cursor: pointer;
+}

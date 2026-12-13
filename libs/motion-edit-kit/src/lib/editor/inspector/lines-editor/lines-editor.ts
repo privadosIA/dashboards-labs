@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { addLine, availableLines, isScenePiece, lineEnd, lineStart, lineText, relinkLine, relinkTarget, removeLine, setLineKeyword, setLineText, setLineTimes, wordsOfText, type ScriptPiece, type SongMap } from '@lab/animation-core';
 
 import { LanguageService } from '../../../core/language';
+import { removeRequest } from '../../../core/confirm-request';
 import { textsFor } from '../../../core/texts';
 import { onScript, type EditRequest } from '../edit';
 
@@ -19,6 +21,7 @@ interface LineRow {
 /** The lyrics a piece shows: each line's text, when it is on screen and its keyword; add a line of the song or a text of your own, or remove one. */
 @Component({
   selector: 'app-lines-editor',
+  imports: [ConfirmDelete],
   templateUrl: './lines-editor.html',
   styleUrl: './lines-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,5 +110,12 @@ export class LinesEditor {
 
   protected value(event: Event): string {
     return (event.target as HTMLInputElement | HTMLSelectElement).value;
+  }
+
+  private readonly confirmTexts = textsFor(inject(LanguageService).lang).confirm;
+
+  /** What the shared confirmation asks before a text of the piece is removed: the editor has its Undo for it. */
+  protected removeAsk(): ConfirmRequest {
+    return removeRequest(this.confirmTexts, 'line', { undo: true });
   }
 }

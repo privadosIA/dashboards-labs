@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { MOTION_EDIT_OPTIONS } from '../core/options';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -300,12 +301,12 @@ describe('EditorPage', () => {
       await settle(() => expect(el.querySelector('lab-motion-layers .piece')).not.toBeNull());
       await select(el, fixture);
       type(el, fixture, 'Maybe lost');
-      vi.stubGlobal('confirm', () => false);
       (el.querySelector('[data-testid="discard"]') as HTMLButtonElement).click();
+      await answerConfirm('no');
       fixture.detectChanges();
       expect(el.querySelector('[data-testid="dirty"]')).not.toBeNull();
-      vi.stubGlobal('confirm', () => true);
       (el.querySelector('[data-testid="discard"]') as HTMLButtonElement).click();
+      await answerConfirm('yes');
       fixture.detectChanges();
       expect(el.querySelector('[data-testid="dirty"]')).toBeNull();
     });
@@ -423,24 +424,25 @@ describe('EditorPage', () => {
       it('empties the selected piece, keeping its time, and removing the empty slot gives its time to the one before; the last one stays', async () => {
         const { el, fixture } = await ready();
         await select(el, fixture, 1);
-        const remove = () => {
+        const remove = async () => {
           (el.querySelector('[data-testid="remove-piece"]') as HTMLButtonElement).click();
+          await answerConfirm('yes');
           fixture.detectChanges();
         };
         const [first, second] = script(fixture);
-        remove();
+        await remove();
         const emptied = script(fixture);
         expect(emptied.length).toBe(2);
         expect(emptied[1]).toMatchObject({ id: second.id, start: second.start, end: second.end, part: 'blank' });
         expect(el.querySelector('lab-motion-timeline .block.empty')).not.toBeNull();
-        remove();
+        await remove();
         const pieces = script(fixture);
         expect(pieces.length).toBe(1);
         expect(pieces[0].end).toBe(second.end);
         expect(pieces[0].id).toBe(first.id);
         await select(el, fixture, 0);
-        remove();
-        remove();
+        await remove();
+        await remove();
         expect(el.querySelector('[data-testid="notice"]')!.textContent).toContain('last piece left');
       });
 
@@ -448,6 +450,7 @@ describe('EditorPage', () => {
         const { el, fixture } = await ready();
         await select(el, fixture, 1);
         (el.querySelector('[data-testid="remove-piece"]') as HTMLButtonElement).click();
+        await answerConfirm('yes');
         fixture.detectChanges();
         expect(script(fixture)[1].part).toBe('blank');
         (el.querySelector('[data-testid="tab-library"]') as HTMLButtonElement).click();
@@ -467,10 +470,12 @@ describe('EditorPage', () => {
         fixture.detectChanges();
         expect(script(fixture).length).toBe(3);
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+        await answerConfirm('yes');
         fixture.detectChanges();
         // the first Delete empties the piece (it stays), the second takes the empty slot out
         expect(script(fixture).length).toBe(3);
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+        await answerConfirm('yes');
         fixture.detectChanges();
         expect(script(fixture).length).toBe(2);
       });

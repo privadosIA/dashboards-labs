@@ -56,4 +56,31 @@ describe('InstallItemsComponent', () => {
     expect(q('install-note')).toBeNull();
     expect(q('install-disk')?.textContent).toContain('Necesita');
   });
+
+  it('says what a file is for in the workflow and the licence it is published under, linked to its page, also when nothing has to be accepted', () => {
+    const { q, el } = mount({
+      ...base,
+      install: [
+        { kind: 'model', action: 'install', name: 'open.safetensors', size: 1, outside: true, host: 'huggingface.co', role: 'checkpoint', licence_name: 'Apache-2.0', licence_url: 'https://huggingface.co/acme/open' },
+        { kind: 'model', action: 'install', name: 'style.safetensors', size: 1, role: 'lora', licence_name: 'Other (custom terms)', licence: 'hf:acme/styles' },
+        { kind: 'model', action: 'install', name: 'weird.safetensors', size: 1, role: 'upscaler', licence_name: 'MIT', licence_url: 'javascript:alert(1)' },
+        { kind: 'model', action: 'install', name: 'plain.safetensors', size: 1 },
+      ],
+    });
+    expect(q('install-item-open.safetensors')?.querySelector('[data-testid="install-role"]')?.textContent).toContain('checkpoint');
+    const link = q('install-item-open.safetensors')?.querySelector('a');
+    expect(link?.getAttribute('href')).toBe('https://huggingface.co/acme/open');
+    expect(link?.textContent).toContain('Apache-2.0');
+    expect(link?.getAttribute('rel')).toContain('noopener');
+    expect(q('install-item-style.safetensors')?.querySelector('[data-testid="install-role"]')?.textContent).toContain('LoRA');
+    expect(q('install-item-style.safetensors')?.querySelector('[data-testid="install-licence-name"]')?.textContent).toContain('Other (custom terms)');
+    expect(q('install-item-style.safetensors')?.querySelector('a')).toBeNull();
+    // a role the page does not know is shown as the server wrote it, and a licence page that is not a web address is not a link
+    expect(q('install-item-weird.safetensors')?.querySelector('[data-testid="install-role"]')?.textContent).toContain('upscaler');
+    expect(q('install-item-weird.safetensors')?.querySelector('a')).toBeNull();
+    expect(q('install-item-weird.safetensors')?.textContent).toContain('MIT');
+    expect(q('install-item-plain.safetensors')?.querySelector('[data-testid="install-role"]')).toBeNull();
+    expect(q('install-item-plain.safetensors')?.querySelector('[data-testid="install-licence-name"]')).toBeNull();
+    expect(el.querySelectorAll('[data-testid="install-licence-name"]').length).toBe(3);
+  });
 });

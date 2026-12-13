@@ -1,10 +1,12 @@
 import { EnvironmentProviders, inject, makeEnvironmentProviders, signal } from '@angular/core';
 import { ApiClient } from '@lab/api-client';
+import { BusyService } from '@lab/busy-ui';
 import { ASSIST_PROVIDERS, MemoryProviders, ServerProviders, provideAssistKit } from '@lab/assist-kit';
 import { provideBlenderAvailable, provideBlenderScene } from '@lab/blender-scene-kit';
 import { ApiModelLibrary, InMemoryModelLibrary, MODEL_LIBRARY_PORT, provideModelLibrary } from '@lab/model-library-kit';
 import { map } from 'rxjs';
 
+import { blockingPort } from './animation/blocking-port';
 import { InMemoryAnimation } from './animation/in-memory.adapter';
 import { ServerAnimation } from './animation/server.adapter';
 import { ANIMATION, IN_MEMORY_ANIMATION } from './animation/tokens';
@@ -26,7 +28,8 @@ export function provideMusicMotion(options: MusicMotionOptions): EnvironmentProv
     provideModelLibrary({ lang: options.lang }),
     { provide: MODEL_LIBRARY_PORT, useFactory: () => (options.memory ? new InMemoryModelLibrary() : new ApiModelLibrary(inject(ApiClient))) },
     { provide: IN_MEMORY_ANIMATION, useFactory: () => (options.memory ? new InMemoryAnimation({ storage: sessionStorage }) : null) },
-    { provide: ANIMATION, useFactory: () => inject(IN_MEMORY_ANIMATION) ?? new ServerAnimation(inject(ApiClient), { client: options.client }) },
+    // The server's calls that leave nothing else to do (saves, deletes, uploads, changes, the assistant) are blocking jobs of the busy layer: see `animation/blocking-port.ts`. The in-memory port answers at once and needs no veil.
+    { provide: ANIMATION, useFactory: () => inject(IN_MEMORY_ANIMATION) ?? blockingPort(new ServerAnimation(inject(ApiClient), { client: options.client }), inject(BusyService), options.lang) },
     // The assistant picker of the screens that ask the assistant to write: the providers of the server, or the built-in one with no server.
     provideAssistKit({ lang: options.lang }),
     {

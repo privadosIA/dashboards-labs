@@ -51,8 +51,8 @@
     }
 
     <div class="actions">
-      <button type="button" class="ctl danger" data-testid="item-remove" [disabled]="locked()" (click)="remove()">{{ t.item.remove }}</button>
-      <button type="button" class="ctl danger" data-testid="item-remove-layer" [disabled]="locked()" (click)="removeLayer()">{{ t.item.removeLayer }}</button>
+      <button type="button" class="ctl danger" data-testid="item-remove" [disabled]="locked()" [labConfirmDelete]="removeAsk('item')" (confirmed)="remove()">{{ t.item.remove }}</button>
+      <button type="button" class="ctl danger" data-testid="item-remove-layer" [disabled]="locked()" [labConfirmDelete]="removeAsk('layer')" (confirmed)="removeLayer()">{{ t.item.removeLayer }}</button>
     </div>
   </section>
 }

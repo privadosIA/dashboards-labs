@@ -134,20 +134,6 @@
       "key": "model",
       "type": "text",
       "label": "Model (empty: the provider's default)"
-    },
-    {
-      "key": "yaml",
-      "type": "textarea",
-      "label": "The project it is made like (YAML)",
-      "props": {
-        "rows": 8
-      },
-      "validation": {
-        "required": true,
-        "messages": {
-          "required": "The base project cannot be empty."
-        }
-      }
     }
   ]
 }

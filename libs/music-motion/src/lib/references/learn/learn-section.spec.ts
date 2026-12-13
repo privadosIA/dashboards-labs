@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { provideRouter } from '@angular/router';
 import { provideLabForms } from '@lab/forms-kit';
 import { of, throwError } from 'rxjs';
@@ -179,10 +179,10 @@ describe('LearnSection', () => {
     const withDelete = (over: Partial<Spies> & { removeLearning?: Spy } = {}) => ({ ...spies({ learnings: vi.fn(() => of([ready, older])) }), removeLearning: vi.fn(() => of(undefined)), ...over });
     const answer = (yes: boolean) => {
       const asked: unknown[] = [];
-      vi.spyOn(TestBed.inject(MatDialog), 'open').mockImplementation(((_c: unknown, config: { data: unknown }) => {
-        asked.push(config.data);
-        return { afterClosed: () => of(yes) };
-      }) as never);
+      vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockImplementation((request) => {
+        asked.push(request);
+        return Promise.resolve({ confirmed: yes, option: false });
+      });
       return asked;
     };
 
@@ -192,8 +192,7 @@ describe('LearnSection', () => {
       const asked = answer(true);
       get('learning-delete')!.click();
       expect(asked).toHaveLength(1);
-      expect((asked[0] as { message: string; danger: boolean }).message).toContain('style and the part drafts it proposed stay');
-      expect((asked[0] as { danger: boolean }).danger).toBe(true);
+      expect((asked[0] as { detail: string }).detail).toContain('style and the part drafts it proposed stay');
       await settle(() => expect(all('history-item')).toHaveLength(1));
       expect(port.removeLearning).toHaveBeenCalledWith('learn-1');
       expect(get('learned-style')!.textContent).toContain('Old style');

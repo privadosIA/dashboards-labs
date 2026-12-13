@@ -1,0 +1,63 @@
+@use '../../../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.add {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin-top: var(--lab-space-2);
+}
+
+// Folded until it is needed: the title is the button that opens it.
+.title {
+  font-size: var(--lab-fs-body);
+  font-weight: var(--lab-fw-title);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus, var(--lab-accent));
+    outline-offset: 2px;
+  }
+}
+
+.lbl {
+  display: grid;
+  gap: var(--lab-space-1);
+  min-width: 0;
+}
+
+.times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--lab-space-2);
+}
+
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(var(--lab-control-h, 2.5rem) * 0.8);
+  padding: 0 var(--lab-space-2);
+  border: 1px solid var(--lab-control-line, var(--lab-line));
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+  color: var(--lab-ink);
+  font: inherit;
+
+  &[aria-invalid='true'] {
+    border-color: var(--lab-danger);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus, var(--lab-accent));
+    outline-offset: 1px;
+  }
+}
+
+.problem {
+  color: var(--lab-danger);
+}

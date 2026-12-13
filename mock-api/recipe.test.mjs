@@ -133,3 +133,111 @@ test('the level of the metadata is saved, removed and checked', async () => {
   assert.equal((await mock.json('GET', '/api/settings')).body.metadata.level, 'basic');
   assert.deepEqual((await mock.json('PUT', '/api/settings', { metadata: '' })).body.metadata, { level: 'full', source: 'default' });
 });
+
+// A ComfyUI workflow saved as .json is read by its content, with the codes and the words of the server
+const GRAPH = { 3: { class_type: 'KSampler', inputs: { seed: 1, steps: 20 } }, 4: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'sd15.safetensors' } } };
+const json = (doc) => Buffer.from(typeof doc === 'string' ? doc : JSON.stringify(doc));
+
+test('a workflow in the API format opens like a picture of ComfyUI, by its content', async () => {
+  const { status, body } = await answer(await open(json(GRAPH)));
+  assert.equal(status, 200);
+  assert.equal(body.source, 'comfyui');
+  assert.equal(body.differs, true);
+  assert.equal(body.report.length, 3);
+  assert.deepEqual(body.inputs, [{ role: 'init_image', name: 'cat-reference.png' }]);
+  assert.match(body.again, /scenes:/);
+  assert.ok(body.dataset);
+  // wrapped as {"prompt": graph} with the editor graph beside it
+  const wrapped = await answer(await open(json({ prompt: GRAPH, workflow: { nodes: [], links: [] } })));
+  assert.equal(wrapped.status, 200);
+  assert.equal(wrapped.body.source, 'comfyui');
+  // the part of a form opens the same way
+  const form = new FormData();
+  form.set('file', new Blob([json(GRAPH)], { type: 'application/json' }), 'workflow.json');
+  assert.equal((await fetch(`${mock.base}/api/import/file`, { method: 'POST', body: form })).status, 200);
+});
+
+test('a workflow in the editor format is 422 and says to save it again in the API format', async () => {
+  const { status, body } = await answer(await open(json({ nodes: [{ id: 1, type: 'KSampler' }], links: [] })));
+  assert.equal(status, 422);
+  assert.equal(body.error.code, 'validation_failed');
+  assert.match(body.error.message, /editor format/);
+  assert.match(body.error.message, /Save \(API format\)/);
+});
+
+test('any other JSON is 415 and says it is not a workflow, and a graph over 4 MiB is 422', async () => {
+  for (const doc of [[1, 2], { dataset: [] }, '{"broken": ', { 3: { inputs: {} } }, {}]) {
+    const { status, body } = await answer(await open(json(doc)));
+    assert.equal(status, 415, JSON.stringify(doc));
+    assert.equal(body.error.code, 'invalid_request');
+    assert.match(body.error.message, /not a ComfyUI workflow/);
+  }
+  const big = json({ ...GRAPH, 5: { class_type: 'Note', inputs: { text: 'x'.repeat(4 * 1024 * 1024) } } });
+  const huge = await answer(await open(big));
+  assert.equal(huge.status, 422);
+  assert.match(huge.body.error.message, /4 MiB/);
+});
+
+test('opening a workflow creates nothing', async () => {
+  const before = (await mock.json('GET', '/api/projects')).body;
+  await open(json(GRAPH));
+  assert.deepEqual((await mock.json('GET', '/api/projects')).body, before);
+});
+
+// An editor-format workflow that names models with an address is a plan to download them, each under the licence read from its page
+const model = (name, url, directory = 'checkpoints') => ({ name, url, directory });
+const EDITOR = (models, sub = []) => ({ nodes: [{ id: 1, type: 'CheckpointLoaderSimple', properties: { models } }], links: [], ...(sub.length ? { definitions: { subgraphs: [{ id: 's', nodes: [{ id: 2, properties: { models: sub } }] }] } } : {}) });
+const HF = (repo, file) => `https://huggingface.co/${repo}/resolve/main/${file}`;
+
+test('an editor-format workflow with models is 200, kind workflow, refused, with the models and the plan to download them', async () => {
+  const doc = EDITOR(
+    [model('open-checkpoint.safetensors', HF('acme/open', 'open-checkpoint.safetensors')), model('style-lora.safetensors', HF('acme/styles', 'style-lora.safetensors'), 'loras')],
+    [model('vae.safetensors', 'https://models.example.org/vae.safetensors', 'vae'), model('gated-text.safetensors', HF('acme/gated', 'gated-text.safetensors'), 'text_encoders')],
+  );
+  const { status, body } = await answer(await open(json(doc)));
+  assert.equal(status, 200);
+  assert.equal(body.source, 'comfyui');
+  assert.equal(body.kind, 'workflow');
+  assert.match(body.refused, /editor format/);
+  assert.equal(body.again, '');
+  assert.equal(body.dataset, undefined);
+  assert.deepEqual(body.models.map((m) => [m.file, m.role, m.state]), [['open-checkpoint.safetensors', 'checkpoint', 'missing'], ['style-lora.safetensors', 'lora', 'licence'], ['vae.safetensors', 'vae', 'licence'], ['gated-text.safetensors', 'text_encoder', 'licence']]);
+  const items = Object.fromEntries(body.install.install.map((i) => [i.name, i]));
+  assert.deepEqual([items['open-checkpoint.safetensors'].licence_name, items['open-checkpoint.safetensors'].licence], ['Apache-2.0', undefined]);
+  assert.equal(items['style-lora.safetensors'].role, 'lora');
+  assert.equal(items['style-lora.safetensors'].licence, 'hf:acme/styles');
+  assert.equal(items['style-lora.safetensors'].licence_url, 'https://huggingface.co/acme/styles');
+  assert.equal(items['vae.safetensors'].licence, 'outside:models.example.org');
+  assert.equal(items['vae.safetensors'].licence_name, undefined);
+  assert.equal(items['gated-text.safetensors'].token, 'huggingface');
+  assert.deepEqual(body.install.tokens, ['huggingface']);
+  assert.deepEqual(body.install.licences.map((l) => l.id).sort(), ['hf:acme/gated', 'hf:acme/styles', 'outside:models.example.org']);
+  assert.equal(body.install.licences.find((l) => l.id === 'outside:models.example.org').terms.name, 'outside:models.example.org', 'a licence that cannot be read has only its id as name');
+  assert.ok(body.install_id);
+});
+
+test('an editor-format workflow with no model address is 422 and says to save it again in the API format', async () => {
+  for (const doc of [{ nodes: [{ id: 1, properties: { models: [{ name: 'x.safetensors' }] } }], links: [] }, { nodes: [], links: [] }]) {
+    const { status, body } = await answer(await open(json(doc)));
+    assert.equal(status, 422);
+    assert.match(body.error.message, /Save \(API format\)/);
+  }
+});
+
+test('the models of a workflow are installed under the licences that were accepted, and a refused one is skipped with its reason', async () => {
+  const doc = EDITOR([model('open-a.safetensors', HF('acme/open', 'open-a.safetensors')), model('b.safetensors', HF('acme/b', 'b.safetensors'), 'loras')]);
+  const plan = (await answer(await open(json(doc)))).body;
+  const confirm = plan.install.install.flatMap((i) => i.files.map((f) => f.url));
+  const refused = await mock.json('POST', '/api/import/install', { install_id: plan.install_id, confirm_urls: confirm });
+  assert.equal(refused.status, 202);
+  assert.deepEqual(refused.body.downloads.map((d) => d.item), ['open-a.safetensors']);
+  assert.deepEqual(refused.body.skipped.map((s) => s.item), ['b.safetensors']);
+  assert.match(refused.body.skipped[0].reason, /hf:acme\/b/);
+  const again = (await answer(await open(json(doc)))).body;
+  assert.deepEqual(again.models.map((m) => [m.file, m.state]), [['open-a.safetensors', 'present'], ['b.safetensors', 'licence']]);
+  const accepted = await mock.json('POST', '/api/import/install', { install_id: again.install_id, accept_licences: ['hf:acme/b'], confirm_urls: confirm });
+  assert.deepEqual(accepted.body.downloads.map((d) => d.item), ['b.safetensors']);
+  const done = (await answer(await open(json(doc)))).body;
+  assert.equal(done.install, undefined);
+  assert.ok(done.models.every((m) => m.state === 'present'));
+});

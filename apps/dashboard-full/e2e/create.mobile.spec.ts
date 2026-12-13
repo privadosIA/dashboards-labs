@@ -140,7 +140,6 @@ test('a video that names words offers the engines with their times and LTX 2.3 f
 
 test('removing a finished request deletes its project', async ({ page }) => {
   test.setTimeout(120_000);
-  page.on('dialog', (d) => void d.accept());
   const ids = async () => ((await (await page.request.get('/api/projects')).json()) as { id: string }[]).map((p) => p.id);
   const existing = await ids();
   await page.goto('/create');
@@ -154,6 +153,7 @@ test('removing a finished request deletes its project', async ({ page }) => {
   const made = (await ids()).filter((id) => !existing.includes(id) && id.includes('un-gato-para-borrar'));
   expect(made).toHaveLength(1);
   await mine.getByTestId('create-remove').tap();
+  await page.getByTestId('confirm-yes').tap();
   await expect.poll(async () => (await ids()).includes(made[0])).toBe(false);
 });
 

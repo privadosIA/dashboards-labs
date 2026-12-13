@@ -141,6 +141,8 @@ export interface Texts {
     remove: string;
     removeTitle: string;
     removeMessage: string;
+    /** Added to the question when the piece is waiting or being drawn: deleting it stops the drawing. */
+    removeRunning: string;
     removeAction: string;
     progress: string;
     spec: string;
@@ -699,6 +701,8 @@ export interface Texts {
     saving: string;
     saved: string;
     discard: string;
+    /** The question of the shared confirmation before the unsaved changes of the script are thrown away. */
+    discardAsk: string;
     piece: string;
     part: string;
     mode: string;
@@ -786,6 +790,7 @@ const es: Texts = {
     remove: 'Borrar',
     removeTitle: 'Borrar la pieza',
     removeMessage: 'Se borra la pieza con sus ficheros y su historial. No se puede deshacer.',
+    removeRunning: 'Se está generando; se cancelará.',
     removeAction: 'Borrar',
     progress: 'Progreso',
     spec: '{style} · {level} · {fps} fps · {size}',
@@ -1470,6 +1475,7 @@ const es: Texts = {
     saving: 'Guardando…',
     saved: 'Guion guardado.',
     discard: 'Descartar cambios',
+    discardAsk: '¿Seguro que quieres descartar los cambios sin guardar del guion y volver a lo que tiene el servidor?',
     piece: 'Pieza',
     part: 'Parte',
     mode: 'Modo',
@@ -1555,6 +1561,7 @@ const en: Texts = {
     remove: 'Delete',
     removeTitle: 'Delete the piece',
     removeMessage: 'The piece is deleted with its files and its history. This cannot be undone.',
+    removeRunning: 'It is being generated; it will be cancelled.',
     removeAction: 'Delete',
     progress: 'Progress',
     spec: '{style} · {level} · {fps} fps · {size}',
@@ -2239,6 +2246,7 @@ const en: Texts = {
     saving: 'Saving…',
     saved: 'Script saved.',
     discard: 'Discard changes',
+    discardAsk: 'Are you sure you want to discard the unsaved changes of the script and go back to what the server has?',
     piece: 'Piece',
     part: 'Part',
     mode: 'Mode',

@@ -57,11 +57,6 @@
   }
 
   <footer class="actions">
-    @if (confirming()) {
-      <span class="note" role="alert" data-testid="pack-remove-ask">{{ t.removeAsk(pack().name) }}</span>
-      <button mat-flat-button type="button" data-testid="pack-remove-yes" (click)="confirm()">{{ t.removeYes }}</button>
-      <button mat-button type="button" data-testid="pack-remove-no" (click)="confirming.set(false)">{{ t.removeNo }}</button>
-    } @else {
       @switch (pack().state) {
         @case ('available') {
           <button mat-flat-button type="button" data-testid="pack-install" [disabled]="busy()" (click)="install.emit()">
@@ -79,11 +74,10 @@
           </button>
         }
         @case ('installed') {
-          <button mat-stroked-button type="button" data-testid="pack-remove" [disabled]="busy()" (click)="ask()">
+          <button mat-stroked-button type="button" data-testid="pack-remove" [disabled]="busy()" [labConfirmDelete]="removeRequest()" (confirmed)="remove.emit()">
             <mat-icon>delete</mat-icon>{{ t.remove }}
           </button>
         }
       }
-    }
   </footer>
 </article>

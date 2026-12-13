@@ -247,6 +247,11 @@ html {
   margin-bottom: var(--lab-space-4);
 }
 
+// A field whose hint is glued to its box (a long hint under a textarea): `lab-hint-air` on the `mat-form-field` leaves a gap between the box and what explains it.
+.mat-mdc-form-field.lab-hint-air .mat-mdc-form-field-subscript-wrapper {
+  margin-top: var(--lab-space-2);
+}
+
 body {
   margin: 0;
   height: 100%;
@@ -474,7 +479,8 @@ html.app-busy button[data-start] {
 
 // Tables drawn by the forms library: a rounded, bordered container with the resting elevation, a row that lights up under the pointer and
 // headers in small capitals. The rows' own borders stay the library's.
-.df-table__scroll {
+.df-table__scroll,
+.clips__scroll {
   border: 1px solid var(--lab-line);
   border-radius: var(--lab-radius-panel);
   background: var(--lab-surface-grad);
@@ -491,6 +497,15 @@ html.app-busy button[data-start] {
   tbody tr:hover > td {
     background: var(--lab-row-hover);
   }
+}
+
+// The table of the videoclips of a song (the videoclip kit): the same row light and the small buttons of the dashboard.
+.clips__scroll tbody tr:hover {
+  background: var(--lab-row-hover);
+}
+
+.clips__scroll .row__actions .vc-btn.vc-btn {
+  border-radius: var(--lab-radius-button);
 }
 
 @media (prefers-reduced-motion: no-preference) {

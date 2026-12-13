@@ -1,20 +1,25 @@
 import type { Observable } from 'rxjs';
 
 import type { SongRef } from '../song/song-ref';
-import type { CacheFreed, CacheFreedAll, Chop, ChopOptions, Clip, Direction, Estimate, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, SongPiece, Treatment } from './model';
+import type { CacheFreed, CacheFreedAll, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, Clip, Direction, DrawOptions, Estimate, HearOptions, HeardWords, PieceAudio, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, SongPiece, SongVideoclip, Treatment, VideoclipCounts, VideoclipsPage, VideoclipsQuery } from './model';
 
-/** Why a call was refused: the server said no (`refused`, 422, its words in `message`), the thing is not there, it is busy, or the file is too big or the wrong type. */
-export type FailureKind = 'refused' | 'notFound' | 'busy' | 'unavailable' | 'tooBig' | 'unreachable';
+/**
+ * Why a call was refused: the server said no (`refused`, 422, its words in `message`), the thing is not there, it is busy, or the file is too big or the wrong type. `songLost` is a piece that
+ * no longer has its song file (`409` with `reason: piece_song_missing`): it cannot hear words or render, and the person can delete it or make a new one from the song.
+ */
+export type FailureKind = 'refused' | 'notFound' | 'busy' | 'unavailable' | 'tooBig' | 'unreachable' | 'songLost';
 
 /**
  * The server refused or could not do something of the videoclip. `message` is the server's own text, shown as it came: there is no machine-readable reason
- * to match on (a 422 carries only its words), so nothing reads it except the person.
+ * to match on (a 422 carries only its words), so nothing reads it except the person; the one exception is `songLost`, which the server marks with a `reason`.
  */
 export class VideoclipFailed extends Error {
   constructor(
     readonly kind: FailureKind,
     readonly status: number,
     message: string,
+    /** The music-motion piece the refusal was about, when it was about one (a `songLost` names the piece that lost its song). */
+    readonly piece?: string,
   ) {
     super(message);
     this.name = 'VideoclipFailed';
@@ -52,14 +57,33 @@ export interface VideoclipPort {
   /** What the server holds of the song's videoclip (the chop, the treatment and the prompts); `chop` is null when the song has not been chopped. */
   load(song: SongRef): Observable<Clip>;
   chop(song: SongRef, options: ChopOptions): Observable<Chop>;
+  /** Changes the cuts of a chopped song by hand and answers the chop as the server holds it now. A refusal (`422` for an operation that cannot be done, `409`, `404`) changes nothing. */
+  editChop(song: SongRef, edit: ChopEdit): Observable<Chop>;
+  /** Corrects, deletes or adds a line of a piece of the chop by hand (`POST …/chop/lines`); the chop the server answers replaces the one on screen. */
+  editLines(song: SongRef, edit: ChopLineEdit): Observable<Chop>;
+  /**
+   * Hears the words of the song again (Whisper, with the voice separated first when asked or when the server can), on the music-motion piece the chop reads its words from, and answers where
+   * they come from now. It only re-times the words: the lyrics stay. A song with no piece throws a `notFound` failure with `status` 0 (the server was not asked); the server's refusals are
+   * `busy` (409), `unavailable` (503, 502), `notFound` (404) and `refused` (422). The chop is not made again: whoever asks does it.
+   */
+  hearWords(song: SongRef, options?: HearOptions): Observable<HeardWords>;
+  /**
+   * Where the sound of a piece of the chop is, to play it: the address of the file the chop wrote for it (with the ticket a server that asks for a token needs, since an `<audio>` cannot send a
+   * header), or a stand-in in memory mode. `null` when the piece has no sound file. Reads nothing: the address is only built.
+   */
+  pieceAudio(song: SongRef, piece: ChopPiece): PieceAudio | null;
   /** The director writes the treatment of the video from the person's own `idea`. It is saved NOT approved. */
   writeTreatment(song: SongRef, idea: string, writer: Writer): Observable<Direction>;
   saveTreatment(song: SongRef, edit: TreatmentEdit): Observable<Direction>;
   /** Draws another picture of a member of the cast, or uses the person's own file (png, jpeg or webp, up to 10 MB). */
-  drawReference(song: SongRef, member: string): Observable<Direction>;
+  drawReference(song: SongRef, member: string, options?: DrawOptions): Observable<Direction>;
+  /** The models that can draw a member from a text (`text_to_image`), the ones that cannot be used now included, marked. An empty list when the server does not say. */
+  castModels(): Observable<CastModel[]>;
   uploadReference(song: SongRef, member: string, file: Blob): Observable<Direction>;
   /** The address of a member's picture, different after each change so it is never cached. */
   referenceUrl(song: SongRef, member: string, version: number): string;
+  /** An address an `<img>` can show for a member's picture (the server wants the token, which an `<img>` cannot send, so the adapter may read it and hand an object address). */
+  referencePicture(song: SongRef, member: string, version: number): Observable<string>;
   approveCast(song: SongRef): Observable<Direction>;
   /** The director writes every piece (or only the ones that have none). */
   writePrompts(song: SongRef, onlyMissing: boolean, writer: Writer): Observable<Direction>;
@@ -78,8 +102,18 @@ export interface VideoclipPort {
   watchRun(runId: string): Observable<RunProgress>;
   /** The address of a file of the project (the video, a picture of its sources), good for a `<video>` or an `<img>`. */
   fileUrl(project: string, path: string): string;
+  /** The address a server path (the `video` of a piece, `/api/…`) is played at, with its ticket when the server asks for a token. */
+  addressOf(path: string): string;
   /** The pieces of music-motion made from this song. */
   piecesOf(song: SongRef): Observable<readonly SongPiece[]>;
+  /** One page of the videoclips of the song, newest first, with how many there are in all. */
+  videoclips(song: SongRef, query: VideoclipsQuery): Observable<VideoclipsPage>;
+  /** How many videoclips of the song are in each state, under the search `q` and whatever the state of a page: the numbers of the chips. */
+  videoclipCounts(song: SongRef, q?: string): Observable<VideoclipCounts>;
+  /** Makes one more piece from the song, with the server's defaults; the pieces that exist are not touched. Answers it. */
+  makeVideoclip(song: SongRef): Observable<SongVideoclip>;
+  /** Deletes a piece for good with its video; a piece being drawn is cancelled first (`busy` when the run did not stop in time). A piece that is already gone is not an error. */
+  deleteVideoclip(id: string): Observable<void>;
   /** Puts the clips of the project in the track of a piece (`replace` clears its other items first). */
   useClips(piece: string, project: string, replace: boolean): Observable<void>;
   /** What the project's cache takes, or null before it was measured. */

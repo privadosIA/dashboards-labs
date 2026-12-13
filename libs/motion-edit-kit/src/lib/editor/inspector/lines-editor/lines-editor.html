@@ -36,7 +36,7 @@
         @if (r.relink) {
           <button type="button" class="ctl relink wide" data-testid="relink-line" [disabled]="locked()" [attr.title]="t.relinkHint" (click)="relink(r.n)">{{ t.relinkLine }}</button>
         }
-        <button type="button" class="ctl danger remove" data-testid="remove-line" [disabled]="locked()" (click)="remove(r.n)">{{ t.removeLine }}</button>
+        <button type="button" class="ctl danger remove" data-testid="remove-line" [disabled]="locked()" [labConfirmDelete]="removeAsk()" (confirmed)="remove(r.n)">{{ t.removeLine }}</button>
       </li>
     }
   </ul>

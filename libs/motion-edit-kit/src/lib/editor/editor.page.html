@@ -23,9 +23,6 @@
       <header class="head">
         <a class="back" [routerLink]="list">← {{ t.back }}</a>
         <h1>{{ p.title }}</h1>
-        @if (videoclip(); as link) {
-          <a class="ctl" [routerLink]="link" data-testid="videoclip-link">{{ t.videoclip }}</a>
-        }
         <div class="edit-bar" role="toolbar" [attr.aria-label]="texts.editing.save">
           <button type="button" class="ctl" data-testid="undo" [disabled]="!canUndo() || frozen()" [attr.title]="texts.editing.undo" (click)="undo()">{{ texts.editing.undo }}</button>
           <button type="button" class="ctl" data-testid="split" [disabled]="frozen()" [attr.title]="texts.editing.splitHint" (click)="split()">{{ texts.editing.split }}</button>
@@ -40,6 +37,9 @@
           }
           <button type="button" class="ctl primary" data-testid="save" [disabled]="!dirty() || saving() || locked() || animateBlocked() || layersBlocked()" [attr.title]="animateBlocked() ? texts.inspector.animate.unsupported : layersBlocked() ? texts.editing.layersBlocked : null" (click)="save()">{{ saving() ? texts.editing.saving : texts.editing.save }}</button>
         </div>
+        @if (videoclip(); as link) {
+          <a class="ctl lab-plain-link" [routerLink]="link" data-testid="videoclip-link">{{ t.videoclip }}</a>
+        }
         <app-actions [piece]="p" (started)="onRenderStarted()" />
         <button type="button" class="ctl help" data-testid="help-open" [attr.aria-label]="texts.help.open" [attr.title]="texts.help.open" (click)="helpOpen.set(true)">?</button>
       </header>

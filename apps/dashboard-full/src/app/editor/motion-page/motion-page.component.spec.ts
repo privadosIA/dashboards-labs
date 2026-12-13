@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -361,8 +362,7 @@ describe('MotionPageComponent', () => {
 
     it('with timeline changes not saved it asks, saves them and then revises', async () => {
       await open({ page: withTimeline });
-      const dialog = TestBed.inject(MatDialog);
-      const ask = vi.spyOn(dialog, 'open').mockReturnValue({ afterClosed: () => of(true) } as never);
+      const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue({ confirmed: true, option: false });
       const tl = structuredClone((fixture.componentInstance as unknown as { timeline(): { tracks: { start: number }[] } }).timeline());
       tl.tracks[0].start = 2;
       (fixture.componentInstance as unknown as { timelineChanged(t: unknown): void }).timelineChanged(tl);
@@ -382,7 +382,7 @@ describe('MotionPageComponent', () => {
 
     it('does not revise when the save of the changes fails', async () => {
       await open({ page: withTimeline });
-      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(true) } as never);
+      vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue({ confirmed: true, option: false });
       const tl = structuredClone((fixture.componentInstance as unknown as { timeline(): { tracks: { start: number }[] } }).timeline());
       tl.tracks[0].start = 2;
       (fixture.componentInstance as unknown as { timelineChanged(t: unknown): void }).timelineChanged(tl);
@@ -397,7 +397,7 @@ describe('MotionPageComponent', () => {
 
     it('declining the question sends nothing and keeps the changes', async () => {
       await open({ page: withTimeline });
-      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(false) } as never);
+      vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue({ confirmed: false, option: false });
       const tl = structuredClone((fixture.componentInstance as unknown as { timeline(): { tracks: { start: number }[] } }).timeline());
       tl.tracks[0].start = 2;
       (fixture.componentInstance as unknown as { timelineChanged(t: unknown): void }).timelineChanged(tl);

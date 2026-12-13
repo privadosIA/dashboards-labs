@@ -1,4 +1,5 @@
 import { CdkDragEnd } from '@angular/cdk/drag-drop';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -612,6 +613,7 @@ describe('the timeline, the panel and the editor', () => {
 
     it('removes the clip', async () => {
       q(f, '[data-testid=remove-clip]')!.click();
+      await answerConfirm('yes');
       expect(store.mixes()[0].clips).toHaveLength(2);
     });
   });

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -10,11 +10,24 @@ import { EnvironmentStore } from '../../core/environment.store';
 
 const POLL_MS = 2000;
 
+/** The services of each list: the music ones, and the ones the video tools use (Video vision, and MuseTalk, the lip sync). */
+const SERVICES = {
+  music: [
+    ['heartmula', 'HeartMuLa'],
+    ['diffrhythm2', 'DiffRhythm2'],
+    ['clap', 'LAION-CLAP'],
+  ],
+  video: [
+    ['videovision', 'Video vision'],
+    ['musetalk', 'MuseTalk'],
+  ],
+} as const;
+
 /** The reasons a container cannot be started yet, and where they are fixed. */
 const FIXABLE_IN_MODELS: readonly EngineReason[] = ['no_weights'];
 
 interface Row {
-  id: 'heartmula' | 'diffrhythm2' | 'clap';
+  id: string;
   name: string;
   engine: EngineAvailability;
 }
@@ -37,6 +50,9 @@ export class MusicContainersComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   /** The card chosen for each generator; absent means the one with most free memory. */
+  /** Which list this is: the music services or the video ones. */
+  readonly kind = input<'music' | 'video'>('music');
+
   protected readonly gpuFor = signal<Record<string, number | undefined>>({});
   protected readonly busy = signal<Record<string, boolean>>({});
 
@@ -45,11 +61,7 @@ export class MusicContainersComponent implements OnInit {
     const d = this.engines.data();
     if (!d) return [];
     const out: Row[] = [];
-    for (const [id, name] of [
-      ['heartmula', 'HeartMuLa'],
-      ['diffrhythm2', 'DiffRhythm2'],
-      ['clap', 'LAION-CLAP'],
-    ] as const) {
+    for (const [id, name] of SERVICES[this.kind()]) {
       const engine = d[id];
       if (engine) out.push({ id, name, engine });
     }
@@ -57,6 +69,8 @@ export class MusicContainersComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    // both lists read one store: the music list reads it and keeps it fresh while a service starts, the video list only draws what it holds
+    if (this.kind() === 'video') return;
     void this.engines.refresh(true);
     const timer = setInterval(() => {
       if (this.engines.starting()) void this.engines.refresh(true);

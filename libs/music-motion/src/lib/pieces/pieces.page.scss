@@ -67,3 +67,7 @@ header p {
   line-height: var(--lab-control-h);
   text-decoration: none;
 }
+
+.refused button {
+  margin-inline-start: var(--lab-space-2);
+}

@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -36,7 +37,7 @@ export interface ClipChoice {
 @Component({
   selector: 'app-mix-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [ConfirmDelete, 
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -235,5 +236,14 @@ export class MixEditorComponent {
   /** "1 pista" / "3 pistas". */
   protected tracksLabel(n: number): string {
     return n === 1 ? $localize`:@@music.oneTrack:1 track` : $localize`:@@music.manyTracks:${n}:count: tracks`;
+  }
+
+
+  protected removeRequest(): ConfirmRequest {
+    return {
+      question: $localize`:@@mix.removeMixQuestion:Are you sure you want to remove this mix?`,
+      confirmLabel: $localize`:@@mix.removeMixConfirm:Remove mix`,
+      lost: [$localize`:@@mix.removeMixLost:every track in it and how they were arranged`],
+    };
   }
 }

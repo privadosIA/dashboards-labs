@@ -4,15 +4,19 @@ import { TicketService } from '@lab/server-connection';
 import { stubStorage } from '../../testing/memory-storage';
 import type { VideoEdit } from '../video-edit/model';
 import { DEFAULT_SETTINGS, type Generation } from '../video/model';
+import { of } from 'rxjs';
+
+import { historyOf } from '../../testing/history';
 import { History } from './history';
+import { VIDEO_HISTORY, type HistoryQuery } from './history.port';
+import type { HistoryItem } from './merge';
 
 const done: Generation = { id: 'g1', settings: DEFAULT_SETTINGS, state: 'done', progress: 100, videoUrl: 'http://host:4666/api/projects/api-gen-1/artifacts/v.mp4' };
 
 function link(withTicket: (url: string) => string): HTMLAnchorElement {
   stubStorage({ 'dashboard-full.lang': 'en' });
-  TestBed.configureTestingModule({ providers: [{ provide: TicketService, useValue: { withTicket } }] });
+  TestBed.configureTestingModule({ providers: [{ provide: TicketService, useValue: { withTicket } }, historyOf([done])] });
   const fixture = TestBed.createComponent(History);
-  fixture.componentRef.setInput('generations', [done]);
   fixture.detectChanges();
   return (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a[download]')!;
 }
@@ -34,9 +38,8 @@ describe('History cards', () => {
 
   function draw(generations: Generation[]): HTMLElement {
     stubStorage({ 'dashboard-full.lang': 'en' });
-    TestBed.configureTestingModule({ providers: [{ provide: TicketService, useValue: { withTicket: (u: string) => u } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: TicketService, useValue: { withTicket: (u: string) => u } }, historyOf(generations)] });
     const fixture = TestBed.createComponent(History);
-    fixture.componentRef.setInput('generations', generations);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -82,10 +85,8 @@ describe('History cards of video edits', () => {
 
   function draw(edits: VideoEdit[], generations: Generation[] = []): HTMLElement {
     stubStorage({ 'dashboard-full.lang': 'en' });
-    TestBed.configureTestingModule({ providers: [{ provide: TicketService, useValue: { withTicket: (u: string) => `${u}?ticket=t1` } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: TicketService, useValue: { withTicket: (u: string) => `${u}?ticket=t1` } }, historyOf(generations, edits)] });
     const fixture = TestBed.createComponent(History);
-    fixture.componentRef.setInput('generations', generations);
-    fixture.componentRef.setInput('edits', edits);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -148,10 +149,9 @@ describe('History pages', () => {
   it('shows five items a page, in order, and the page after the first has the next five', () => {
     sessionStorage.clear();
     stubStorage({ 'dashboard-full.lang': 'en' });
-    TestBed.configureTestingModule({ providers: [{ provide: TicketService, useValue: { withTicket: (u: string) => u } }] });
+    const generations = Array.from({ length: 40 }, (_, i) => ({ ...done, id: `g${i}`, createdAt: new Date(Date.UTC(2026, 10, 7, 12, 0, 40 - i)).toISOString(), settings: { ...DEFAULT_SETTINGS, prompt: `prompt ${i}` } }));
+    TestBed.configureTestingModule({ providers: [{ provide: TicketService, useValue: { withTicket: (u: string) => u } }, historyOf(generations)] });
     const fixture = TestBed.createComponent(History);
-    const generations = Array.from({ length: 40 }, (_, i) => ({ ...done, id: `g${i}`, createdAt: 1000 - i, settings: { ...DEFAULT_SETTINGS, prompt: `prompt ${i}` } }));
-    fixture.componentRef.setInput('generations', generations);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const prompts = () => [...el.querySelectorAll('li .prompt')].map((p) => p.textContent?.trim());
@@ -161,4 +161,35 @@ describe('History pages', () => {
     expect(prompts()).toEqual(Array.from({ length: 5 }, (_, i) => `prompt ${i + 5}`));
   });
 });
+
+  it('asks the server for one kind, and for the search from the first page, and says nothing matches when the page is empty', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      sessionStorage.clear();
+      stubStorage({ 'dashboard-full.lang': 'en' });
+      const asked: HistoryQuery[] = [];
+      const item = (id: string): HistoryItem => ({ kind: 'generation', id, generation: { ...done, id } });
+      const port = { page: (q: HistoryQuery) => { asked.push(q); return of({ items: q.kind === 'video_edit' || q.q === 'zzz' ? [] : [item('g1')], total: q.kind === 'video_edit' || q.q === 'zzz' ? 0 : 1 }); } };
+      TestBed.configureTestingModule({ providers: [{ provide: TicketService, useValue: { withTicket: (u: string) => u } }, { provide: VIDEO_HISTORY, useValue: port }] });
+      const fixture = TestBed.createComponent(History);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(asked).toEqual([{ limit: 5, offset: 0 }]);
+      el.querySelector<HTMLButtonElement>('[data-testid=history-kind-video_edit]')!.click();
+      fixture.detectChanges();
+      expect(asked.at(-1)).toEqual({ limit: 5, offset: 0, kind: 'video_edit' });
+      expect(el.querySelector('[data-testid=history-no-match]')).not.toBeNull();
+      expect(el.querySelector('[data-testid=history-kinds]')).not.toBeNull();
+      el.querySelector<HTMLButtonElement>('[data-testid=history-kind-all]')!.click();
+      const box = el.querySelector<HTMLInputElement>('[data-testid=history-search]')!;
+      box.value = 'zzz';
+      box.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(300);
+      fixture.detectChanges();
+      expect(asked.at(-1)).toEqual({ limit: 5, offset: 0, q: 'zzz' });
+      expect(el.querySelector('[data-testid=history-no-match]')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

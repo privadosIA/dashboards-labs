@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import '@lab/confirm-ui/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
@@ -28,20 +29,54 @@ const piece = (id: string, extra: Partial<Piece> = {}): Piece => ({
   ...extra,
 });
 
+/** What the page asked the server for each time: the page, the size and the search. */
+type Asked = { limit: number; offset: number; q?: string; state?: string };
+
 function create(initial: readonly Piece[], remove: (id: string) => unknown = () => of(undefined), lang: 'es' | 'en' = 'en') {
   stubStorage();
-  const list = new BehaviorSubject<readonly Piece[]>(initial);
+  sessionStorage.clear();
+  let all = [...initial];
+  const asked: Asked[] = [];
+  let fail: unknown = null;
+  const matching = (q: string | undefined) => (q ? all.filter((p) => p.title.toLowerCase().includes(q.toLowerCase())) : all);
+  const piecesPage = vi.fn((query: Asked) => {
+    asked.push({ limit: query.limit, offset: query.offset, ...(query.q ? { q: query.q } : {}), ...(query.state ? { state: query.state } : {}) });
+    if (fail) return throwError(() => fail);
+    const found = matching(query.q).filter((p) => !query.state || query.state.split(',').includes(p.state));
+    return of({ items: found.slice(query.offset, query.offset + query.limit), total: found.length });
+  });
+  const countsAsked: { q?: string }[] = [];
+  const piecesCounts = vi.fn((query: { q?: string }) => {
+    countsAsked.push({ ...(query.q ? { q: query.q } : {}) });
+    const found = matching(query.q);
+    const counts = { draft: 0, queued: 0, running: 0, done: 0, failed: 0, total: found.length };
+    for (const p of found) counts[p.state] += 1;
+    return of(counts);
+  });
   const removeCall = vi.fn(remove);
-  const port = { pieces: () => list.asObservable(), remove: removeCall } as unknown as AnimationPort;
+  const port = { piecesPage, piecesCounts, remove: removeCall } as unknown as AnimationPort;
   TestBed.configureTestingModule({ providers: [ { provide: MUSIC_MOTION_OPTIONS, useValue: { lang, client: 'dashboard-full' } },provideRouter([]), { provide: ANIMATION, useValue: port }] });
   const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const fixture = TestBed.createComponent(PiecesPage);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
-  return { fixture, el, list, removeCall, navigate, text: () => el.textContent ?? '' };
+  return {
+    fixture,
+    el,
+    asked,
+    countsAsked,
+    piecesPage,
+    removeCall,
+    navigate,
+    /** The pieces the server holds from now on. */
+    setPieces: (list: readonly Piece[]) => (all = [...list]),
+    /** Makes the next reads fail with this, or work again with `null`. */
+    failWith: (e: unknown) => (fail = e),
+    text: () => el.textContent ?? '',
+  };
 }
 
-const confirm = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`)!;
+const confirm = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid === 'confirm' ? 'confirm-yes' : 'confirm-no'}"]`)!;
 
 /** Presses Delete on the first card and waits for the confirmation to be on screen. */
 async function askToRemove(fixture: ComponentFixture<unknown>): Promise<void> {
@@ -85,18 +120,28 @@ describe('PiecesPage', () => {
     expect(cards[1].querySelector('[data-testid="state"]')!.textContent).toBe('Draft');
   });
 
-  it('shows the progress and the forecast of a piece that is being drawn, and moves it without being asked', () => {
-    const { fixture, el, list } = create([piece('a', { state: 'running', progress: 30 })]);
-    const bar = () => el.querySelector('[data-testid="progress"]')!;
-    expect(bar().getAttribute('aria-valuenow')).toBe('30');
-    expect(el.textContent).toContain('30%');
-    expect(el.textContent).toContain('Forecast: 3 min');
-    list.next([piece('a', { state: 'running', progress: 65 })]);
-    fixture.detectChanges();
-    expect(bar().getAttribute('aria-valuenow')).toBe('65');
-    list.next([piece('a', { state: 'done', progress: 100, sizeBytes: 1_000_000 })]);
-    fixture.detectChanges();
-    expect(el.querySelector('[data-testid="progress"]')).toBeNull();
+  it('shows the progress and the forecast of a piece that is being drawn, and reads the page again by itself while it is', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, el, setPieces, asked } = create([piece('a', { state: 'running', progress: 30 })]);
+      const bar = () => el.querySelector('[data-testid="progress"]')!;
+      expect(bar().getAttribute('aria-valuenow')).toBe('30');
+      expect(el.textContent).toContain('30%');
+      expect(el.textContent).toContain('Forecast: 3 min');
+      setPieces([piece('a', { state: 'running', progress: 65 })]);
+      vi.advanceTimersByTime(1500);
+      fixture.detectChanges();
+      expect(bar().getAttribute('aria-valuenow')).toBe('65');
+      setPieces([piece('a', { state: 'done', progress: 100, sizeBytes: 1_000_000 })]);
+      vi.advanceTimersByTime(1500);
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="progress"]')).toBeNull();
+      const reads = asked.length;
+      vi.advanceTimersByTime(10_000);
+      expect(asked).toHaveLength(reads);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows the error of a piece that failed', () => {
@@ -128,11 +173,18 @@ describe('PiecesPage', () => {
     expect(removeCall).not.toHaveBeenCalled();
   });
 
-  it('deletes after the confirmation', async () => {
-    const { fixture, removeCall } = create([piece('a')]);
+  it('deletes after the confirmation, and reads the page again', async () => {
+    const { fixture, el, removeCall, asked, setPieces } = create([piece('a'), piece('b')], (id) => {
+      setPieces([piece('b')]);
+      return of(undefined, id);
+    });
     await askToRemove(fixture);
+    const before = asked.length;
     await answer(fixture, 'confirm');
     expect(removeCall).toHaveBeenCalledWith('a');
+    expect(asked.length).toBe(before + 1);
+    expect(el.querySelectorAll('app-piece-card')).toHaveLength(1);
+    expect(el.textContent).toContain('Song b');
   });
 
   it('keeps the piece and shows the server\'s reason when it is being drawn', async () => {
@@ -149,17 +201,117 @@ describe('PiecesPage', () => {
     expect(text()).toContain('Borrar');
   });
 
-  it('pages the pieces ten at a time, and the card to delete is still the one pressed on a later page', async () => {
-    sessionStorage.clear();
-    const { fixture, el } = create(Array.from({ length: 30 }, (_, i) => piece(`p${i}`)));
+  it('asks the server for one page of ten, and for the next when the person goes on', async () => {
+    const { fixture, el, asked } = create(Array.from({ length: 30 }, (_, i) => piece(`p${i}`)));
     fixture.detectChanges();
+    expect(asked).toEqual([{ limit: 10, offset: 0 }]);
     expect(el.querySelectorAll('app-piece-card')).toHaveLength(10);
+    expect(el.querySelector('mat-paginator')!.textContent).toContain('1 – 10 of 30');
     el.querySelector<HTMLButtonElement>('button.mat-mdc-paginator-navigation-next')!.click();
     fixture.detectChanges();
+    expect(asked.at(-1)).toEqual({ limit: 10, offset: 10 });
     expect(el.querySelectorAll('app-piece-card')).toHaveLength(10);
+    expect(el.querySelector('app-piece-card')!.textContent).toContain('Song p10');
     await askToRemove(fixture);
-    expect(document.querySelector('[data-testid="confirm"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="confirm-yes"]')).not.toBeNull();
     await answer(fixture, 'cancel');
+  });
+
+  it('sends the search once, a moment after the last key, from the first page, and says when nothing matches', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, el, asked } = create(Array.from({ length: 30 }, (_, i) => piece(`p${i}`)));
+      el.querySelector<HTMLButtonElement>('button.mat-mdc-paginator-navigation-next')!.click();
+      fixture.detectChanges();
+      asked.length = 0;
+      const box = el.querySelector<HTMLInputElement>('[data-testid="filter-search"]')!;
+      for (const text of ['p', 'p1', 'p12']) {
+        box.value = text;
+        box.dispatchEvent(new Event('input'));
+      }
+      expect(asked).toHaveLength(0);
+      vi.advanceTimersByTime(300);
+      fixture.detectChanges();
+      expect(asked).toEqual([{ limit: 10, offset: 0, q: 'p12' }]);
+      expect(el.querySelectorAll('app-piece-card')).toHaveLength(1);
+      box.value = 'nothing like it';
+      box.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(300);
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="no-match"]')!.textContent).toContain('Nothing matches');
+      expect(el.querySelector('[data-testid="empty"]')).toBeNull();
+      expect(el.querySelector('[data-testid="filter-search"]')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('draws a chip for all and one per state the server counted, with its number, and each card still shows its own state', () => {
+    const { el } = create([piece('a', { state: 'done' }), piece('b', { state: 'failed' }), piece('c', { state: 'done' })]);
+    const chips = [...el.querySelectorAll('[data-testid="list-filter"] .chip')].map((c) => c.textContent?.replace(/\s+/g, ' ').trim());
+    expect(chips).toEqual(['All 3', 'Done 2', 'Failed 1']);
+    expect(el.querySelector('[data-testid="filter-draft"]')).toBeNull();
+    expect(el.querySelectorAll('app-piece-card [data-testid="state"]')).toHaveLength(3);
+  });
+
+  it('asks the server for the pieces of one state when a chip is chosen, and for all of them when All is', async () => {
+    const { el, fixture, asked } = create([piece('a', { state: 'done' }), piece('b', { state: 'failed' }), piece('c', { state: 'done' })]);
+    el.querySelector<HTMLButtonElement>('[data-testid="filter-done"]')!.click();
+    fixture.detectChanges();
+    expect(asked.at(-1)).toMatchObject({ state: 'done', offset: 0 });
+    expect(el.querySelectorAll('app-piece-card')).toHaveLength(2);
+    expect(el.querySelector('[data-testid="filter-done"]')!.getAttribute('aria-pressed')).toBe('true');
+    // the numbers do not change with the chip: they count under the search only
+    expect(el.querySelector('[data-testid="filter-failed"]')!.textContent).toContain('1');
+    el.querySelector<HTMLButtonElement>('[data-testid="filter-all"]')!.click();
+    fixture.detectChanges();
+    expect(asked.at(-1)?.state).toBeUndefined();
+    expect(el.querySelectorAll('app-piece-card')).toHaveLength(3);
+  });
+
+  it('counts under the search and reads the counts again after a delete', async () => {
+    const { el, fixture, countsAsked, setPieces, removeCall } = create([piece('a', { state: 'done' }), piece('b', { state: 'failed' })], () => {
+      setPieces([piece('b', { state: 'failed' })]);
+      return of(undefined);
+    });
+    expect(countsAsked).toEqual([{}]);
+    await askToRemove(fixture);
+    await answer(fixture, 'confirm');
+    expect(removeCall).toHaveBeenCalled();
+    expect(countsAsked.length).toBe(2);
+    expect(el.querySelector('[data-testid="filter-all"]')!.textContent).toContain('1');
+  });
+
+  it('says in the question of a delete that a piece being drawn will be cancelled', async () => {
+    const { fixture } = create([piece('a', { state: 'running' })]);
+    await askToRemove(fixture);
+    expect(document.body.textContent).toContain('It is being generated; it will be cancelled.');
+    await answer(fixture, 'cancel');
+  });
+
+  it('keeps the page and offers to try again when a read fails', () => {
+    const { fixture, el, failWith, asked } = create([piece('a'), piece('b')]);
+    failWith(new AnimationFailure('unavailable', 'the server did not answer'));
+    // a failed read shows its words, and the cards that were on screen stay
+    (fixture.componentInstance as unknown as { pager: { reload(): void } }).pager.reload();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="load-failed"]')!.textContent).toContain('the server did not answer');
+    expect(el.querySelectorAll('app-piece-card')).toHaveLength(2);
+    failWith(null);
+    const reads = asked.length;
+    el.querySelector<HTMLButtonElement>('[data-testid="retry"]')!.click();
+    fixture.detectChanges();
+    expect(asked.length).toBe(reads + 1);
+    expect(el.querySelector('[data-testid="load-failed"]')).toBeNull();
+  });
+
+  it('says a first read that failed, instead of saying there are no pieces', () => {
+    const { fixture, el, failWith } = create([]);
+    failWith(new AnimationFailure('unavailable', 'no server'));
+    (fixture.componentInstance as unknown as { pager: { reload(): void } }).pager.reload();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="load-failed"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="empty"]')).toBeNull();
   });
 
   describe('the example', () => {

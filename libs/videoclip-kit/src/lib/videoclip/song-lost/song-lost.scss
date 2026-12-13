@@ -1,0 +1,11 @@
+@use '../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.lost {
+  margin-top: var(--lab-space-2);
+}

@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 
 import { ProjectStorage, StoragePart, StoragePartId } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { BytesPipe } from '../../shared/pipes/bytes.pipe';
 
 export interface StorageDialogData {
@@ -66,6 +67,7 @@ export class StorageDialogComponent implements OnInit {
   protected readonly data = inject<StorageDialogData>(MAT_DIALOG_DATA);
   private readonly api = inject(ApiService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly snack = inject(MatSnackBar);
 
   protected readonly storage = signal<ProjectStorage | null>(null);
@@ -91,7 +93,7 @@ export class StorageDialogComponent implements OnInit {
     if (this.busy() || !part.cleanable || part.bytes === 0) return;
     const t = TEXT[part.id];
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@storage.cleanTitle:Clean “${t.name}:name:”`,
         message: t.what,
         confirmLabel: $localize`:@@storage.cleanConfirm:Clean`,

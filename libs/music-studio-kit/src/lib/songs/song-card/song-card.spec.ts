@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { provideRouter } from '@angular/router';
 
 import { stubStorage } from '../../../testing/memory-storage';
@@ -67,13 +68,15 @@ describe('SongCard', () => {
     expect(q(f, '[data-testid=song-retry]')).toBeTruthy();
   });
 
-  it('tells the panel what the user chose', () => {
+  it('tells the panel what the user chose, and a removal only after the shared confirmation says yes', async () => {
     const f = draw(song({ phase: 'failed', reason: 'x' }));
     const seen: string[] = [];
     f.componentInstance.retry.subscribe(() => seen.push('retry'));
     f.componentInstance.remove.subscribe(() => seen.push('remove'));
     q<HTMLButtonElement>(f, '[data-testid=song-retry]')!.click();
     q<HTMLButtonElement>(f, '[data-testid=song-remove]')!.click();
+    expect(seen).toEqual(['retry']);
+    await answerConfirm('yes');
     expect(seen).toEqual(['retry', 'remove']);
   });
 

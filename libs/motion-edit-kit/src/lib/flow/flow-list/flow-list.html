@@ -25,7 +25,7 @@
           <span class="actions">
             <a class="button primary" data-testid="resume" [routerLink]="link(flow)">{{ t.resume }}</a>
             <button type="button" data-testid="export" (click)="export(flow)">{{ t.export }}</button>
-            <button type="button" data-testid="delete" (click)="remove(flow)">{{ t.delete }}</button>
+            <button type="button" data-testid="delete" [labConfirmDelete]="removeAsk(flow)" (confirmed)="remove(flow)">{{ t.delete }}</button>
           </span>
         </li>
       }

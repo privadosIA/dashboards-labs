@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import type { Assistant } from '@lab/assist-kit';
-import { MatDialog } from '@angular/material/dialog';
 import { catchError, defer, map, of, switchMap } from 'rxjs';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
@@ -12,7 +11,8 @@ import { LanguageService } from '../../core/language';
 import { textsFor } from '../../core/texts';
 import { AssistantField } from '../../shared/assistant-field/assistant-field';
 import { FallbackNote } from '../../shared/fallback-note/fallback-note';
-import { ConfirmDialog, type ConfirmData } from '../../shared/confirm-dialog/confirm.dialog';
+import { ConfirmService } from '@lab/confirm-ui';
+import { askConfirm, type ConfirmData } from '../../shared/confirm/confirm';
 import { failureText } from '../../shared/failure-text';
 import en from './dynamic/propose.en.json';
 import es from './dynamic/propose.es.json';
@@ -35,7 +35,7 @@ export class ProposePanel {
   readonly proposed = output<PieceDetail>();
 
   private readonly port = inject(ANIMATION);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly destroyed = inject(DestroyRef);
   private readonly lang = inject(LanguageService).lang;
   private readonly texts = textsFor(this.lang);
@@ -100,9 +100,7 @@ export class ProposePanel {
     if (this.busy()) return;
     const message = what === 'all' ? this.t.confirmBoth : what === 'script' ? this.t.confirmScript : this.piece().design.edited ? this.t.confirmDesignEdited : this.t.confirmDesign;
     const data: ConfirmData = { title: this.t.confirmTitle, message, action: this.t.action };
-    this.dialog
-      .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, { data })
-      .afterClosed()
+    askConfirm(this.confirm, data)
       .subscribe((go) => go && this.run(what));
   }
 

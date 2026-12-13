@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideLabForms } from '@lab/forms-kit';
@@ -211,21 +212,18 @@ describe('The models panel of the 3D scene block', () => {
   it('asks before removing, removes, and shows the server’s words when it will not (the piece that places it)', async () => {
     await open(place);
     button('model-remove').click();
-    await settle();
-    button('model-remove-no').click();
+    await answerConfirm('no');
     await settle();
     expect(q('model-row-hero.glb')).not.toBeNull();
     place.removeRefusal = new LibraryFailed(409, 'the 3D piece "p1" of the script places hero.glb');
     button('model-remove').click();
-    await settle();
-    button('model-remove-yes').click();
+    await answerConfirm('yes');
     await settle();
     expect(q('models-problem')?.textContent).toContain('the 3D piece "p1" of the script places hero.glb');
     expect(q('model-row-hero.glb')).not.toBeNull();
     place.removeRefusal = null;
     button('model-remove').click();
-    await settle();
-    button('model-remove-yes').click();
+    await answerConfirm('yes');
     await settle();
     await settle();
     expect(q('model-row-hero.glb')).toBeNull();

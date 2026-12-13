@@ -4,22 +4,25 @@
     <p>{{ t.intro }}</p>
   </header>
 
-  @if (error()) {
+  @if (error() && pager.items().length === 0) {
     <div class="notice error" role="alert" data-testid="load-failed">
       <p>{{ t.loadFailed }}</p>
       <p class="reason">{{ error() }}</p>
-      <button type="button" data-testid="retry" (click)="load()">{{ common.retry }}</button>
+      <button type="button" data-testid="retry" (click)="pager.reload()">{{ common.retry }}</button>
     </div>
-  } @else if (songs() === null) {
+  } @else if (!pager.loaded()) {
     <app-list-loading [label]="common.loading" />
-  } @else if (groups().length === 0) {
+  } @else if (pager.total() === 0 && !pager.search().trim()) {
     <div class="notice empty" data-testid="empty">
       <p>{{ t.empty }}</p>
       <p class="reason">{{ t.emptyHint }}</p>
     </div>
   } @else {
-    <app-list-filter [searchLabel]="common.filters.searchSongs" [(query)]="query" />
-    <lab-paged-list listId="motion-songs" [data]="groups()" [lang]="lang" [filter]="match()" [emptyFilterText]="common.filters.none">
+    @if (error()) {
+      <p class="notice error" role="alert" data-testid="load-failed">{{ t.loadFailed }} {{ error() }} <button type="button" data-testid="retry" (click)="pager.reload()">{{ common.retry }}</button></p>
+    }
+    <app-list-filter [searchLabel]="common.filters.searchSongs" [query]="pager.search()" (queryChange)="pager.setSearch($event)" />
+    <lab-paged-list listId="motion-songs" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang">
       <ng-template let-page>
         <ul class="list">
           @for (g of page; track g.id) {
@@ -28,5 +31,8 @@
         </ul>
       </ng-template>
     </lab-paged-list>
+    @if (pager.total() === 0) {
+      <p class="hint" role="status" data-testid="no-match">{{ common.filters.none }}</p>
+    }
   }
 </section>

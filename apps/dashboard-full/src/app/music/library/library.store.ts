@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { PageSizeStore } from '@lab/paged-list';
+import { serverPager } from '@lab/paged-list';
 import { firstValueFrom } from 'rxjs';
 
 import { LibraryPlaylistSummary, LibrarySong, LibrarySongsPage, LibrarySongsQuery, RescanResult } from '../../core/api.models';
@@ -24,9 +24,6 @@ export const QUEUE_PAGE = 500;
 const MAX_PLAYLISTS = 200;
 const MAX_SONGS = 2000;
 const MAX_NAME = 80;
-/** How long a typed search waits after the last key before asking. */
-const SEARCH_WAIT_MS = 300;
-
 const SORT_PARAM: Record<LibrarySort, string> = { recent: '-created_at', rating: '-rating', title: 'title' };
 
 /**
@@ -37,30 +34,32 @@ const SORT_PARAM: Record<LibrarySort, string> = { recent: '-created_at', rating:
 export class LibraryStore {
   private readonly api = inject(ApiService);
   private readonly projectsStore = inject(ProjectsStore);
-  private readonly sizes = inject(PageSizeStore);
+
+  /** The page on screen and what keeps it: the shared pager reads it, keeps the previous page while the next arrives and counts only the last read. */
+  private readonly pager = serverPager<LibrarySong>({ listId: LIBRARY_LIST_ID, read: (q) => this.api.listLibrarySongs(this.queryFor(q)) });
 
   /** The songs of the page on screen. */
-  readonly songs = signal<LibrarySong[]>([]);
+  readonly songs = this.pager.items;
   /** How many songs match in all (the server's `X-Total-Count`). */
-  readonly total = signal(0);
+  readonly total = this.pager.total;
   readonly playlists = signal<LibraryPlaylistSummary[]>([]);
   /** How many songs each special view holds, whatever the other filters say. */
   readonly counts = signal({ all: 0, favorites: 0, rated: 0 });
-  readonly loading = signal(false);
-  readonly loaded = signal(false);
+  readonly loading = this.pager.loading;
+  readonly loaded = this.pager.loaded;
   /** The page could not be read. */
-  readonly error = signal('');
+  readonly error = computed(() => (this.pager.status() === 'failed' ? 'load' : ''));
   /** What the server refused, in its words (a star, a playlist); empty when nothing is. */
   readonly problem = signal('');
   readonly rescanning = signal(false);
 
   // the page asked for
-  readonly pageIndex = signal(0);
-  readonly pageSize = signal(this.sizes.get(LIBRARY_LIST_ID, 10));
+  readonly pageIndex = this.pager.index;
+  readonly pageSize = this.pager.size;
 
   // the filters
   /** What is in the search box (the read waits for the person to stop typing). */
-  readonly search = signal('');
+  readonly search = this.pager.search;
   readonly project = signal('');
   /** The generator that made the songs asked for (`''`: any). */
   readonly generator = signal('');
@@ -81,17 +80,13 @@ export class LibraryStore {
   /** The keys of the playlists read so far, in play order. A playlist is read when it is needed. */
   private readonly keys = signal<Record<string, string[]>>({});
 
-  private seq = 0;
-  private applied = '';
-  private timer: ReturnType<typeof setTimeout> | undefined;
-
   /** What the server is asked, without a page: the filters of the view. */
-  private filters(): LibrarySongsQuery {
+  private filters(q?: string): LibrarySongsQuery {
     const view = this.view();
     const playlist = this.activePlaylist();
     const min = Math.max(view === VIEW_RATED ? 1 : 0, this.minStars());
     return {
-      ...(this.applied ? { q: this.applied } : {}),
+      ...(q ? { q } : {}),
       ...(this.project() ? { project: this.project() } : {}),
       ...(this.generator() ? { generator: this.generator() } : {}),
       ...(min > 0 ? { min_rating: min } : {}),
@@ -100,14 +95,19 @@ export class LibraryStore {
     };
   }
 
-  /** The query of the page on screen. A playlist sends no `sort`, so its songs come in its own order. */
-  private query(): LibrarySongsQuery {
+  /** The query of a page: the filters of the view, the pager's search and page. A playlist sends no `sort`, so its songs come in its own order. */
+  private queryFor(page: { q?: string; limit: number; offset: number }): LibrarySongsQuery {
     return {
-      ...this.filters(),
-      limit: this.pageSize(),
-      offset: this.pageIndex() * this.pageSize(),
+      ...this.filters(page.q),
+      limit: page.limit,
+      offset: page.offset,
       ...(this.activePlaylist() ? {} : { sort: SORT_PARAM[this.sort()] }),
     };
+  }
+
+  /** The query of the page on screen. */
+  private query(): LibrarySongsQuery {
+    return this.queryFor(this.pager.query());
   }
 
   /** Reads everything the page shows: its page, the playlists, the counts of the views and the projects. */
@@ -120,30 +120,8 @@ export class LibraryStore {
 
   /** Reads the page asked for. Only the last read counts, and the previous page stays on screen while it runs. */
   async read(): Promise<void> {
-    const mine = ++this.seq;
-    this.loading.set(true);
-    this.error.set('');
-    try {
-      const page = await firstValueFrom(this.api.listLibrarySongs(this.query()));
-      if (mine !== this.seq) return;
-      this.songs.set(page.items);
-      this.total.set(page.total);
-      // a page that no longer exists (songs were removed) goes back to the last one
-      const last = Math.max(0, Math.ceil(page.total / this.pageSize()) - 1);
-      if (this.pageIndex() > last) {
-        this.pageIndex.set(last);
-        void this.read();
-        return;
-      }
-    } catch {
-      if (mine !== this.seq) return;
-      this.error.set('load');
-    } finally {
-      if (mine === this.seq) {
-        this.loading.set(false);
-        this.loaded.set(true);
-      }
-    }
+    this.pager.reload();
+    await this.pager.settled();
   }
 
   private async loadCounts(): Promise<void> {
@@ -167,12 +145,7 @@ export class LibraryStore {
   // --- the filters: each one goes back to the first page and asks again ---------------------------
   /** The search follows what is typed, but the server is asked once the person stops. */
   setSearch(text: string): void {
-    this.search.set(text);
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      this.applied = text.trim();
-      this.restart();
-    }, SEARCH_WAIT_MS);
+    this.pager.setSearch(text);
   }
   setProject(project: string): void {
     this.project.set(project);
@@ -198,13 +171,10 @@ export class LibraryStore {
   }
   /** The person asked for another page or size. */
   goTo(e: { pageIndex: number; pageSize: number }): void {
-    this.pageSize.set(e.pageSize);
-    this.pageIndex.set(e.pageIndex);
-    void this.read();
+    this.pager.goTo(e);
   }
   private restart(): void {
-    this.pageIndex.set(0);
-    void this.read();
+    this.pager.restart();
   }
 
   /** The next block of the songs that match the filters and the order of the view (not the page on screen), for the "play all" queue. */

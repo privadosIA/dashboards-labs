@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { ConfirmService } from '@lab/confirm-ui';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { DynamicFormComponent } from '@core/dynamic-forms';
-import { filter, switchMap, type Subscription } from 'rxjs';
+import { filter, from, switchMap, type Subscription } from 'rxjs';
 
 import { LanguageService } from '../core/language';
 import { textsFor } from '../core/texts';
@@ -11,7 +12,6 @@ import { MotionEdit } from './motion-edit/motion-edit';
 import { MotionCards } from '../motions/motion-cards/motion-cards';
 import { MOTION_LIBRARY } from '../motions/tokens';
 import { MotionRefused, validateMotion } from '../motions/validate';
-import { ConfirmDialog, type ConfirmText } from '../shared/confirm-dialog/confirm.dialog';
 import { motionAddSchema } from './schemas';
 
 const VIDEO_FILE = /\.(mp4|mov|webm|mkv)$/i;
@@ -35,6 +35,7 @@ const EMPTY: AddModel = { title: '', tags: '', source: '' };
 export class MotionLibraryDialog {
   private readonly library = inject(MOTION_LIBRARY);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly ref = inject<MatDialogRef<MotionLibraryDialog>>(MatDialogRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly lang = inject(LanguageService).lang;
@@ -165,12 +166,9 @@ export class MotionLibraryDialog {
   }
 
   protected remove(motion: Motion): void {
-    const ask: ConfirmText = { title: this.t.motionLibrary.removeTitle, message: this.t.motionLibrary.removeMessage };
-    this.dialog
-      .open<ConfirmDialog, ConfirmText, boolean>(ConfirmDialog, { data: ask })
-      .afterClosed()
+    from(this.confirm.ask({ question: this.t.motionLibrary.removeQuestion, noun: this.t.motionLibrary.removeNoun }))
       .pipe(
-        filter((confirmed) => confirmed === true),
+        filter((answer) => answer.confirmed),
         switchMap(() => this.library.remove(motion.id)),
       )
       .subscribe({ error: (e: unknown) => this.error.set(e instanceof Error ? e.message : String(e)) });

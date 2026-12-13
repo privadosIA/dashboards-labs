@@ -13,9 +13,17 @@ describe('warmLists', () => {
       calls.push(name);
       return of([]);
     };
-    const p = { pieces: read('pieces'), songs: read('songs'), drafts: read('drafts'), references: read('references'), presets: read('presets'), catalog: read('catalog'), ...over } as unknown as AnimationPort;
+    const p = { piecesPage: read('pieces'), songsPage: read('songs'), draftsPage: read('drafts'), referencesPage: read('references'), presetsPage: read('presets'), catalog: read('catalog'), ...over } as unknown as AnimationPort;
     return { p, calls };
   };
+
+  it('reads only the first page of each list', async () => {
+    const asked: unknown[] = [];
+    const { p } = port({ piecesPage: (q) => (asked.push(q), of({ items: [], total: 0 })) });
+    warmLists(p, 0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked).toEqual([{ limit: 10, offset: 0 }]);
+  });
 
   it('waits, then reads the lists one after the other', async () => {
     const { p, calls } = port();
@@ -27,12 +35,12 @@ describe('warmLists', () => {
   });
 
   it('does not ask for the next list while one is still being read, and goes on past one that fails', async () => {
-    const slow = new Subject<never[]>();
-    const { p, calls } = port({ pieces: () => slow, songs: () => throwError(() => new Error('down')) });
+    const slow = new Subject<never>();
+    const { p, calls } = port({ piecesPage: () => slow as never, songsPage: () => throwError(() => new Error('down')) });
     warmLists(p, 0);
     await vi.advanceTimersByTimeAsync(0);
     expect(calls).toEqual([]);
-    slow.next([]);
+    slow.next(undefined as never);
     await vi.advanceTimersByTimeAsync(0);
     expect(calls).toEqual(['drafts', 'references', 'presets', 'catalog']);
   });

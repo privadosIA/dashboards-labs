@@ -77,6 +77,17 @@ describe('RecipeDialogComponent: opening a file', () => {
     });
   }
 
+  it('names a ComfyUI workflow in the editor format, says why it cannot be made again and offers neither Make it again nor a dataset entry', () => {
+    const { fixture, http, q } = mount(new File(['{"nodes":[],"links":[]}'], 'flow.json', { type: 'application/json' }));
+    http.expectOne('/api/import/file').flush({ source: 'comfyui', kind: 'workflow', models: [{ file: 'a.safetensors', role: 'checkpoint', state: 'missing' }], differs: false, again: '', refused: 'a workflow in the editor format cannot be made again as a project' });
+    fixture.detectChanges();
+    expect(q('recipe-source')?.textContent).toContain('ComfyUI');
+    expect(q('recipe-source')?.textContent).toContain('workflow');
+    expect(q('recipe-refused')?.textContent).toContain('cannot be made again as a project');
+    expect(q('recipe-again')?.hasAttribute('disabled')).toBe(true);
+    expect(q('recipe-dataset')).toBeNull();
+  });
+
   it('shows the install plan when the answer has one', () => {
     const plan = { install: [{ kind: 'model', action: 'install', id: 'wan5b', name: 'Wan 2.2 5B', size: 5e9 }], disk_bytes: 5e9, fits: true };
     const { fixture, http, q } = mount(png());
@@ -129,6 +140,48 @@ describe('RecipeDialogComponent: opening a file', () => {
     http.expectOne('/api/import/file').flush({ error: { message: 'its owner chose no metadata' } }, { status: 422, statusText: 'x' });
     fixture.detectChanges();
     expect(q('recipe-error')?.textContent).toContain('its owner chose no metadata');
+  });
+
+  describe('a ComfyUI workflow in .json', () => {
+    const workflow = (name = 'workflow.json') => new File(['{"3":{"class_type":"KSampler","inputs":{}}}'], name, { type: 'application/json' });
+
+    it('sends the file as it is, as an octet-stream, and shows the answer like a ComfyUI picture', () => {
+      const { fixture, http, q } = mount(workflow());
+      const req = http.expectOne('/api/import/file');
+      expect(req.request.headers.get('Content-Type')).toBe('application/octet-stream');
+      expect((req.request.body as File).name).toBe('workflow.json');
+      req.flush({ source: 'comfyui', kind: 'picture', parameters: 'a grey cat', models: [], differs: true, report: ['the sampler differs'], inputs: [{ role: 'init_image', name: 'cat.png' }], again: 'x', dataset: 'y' });
+      fixture.detectChanges();
+      expect(q('recipe-source')?.textContent).toContain('ComfyUI');
+      expect(q('recipe-thumb')).toBeNull();
+      expect(q('recipe-error')).toBeNull();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('the sampler differs');
+    });
+
+    it('shows the server\'s message for the editor format as it comes, not "no recipe"', () => {
+      const { fixture, http, q } = mount(workflow());
+      const message = 'this is a ComfyUI workflow in the editor format (nodes and links): save it again with «Save (API format)»';
+      http.expectOne('/api/import/file').flush({ error: { code: 'validation_failed', message } }, { status: 422, statusText: 'x' });
+      fixture.detectChanges();
+      expect(q('recipe-error')?.textContent).toContain(message);
+      expect(q('recipe-error')?.textContent).not.toContain('no lleva receta');
+      expect(q('recipe-open')).not.toBeNull();
+    });
+
+    it('shows the server\'s message for another JSON, not the text about pictures and songs', () => {
+      const { fixture, http, q } = mount(workflow('dataset.json'));
+      http.expectOne('/api/import/file').flush({ error: { code: 'invalid_request', message: 'this JSON file is not a ComfyUI workflow' } }, { status: 415, statusText: 'x' });
+      fixture.detectChanges();
+      expect(q('recipe-error')?.textContent).toContain('this JSON file is not a ComfyUI workflow');
+      expect(q('recipe-error')?.textContent).not.toContain('no puede leer este tipo de archivo');
+    });
+
+    it('falls back to the usual text when the server gave no message', () => {
+      const { fixture, http, q } = mount(workflow());
+      http.expectOne('/api/import/file').flush(null, { status: 415, statusText: 'x' });
+      fixture.detectChanges();
+      expect(q('recipe-error')?.textContent).toContain('no puede leer este tipo de archivo');
+    });
   });
 
   it('does not send a file over 512 MB', () => {

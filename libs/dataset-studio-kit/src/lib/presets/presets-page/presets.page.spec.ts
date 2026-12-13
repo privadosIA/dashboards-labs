@@ -1,3 +1,4 @@
+import { BusyService } from '@lab/busy-ui';
 import { TestBed } from '@angular/core/testing';
 import { provideLabForms } from '@lab/forms-kit';
 import { firstValueFrom } from 'rxjs';
@@ -49,6 +50,16 @@ describe('PresetsPage', () => {
     await pick(el, JSON.stringify({ format: 'prompt-presets', version: 1, items: [item()] }));
     await settle(fixture);
     expect(q(el, 'import-report')!.textContent).toContain('0 new, 1 were already there');
+  });
+
+  it('imports as a blocking job of the busy layer, which lets go when the bundle is in', async () => {
+    const { fixture, el } = await create();
+    const busy = TestBed.inject(BusyService);
+    const run = vi.spyOn(busy, 'run');
+    await pick(el, JSON.stringify({ format: 'prompt-presets', version: 1, items: [item()] }));
+    await settle(fixture);
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ label: 'Importing the presets…', cancel: { kind: 'abort' }, onAbandon: 'error' }), expect.anything());
+    expect(busy.running()).toBe(0);
   });
 
   it('says a file that is not JSON is not a bundle', async () => {

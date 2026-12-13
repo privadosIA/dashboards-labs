@@ -30,12 +30,12 @@ const SCRIPT: Script = { version: 1, pieces: [{ id: 'p1', start: 0, end: 120, pa
 /** Pixels a second: 80 makes a half-second word 40 px wide, enough to be drawn. */
 const ZOOM = 80;
 
-function setup({ editable = true, lang = 'en' as 'en' | 'es' } = {}) {
+function setup({ editable = true, lang = 'en' as 'en' | 'es', zoom = ZOOM } = {}) {
   TestBed.configureTestingModule({ providers: [{ provide: MOTION_EDITOR_LANG, useValue: lang }] });
   const fixture = TestBed.createComponent(MotionTimeline);
   fixture.componentRef.setInput('songMap', MAP);
   fixture.componentRef.setInput('script', SCRIPT);
-  fixture.componentRef.setInput('zoom', ZOOM);
+  fixture.componentRef.setInput('zoom', zoom);
   fixture.componentRef.setInput('wordsEditable', editable);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
@@ -228,5 +228,23 @@ describe('the words lane: read-only', () => {
     expect(text(3).getAttribute('tabindex')).toBe('0');
     expect(text(3).getAttribute('role')).toBe('slider');
     expect(text(3).getAttribute('aria-valuemax')).toBe('120');
+  });
+});
+
+describe('the words lane at a zoom where no word is wide enough', () => {
+  it('says how many words are too narrow to read instead of looking empty', () => {
+    const { el } = setup({ zoom: 10 });
+    expect(el.querySelectorAll('[data-testid="word"]')).toHaveLength(0);
+    expect(el.querySelector('[data-testid="words-zoom-hint"]')!.textContent).toContain('6 words are too narrow');
+  });
+
+  it('says it in Spanish too', () => {
+    const { el } = setup({ zoom: 10, lang: 'es' });
+    expect(el.querySelector('[data-testid="words-zoom-hint"]')!.textContent).toContain('6 palabras son demasiado estrechas');
+  });
+
+  it('says nothing when the words are drawn', () => {
+    const { el } = setup();
+    expect(el.querySelector('[data-testid="words-zoom-hint"]')).toBeNull();
   });
 });

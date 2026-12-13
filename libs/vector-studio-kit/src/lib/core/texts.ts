@@ -22,6 +22,9 @@ export interface Texts {
     help: string;
     toolbar: string;
     leaveAsk: string;
+    /** The button of the shared confirmation that throws away the unsaved document (leaving, discarding the draft). */
+    leaveLose: string;
+    draftAsk: string;
     draftFound: (when: string) => string;
     draftContinue: string;
     draftDiscard: string;
@@ -66,9 +69,12 @@ export interface Texts {
     remove: string;
     force: string;
     cancel: string;
-    removing: (name: string) => string;
+    /** The word of the button of the shared confirmation before a part is deleted ("Delete part"). */
+    noun: string;
     busy: (name: string, reason: string) => string;
     refused: (reason: string) => string;
+    /** What the veil of the busy layer says while the part is deleted. */
+    busyRemoving: string;
     thumbnail: (name: string) => string;
     description: string;
     opened: (name: string) => string;
@@ -148,6 +154,8 @@ const es: Texts = {
     help: 'Ayuda',
     toolbar: 'Herramientas del documento',
     leaveAsk: 'Hay cambios sin guardar. ¿Salir y perderlos?',
+    leaveLose: 'Salir y perder',
+    draftAsk: '¿Seguro que quieres descartar el documento sin guardar que quedó en el navegador?',
     draftFound: (when) => `Hay un documento sin guardar de ${when}.`,
     draftContinue: 'Continuar',
     draftDiscard: 'Descartar',
@@ -192,9 +200,10 @@ const es: Texts = {
     remove: 'Borrar',
     force: 'Borrar igualmente',
     cancel: 'Cancelar',
-    removing: (name) => `¿Borrar la parte «${name}»?`,
+    noun: 'parte',
     busy: (name, reason) => `«${name}» está en uso: ${reason}`,
     refused: (reason) => `El servidor no la borró: ${reason}`,
+    busyRemoving: 'Borrando la pieza…',
     thumbnail: (name) => `Vista previa de ${name}`,
     description: 'Descripción',
     opened: (name) => `Abierta «${name}»: al enviarla puedes reemplazarla.`,
@@ -218,6 +227,8 @@ const en: Texts = {
     help: 'Help',
     toolbar: 'Document tools',
     leaveAsk: 'There are unsaved changes. Leave and lose them?',
+    leaveLose: 'Leave and lose',
+    draftAsk: 'Are you sure you want to discard the unsaved document left in the browser?',
     draftFound: (when) => `There is an unsaved document from ${when}.`,
     draftContinue: 'Continue',
     draftDiscard: 'Discard',
@@ -262,9 +273,10 @@ const en: Texts = {
     remove: 'Delete',
     force: 'Delete anyway',
     cancel: 'Cancel',
-    removing: (name) => `Delete the part "${name}"?`,
+    noun: 'part',
     busy: (name, reason) => `"${name}" is in use: ${reason}`,
     refused: (reason) => `The server did not delete it: ${reason}`,
+    busyRemoving: 'Deleting the part…',
     thumbnail: (name) => `Preview of ${name}`,
     description: 'Description',
     opened: (name) => `Opened "${name}": when you send it you can replace it.`,

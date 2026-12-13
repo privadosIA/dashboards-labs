@@ -282,6 +282,21 @@
                     <mat-icon>movie</mat-icon>
                   </a>
                 }
+                @if (!missing().has(s.key)) {
+                  <a
+                    mat-icon-button
+                    appSaveLink
+                    [href]="url(s)"
+                    [attr.download]="fileName(s)"
+                    aria-label="Download the song"
+                    i18n-aria-label="@@library.download"
+                    matTooltip="Download the song"
+                    i18n-matTooltip="@@library.downloadTip"
+                    data-testid="download"
+                  >
+                    <mat-icon>download</mat-icon>
+                  </a>
+                }
                 <button mat-icon-button type="button" [matMenuTriggerFor]="listMenu" [matMenuTriggerData]="{ key: s.key }" (menuOpened)="store.ensureAllKeys()" aria-label="Add to a playlist" i18n-aria-label="@@library.addToList" data-testid="add-to-list">
                   <mat-icon>playlist_add</mat-icon>
                 </button>

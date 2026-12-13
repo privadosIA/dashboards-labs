@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import '@lab/confirm-ui/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { provideLabForms } from '@lab/forms-kit';
 import { TicketService } from '@lab/server-connection';
@@ -49,7 +50,7 @@ async function create(read: () => unknown, overrides: Partial<AnimationPort> = {
 }
 const get = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`);
 const button = (el: HTMLElement, id: string) => get(el, id) as HTMLButtonElement;
-const confirm = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`)!;
+const confirm = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid === 'confirm' ? 'confirm-yes' : 'confirm-no'}"]`)!;
 const answer = async (fixture: ComponentFixture<unknown>, testid: 'confirm' | 'cancel') => {
   confirm(testid).click();
   await new Promise((r) => setTimeout(r, 300));

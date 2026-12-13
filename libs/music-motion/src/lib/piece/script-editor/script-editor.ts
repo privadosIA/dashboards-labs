@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ConfirmService } from '@lab/confirm-ui';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BLENDER_AVAILABLE, BLENDER_SCENE_PORT } from '@lab/blender-scene-kit';
 import { MODEL_PLACE_PORT, PieceModelPlace } from '@lab/model-library-kit';
@@ -41,6 +42,7 @@ export class ScriptEditor {
   private readonly destroyed = inject(DestroyRef);
   private readonly texts = textsFor(inject(LanguageService).lang);
   protected readonly t = this.texts.script;
+  private readonly confirm = inject(ConfirmService);
 
   protected readonly draft = signal<Script>({ version: 1, pieces: [] });
   protected readonly locked = computed(() => isBusy(this.piece()) || isProposing(this.piece()));
@@ -120,7 +122,8 @@ export class ScriptEditor {
     if (p) this.selected.emit({ start: p.start, end: p.end });
   }
 
-  protected discard(): void {
+  protected async discard(): Promise<void> {
+    if (!(await this.confirm.ask({ question: this.t.discardAsk, confirmLabel: this.t.discard })).confirmed) return;
     this.draft.set(structuredClone(this.piece().script) as Script);
     this.refused.set('');
     this.done.set(false);

@@ -1,5 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { provideRouter, Router } from '@angular/router';
 import { provideLabForms } from '@lab/forms-kit';
 import { of, throwError, type Observable } from 'rxjs';
@@ -30,11 +31,12 @@ async function open(port: AnimationPort, lang: 'es' | 'en' = 'en', confirm = tru
     providers: [...assistTestProviders(), { provide: MUSIC_MOTION_OPTIONS, useValue: { lang, client: 'dashboard-full' } }, provideRouter([]), provideLabForms({ lang }), { provide: ANIMATION, useValue: port }],
   });
   const dialog = TestBed.inject(MatDialog);
+  vi.spyOn(dialog, 'open').mockImplementation((() => ({ afterClosed: () => of(undefined) })) as never);
   const asked: unknown[] = [];
-  vi.spyOn(dialog, 'open').mockImplementation(((_c: unknown, config: { data: unknown }) => {
-    asked.push(config.data);
-    return { afterClosed: () => of(confirm) };
-  }) as never);
+  vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockImplementation((request) => {
+    asked.push(request);
+    return Promise.resolve({ confirmed: confirm, option: false });
+  });
   const fixture = TestBed.createComponent(LibraryPage);
   await settle(fixture);
   return { fixture, el: fixture.nativeElement as HTMLElement, asked, router: TestBed.inject(Router), dialog: vi.mocked(dialog.open) };
@@ -53,15 +55,32 @@ const memoryWithOwn = async () => {
 /** The server's answers, as the real one gives them: a list with a `source` for each item and one item read by name. */
 class ServerApi {
   removed: string[] = [];
+  /** What the paged reads asked for, in order. */
+  pages: { path: string; query?: Record<string, unknown> }[] = [];
+  /** Characters the server holds: deleting one takes it out of the next read. */
+  characters: object[] = [{ name: 'mascot', description: 'A bot', poses: ['idle', 'wave'], expressions: ['happy'], source: 'builtin' }, { version: 1, name: 'fox', description: 'A fox', poses: ['idle'], expressions: ['happy'], source: 'user' }];
+  /** The failure the next paged read gives, once. */
+  failNext?: Error;
+  getPage = ((path: string, options?: { query?: { limit: number; offset: number } & Record<string, unknown> }) => {
+    this.pages.push({ path, query: options?.query });
+    if (this.failNext) {
+      const e = this.failNext;
+      this.failNext = undefined;
+      return throwError(() => e);
+    }
+    const { limit = 100, offset = 0 } = options?.query ?? {};
+    if (path === '/api/music-motion/library/characters') return of({ items: { characters: this.characters.slice(offset, offset + limit) }, total: this.characters.length });
+    if (path === '/api/music-motion/library/backgrounds') return of({ items: { backgrounds: [{ name: 'city', description: 'A city', source: 'builtin' }] }, total: 1 });
+    return throwError(() => new Error(`unexpected ${path}`));
+  }) as unknown as AnimationApi['getPage'];
   get = ((path: string, options?: { path?: { name?: string } }): Observable<unknown> => {
-    if (path === '/api/music-motion/library/characters') return of({ characters: [{ name: 'mascot', description: 'A bot', poses: ['idle', 'wave'], expressions: ['happy'], source: 'builtin' }, { version: 1, name: 'fox', description: 'A fox', poses: ['idle'], expressions: ['happy'], source: 'user' }] });
-    if (path === '/api/music-motion/library/backgrounds') return of({ backgrounds: [{ name: 'city', description: 'A city', source: 'builtin' }] });
     if (path === '/api/music-motion/library/characters/{name}') return of({ name: options!.path!.name, width: 10, height: 10, anchor: { x: 0.5, y: 1 }, default_pose: 'idle', default_expression: 'happy', expressions: ['happy'], poses: { idle: SVG }, source: 'user' });
     if (path === '/api/music-motion/library/backgrounds/{name}') return of({ name: options!.path!.name, svg: SVG, source: 'builtin' });
     return throwError(() => new Error(`unexpected ${path}`));
   }) as unknown as AnimationApi['get'];
   delete = ((_p: string, options: { path: { name: string } }) => {
     this.removed.push(options.path.name);
+    this.characters = this.characters.filter((c) => (c as { name: string }).name !== options.path.name);
     return of(undefined);
   }) as unknown as AnimationApi['delete'];
   urlOf = (a: string) => a;
@@ -141,7 +160,7 @@ describe('LibraryPage', () => {
     card(el, 'fox')!.querySelector<HTMLButtonElement>('[data-testid="remove"]')!.click();
     await settle(fixture);
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatchObject({ title: expect.stringContaining('fox'), danger: true });
+    expect(asked[0]).toMatchObject({ question: expect.stringContaining('fox') });
     expect(api.removed).toEqual(['fox']);
     expect(card(el, 'fox')).toBeNull();
     expect(card(el, 'mascot')).not.toBeNull();
@@ -168,11 +187,57 @@ describe('LibraryPage', () => {
 
   it('says a library that could not be read, with the server\'s reason, and not a spinner for ever', async () => {
     const port = new InMemoryAnimation();
-    vi.spyOn(port, 'libraryItems').mockReturnValue(throwError(() => new AnimationFailure('missing', 'no such route')));
+    vi.spyOn(port, 'libraryPage').mockReturnValue(throwError(() => new AnimationFailure('missing', 'no such route')));
     const { el } = await open(port);
-    expect(get(el, 'refused')!.textContent).toContain('could not be read');
-    expect(get(el, 'refused')!.textContent).toContain('no such route');
+    expect(get(el, 'load-failed-character')!.textContent).toContain('could not be read');
+    expect(get(el, 'load-failed-character')!.textContent).toContain('no such route');
     expect(el.querySelector('app-list-loading')).toBeNull();
+  });
+
+  it('asks the server for one page of each kind, with the size the list remembers', async () => {
+    const api = new ServerApi();
+    await open(new ServerAnimation(api as unknown as AnimationApi));
+    expect(api.pages).toEqual([
+      { path: '/api/music-motion/library/characters', query: { limit: 10, offset: 0 } },
+      { path: '/api/music-motion/library/backgrounds', query: { limit: 10, offset: 0 } },
+    ]);
+  });
+
+  it('reads the next page when the person asks for it, and counts the whole list', async () => {
+    const api = new ServerApi();
+    api.characters = Array.from({ length: 23 }, (_, i) => ({ name: `c${String(i).padStart(2, '0')}`, description: `Character ${i}`, poses: ['idle'], expressions: ['happy'], source: 'user' }));
+    const { fixture, el } = await open(new ServerAnimation(api as unknown as AnimationApi));
+    expect(el.querySelectorAll('[data-testid="section-character"] app-library-card')).toHaveLength(10);
+    expect(get(el, 'section-character')!.querySelector('.mat-mdc-paginator-range-label')!.textContent).toContain('1 – 10 of 23');
+    get(el, 'section-character')!.querySelector<HTMLButtonElement>('.mat-mdc-paginator-navigation-next')!.click();
+    await settle(fixture);
+    expect(api.pages.filter((p) => p.path.endsWith('characters')).at(-1)!.query).toEqual({ limit: 10, offset: 10 });
+    expect(card(el, 'c10')).not.toBeNull();
+    expect(card(el, 'c00')).toBeNull();
+  });
+
+  it('reads the page again after a deletion', async () => {
+    const api = new ServerApi();
+    const { fixture, el } = await open(new ServerAnimation(api as unknown as AnimationApi));
+    const before = api.pages.filter((p) => p.path.endsWith('characters')).length;
+    card(el, 'fox')!.querySelector<HTMLButtonElement>('[data-testid="remove"]')!.click();
+    await settle(fixture);
+    expect(api.pages.filter((p) => p.path.endsWith('characters'))).toHaveLength(before + 1);
+    expect(card(el, 'fox')).toBeNull();
+  });
+
+  it('keeps the page and offers Try again when a read fails, and reads the same page again', async () => {
+    const api = new ServerApi();
+    const { fixture, el } = await open(new ServerAnimation(api as unknown as AnimationApi));
+    expect(card(el, 'fox')).not.toBeNull();
+    api.failNext = new Error('down');
+    card(el, 'fox')!.querySelector<HTMLButtonElement>('[data-testid="remove"]')!.click();
+    await settle(fixture);
+    expect(get(el, 'load-failed-character')).not.toBeNull();
+    expect(card(el, 'mascot')).not.toBeNull();
+    get(el, 'retry-character')!.click();
+    await settle(fixture);
+    expect(get(el, 'load-failed-character')).toBeNull();
   });
 
   it('speaks Spanish', async () => {

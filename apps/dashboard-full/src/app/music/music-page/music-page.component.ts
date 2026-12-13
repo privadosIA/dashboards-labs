@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { ANIMATION_LINKS } from '../../animation/animation-links';
 import { OwnSongDialogComponent } from '../own-song/own-song-dialog.component';
 import { OwnVideoDialogComponent } from '../own-video/own-video-dialog.component';
@@ -23,9 +24,10 @@ import { EnvironmentStore } from '../../core/environment.store';
 import { MixDialogComponent, MixDialogData } from '../mix/mix-dialog.component';
 import { AudioPlayerComponent } from '../../shared/audio-player/audio-player.component';
 import { PhaseStripComponent } from '../../runs/phase-strip/phase-strip.component';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { ProjectMenuComponent } from '../../shared/project-menu/project-menu.component';
 import { PanelComponent } from '../../shared/panel/panel.component';
 import { BUDGETS, imageEntryFor, machineOf } from '../../editor/auto-plan';
 import { chosenModelEntry } from '../../editor/quality-tiers';
@@ -51,6 +53,7 @@ import { FocusOnCreateDirective } from '../../shared/focus-on-create/focus-on-cr
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FocusOnCreateDirective, OwnTrackComponent, 
     PageHeaderComponent,
+    ProjectMenuComponent,
     PanelComponent,
     EmptyStateComponent,
     PhaseStripComponent,
@@ -117,6 +120,7 @@ export class MusicPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly api = inject(ApiService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly assist = inject(MusicAssistStore);
   private readonly vcr = inject(ViewContainerRef);
 
@@ -344,7 +348,7 @@ export class MusicPageComponent implements OnInit {
   protected async removeMix(index: number): Promise<void> {
     const mix = this.store.mixes()[index];
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@mix.removeTitle:Remove the mix`,
         message: $localize`:@@mix.removeMessage:“${mix.id}:mix:” will be removed from the project on save. The file it already exported is not deleted.`,
         confirmLabel: $localize`:@@mix.removeAction:Remove mix`,
@@ -399,7 +403,7 @@ export class MusicPageComponent implements OnInit {
 
   protected async cancel(): Promise<void> {
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@music.cancelTitle:Cancel creation`,
         message: $localize`:@@music.cancelMessage:The engine processes will be stopped. What is already in the cache is kept.`,
         confirmLabel: $localize`:@@music.cancelAction:Cancel`,
@@ -412,7 +416,7 @@ export class MusicPageComponent implements OnInit {
   protected async removeTrack(index: number): Promise<void> {
     const track = this.store.tracks()[index];
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@music.removeTitle:Remove the track`,
         message: $localize`:@@music.removeMessage:“${track.id}:track:” will be removed from the project on save. The files it already exported are not deleted.`,
         confirmLabel: $localize`:@@music.removeAction:Remove track`,

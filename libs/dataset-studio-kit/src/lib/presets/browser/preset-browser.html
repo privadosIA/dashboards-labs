@@ -81,7 +81,7 @@
               {{ isPinned(p) ? t.unpin : t.pin }}
             </button>
             @if (p.own) {
-              <button type="button" class="danger" [attr.data-testid]="'delete-' + p.id" (click)="remove(p)">{{ t.delete }}</button>
+              <button type="button" class="danger" [attr.data-testid]="'delete-' + p.id" [labConfirmDelete]="removeAsk(p)" (confirmed)="remove(p)">{{ t.delete }}</button>
             }
           </div>
         </li>

@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AutoAnimateDirective } from '@lab/motion-ui';
 
 import { LanguageService } from '../../core/language';
+import type { CastMember } from '../../port/model';
 import { textsFor } from '../../core/texts';
 import { VideoclipStore } from '../videoclip.store';
 
@@ -38,12 +39,53 @@ export class CastStep {
   protected readonly refused = signal<'notAPicture' | 'tooBig' | null>(null);
   protected readonly refusedFor = signal('');
 
+  /** The models that can draw: with fewer than two there is nothing to choose and the cards have no select. */
+  protected readonly models = this.store.castModels;
+  protected readonly choosable = computed(() => this.models().length > 1);
+
+  constructor() {
+    this.store.loadCastModels();
+    // Each picture is read when its member has one and again after each change (the version moves).
+    effect(() => {
+      this.store.pictureVersions();
+      this.store.song();
+      const names = this.members().filter((m) => m.reference).map((m) => m.name);
+      untracked(() => names.forEach((n) => this.store.loadPicture(n)));
+    });
+  }
+
+  protected text(m: CastMember): string {
+    return this.store.castText(m);
+  }
+
+  protected model(m: CastMember): string {
+    return this.store.castModel(m);
+  }
+
+  protected typeText(name: string, event: Event): void {
+    this.store.setCastText(name, (event.target as HTMLTextAreaElement).value);
+  }
+
+  protected chooseModel(name: string, event: Event): void {
+    this.store.setCastModel(name, (event.target as HTMLSelectElement).value);
+  }
+
+  /** The name of the model that drew a picture, from the server's list (its id when the list has no such entry). */
+  protected modelName(id: string): string {
+    return this.models().find((m) => m.id === id)?.name ?? id;
+  }
+
+  protected optionLabel(m: { name: string; available: boolean; reason?: string; noAdult: boolean }): string {
+    const label = m.available ? m.name : this.t.cast.unavailable(m.name, m.reason ?? '');
+    return m.noAdult ? `${label} (${this.t.cast.noAdult})` : label;
+  }
+
   protected drawing(name: string): boolean {
     return this.store.busy() === `draw:${name}`;
   }
 
   protected picture(name: string): string {
-    return this.store.pictureUrl(name);
+    return this.store.pictureSources()[name] ?? '';
   }
 
   protected draw(name: string): void {

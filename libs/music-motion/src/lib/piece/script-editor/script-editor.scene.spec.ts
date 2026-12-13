@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { AnimationFailure, type AnimationPort, type Catalog, type PieceDetail, type Script } from '@lab/animation-core';
 import { BLENDER_AVAILABLE, BLENDER_SCENE_OPTIONS } from '@lab/blender-scene-kit';
@@ -207,8 +208,7 @@ describe('ScriptEditor: the models of the piece in a 3D row', () => {
       port: { pieceModels: () => of(FILES), deletePieceModel: () => throwError(() => new AnimationFailure('busy', 'the 3D piece "p2" of the script places hero.glb')) } as never,
     });
     q(el, 'model-remove')!.click();
-    await settle(fixture);
-    q(el, 'model-remove-yes')!.click();
+    await answerConfirm('yes');
     await settle(fixture);
     expect(q(el, 'models-problem')?.textContent).toContain('the 3D piece "p2" of the script places hero.glb');
   });

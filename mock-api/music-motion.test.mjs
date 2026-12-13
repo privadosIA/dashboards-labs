@@ -1695,3 +1695,106 @@ test('a piece says whether it is for adults, and asking for one is refused (422 
     open.stop();
   }
 });
+
+test('the pieces are listed by song: project, track_id and variant (from 0), a bad variant is a 400, and the total counts the song only', async () => {
+  const mock = await start();
+  try {
+    const before = Number((await mock.json('GET', `${P}?project=demo-musica&track_id=track-1&variant=0&limit=1`)).headers.get('x-total-count'));
+    const other = await (await mock.json('POST', P, { project: 'demo-musica', track_id: 'track-1', variant: 1 })).json();
+    const first = await (await mock.json('POST', P, SONG)).json();
+    const second = await (await mock.json('POST', P, SONG)).json();
+    const res = await mock.json('GET', `${P}?project=demo-musica&track_id=track-1&variant=0&limit=1&offset=0`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    fits(P, 'get', 200, body);
+    assert.deepEqual(body.map((p) => p.id), [second.id]);
+    assert.equal(Number(res.headers.get('x-total-count')), before + 2);
+    const next = await (await mock.json('GET', `${P}?project=demo-musica&track_id=track-1&variant=0&limit=1&offset=1`)).json();
+    assert.deepEqual(next.map((p) => p.id), [first.id]);
+    const instrumental = await (await mock.json('GET', `${P}?project=demo-musica&track_id=track-1&variant=1`)).json();
+    assert.ok(instrumental.some((p) => p.id === other.id) && instrumental.every((p) => p.source.variant === 1));
+    assert.deepEqual(await (await mock.json('GET', `${P}?project=nothing`)).json(), []);
+    for (const bad of ['-1', 'one', '1.5']) {
+      const refused = await mock.json('GET', `${P}?variant=${bad}`);
+      assert.equal(refused.status, 400, `variant=${bad}`);
+      assert.equal((await refused.json()).error.code, 'invalid_request');
+    }
+  } finally {
+    mock.stop();
+  }
+});
+
+test('a piece whose song file was removed (made with the client lost-song) cannot hear its words or render: 409 with the reason piece_song_missing', async () => {
+  const mock = await start();
+  try {
+    const lost = await (await mock.json('POST', P, { ...SONG, client: 'lost-song' })).json();
+    for (const [path, body] of [[`${P}/${lost.id}/transcribe`, {}], [`${P}/${lost.id}/render`, undefined]]) {
+      const res = await mock.json('POST', path, body);
+      assert.equal(res.status, 409, path);
+      const refusal = await res.json();
+      assert.equal(refusal.error.reason, 'piece_song_missing');
+      assert.match(refusal.error.message, /no longer has its song/);
+    }
+    // a piece with its song is not refused
+    const mine = await (await mock.json('POST', P, SONG)).json();
+    assert.equal((await mock.json('POST', `${P}/${mine.id}/transcribe`, {})).status, 200);
+    // and the lost one can still be deleted
+    assert.equal((await mock.json('DELETE', `${P}/${lost.id}`)).status, 204);
+  } finally {
+    mock.stop();
+  }
+});
+
+test('the pieces are filtered by state and counted by state under the other filters, and q also finds the title the song had', async () => {
+  const mock = await start([], { speed: 1 });
+  try {
+    const a = await (await mock.json('POST', P, SONG)).json();
+    const b = await (await mock.json('POST', P, SONG)).json();
+    const other = await (await mock.json('POST', P, { project: 'demo-musica', track_id: 'track-1', variant: 1 })).json();
+    assert.equal((await mock.json('POST', `${P}/${b.id}/render`)).status, 202);
+    const states = async (query) => (await (await mock.json('GET', `${P}?${query}`)).json()).map((p) => [p.id, p.state]);
+    const drafts = await states('state=draft&project=demo-musica&track_id=track-1&variant=0');
+    assert.deepEqual(drafts, [[a.id, 'draft']]);
+    const both = await (await mock.json('GET', `${P}?state=draft,queued,running&project=demo-musica&track_id=track-1&variant=0`)).json();
+    assert.deepEqual(both.map((p) => p.id).sort(), [a.id, b.id].sort());
+    const counts = await mock.json('GET', `${P}/counts?project=demo-musica&track_id=track-1&variant=0`);
+    assert.equal(counts.status, 200);
+    const body = await counts.json();
+    fits(`${P}/counts`, 'get', 200, body);
+    assert.equal(body.draft, 1);
+    assert.equal(body.total, 2);
+    assert.equal(body.draft + body.queued + body.running + body.done + body.failed, body.total);
+    // `state` does not narrow the counts, the other filters do
+    assert.equal((await (await mock.json('GET', `${P}/counts?project=demo-musica&track_id=track-1&variant=0&state=done`)).json()).total, 2);
+    assert.equal((await (await mock.json('GET', `${P}/counts?variant=1&project=demo-musica&track_id=track-1`)).json()).total, 1);
+    assert.equal((await mock.json('GET', `${P}?state=sleeping`)).status, 400);
+    assert.equal((await mock.json('GET', `${P}/counts?variant=x`)).status, 400);
+    // the title the song had when the piece was made is found even after the piece was renamed
+    const song = (await (await mock.json('GET', '/api/library')).json()).songs.find((s) => s.project === 'demo-musica' && s.variant === 1);
+    const byTitle = await (await mock.json('GET', `${P}?q=${encodeURIComponent(song.title.slice(0, 6).toLowerCase())}`)).json();
+    assert.ok(byTitle.some((p) => p.id === other.id));
+  } finally {
+    mock.stop();
+  }
+});
+
+test('parts?kind=vector keeps only the parts whose fragment carries a vector model, before cutting the page, and refuses any other kind', async () => {
+  const mock = await start([], { speed: 1 });
+  try {
+    const mk = (name, fragment) => mock.json('POST', '/api/music-motion/parts', { manifest: JSON.stringify({ name, description: name, version: 1, params: [] }), fragment });
+    const total = async (query) => Number((await mock.json('GET', `/api/music-motion/parts?${query}`)).headers.get('x-total-count'));
+    const before = await total('source=user&kind=vector&limit=1');
+    assert.equal((await mk('vec-one', '<svg></svg><script type="application/json" data-vector-model>{"v":1}</script>')).status, 201);
+    assert.equal((await mk('plain-one', '<div>hi</div>')).status, 201);
+    assert.equal(await total('source=user&kind=vector&limit=1'), before + 1);
+    const page = await (await mock.json('GET', '/api/music-motion/parts?source=user&kind=vector&limit=1')).json();
+    assert.equal(page.length, 1);
+    const everyone = await (await mock.json('GET', '/api/music-motion/parts?source=user&limit=500')).json();
+    assert.ok(everyone.some((p) => p.name === 'plain-one'));
+    const vectors = await (await mock.json('GET', '/api/music-motion/parts?source=user&kind=vector&limit=500')).json();
+    assert.ok(vectors.some((p) => p.name === 'vec-one') && !vectors.some((p) => p.name === 'plain-one'));
+    assert.equal((await mock.json('GET', '/api/music-motion/parts?kind=svg')).status, 400);
+  } finally {
+    mock.stop();
+  }
+});

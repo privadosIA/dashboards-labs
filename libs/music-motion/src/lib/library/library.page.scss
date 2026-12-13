@@ -92,6 +92,27 @@ h2 {
   p {
     margin: 0;
   }
+
+  &.error {
+    border: 1px solid var(--lab-danger);
+  }
+
+  button {
+    margin-top: var(--lab-space-3);
+    min-height: var(--lab-control-h);
+    padding: 0 var(--lab-space-4);
+    border: 1px solid var(--lab-control-line);
+    border-radius: var(--lab-radius-pill);
+    background: transparent;
+    color: var(--lab-ink);
+    font-weight: var(--lab-fw-control);
+    cursor: pointer;
+  }
+}
+
+.reading {
+  margin: 0;
+  color: var(--lab-ink-dim);
 }
 
 .refused {

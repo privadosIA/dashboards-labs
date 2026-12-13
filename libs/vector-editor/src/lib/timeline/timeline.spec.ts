@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 
 import { sampleDocument } from '../../testing/sample-document';
 import { findNode } from '../model/tree';
@@ -160,22 +161,23 @@ describe('lab-vector-timeline', () => {
     expect(store.canUndo()).toBe(false);
   });
 
-  it('deletes the chosen keyframe with Delete, and the row when it was the last', () => {
+  it('deletes the chosen keyframe with Delete once the shared confirmation says yes, and the row when it was the last', async () => {
     const { el, diamonds, pointer, select, fixture, rows, store } = setup();
     select('wing-a');
     expect(rows()).toHaveLength(1);
     const timeline = el.querySelector('[data-testid="vector-timeline"]')!;
-    const pick = (): void => {
+    const pick = async (): Promise<void> => {
       const diamond = diamonds(rows()[0])[0];
       pointer(diamond, 'pointerdown', 0);
       pointer(diamond, 'pointerup', 0);
       timeline.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+      await answerConfirm('yes');
       fixture.detectChanges();
     };
-    pick();
+    await pick();
     expect(rows()[0].querySelectorAll('[data-testid="diamond"]')).toHaveLength(1);
     expect(findNode(store.doc().nodes, 'wing-a')!.tracks.fill).toHaveLength(1);
-    pick();
+    await pick();
     expect(rows()).toHaveLength(0);
     expect('fill' in findNode(store.doc().nodes, 'wing-a')!.tracks).toBe(false);
     store.undo();

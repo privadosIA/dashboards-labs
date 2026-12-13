@@ -95,11 +95,6 @@ mat-expansion-panel + mo-panel,
   flex: 1;
 }
 
-// Air around «Añadir pista», which sits between the song cards and «Mezclas».
-button[data-testid='add-track'] {
-  margin-block: var(--lab-space-4) var(--lab-space-5);
-}
-
 .run-state {
   margin: 0 0 var(--lab-space-2);
   color: var(--lab-ink-dim);
@@ -249,5 +244,7 @@ button[data-testid='add-mix'] {
 .track-adders {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--lab-space-3);
+  gap: var(--lab-space-3) var(--lab-space-4);
+  // Air around the three buttons, which sit between the song cards and «Mezclas»: it is the row that has it, so they stay on one line (a margin on «Añadir pista» alone pushed it below the others).
+  margin-block: var(--lab-space-4) var(--lab-space-5);
 }

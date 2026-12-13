@@ -1,4 +1,4 @@
-import type { Estimate, ProjectScenes, RunProgress, RunState, Scene, SceneProgress, CacheFreed, CacheFreedAll, CastMember, Chop, ChopPiece, ChopSilence, Direction, PiecePrompts, PlannedPiece, ProjectChoices, ProjectPlan, Shot, Treatment } from './model';
+import type { ChopOptions, ChopWay, Estimate, ProjectScenes, RunProgress, RunState, Scene, SceneProgress, CacheFreed, CacheFreedAll, CastMember, Chop, ChopPiece, ChopSilence, Direction, PiecePrompts, PlannedPiece, ProjectChoices, ProjectPlan, Shot, Treatment } from './model';
 
 /** The server's words for what the videoclip answers. The contract describes these answers in prose, so they are typed here, field by field, as the screens use them. */
 export interface RawLine {
@@ -6,6 +6,7 @@ export interface RawLine {
   start: number;
   end: number;
   heard?: 'yes' | 'missing' | 'doubtful' | 'squeezed';
+  edited?: boolean;
 }
 export interface RawPiece {
   n: number;
@@ -16,13 +17,18 @@ export interface RawPiece {
   section?: string;
   outro?: boolean;
   doubtful?: boolean;
+  audio?: string;
+  cut?: string;
+  snapped?: boolean;
   lines?: RawLine[];
 }
 export interface RawManifest {
   seconds: number;
   fps: number;
   size: string;
-  cut?: { notes?: string[]; silence?: { head_seconds?: number; tail_seconds?: number; trimmed?: boolean } };
+  container?: 'mp4' | 'mov';
+  audio_codec?: string;
+  cut?: { by?: 'song_map' | 'beats'; way?: ChopWay; min_seconds?: number; max_seconds?: number; edited?: boolean; lines_edited?: boolean; notes?: string[]; silence?: { head_seconds?: number; tail_seconds?: number; trimmed?: boolean } };
   pieces: RawPiece[];
 }
 export interface RawCast {
@@ -31,6 +37,8 @@ export interface RawCast {
   singer?: boolean;
   reference?: string;
   reference_source?: 'generated' | 'own';
+  reference_model?: string;
+  reference_prompt?: string;
 }
 export interface RawTreatment {
   logline: string;
@@ -85,7 +93,47 @@ export interface RawProject {
   shots?: { scene: string; piece: number; start: number; end: number; singer?: boolean }[];
 }
 
-export const toChop = (raw: RawManifest, folder: string): Chop => {
+/** The most common length of the pieces of a chop cut every so many seconds (the server keeps no `every_seconds`), to half a second: the last piece and the outro are the ones that are shorter. Needs three pieces. */
+const everySecondsOf = (pieces: readonly ChopPiece[]): number | undefined => {
+  if (pieces.length < 3) return undefined;
+  const counts = new Map<number, number>();
+  for (const p of pieces.slice(0, -1).filter((q) => !q.outro)) {
+    const half = Math.round(p.seconds * 2) / 2;
+    counts.set(half, (counts.get(half) ?? 0) + 1);
+  }
+  const best = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+  return best && best[0] >= 1 ? best[0] : undefined;
+};
+
+/** The options a chop was made with, from what its manifest keeps: the way, the limits of an automatic chop, the size, the frames per second, the sound format and what was done with a silent end. */
+const optionsOf = (raw: RawManifest, pieces: readonly ChopPiece[]): { options: ChopOptions; inferred: readonly string[] } => {
+  const cut = raw.cut;
+  const way = cut?.way;
+  const options: ChopOptions = { ...(way ? { way } : {}), size: raw.size, fps: raw.fps };
+  if (way === 'auto') {
+    if ((cut?.min_seconds ?? 0) > 0) options.minSeconds = cut?.min_seconds;
+    if ((cut?.max_seconds ?? 0) > 0) options.maxSeconds = cut?.max_seconds;
+  }
+  const inferred: string[] = [];
+  if (way === 'fixed') {
+    const every = everySecondsOf(pieces);
+    if (every !== undefined) {
+      options.everySeconds = every;
+      inferred.push('everySeconds');
+    }
+  }
+  if (raw.audio_codec) options.audio = raw.audio_codec === 'pcm_s16le' ? 'pcm' : 'aac';
+  if (cut?.silence) options.tail = cut.silence.trimmed === true ? 'trim' : 'outro';
+  return { options, inferred };
+};
+
+/**
+ * A piece is badged only while one of its lines is still not as written and has not been corrected by hand. The server clears `doubtful` when a line is corrected or deleted, but it has left it set on a piece whose
+ * lines are all `yes` (seen on the 180), so the badge is read from the lines the person sees, never from the flag alone.
+ */
+const stillDoubtful = (p: RawPiece): boolean => p.doubtful === true && (p.lines ?? []).some((l) => l.heard !== undefined && l.heard !== 'yes' && l.edited !== true);
+
+export const toChop = (raw: RawManifest, folder: string, wordsPiece?: string): Chop => {
   const silence = raw.cut?.silence;
   const pieces: ChopPiece[] = raw.pieces.map((p) => ({
     n: p.n,
@@ -95,16 +143,20 @@ export const toChop = (raw: RawManifest, folder: string): Chop => {
     frames: p.frames,
     ...(p.section ? { section: p.section } : {}),
     outro: p.outro === true,
-    doubtful: p.doubtful === true,
+    doubtful: stillDoubtful(p),
+    ...(p.audio ? { audio: p.audio } : {}),
+    ...(p.cut ? { cut: p.cut } : {}),
+    ...(p.snapped !== undefined ? { snapped: p.snapped } : {}),
     lines: p.lines ?? [],
   }));
   const found: ChopSilence | null = silence
     ? { trimmed: silence.trimmed === true, ...(silence.head_seconds !== undefined ? { headSeconds: silence.head_seconds } : {}), ...(silence.tail_seconds !== undefined ? { tailSeconds: silence.tail_seconds } : {}) }
     : null;
-  return { folder, seconds: raw.seconds, fps: raw.fps, size: raw.size, notes: raw.cut?.notes ?? [], silence: found, pieces };
+  const made = optionsOf(raw, pieces);
+  return { folder, seconds: raw.seconds, fps: raw.fps, size: raw.size, options: made.options, ...(made.inferred.length ? { inferred: made.inferred } : {}), notes: raw.cut?.notes ?? [], silence: found, pieces, ...(raw.cut?.edited || pieces.some((p) => p.cut === 'hand') ? { edited: true } : {}), ...(raw.cut?.lines_edited || pieces.some((p) => p.lines.some((l) => l.edited)) ? { linesEdited: true } : {}), ...(wordsPiece ? { wordsPiece } : {}), ...(raw.cut?.by ? { cutBy: raw.cut.by } : {}) };
 };
 
-const toMember = (m: RawCast): CastMember => ({ name: m.name, description: m.description ?? '', singer: m.singer === true, reference: m.reference ?? null, referenceSource: m.reference_source ?? null });
+const toMember = (m: RawCast): CastMember => ({ name: m.name, description: m.description ?? '', singer: m.singer === true, reference: m.reference ?? null, referenceSource: m.reference_source ?? null, referenceModel: m.reference_model || null, referencePrompt: m.reference_prompt || null });
 
 export const toTreatment = (raw: RawTreatment): Treatment => ({
   logline: raw.logline,

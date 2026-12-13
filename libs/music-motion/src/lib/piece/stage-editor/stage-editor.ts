@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 
 import type { Catalog, Stage } from '@lab/animation-core';
@@ -13,7 +14,7 @@ type FormModel = Record<string, unknown>;
 /** The stage of an illustrated piece: a background and characters from the catalog, each with its pose, action and place. */
 @Component({
   selector: 'app-stage-editor',
-  imports: [DynamicFormComponent],
+  imports: [ConfirmDelete, DynamicFormComponent],
   templateUrl: './stage-editor.html',
   styleUrl: './stage-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,5 +50,10 @@ export class StageEditor {
 
   protected remove(i: number): void {
     this.stageChange.emit(removeCharacter(this.stage(), i));
+  }
+
+  /** What the shared confirmation asks before a character leaves the stage. */
+  protected removeAsk(i: number): ConfirmRequest {
+    return { thing: `${this.t.character} ${i + 1}`, noun: this.t.character.toLowerCase() };
   }
 }

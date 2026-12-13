@@ -40,6 +40,25 @@ export class ApiClient {
     return this.json('delete', path, args[0]);
   }
 
+  /**
+   * For a `GET` of a list the server pages (`limit`, `offset`): the page and how many items there are in all, from `X-Total-Count`. A server that sends no header
+   * (an older one, or a list that was asked whole) makes the page itself the total.
+   */
+  getPage<P extends Path<'get'>>(path: P, ...args: CallArgs<Operation<P, 'get'>>): Observable<{ items: Answer<Operation<P, 'get'>>; total: number }> {
+    const options = args[0] as LooseOptions | undefined;
+    return this.http
+      .get(this.url(path, options), { params: this.params(options), headers: this.headers(), context: this.context(), responseType: 'json', observe: 'response' })
+      .pipe(
+        map((res) => {
+          const items = (res.body ?? []) as unknown as Answer<Operation<P, 'get'>>;
+          const header = res.headers.get('X-Total-Count');
+          const total = header === null ? NaN : Number(header);
+          return { items, total: Number.isFinite(total) ? total : (items as unknown as readonly unknown[]).length };
+        }),
+        catchError((e) => this.fail(e)),
+      );
+  }
+
   /** For a `GET` whose answer is a file (an image, a video, audio): the bytes and their content type, not parsed. */
   getBlob<P extends Path<'get'>>(path: P, ...args: CallArgs<Operation<P, 'get'>>): Observable<{ body: Blob; contentType: string }> {
     const options = args[0] as LooseOptions | undefined;

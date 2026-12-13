@@ -1,4 +1,5 @@
 import { DownloadMenuComponent } from '../shared/download-menu/download-menu.component';
+import { ConfirmService } from '@lab/confirm-ui';
 import { ShareMenuComponent } from '../shared/share-menu/share-menu.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, viewChild, ElementRef } from '@angular/core';
@@ -72,6 +73,7 @@ import { ComboChipsComponent } from './combo-chips/combo-chips.component';
 })
 export class CreatePageComponent implements OnInit {
   protected readonly flow = inject(CreateFlowService);
+  private readonly confirm = inject(ConfirmService);
   private readonly recorder = inject(RecorderService);
   private readonly env = inject(EnvironmentStore);
   private readonly engines = inject(EnginesStore);
@@ -495,8 +497,15 @@ export class CreatePageComponent implements OnInit {
   }
 
   /** Takes a card off; one that has a project asks first, because the project and what it made are deleted. */
-  protected remove(item: RequestItem): void {
-    if (item.project() && !confirm($localize`:@@create.confirmRemove:Delete this request and everything it generated (the project, the runs and the files)?`)) return;
+  protected async remove(item: RequestItem): Promise<void> {
+    if (item.project()) {
+      const { confirmed } = await this.confirm.ask({
+        question: $localize`:@@create.removeQuestion:Are you sure you want to remove this request?`,
+        confirmLabel: $localize`:@@create.removeConfirm:Remove request`,
+        lost: [$localize`:@@create.removeLost.project:the project it made`, $localize`:@@create.removeLost.runs:its runs`, $localize`:@@create.removeLost.files:every file it generated`],
+      });
+      if (!confirmed) return;
+    }
     void this.flow.dismiss(item);
   }
 

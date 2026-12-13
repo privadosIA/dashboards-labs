@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { MOTION_EDIT_BASE, MOTION_EDIT_OPTIONS } from '../../core/options';
@@ -47,14 +48,16 @@ describe('FlowList', () => {
 
   it('deletes a flow after asking, and keeps it when the answer is no', async () => {
     const { el, fixture, store } = await create({ flows: 1 });
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     (el.querySelector('[data-testid="delete"]') as HTMLButtonElement).click();
     await settle(fixture);
+    expect(document.querySelector('[data-testid="confirm-title"]')!.textContent).toContain('prompt 0');
+    expect(document.querySelector('[data-testid="confirm-kept"]')!.textContent).toContain('what it made on the server');
+    await answerConfirm('no');
     expect(store.flows()).toHaveLength(1);
     (el.querySelector('[data-testid="delete"]') as HTMLButtonElement).click();
+    await answerConfirm('yes');
     await settle(fixture);
     expect(store.flows()).toHaveLength(0);
-    expect(confirm.mock.calls[0][0]).toContain('prompt 0');
   });
 
   it('exports a flow as a JSON file', async () => {

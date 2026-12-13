@@ -4,21 +4,28 @@
     <p>{{ t.draftsIntro }}</p>
   </header>
 
-  <app-ask-part [open]="drafts()?.length === 0" />
+  <app-ask-part [open]="pager.loaded() && pager.total() === 0 && !narrowing() && !loadFailed()" />
 
   @if (refused()) {
     <p class="refused" role="alert" data-testid="refused">{{ refused() }}</p>
   }
 
-  @if (drafts() === null) {
+  @if (loadFailed()) {
+    <p class="refused" role="alert" data-testid="load-failed">
+      {{ loadFailed() }}
+      <button type="button" data-testid="retry" (click)="pager.reload()">{{ common.retry }}</button>
+    </p>
+  }
+
+  @if (!pager.loaded()) {
     <app-list-loading [label]="common.loading" />
-  } @else if (drafts()!.length === 0) {
+  } @else if (pager.total() === 0 && !narrowing() && !loadFailed()) {
     <div class="notice" data-testid="empty">
       <p>{{ t.empty }}</p>
     </div>
-  } @else {
-    <app-draft-filters [(state)]="stateFilter" [(kind)]="kindFilter" [failed]="failedCount()" />
-    <lab-paged-list listId="motion-part-drafts" [data]="drafts()!" [filter]="draftFilter()" [emptyFilterText]="t.filters.noDraftMatches" [lang]="lang">
+  } @else if (pager.total() > 0 || narrowing()) {
+    <app-draft-filters [state]="stateFilter()" (stateChange)="choose($event)" [kind]="kindFilter()" (kindChange)="chooseKind($event)" />
+    <lab-paged-list listId="motion-part-drafts" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [emptyFilterText]="t.filters.noDraftMatches" [lang]="lang">
       <ng-template let-page>
         <ul class="list">
           @for (d of page; track d.id) {

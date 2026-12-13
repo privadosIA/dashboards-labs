@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AutoAnimateDirective } from '@lab/motion-ui';
@@ -11,7 +12,7 @@ import { firstValueFrom } from 'rxjs';
 import { DataCleanAnswer, DataImportRecord, DataStatus } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { ShareService } from '../../core/share.service';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { PanelComponent } from '../../shared/panel/panel.component';
 import { BytesPipe } from '../../shared/pipes/bytes.pipe';
 import { exportName } from './export-name';
@@ -40,6 +41,7 @@ interface Problem {
 export class DataCardComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly share = inject(ShareService);
   private readonly bytes = new BytesPipe();
 
@@ -131,7 +133,7 @@ export class DataCardComponent implements OnInit {
     const size = this.bytes.transform(picked.reduce((n, l) => n + l.bytes, 0));
     const names = picked.map((l) => l.entity).join(', ');
     const confirmed = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@data.cleanTitle:Delete old state files`,
         message: $localize`:@@data.cleanMessage:${files}:files: files (${size}:size:) of ${names}:entities: are deleted. Nothing else is touched: the data in the database stays.`,
         confirmLabel: $localize`:@@data.cleanConfirm:Delete old state files`,

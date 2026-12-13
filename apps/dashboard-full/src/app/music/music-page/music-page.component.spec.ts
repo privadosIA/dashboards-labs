@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -129,6 +130,8 @@ describe('MusicPageComponent', () => {
   }
 
   const dialogOpen = vi.fn((..._args: unknown[]) => ({ afterClosed: (): Observable<unknown> => of(confirm) }));
+  /** What the shared confirmation was asked: it answers with `confirm`. */
+  const confirmAsk = vi.fn(async (_request: unknown) => ({ confirmed: confirm, option: false }));
 
   let engines = fakeEngines();
 
@@ -136,6 +139,7 @@ describe('MusicPageComponent', () => {
     engines = fakeEngines();
     confirm = true;
     dialogOpen.mockClear();
+    confirmAsk.mockClear();
     await TestBed.configureTestingModule({
       imports: [MusicPageComponent],
       providers: [
@@ -143,6 +147,7 @@ describe('MusicPageComponent', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: MatDialog, useValue: { open: dialogOpen } },
+        { provide: ConfirmService, useValue: { ask: confirmAsk } },
         // The studio reads the catalog to offer covers; its requests are not the subject of these tests.
         { provide: EnginesStore, useValue: engines },
         { provide: ModelsStore, useValue: { catalog: signal([]), refresh: vi.fn(() => Promise.resolve()) } },
@@ -161,6 +166,16 @@ describe('MusicPageComponent', () => {
     http.match((r) => r.url.endsWith('/sources')).forEach((r) => r.flush({ sources: [] }));
     http.match((r) => r.urlWithParams.includes('/peaks')).forEach((r) => r.flush({}, { status: 404, statusText: 'Not Found' })); // the waveforms are not the subject unless a test answers them
     http.verify();
+  });
+
+  describe('the delete from inside the project', () => {
+    it('is a menu that comes first in the header, apart from the primary action', async () => {
+      await open();
+      const actions = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="page-actions"]') as HTMLElement;
+      expect(actions.lastElementChild?.tagName.toLowerCase()).toBe('app-project-menu');
+      expect(actions.firstElementChild?.tagName.toLowerCase()).not.toBe('app-project-menu');
+      expect(actions.querySelector('[data-testid="create-all"]')).not.toBeNull();
+    });
   });
 
   describe('the create view', () => {
@@ -721,6 +736,11 @@ describe('MusicPageComponent', () => {
       expect(differ.textContent).toContain('hola');
     });
 
+    it('never says the model changed the lyrics of a song of your own, which has lyrics asked for and none sung', async () => {
+      await open({ results: manifest(entry({ origin: 'own', lyrics_requested: '[Verse]\nhola', lyrics_sung: undefined })) });
+      expect(q('[data-testid="lyrics-differ"]')).toBeNull();
+    });
+
     it('does not mark a difference when the lyrics are the ones that were asked for', async () => {
       await open({ results: manifest(entry()) });
       expect(q('[data-testid="lyrics-differ"]')).toBeNull();
@@ -763,7 +783,7 @@ describe('MusicPageComponent', () => {
         confirm = false;
         qa('[data-testid="track-0"] [data-testid="keep-variant"]')[1].click();
         await settle();
-        expect(dialogOpen).toHaveBeenCalled();
+        expect(confirmAsk).toHaveBeenCalled();
         http.expectNone('/api/projects/songs/config'); // declined: nothing saved
       });
 
@@ -794,7 +814,7 @@ describe('MusicPageComponent', () => {
         confirm = false;
         qa('[data-testid="track-0"] [data-testid="delete-song"]')[1].click();
         await settle();
-        expect(dialogOpen).toHaveBeenCalled();
+        expect(confirmAsk).toHaveBeenCalled();
         http.expectNone('/api/projects/songs/songs/ballad/1');
       });
 
@@ -885,7 +905,7 @@ describe('MusicPageComponent', () => {
         confirm = false;
         q('[data-testid="track-0"] [data-testid="remove-added"]').click();
         await settle();
-        expect(dialogOpen).toHaveBeenCalled();
+        expect(confirmAsk).toHaveBeenCalled();
         expect(titles()).toEqual(['ballad', 'idea']); // declined: nothing removed
         expect(store().lastAdded()).not.toBeNull();
       });
@@ -1658,7 +1678,7 @@ describe('MusicPageComponent', () => {
         it('removes a mix after confirming, without opening the mixer', async () => {
           await open({ config: MIXED });
           await click('[data-testid="remove-mix-0"]');
-          expect(dialogOpen).toHaveBeenCalled();
+          expect(confirmAsk).toHaveBeenCalled();
           expect(ids()).toEqual([]);
           expect(mixDialogCalls()).toHaveLength(0);
           expect((await save()).mixes).toBeUndefined();

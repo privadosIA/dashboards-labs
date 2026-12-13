@@ -10,15 +10,22 @@
     <p class="refused" role="alert" data-testid="refused">{{ refused() }}</p>
   }
 
-  @if (references() === null) {
+  @if (loadFailed()) {
+    <p class="refused" role="alert" data-testid="load-failed">
+      {{ loadFailed() }}
+      <button type="button" data-testid="retry" (click)="pager.reload()">{{ common.retry }}</button>
+    </p>
+  }
+
+  @if (!pager.loaded()) {
     <app-list-loading [label]="common.loading" />
-  } @else if (references()!.length === 0) {
+  } @else if (pager.total() === 0 && !narrowing() && !loadFailed()) {
     <div class="notice" data-testid="empty">
       <p>{{ t.empty }}</p>
     </div>
-  } @else {
-    <app-list-filter [label]="common.filters.state" [options]="chips()" [(value)]="state" [searchLabel]="common.filters.searchReferences" [(query)]="query" />
-    <lab-paged-list listId="motion-references" [data]="references()!" [lang]="lang" [filter]="match()" [emptyFilterText]="common.filters.none">
+  } @else if (pager.total() > 0 || narrowing()) {
+    <app-list-filter [label]="common.filters.state" [options]="chips()" [value]="state()" (valueChange)="choose($event)" [searchLabel]="common.filters.searchReferences" [query]="pager.search()" (queryChange)="pager.setSearch($event)" />
+    <lab-paged-list listId="motion-references" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang" [emptyFilterText]="common.filters.none">
       <ng-template let-page>
         <ul class="list">
           @for (r of page; track r.id) {

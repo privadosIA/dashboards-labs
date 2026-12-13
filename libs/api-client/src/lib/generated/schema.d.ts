@@ -1438,7 +1438,7 @@ export interface paths {
         put?: never;
         /**
          * Lyrics of a project audio or video (Whisper)
-         * @description Reads with `whisper-cli`, on this machine and on the CPU, an `.mp3`, a `.wav` or a preserved video from `sources/` and returns the language, the segments with their times and the text. Without `language` the language is detected once at the start and kept for the whole file (`language_detected: true`). It does not carry the previous text from one window to the next, and empty segments or ones containing only musical notes are discarded, as are repetitions of more than 3 identical consecutive lines (`dropped` says how many). A wordless audio answers 200 with an empty `text`. It is a transcription to be reviewed: sung voice is transcribed worse than spoken voice, especially with instruments. Another source or a language that is not an ISO code answer 400; a nonexistent source, 404; while a run is queued or active, 409; an unreadable audio, 422; without `whisper-cli`, without a model, without ffmpeg or without memory, 503; if it takes more than 10 minutes, 504.
+         * @description Reads with `whisper-cli`, on this machine and on the CPU, an `.mp3`, a `.wav` or a preserved video from `sources/` and returns the language, the segments with their times and the text. Without `language` the language is detected first on up to three 30-second windows of the audio that have sound (the loudest stretches, 30 s apart at least, never silence; a file under 30 s is read whole), the language with the highest summed probability wins and the whole file is read in it (`language_detected: true`, `language_confidence` the mean probability of the winner, `language_candidates` each language with its share when the windows disagree); a file the detection cannot read (silent, not a 16 kHz mono WAV) falls back to Whisper detecting it once at the start. With `language` no detection runs and the two extra fields are absent. The word timing of a music-motion piece (`transcribe` of a piece, own songs and own videos) detects the language the same way when none is given, and its notes say so when the detection is not sure. It does not carry the previous text from one window to the next, and empty segments or ones containing only musical notes are discarded, as are repetitions of more than 3 identical consecutive lines (`dropped` says how many). A wordless audio answers 200 with an empty `text`. It is a transcription to be reviewed: sung voice is transcribed worse than spoken voice, especially with instruments. Another source or a language that is not an ISO code answer 400; a nonexistent source, 404; while a run is queued or active, 409; an unreadable audio, 422; without `whisper-cli`, without a model, without ffmpeg or without memory, 503; if it takes more than 10 minutes, 504.
          */
         post: {
             parameters: {
@@ -1470,6 +1470,13 @@ export interface paths {
                         "application/json": {
                             language?: string;
                             language_detected?: boolean;
+                            /** @description Only when the language was detected: the mean probability of the winning language over the windows that chose it. Under 0.6 it is not sure. */
+                            language_confidence?: number;
+                            /** @description Only when the windows disagreed: every language detected with its share of the summed probability, most likely first. */
+                            language_candidates?: {
+                                language?: string;
+                                share?: number;
+                            }[];
                             /** @description The segments joined with line breaks. */
                             text?: string;
                             segments?: {
@@ -1916,6 +1923,8 @@ export interface paths {
                     favorite?: "true";
                     /** @description Only the songs of this playlist (`404` if there is none). */
                     playlist?: string;
+                    /** @description `track`: the page counts tracks, not songs. Each item is `{project, track_id, title, versions}` with every version of the track that matches the filters (in the order the songs have), `limit` and `offset` take tracks and `X-Total-Count` is how many tracks match; the tracks come newest first (their newest version) unless `sort` says another order, applied to the best version of each (the highest rating, the longest, the first title). A track with no version that matches is not in the answer. Any other value: `400`. */
+                    group?: "track";
                     /** @description Only the songs this generator made (the `generator` each song carries); `400` for another value. It combines with the rest of the filters and the `X-Total-Count` counts only what it keeps. */
                     generator?: "ace-step" | "heartmula" | "diffrhythm2";
                 };
@@ -1933,7 +1942,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["LibrarySong"][];
+                        "application/json": components["schemas"]["LibrarySong"][] | components["schemas"]["LibraryTrack"][];
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -3144,7 +3153,7 @@ export interface paths {
                          * @enum {string}
                          */
                         tail?: "trim" | "outro";
-                        /** @description Keep the cuts made by hand (`.../chop/edit`) in the earlier chop of the song: they go into the new cuts (the ones of the way closer than half a second to them go). Without it the new way replaces them. */
+                        /** @description Keep the cuts made by hand (`.../chop/edit`) and the lines corrected by hand (`.../chop/lines`) in the earlier chop of the song: the cuts go into the new cuts (the ones of the way closer than half a second to them go) and the corrections are put back over the lines. Without it the new way replaces them. */
                         keep_edits?: boolean;
                     };
                 };
@@ -3211,6 +3220,72 @@ export interface paths {
             };
             responses: {
                 /** @description `{folder, wrote: [file], manifest}`: the manifest as the chop answers it (`cut.edited` is true) and the files this change wrote. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/songs/{track}/{variant}/chop/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Corrects, deletes or adds the lines of a piece of a chopped song by hand
+         * @description The person hears a piece (`NNN.wav`) and sees that a written line was never sung, was sung otherwise, or that a sung line is not in the lyrics. `op` is `edit` (the text of line `line` of piece `piece`, both from 1, becomes `text`), `delete` (line `line` is taken out of the piece) or `add` (a line `text` is put in the piece after line `after`, 0 to put it first). An edited line keeps its `start` and `end`, and its words (the text split at spaces) share them in proportion to their letters; an added line takes `start` and `end` (both or neither, inside the piece) or the gap between its neighbours (`422` when it is under 0.3 s: give the times). The text is up to 300 letters, its whitespace made single spaces. The corrected or added line is `edited: true` and `heard: yes`; the piece is `doubtful` only if another of its words still is, and `cut.not_heard` (and the note that lists it) loses the lines that were put right or deleted; `cut.lines_edited` is true. A deleted line leaves a gap: the cuts and the piece's length do not change, and a karaoke or subtitle simply skips it. The count of lines can change freely: nothing is spread again. The correction lives in the chop (`pieces.json`, and `lines.json` beside it, which has the corrections to put them back): a cut moved by hand (`chop/edit`) keeps it, a chop with `keep_edits` puts it back over the lines as heard (a deleted line stays deleted), and a chop without it starts from the lines as heard. `chop/project` (`lyrics: karaoke` or `subtitle`) draws the corrected text; a piece whose only doubtful lines were corrected is karaoke again, with a warning that the words of the corrected lines are lit at an even pace. The music-motion piece the words come from is not changed. Only `pieces.json` and `lines.json` are written (no ffmpeg). `404` if the song has not been chopped, `409` while it is being chopped, `422` for a piece or a line that does not exist, an empty or too long text, a wrong `op` or times outside the piece.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                    track: string;
+                    variant: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        op: "edit" | "delete" | "add";
+                        /** @description The number of the piece, from 1. */
+                        piece: number;
+                        /** @description The line of the piece, from 1 (`edit` and `delete`). */
+                        line?: number;
+                        /** @description The line of the piece the new one goes after; 0 puts it first (`add`). */
+                        after?: number;
+                        /** @description The text of the line (`edit` and `add`). */
+                        text?: string;
+                        /** @description Seconds in the song where the added line starts; with `end`. */
+                        start?: number;
+                        /** @description Seconds in the song where the added line ends; with `start`. */
+                        end?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description `{folder, wrote: [pieces.json, lines.json], manifest}`: the manifest as the chop answers it, with `lines: [{text, start, end, heard?, edited?}]` in the pieces and `edited?` in their words. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -3323,7 +3398,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description `{folder, direction: {treatment: {logline, look, arc, cast: [{name, description, singer?, reference?, reference_source?}], cast_approved?, by, approved, note?, provider?, model?}, pieces: [{from_sample, to_sample, image_prompt, video_prompt, camera, shot_size, energy, cast, singer_on_camera, continuity_note, by, note?, review?, provider?, model?}]}, written, pieces, review?, fallback?, suggestion?}`: what is written and how many of the `pieces` of the chop have prompts. `image_prompt` ends with the style of the treatment, put there once by Veritmo. `review` lists the faults the checks found (shared tail, the same camera or shot size three times in a row, the same continuity note, the singer on camera without being in the piece, a cast member or a lens size never used, chorus and verse with the same energy) that the model did not put right when asked again; a piece with the same picture as another is asked again naming it and, if it repeats, written by the fallback (`by: fallback`, never with the music prompt of the song). `provider` and `model` say what wrote each piece. In the answer, `review` and `fallback` count those pieces and `suggestion` says to route the assistant task to a larger model. */
+                /** @description `{folder, direction: {treatment: {logline, look, arc, cast: [{name, description, singer?, reference?, reference_source?, reference_model?, reference_prompt?}], cast_approved?, by, approved, note?, provider?, model?}, pieces: [{from_sample, to_sample, image_prompt, video_prompt, camera, shot_size, energy, cast, singer_on_camera, continuity_note, by, note?, review?, provider?, model?}]}, written, pieces, review?, fallback?, suggestion?}`: what is written and how many of the `pieces` of the chop have prompts. `image_prompt` ends with the style of the treatment, put there once by Veritmo. `review` lists the faults the checks found (shared tail, the same camera or shot size three times in a row, the same continuity note, the singer on camera without being in the piece, a cast member or a lens size never used, chorus and verse with the same energy) that the model did not put right when asked again; a piece with the same picture as another is asked again naming it and, if it repeats, written by the fallback (`by: fallback`, never with the music prompt of the song). `provider` and `model` say what wrote each piece. In the answer, `review` and `fallback` count those pieces and `suggestion` says to route the assistant task to a larger model. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -3469,7 +3544,7 @@ export interface paths {
         };
         /**
          * Draws the reference picture of a cast member
-         * @description Draws a picture of the member from its description (the person alone, in a neutral pose on a plain background, in the look of the treatment) with the image model of this machine. A new seed each time, so asking again gives another picture (or send `seed`). It takes the approval of the cast back. `404` when the cast has no such member, `409` without a treatment, `503` when no image model can draw it.
+         * @description Draws a picture of the member (the person alone, in a neutral pose on a plain background, in the look of the treatment) from its description, or from `prompt` when the person says what they want, with the image model of this machine, or with `model`. A new seed each time, so asking again gives another picture (or send `seed`). It takes the approval of the cast back. `prompt` replaces the description for this draw (the look, the pose and the background are still added) and is kept in the member as `reference_prompt`: a later draw that sends no `prompt` starts from it, and an empty `prompt` forgets it. `model` is the `id` of an entry of `image_models` in `GET /api/generation/options` (every one has `text_to_image: true` today); the member says which one drew its picture in `reference_model` (the id of the one chosen for it when `model` is empty), and the person's own picture (`PUT`) has none. `404` when the cast has no such member, `409` without a treatment, `422` when `model` is not an image model, is not installed, has its licence unaccepted, does not fit this machine or needs `bin/sd-ideogram` (the reason is in the message; nothing is drawn and the member keeps its picture, its model and its text), `503` when no image model can draw it.
          */
         post: {
             parameters: {
@@ -3488,13 +3563,17 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        /** @description The seed of the picture (random when absent). */
+                        /** @description The seed of the picture (random when absent). It is the seed of the model that draws, so the same seed gives different pictures with different models. */
                         seed?: number;
+                        /** @description What the picture should show, instead of the description of the member. Absent: the `reference_prompt` kept in the member, else the description; empty: forget the kept one and use the description. */
+                        prompt?: string;
+                        /** @description The `id` of an entry of `image_models` in `GET /api/generation/options`. Empty or absent: the best image model installed on this machine. */
+                        model?: string;
                     };
                 };
             };
             responses: {
-                /** @description The direction, as `GET .../chop/direction` answers it: the member now has `reference` and `reference_source: generated`. */
+                /** @description The direction, as `GET .../chop/direction` answers it: the member now has `reference`, `reference_source: generated`, `reference_model` and, when there was one, `reference_prompt`. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -3763,7 +3842,7 @@ export interface paths {
         put?: never;
         /**
          * Makes the video project of a chopped song, one piece at a time
-         * @description Makes a video project from the chop of the song (chop it first; the prompts of the director are used when the pieces have them; a piece that shows a picture or a page and has none is asked of the director when the treatment is approved (`provider` and `model` choose the model), and only when there is no approved treatment is it made from the treatment's look with a warning). A piece of a new chop that kept its lines and moved its cuts so that it overlaps more than half of a piece of the chop before keeps that piece's prompts. A piece that needs more than one clip of the engine is ONE shot: the clips after the first go on from the one before (`depends_on`, the scene format) and only the first starts from the piece's picture. `yaml` is the project it is made like (output, defaults with the models, the resolution and the animation engine, look); its scenes, soundtrack and subtitles are replaced: the song is the soundtrack, the output has the chop's frame rate and every piece is one scene (or a few) of exactly the piece's frames. A `generated` piece (the default) is a picture from its image prompt animated from its video prompt: how many frames each clip is asked for comes from the grid and the frame rate of the project's animation engine (Wan, LTX-2.3, MiniMax-H3, AnimateDiff... or the `max_clip_seconds` given), a clip is only trimmed, never looped, and a piece longer than one clip is made of several that add up to its frames. A `picture` is the picture with a slow camera move, a `clip` a clip of the sources of the song's project (from `clip_start`, which must be long enough) and a `motion` a page of typography with the piece's lines (and only those: a motion piece with no lines writes no words of its own and no section name, at most the title of the song on the first or the last, and one that shows its lines has lyrics `none` unless it asks). The `outro` piece of a chop that kept its silent end is `black` unless it asks for another kind and never has lyrics. The lyrics are drawn over the finished video, per piece `none`, `subtitle` or `karaoke` (the project gets an ASS file in its sources and a `subtitles` block); a karaoke piece with lines the model did not sing as written is a subtitle, and says so in `warnings`. The pieces are cut exactly at their boundaries unless a `crossfade` is asked for (and then `warnings` says the cuts move). With `dry_run` nothing is made and the project that would be is answered.
+         * @description Makes a video project from the chop of the song (chop it first; the prompts of the director are used when the pieces have them; a piece that shows a picture or a page and has none is asked of the director when the treatment is approved (`provider` and `model` choose the model), and only when there is no approved treatment is it made from the treatment's look with a warning). A piece of a new chop that kept its lines and moved its cuts so that it overlaps more than half of a piece of the chop before keeps that piece's prompts. A piece that needs more than one clip of the engine is ONE shot: the clips after the first go on from the one before (`depends_on`, the scene format) and only the first starts from the piece's picture. `yaml` is the project it is made like (output, defaults with the models, the resolution and the animation engine, look); its scenes, soundtrack and subtitles are replaced: the song is the soundtrack, the output has the chop's frame rate and every piece is one scene (or a few) of exactly the piece's frames. A `generated` piece (the default) is a picture from its image prompt animated from its video prompt: how many frames each clip is asked for comes from the grid and the frame rate of the project's animation engine (Wan, LTX-2.3, MiniMax-H3, AnimateDiff... or the `max_clip_seconds` given), a clip is only trimmed, never looped, and a piece longer than one clip is made of several that add up to its frames. A `picture` is the picture with a slow camera move, a `clip` a clip of the sources of the song's project (from `clip_start`, which must be long enough) and a `motion` a page of typography with the piece's lines (and only those: a motion piece with no lines writes no words of its own and no section name, at most the title of the song on the first or the last, and one that shows its lines has lyrics `none` unless it asks). The `outro` piece of a chop that kept its silent end is `black` unless it asks for another kind and never has lyrics. The lyrics are drawn over the finished video, per piece `none`, `subtitle` or `karaoke` (the project gets an ASS file in its sources and a `subtitles` block); a karaoke piece with lines the model did not sing as written is a subtitle, and says so in `warnings`. The pieces are cut exactly at their boundaries unless a `crossfade` is asked for (and then `warnings` says the cuts move). With `dry_run` nothing is made and the project that would be is answered. The `yaml` only has to name what it wants to change: an empty `output.file` of a video project is completed with `out/<id>.mp4` and the model files of its animation engine that it leaves empty (`defaults.animate`: `diffusion_model`, `llm`, `vae`, `audio_vae`, `connectors` for LTX-2.3; the first four for MiniMax-H3; Wan and AnimateDiff are not completed) with the ones installed on the machine; what the `yaml` writes itself always wins. Each thing completed is one line of `warnings`, `<field> was not set: <value>` (for example `defaults.animate.vae was not set: models/video/...`). An engine that is not installed and whose files the `yaml` does not name is a `422` that names the engine. An id that already exists is a `409`, answered before anything else.
          */
         post: {
             parameters: {
@@ -4136,12 +4215,19 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Opens a picture, video, song or 3D model and says how it was made, to make it again or use it as a dataset entry (creates nothing)
+         * Opens a picture, video, song, 3D model or ComfyUI workflow and says how it was made, to make it again or use it as a dataset entry (creates nothing)
          * @description Reads the recipe a file carries: the one Veritmo writes in every PNG and MP4 it makes (the `parameters` text, a `veritmo.dataset` entry and a `veritmo.recipe`),
          *     or the API graph ComfyUI leaves in its own pictures and videos (`prompt`), which is translated to a scene for the common cases (text to image, image to image,
          *     chains of LoRAs, Wan and LTX image to video) and lists what it could not translate in `report` (`differs`). The file is the body (`Content-Type: application/octet-stream`) or the
          *     `file` part of a `multipart/form-data` form, up to 512 MB; it is read by its content, not its name. PNG, WebP, MP4/MOV/WebM/MKV, MP3, WAV, FLAC, Ogg/Opus and GLB are opened (the
          *     others are `415`). A song, a 3D model, a graphic and a final video (made again from the recipes of its parts) are made again like a picture or a clip.
+         *
+         *     A **ComfyUI workflow saved as `.json`** (ComfyUI's *Save (API format)*: an object whose keys are node ids, each with a `class_type` and its `inputs`; the same graph that
+         *     is read from the `prompt` of its pictures, also when wrapped as `{"prompt": graph}` with the editor graph beside it as `workflow`) is opened too, by its content and
+         *     not its name or `Content-Type`, and answers the same shape (`source: comfyui`). A workflow in the editor format (`nodes` and `links`) cannot be made again (its widgets are by position, not by name): when it names models with an
+         *     address (`properties.models`, also inside its subgraphs) the answer is `200` with `kind: workflow`, `refused` saying why, no `again` or `dataset`, the `models` it names and
+         *     the `install` plan to download them (each under the licence of its model page, see `install`); when it names none it is `422` and says to save it again with *Save (API format)*; any other JSON (a dataset, a `scenes.yaml` written as JSON, a list) is `415` with a message that says what is accepted; a graph over
+         *     4 MiB is `422`.
          *
          *     The answer lists the `models` the file names with what this server has of each (`present`; `missing` with the catalog entry that can install it; `unknown`,
          *     not in the catalog; `licence`, whose licence nobody accepted here). `again` is a `scenes.yaml` with the same settings and seed, to create the project with
@@ -5350,7 +5436,14 @@ export interface paths {
             parameters: {
                 query?: {
                     project?: string;
+                    /** @description With no `offset`, `client` or `sort` it is the first runs, as it always was. With any of them it is the size of a page (1 to 500). */
                     limit?: number;
+                    /** @description Skips that many runs: asks for a page. `X-Total-Count` says how many runs match in all and `Link` where the other pages are. */
+                    offset?: number;
+                    /** @description Only the runs of those clients, comma separated: names, `embedded` (the dashboard of the server itself) or `unknown` (the API with no client given). */
+                    client?: string;
+                    /** @description `-created_at` (default, newest first) or `created_at` (oldest first). */
+                    sort?: string;
                     /** @description Only the runs of projects of those types: `video`, `images`, `music`, `models3d` or `animation` (the pieces of the music-motion mode, projects `api-mm-`), comma-separated; anything else is 400. Without it the list has every run, as before. */
                     mode?: string;
                 };
@@ -5360,9 +5453,11 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description List of runs. */
+                /** @description List of runs. With `offset`, `client` or `sort` the headers `X-Total-Count` and `Link` say how many runs match (hidden projects are not counted) and where the other pages are. */
                 200: {
                     headers: {
+                        "X-Total-Count": components["headers"]["XTotalCount"];
+                        Link: components["headers"]["Link"];
                         [name: string]: unknown;
                     };
                     content: {
@@ -9958,7 +10053,7 @@ export interface paths {
         };
         /**
          * Lists the parts of the catalog in pages
-         * @description The parts of the catalog (the ones that come with the program and the user's), each as `GET /api/music-motion/catalog` lists it. The scenes written for a piece are left out unless `scene=true` (only them) or `piece` is given (only those of that piece, which implies `scene=true`). A list that can be paged (see the parameters `limit`, `offset`, `sort` and `q`): it sorts by `name` (the default) or `updated_at` (the parts that come with the program have none), `q` is searched in the name and the description, and without any of the four it answers every part as the catalog does. `400` for a `source`, `scene` or `sort` that is not one of the values.
+         * @description The parts of the catalog (the ones that come with the program and the user's), each as `GET /api/music-motion/catalog` lists it. The scenes written for a piece are left out unless `scene=true` (only them) or `piece` is given (only those of that piece, which implies `scene=true`). A list that can be paged (see the parameters `limit`, `offset`, `sort` and `q`): it sorts by `name` (the default) or `updated_at` (the parts that come with the program have none), `q` is searched in the name and the description, and without any of the four it answers every part as the catalog does. `400` for a `source`, `scene`, `kind` or `sort` that is not one of the values.
          */
         get: {
             parameters: {
@@ -9969,6 +10064,8 @@ export interface paths {
                     scene?: "true" | "false";
                     /** @description The id of a piece: only the scenes written for it. */
                     piece?: string;
+                    /** @description `vector`: only the parts drawn in the vector editor, those whose fragment carries a `<script data-vector-model>`; it is applied before the page is cut, so `X-Total-Count` and the page count only them. The model inside is not validated here. */
+                    kind?: "vector";
                     /** @description A page of at most this many items (1 to 500). Without it, and without `offset`, `sort` and `q`, the list answers all its items as it always did. `offset` alone uses a limit of 100. The answer carries `X-Total-Count` and `Link`. */
                     limit?: components["parameters"]["ListLimit"];
                     /** @description How many items to skip (0 or more). Beyond the end the answer is an empty list with the total. */
@@ -10179,7 +10276,7 @@ export interface paths {
         };
         /**
          * Lists the part drafts, most recent first
-         * @description A draft is a new part written by the assistant from a sentence and, if given, an image. It is not in the catalog until it is approved. The list carries neither `manifest` nor `fragment` (they are in the read of one). `state` and `piece` (the drafts of the scenes written for that piece) narrow it, `q` is searched in the request and the name without regard to case, `sort` is `created_at` (newest first by default) or `name`, and `limit` and `offset` take a page; with none of `state`, `piece`, `q`, `sort`, `limit` and `offset` it answers every draft, as it always did. `400` for a value that is not valid.
+         * @description A draft is a new part written by the assistant from a sentence and, if given, an image. It is not in the catalog until it is approved. The list carries neither `manifest` nor `fragment` (they are in the read of one). `state`, `piece` (the drafts of the scenes written for that piece) and `kind` (`scene`: a draft written for a scene of a piece; `part`: a part of the catalog) narrow it, they combine, `q` is searched in the request and the name without regard to case, `sort` is `created_at` (newest first by default) or `name`, and `limit` and `offset` take a page; with none of `state`, `piece`, `kind`, `q`, `sort`, `limit` and `offset` it answers every draft, as it always did. `400` for a value that is not valid.
          */
         get: {
             parameters: {
@@ -10187,6 +10284,8 @@ export interface paths {
                     state?: "writing" | "ready" | "failed";
                     /** @description The id of a piece: only the drafts of the scenes written for it. */
                     piece?: string;
+                    /** @description `scene`: only the drafts written for a scene of a piece; `part`: only the drafts of a part of the catalog. */
+                    kind?: "scene" | "part";
                     /** @description A page of at most this many items (1 to 500). Without it, and without `offset`, `sort` and `q`, the list answers all its items as it always did. `offset` alone uses a limit of 100. The answer carries `X-Total-Count` and `Link`. */
                     limit?: components["parameters"]["ListLimit"];
                     /** @description How many items to skip (0 or more). Beyond the end the answer is an empty list with the total. */
@@ -10995,7 +11094,7 @@ export interface paths {
         };
         /**
          * The learnings, newest first
-         * @description `reference` (or `reference_id`, its old name) keeps the learnings of that reference and `state` the ones in that state. With any of them, or with `sort` (`created_at`), `limit` or `offset`, it is a filtered or paged list; with none it answers every learning.
+         * @description `reference` (or `reference_id`, its old name) keeps the learnings of that reference and `state` the ones in that state; `q` is searched, without regard to case, in the text a learning lists (why it failed, the names of the styles and part drafts it learned, what it discarded and what it skipped, with the reasons). With any of them, or with `sort` (`created_at`), `limit` or `offset`, it is a filtered or paged list; with none it answers every learning.
          */
         get: {
             parameters: {
@@ -11011,6 +11110,8 @@ export interface paths {
                     offset?: components["parameters"]["ListOffset"];
                     /** @description The field to sort by, with a `-` before it for descending order. Each list names the fields it accepts; any other is a 400 that names them. Without it the list keeps the order it has. */
                     sort?: components["parameters"]["ListSort"];
+                    /** @description A text searched, without regard to case, in the text fields the list names. It combines with the filters the list has. */
+                    q?: components["parameters"]["ListQuery"];
                 };
                 header?: never;
                 path?: never;
@@ -11218,13 +11319,21 @@ export interface paths {
         };
         /**
          * Lists the pieces, most recent first
-         * @description Summaries, without the script, the design or the song map (they are in `GET /api/music-motion/pieces/{id}`). A list that can be paged: `limit` and `offset` take a page, `sort` is `created_at` (newest first by default) or `title` (`-` before it for descending order), `q` is searched in the title without regard to case and `client` keeps the pieces of one client; they combine. With none of `limit`, `offset`, `sort` and `q` it answers every piece, as it always did. `400` for a parameter that is not valid.
+         * @description Summaries, without the script, the design or the song map (they are in `GET /api/music-motion/pieces/{id}`). A list that can be paged: `limit` and `offset` take a page, `sort` is `created_at` (newest first by default) or `title` (`-` before it for descending order), `q` is searched in the title without regard to case and `client` keeps the pieces of one client; they combine. With none of `limit`, `offset`, `sort` and `q` it answers every piece, as it always did. `project`, `track_id` and `variant` keep only the pieces made from one song (the videoclips of a song) and `state` (one or several of `draft`, `queued`, `running`, `done`, `failed`, comma separated) the pieces in those states; they combine with the others. The state of a piece is kept with it and updated when its run is queued, starts, succeeds, fails, is cancelled or is interrupted, when the server starts, when its storage is cleaned and each time the piece is read, so the state a piece answers is the one the filter uses; a video deleted by hand is seen at the next of those. `q` also matches the title the song had when the piece was made. `400` for a parameter that is not valid.
          */
         get: {
             parameters: {
                 query?: {
                     /** @description Only the pieces of this client. */
                     client?: string;
+                    /** @description Only the pieces made from a song of this music project. */
+                    project?: string;
+                    /** @description Only the pieces made from this track (the `source.track_id` of the piece). */
+                    track_id?: string;
+                    /** @description Only the pieces made from this version of the track, counted from 0 (the `v1` of a song is 0). Not a whole number from 0: `400`. */
+                    variant?: number;
+                    /** @description Only the pieces in these states, comma separated: `draft`, `queued`, `running`, `done`, `failed`. Any other: `400`. */
+                    state?: string;
                     /** @description A page of at most this many items (1 to 500). Without it, and without `offset`, `sort` and `q`, the list answers all its items as it always did. `offset` alone uses a limit of 100. The answer carries `X-Total-Count` and `Link`. */
                     limit?: components["parameters"]["ListLimit"];
                     /** @description How many items to skip (0 or more). Beyond the end the answer is an empty list with the total. */
@@ -11293,6 +11402,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/music-motion/pieces/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many pieces there are in each state
+         * @description The number of pieces in each state under the filters of the list except `state` (`client`, `project`, `track_id`, `variant` and `q`; `sort`, `limit` and `offset` are not read), so that a screen that pages the list counts its chips without reading pages. A piece whose state was never kept counts as a draft. Pieces that the server does not show (content for adults on a server that hides it) are not counted. `400` for a filter that is not valid.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    client?: string;
+                    project?: string;
+                    track_id?: string;
+                    variant?: number;
+                    /** @description Searched in the title of the piece and the title of its song. */
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The counts; `total` is the sum of the five. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicPieceCounts"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music-motion/pieces/{id}": {
         parameters: {
             query?: never;
@@ -11330,7 +11487,10 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Cancels and deletes a piece with its files and its run history */
+        /**
+         * Cancels and deletes a piece with its files and its run history
+         * @description When a run is drawing the piece it is cancelled first and then the piece is deleted. `409` when the run did not stop in time: try again.
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -13205,7 +13365,7 @@ export interface paths {
         put?: never;
         /**
          * Draws the piece
-         * @description Validates the script, writes the piece's project (one scene per script piece, with its page and its song map, and the song as the soundtrack), launches its run on the usual queue and answers `202` with the run identifier and the time forecast. Scenes whose piece has not changed come from the cache. `409` if it is already being drawn; `503` if there is no Chrome or Chromium.
+         * @description Validates the script, writes the piece's project (one scene per script piece, with its page and its song map, and the song as the soundtrack), launches its run on the usual queue and answers `202` with the run identifier and the time forecast. Scenes whose piece has not changed come from the cache. `409` if it is already being drawn, or with `reason: piece_song_missing` when the song file of the piece is no longer in its folder (make the piece again from the song in the library); `503` if there is no Chrome or Chromium.
          */
         post: {
             parameters: {
@@ -13259,7 +13419,7 @@ export interface paths {
         put?: never;
         /**
          * Hears when each word of the piece's song is sung
-         * @description Reads the song with Whisper word by word (on the CPU: about a third of the song's duration; the time of each word is the one Whisper computes for its tokens, with the confidence it has in it) and rebuilds the song map: each word of the written lyrics carries the time at which it is heard (the lyrics do not change: what is heard only sets the times; a word that Whisper hears differently or does not hear takes a time between its neighbours, inside the time where the voice is heard when the voice was separated), the verses keep their number and each section starts where its first word is sung; a heard word that starts within 60 ms of a beat is moved onto it. `song_map.words_estimated` becomes `false` and `song_map.words_source` says `heard` or, with the voice separated first, `heard-voice`. With the voice separator installed the voice is separated first (`separate`, `auto` by default: see `MusicSeparate`), and a kept stem is reused. If the user did not edit the script, it is rebuilt with the fixed rule; if they edited it, it is kept and `script_warning` says how many of its pieces end up more than a second from a boundary of the new sections. It does not change the design, the level, the style or the frames. Without words heard it returns the piece as it was, with `words_note`. `409` if a run is in progress (also the piece's own: Whisper and the separator need memory), `503` with the reason if Whisper is not installed or does not fit in memory (or, with `separate: true`, the separator), `404` if the piece does not exist, `422` for a `separate` that is not valid.
+         * @description Reads the song with Whisper word by word (on the CPU: about a third of the song's duration; the time of each word is the one Whisper computes for its tokens, with the confidence it has in it) and rebuilds the song map: each word of the written lyrics carries the time at which it is heard (the lyrics do not change: what is heard only sets the times; a word that Whisper hears differently or does not hear takes a time between its neighbours, inside the time where the voice is heard when the voice was separated), the verses keep their number and each section starts where its first word is sung; a heard word that starts within 60 ms of a beat is moved onto it. `song_map.words_estimated` becomes `false` and `song_map.words_source` says `heard` or, with the voice separated first, `heard-voice`. With the voice separator installed the voice is separated first (`separate`, `auto` by default: see `MusicSeparate`), and a kept stem is reused. If the user did not edit the script, it is rebuilt with the fixed rule; if they edited it, it is kept and `script_warning` says how many of its pieces end up more than a second from a boundary of the new sections. It does not change the design, the level, the style or the frames. Without words heard it returns the piece as it was, with `words_note`. `409` if a run is in progress (also the piece's own: Whisper and the separator need memory), or with `reason: piece_song_missing` when the song file of the piece is no longer in its folder (an old piece whose folder was emptied: delete it, or make it again from the song in the library; the message says it in words and a client should recognise it by the `reason`), `503` with the reason if Whisper is not installed or does not fit in memory (or, with `separate: true`, the separator), `404` if the piece does not exist, `422` for a `separate` that is not valid.
          */
         post: {
             parameters: {
@@ -13596,6 +13756,68 @@ export interface paths {
                         "application/json": components["schemas"]["VideoEditOptions"];
                     };
                 };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The generations and the video edits in one list, most recent first
+         * @description One list, in one order, of what was made with video: the generations (`GET /api/generations`) and the video edits (`GET /api/video-edits`) together, newest first by `created_at` (the only sort), so that a screen pages, searches and filters it without reading two lists and merging them. Each item is the body its own route answers for it plus `kind` (`generation` or `video_edit`). `kind` keeps one of them, `client` keeps the calls of those clients and `q` is searched, without regard to case, in the prompt or the instruction each one was made from. `X-Total-Count` counts both kinds under the filters. What the server does not show (content for adults on a server that hides it) is left out and not counted. With no parameter it answers every record. `400` for a value that is not valid.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only this kind: `generation` or `video_edit`. Any other: `400`. */
+                    kind?: "generation" | "video_edit";
+                    /** @description Only the calls made by these clients (comma separated: names, `embedded` or `unknown`). */
+                    client?: string;
+                    /** @description Searched, without regard to case, in the prompt of a generation and the instruction of an edit. */
+                    q?: string;
+                    /** @description A page of at most this many items (1 to 500). Without it, and without `offset`, `sort` and `q`, the list answers all its items as it always did. `offset` alone uses a limit of 100. The answer carries `X-Total-Count` and `Link`. */
+                    limit?: components["parameters"]["ListLimit"];
+                    /** @description How many items to skip (0 or more). Beyond the end the answer is an empty list with the total. */
+                    offset?: components["parameters"]["ListOffset"];
+                    /** @description `created_at` (newest first by default); a `-` before it reverses the order. */
+                    sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The records. The headers `X-Total-Count` and `Link` say how many there are and where the other pages are. */
+                200: {
+                    headers: {
+                        "X-Total-Count": components["headers"]["XTotalCount"];
+                        Link: components["headers"]["Link"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": ((components["schemas"]["Generation"] & {
+                            /** @enum {string} */
+                            kind: "generation";
+                        }) | (components["schemas"]["VideoEdit"] & {
+                            /** @enum {string} */
+                            kind: "video_edit";
+                        }))[];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
             };
         };
@@ -15925,7 +16147,7 @@ export interface paths {
          *     tokens in, cached and out (characters / 4, marked `estimated`, when a provider reports none), the time, the result and the project and job it belongs to.
          *     A local call costs 0; a remote one costs what the provider says it did (OpenRouter) or what the dated price table gives for its model
          *     (`PUT /api/usage/prices` sets prices), and a remote model without a price has `cost_usd: null` and is listed in `without_price`. `compression` is what
-         *     the optional text compression service shrank when it is on: the tokens saved and, for the calls that went to a paid model, the money saved at that model's input price. A server that
+         *     it shrank: the tokens saved and, for the calls that went to a paid model, the money saved at that model's input price. A server that
          *     hides adult content leaves out the calls of the projects it hides.
          */
         get: {
@@ -16084,11 +16306,23 @@ export interface paths {
         };
         /**
          * The prices the cost of a remote call is computed with
-         * @description USD per million tokens. `defaults` is the table that ships with the program (dated `as_of`: check it against the provider's page), `overrides` what the person set and `effective` what is used.
+         * @description With any of `limit`, `offset`, `sort` and `q`, `effective` is a page of the table in use (`X-Total-Count` and `Link` say how many match and where
+         *     the other pages are), `defaults` is not repeated (it is empty: ask with no parameters for the shipped table) and `overrides`, the person's own, come
+         *     whole. With none of them the answer is the whole view, as it always was.
+         *     USD per million tokens. `defaults` is the table that ships with the program (dated `as_of`: check it against the provider's page), `overrides` what the person set and `effective` what is used.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description A page of at most this many items (1 to 500). Without it, and without `offset`, `sort` and `q`, the list answers all its items as it always did. `offset` alone uses a limit of 100. The answer carries `X-Total-Count` and `Link`. */
+                    limit?: components["parameters"]["ListLimit"];
+                    /** @description How many items to skip (0 or more). Beyond the end the answer is an empty list with the total. */
+                    offset?: components["parameters"]["ListOffset"];
+                    /** @description `model` (default) or `provider`, with `-` before it for descending order. */
+                    sort?: string;
+                    /** @description Searched in the model and the provider, without regard to case. */
+                    q?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -16098,6 +16332,8 @@ export interface paths {
                 /** @description The prices. */
                 200: {
                     headers: {
+                        "X-Total-Count": components["headers"]["XTotalCount"];
+                        Link: components["headers"]["Link"];
                         [name: string]: unknown;
                     };
                     content: {
@@ -16268,9 +16504,14 @@ export interface components {
                     url?: string;
                     convert?: string;
                 }[];
-                /** @description The licence to accept first. */
+                /** @description The licence to accept first (a file outside the catalog: `hf:<owner/repo>` of its model page, or `outside:<host>` for a host whose licence cannot be read). */
                 licence?: string;
-                /** @description The account (huggingface, civitai) whose key it needs. */
+                /** @description The licence a file outside the catalog is published under, as its model page says; shown even when nothing has to be accepted (Apache, MIT…). */
+                licence_name?: string;
+                licence_url?: string;
+                /** @description What the file is for in the workflow that named it (lora, vae, text_encoder, diffusion_model…). */
+                role?: string;
+                /** @description The account (huggingface, civitai) whose key it needs; a model Hugging Face gates needs the key of an account that agreed to its terms. */
                 token?: string;
                 /** @description The files of the recipe it gives. */
                 for?: string[];
@@ -18621,6 +18862,23 @@ export interface components {
             /** @description What the proposal did not use of what it was given: a reference with no rhythm sheet (analysed before shots existed: run its breakdown) or one that is no longer in the library. */
             notes?: string[];
         };
+        /** @description A track of the library with the versions of it that match the filters (`GET /api/library/songs?group=track`). */
+        LibraryTrack: {
+            project: string;
+            track_id: string;
+            /** @description The title of the first version in the list. */
+            title: string;
+            versions: components["schemas"]["LibrarySong"][];
+        };
+        MusicPieceCounts: {
+            draft: number;
+            queued: number;
+            running: number;
+            done: number;
+            failed: number;
+            /** @description The sum of the five. */
+            total: number;
+        };
         MusicRenderAnswer: {
             run_id: string;
             estimate: components["schemas"]["MusicEstimate"];
@@ -18691,6 +18949,8 @@ export interface components {
             /** @description Whether it accepts `negative_prompt`. */
             negative_prompt: boolean;
             max_variants: number;
+            /** @description The model can draw a picture from a text alone, with no picture to start from (the reference pictures of a videoclip's cast, `POST .../chop/cast/{name}/reference` with `model`). True for every model today, the editing ones included (measured with Ideogram 4.6, FLUX.1 Kontext and Qwen-Image-Edit); a list should offer only those that have it. */
+            text_to_image: boolean;
             default: boolean;
             /** @description The model is not used for anything labelled `adult` (Krea 2 and its fine-tunes, Ideogram 4.6): its licence or usage policy forbids it. Present and true only for those; the same flag is in the catalog entry. */
             no_adult?: boolean;
@@ -19038,6 +19298,11 @@ export interface components {
              * @description Bytes (the sum of its files, for an adapter folder).
              */
             size: number;
+            /** @description Where the file came from when Veritmo recorded it: `comfyui` for a model downloaded from the address a ComfyUI workflow named. Omitted for any other file. */
+            origin?: string;
+            /** @description The licence a model with an `origin` is published under, as read when it was downloaded. */
+            licence?: string;
+            licence_url?: string;
             /** @description The speakers of a Piper voice that has several (omitted on the usual single-speaker one). */
             speakers?: {
                 id: number;
@@ -19195,6 +19460,8 @@ export interface components {
                 /** @description What to type to open the page of the install, for example `veritmo setup --dir '/home/me/Veritmo'`. */
                 command: string;
                 can_open: boolean;
+                /** @description The install was made as the server only: it serves no dashboard and opens on its management page (`/setup/`). Absent when it is not. */
+                server_only?: boolean;
             };
             /** @description Whether a spoken request can be transcribed here and, if not, why. */
             dictation: {

@@ -16,6 +16,7 @@
     <mat-icon>deployed_code</mat-icon>
     <ng-container i18n="@@m3p.run">Make the models</ng-container>
   </button>
+  <app-project-menu moActions [projectId]="store.projectId()" />
 </mo-page-header>
 
 @if (store.loading()) {
@@ -165,7 +166,7 @@
                 <span i18n="@@m3p.adult">For people of 18 or older</span>
               }
             </p>
-            <a mat-stroked-button [href]="download(item.line.file)" [attr.download]="item.line.name + '.glb'" data-testid="made-download">
+            <a mat-stroked-button appSaveLink [href]="download(item.line.file)" [attr.download]="item.line.name + '.glb'" data-testid="made-download">
               <mat-icon>download</mat-icon>
               <ng-container i18n="@@m3p.download">Download the .glb</ng-container>
             </a>

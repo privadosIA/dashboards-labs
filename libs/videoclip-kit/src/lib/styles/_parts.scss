@@ -31,6 +31,13 @@
       background: var(--lab-accent);
       color: var(--lab-on-accent);
     }
+
+    // The small button of a dense window (a row of lines, a tool): the compact control height and the meta size.
+    &--small {
+      min-height: calc(var(--lab-control-h, 2.5rem) * 0.8);
+      padding: 0 var(--lab-space-3);
+      font-size: var(--lab-fs-meta);
+    }
   }
 
   .vc-note {

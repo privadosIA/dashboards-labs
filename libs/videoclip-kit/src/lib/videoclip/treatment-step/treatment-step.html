@@ -36,7 +36,7 @@
         @for (r of rows(); track r.key) {
           <div class="member vc-card" data-testid="cast-row">
             <dynamic-form [schema]="memberSchema" [model]="r.model" (modelChange)="changeMember(r.key, $event)" [showDefaultActions]="false" />
-            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-remove" (click)="removeMember(r.key)">{{ t.treatment.removeMember }}</button>
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-remove" [labConfirmDelete]="removeRequest(r)" (confirmed)="removeMember(r.key)">{{ t.treatment.removeMember }}</button>
           </div>
         }
       </div>

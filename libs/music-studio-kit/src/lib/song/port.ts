@@ -1,3 +1,4 @@
+import type { PageResult } from '@lab/paged-list';
 import type { Observable } from 'rxjs';
 
 import type { ListenOptions, Recognizer } from './listen';
@@ -75,6 +76,10 @@ export interface SongPort {
   generate(request: SongRequest): Observable<Song>;
   /** The songs, newest first; emits again whenever one is added, changes or goes away. */
   songs(): Observable<readonly Song[]>;
+  /** One page of the songs, newest first: the server pages the history. A song that is not a song (a run of another kind) is left out of the page, so a page may hold fewer than asked. */
+  songsPage(query: { limit: number; offset: number }): Observable<PageResult<Song>>;
+  /** Says that the list changed by what this port did (a song asked for, cancelled or removed): a page on screen is read again. */
+  readonly changes?: Observable<void>;
   /** Each change of one song, starting with its current state, until it finishes. Removing the song ends it. */
   follow(id: string): Observable<Song>;
   /** Stops a song that is queued or running; it ends as cancelled. */

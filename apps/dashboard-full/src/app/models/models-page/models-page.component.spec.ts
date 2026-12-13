@@ -1,4 +1,5 @@
 import { EnginesStore } from '../../core/engines.store';
+import { ConfirmService } from '@lab/confirm-ui';
 import { fakeEngines } from '../../core/engines.fake';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -976,15 +977,14 @@ describe('ModelsPageComponent', () => {
   });
 
   describe('deletion', () => {
-    const confirmWith = (answer: boolean) =>
-      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(answer) } as never);
+    const confirmWith = (answer: boolean) => vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue({ confirmed: answer, option: false });
 
     it('asks for confirmation naming the file, then deletes and refreshes', async () => {
       await open({ models: [{ name: 'm.safetensors', size: 10 }] });
       const spy = confirmWith(true);
       (root().querySelector('.item button') as HTMLButtonElement).click();
       const del = await vi.waitFor(() => http.expectOne('/api/assets/model/m.safetensors'));
-      expect(JSON.stringify(spy.mock.calls[0][1])).toContain('m.safetensors');
+      expect(JSON.stringify(spy.mock.calls[0][0])).toContain('m.safetensors');
       del.flush(null, { status: 204, statusText: 'No Content' });
       await vi.waitFor(() => http.expectOne('/api/assets').flush({ kinds: kinds() }));
       http.expectOne('/api/assets/catalog').flush({ entries: catalog() });
@@ -1082,8 +1082,7 @@ describe('ModelsPageComponent', () => {
         (q(`[data-testid=key-expand-${svc}]`) as HTMLButtonElement).click();
         await settle();
       };
-      const confirmRemove = (answer: boolean) =>
-        vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(answer) } as never);
+      const confirmRemove = (answer: boolean) => vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue({ confirmed: answer, option: false });
 
       it('the public edition also offers the Civitai key and the Civitai source', async () => {
         await open({ tokens: NEITHER, edition: 'public' });
@@ -1191,7 +1190,7 @@ describe('ModelsPageComponent', () => {
         const spy = confirmRemove(false);
         (q('[data-testid=key-remove-huggingface]') as HTMLButtonElement).click();
         await settle();
-        const data = (spy.mock.calls[0][1] as { data: { message: string } }).data;
+        const data = { message: (spy.mock.calls[0][0] as { detail: string }).detail };
         expect(data.message).toContain('Otras herramientas de Hugging Face');
       });
 

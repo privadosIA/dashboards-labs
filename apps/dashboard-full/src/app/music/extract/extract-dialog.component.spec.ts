@@ -195,6 +195,43 @@ describe('ExtractDialogComponent', () => {
     expect(close).toHaveBeenCalledWith(true);
   });
 
+  it('says the language detected with its confidence and uses it when it is clear', async () => {
+    await open();
+    api['transcribeSource'].mockReturnValue(of({ ...HEARD, language_confidence: 0.99 }));
+    await click('[data-testid="extract-start"]');
+    expect(q('[data-testid="detected-sentence"]')!.textContent).toContain('Idioma detectado: Español (confianza alta)');
+    expect(q('[data-testid="detected-unclear"]')).toBeNull();
+    expect(el().textContent).not.toContain('Detectado por Whisper');
+    await click('[data-testid="extract-apply"]');
+    expect(track()).toMatchObject({ vocal_language: 'es' });
+  });
+
+  it('keeps a clear language that is not in the list, shows its code and applies it', async () => {
+    await open();
+    api['transcribeSource'].mockReturnValue(of({ ...HEARD, language: 'ca', language_confidence: 0.97 }));
+    await click('[data-testid="extract-start"]');
+    expect(q('[data-testid="detected-sentence"]')!.textContent).toContain('ca');
+    expect(q('[data-testid="extract-language-found"]')!.textContent).toContain('ca');
+    await click('[data-testid="extract-apply"]');
+    expect(track()).toMatchObject({ vocal_language: 'ca' });
+  });
+
+  it('when it is not clear which language is sung says so, offers the candidates, leaves the language alone until one is chosen and then applies it', async () => {
+    await open();
+    api['transcribeSource'].mockReturnValue(of({ ...HEARD, language_confidence: 0.9, language_candidates: [{ language: 'es', share: 0.682 }, { language: 'en', share: 0.318 }] }));
+    await click('[data-testid="extract-start"]');
+    expect(q('[data-testid="detected-unclear"]')!.textContent).toContain('No está claro');
+    expect(q('[data-testid="detected-candidate-es"]')!.textContent).toContain('Español, 68 %');
+    expect(q('[data-testid="detected-candidate-en"]')!.textContent).toContain('English, 32 %');
+    expect(q('[data-testid="extract-language-found"]')!.textContent).toContain('no cambiarlo');
+    expect(api['assistSong'].mock.calls[0][0]).not.toHaveProperty('language');
+    await click('[data-testid="detected-candidate-en"]');
+    expect(q('[data-testid="detected-unclear"]')).toBeNull();
+    expect(q('[data-testid="extract-language-found"]')!.textContent).toContain('English');
+    await click('[data-testid="extract-apply"]');
+    expect(track()).toMatchObject({ vocal_language: 'en' });
+  });
+
   it('what the user edits in the proposal is what is applied, and the tempo can be switched to its double', async () => {
     await open();
     await click('[data-testid="extract-start"]');

@@ -4,9 +4,9 @@
   <p class="error" role="alert" data-testid="songs-error">{{ t.songs.actionFailed }}</p>
 }
 
-@if (songs(); as list) {
-  @if (list.length) {
-    <lab-paged-list listId="studio-songs" [sticky]="true" [pageSizeOptions]="[5, 10, 20, 100]" [initialSize]="5" [data]="list" [lang]="lang">
+@if (pager.loaded()) {
+  @if (pager.total() > 0) {
+    <lab-paged-list listId="studio-songs" [sticky]="true" [pageSizeOptions]="[5, 10, 20, 100]" [initialSize]="5" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang">
       <ng-template let-page>
         <ul class="list" data-testid="songs">
           @for (song of page; track song.id) {

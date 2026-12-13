@@ -196,3 +196,27 @@ test('a motion that cannot be added is refused with a reason and not kept', asyn
     m.stop();
   }
 });
+
+test('the video history lists the generations and the video edits in one list, newest first, filtered by kind, client and text, with the total of both', async () => {
+  const m = await start();
+  try {
+    const edit = await (await m.form('/api/video-edits', { tool: 'scale', settings: { factor: 2 }, client: 'dashboard-full' }, { video: 'a.mp4' })).json();
+    const generated = await (
+      await fetch(`${m.base}/api/generations`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: 'A quiet harbour at dawn', option: 'wan-low', duration: 5, aspect_ratio: '16:9', client: 'other-client' }) })
+    ).json();
+    const all = await m.get('/api/video/history');
+    assert.equal(all.status, 200);
+    const body = await all.json();
+    fits('/api/video/history', 'get', 200, body);
+    assert.deepEqual(body.map((i) => [i.id, i.kind]), [[generated.id, 'generation'], [edit.id, 'video_edit']]);
+    const page = await m.get('/api/video/history?limit=1&offset=1');
+    assert.equal(page.headers.get('x-total-count'), '2');
+    assert.deepEqual((await page.json()).map((i) => i.id), [edit.id]);
+    assert.deepEqual((await (await m.get('/api/video/history?kind=generation')).json()).map((i) => i.id), [generated.id]);
+    assert.deepEqual((await (await m.get('/api/video/history?client=dashboard-full')).json()).map((i) => i.id), [edit.id]);
+    assert.deepEqual((await (await m.get('/api/video/history?q=HARBOUR')).json()).map((i) => i.id), [generated.id]);
+    assert.equal((await m.get('/api/video/history?kind=other')).status, 400);
+  } finally {
+    m.stop();
+  }
+});

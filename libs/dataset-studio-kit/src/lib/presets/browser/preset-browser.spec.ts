@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 
 import { DATASET_STUDIO_OPTIONS } from '../../core/options';
@@ -93,6 +94,7 @@ describe('PresetBrowser', () => {
     q(el, `pin-${mine.id}`)!.click();
     expect(browser.pinned().map((p) => p.id)).toEqual([mine.id]);
     q(el, `delete-${mine.id}`)!.click();
+    await answerConfirm('yes');
     await settle(fixture);
     expect(q(el, `preset-${mine.id}`)).toBeNull();
     expect(browser.pinned()).toEqual([]);

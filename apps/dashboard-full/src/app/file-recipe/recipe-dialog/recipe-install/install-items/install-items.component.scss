@@ -35,6 +35,22 @@
   flex-basis: 100%;
 }
 
+.item__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lab-space-1);
+
+  mat-icon {
+    font-size: var(--lab-fs-meta);
+    width: var(--lab-fs-meta);
+    height: var(--lab-fs-meta);
+  }
+}
+
+.item__link {
+  color: var(--lab-accent);
+}
+
 .present,
 .disk,
 .verdict,

@@ -1,6 +1,17 @@
 .recipe {
   display: grid;
+  // Sections apart: the prompt, the models, what it needs, the notes and the actions each stand on their own.
+  gap: var(--lab-space-5);
+}
+
+.recipe__block {
+  display: grid;
   gap: var(--lab-space-3);
+}
+
+// A child that draws nothing (the notes of a clean file) would still take its place in the grid and double the gap around it.
+.recipe > :empty {
+  display: none;
 }
 
 .recipe__file {

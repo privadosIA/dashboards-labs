@@ -20,7 +20,7 @@ function providers(port: Partial<AnimationPort>) {
 
 describe('musicMotionRoutes', () => {
   it('opens the songs at the root of the host and links from there to the pieces', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter(musicMotionRoutes()), ...providers({ songs: () => new Subject(), pieces: () => of([]) })] });
+    TestBed.configureTestingModule({ providers: [provideRouter(musicMotionRoutes()), ...providers({ songs: () => new Subject(), pieces: () => of([]), piecesPage: () => of({ items: [], total: 0 }), songsPage: () => of({ items: [], total: 0 }), piecesCounts: () => of({ draft: 0, queued: 0, running: 0, done: 0, failed: 0, total: 0 }) })] });
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/');
     expect(TestBed.inject(Router).url).toBe('/songs');
@@ -33,7 +33,7 @@ describe('musicMotionRoutes', () => {
 
   it('works under a section of the host, and its links keep the section', async () => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'animation', children: musicMotionRoutes({ base: '/animation' }) }]), ...providers({ songs: () => new Subject(), pieces: () => of([]) })],
+      providers: [provideRouter([{ path: 'animation', children: musicMotionRoutes({ base: '/animation' }) }]), ...providers({ songs: () => new Subject(), pieces: () => of([]), piecesPage: () => of({ items: [], total: 0 }), songsPage: () => of({ items: [], total: 0 }), piecesCounts: () => of({ draft: 0, queued: 0, running: 0, done: 0, failed: 0, total: 0 }) })],
     });
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/animation/pieces');
@@ -46,6 +46,9 @@ describe('musicMotionRoutes', () => {
   it('opens the library, a new item of a kind and an item to change, each under the section of the host', async () => {
     const port = {
       libraryItems: () => of([]),
+      libraryPage: () => of({ items: [], total: 0 }),
+      songsPage: () => of({ items: [], total: 0 }),
+      piecesCounts: () => of({ draft: 0, queued: 0, running: 0, done: 0, failed: 0, total: 0 }),
       libraryItem: () => of({ version: 1, name: 'fox', description: '', source: 'user' as const, poses: ['idle'], expressions: ['happy'], width: 1, height: 1, anchor: { x: 0.5, y: 1 }, defaultPose: 'idle', defaultExpression: 'happy', drawings: { idle: '<svg/>' } }),
     };
     TestBed.configureTestingModule({

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -12,7 +13,7 @@ import type { ModelPack } from '../../port';
 @Component({
   selector: 'lab-pack-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, AutoAnimateDirective],
+  imports: [ConfirmDelete, MatButtonModule, MatIconModule, MatProgressBarModule, AutoAnimateDirective],
   templateUrl: './pack-card.html',
   styleUrl: './pack-card.scss',
 })
@@ -28,7 +29,6 @@ export class PackCard {
 
   protected readonly t = textsFor(inject(LanguageService).lang).packs;
   protected readonly states = textsFor(inject(LanguageService).lang).state;
-  protected readonly confirming = signal(false);
   /** The server says `total: 0` until it knows the size of the download: nothing to measure yet. */
   protected readonly known = computed(() => (this.pack().progress?.total ?? 0) > 0);
   protected readonly percent = computed(() => {
@@ -44,12 +44,8 @@ export class PackCard {
     }
   });
 
-  protected ask(): void {
-    this.confirming.set(true);
-  }
-
-  protected confirm(): void {
-    this.confirming.set(false);
-    this.remove.emit();
+  /** What the shared confirmation asks before a pack is removed from the library. */
+  protected removeRequest(): ConfirmRequest {
+    return { thing: this.pack().name, noun: this.t.removeNoun, kept: [this.t.removeKept] };
   }
 }

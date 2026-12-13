@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked, viewChildren } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { NgTemplateOutlet } from '@angular/common';
 import { ConditionEvaluatorService, DynamicFormComponent, ValidatorRegistryService } from '@core/dynamic-forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -59,7 +60,7 @@ import { SCENE_VALIDATORS, sceneRuleState } from './dynamic/validations';
 @Component({
   selector: 'app-scene-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [ConfirmDelete, 
     DynamicFormComponent,
     NgTemplateOutlet,
     SlotDirective,
@@ -347,6 +348,10 @@ export class SceneFormComponent implements OnInit {
     const look = this.scene()?.look ?? { grain: 0, white_balance: 'neutral' };
     this.patch({ look: { ...look, white_balance: wb } });
   }
+
+  protected removeOverlayRequest(): ConfirmRequest {
+    return { thing: $localize`:@@scene.overlayThing:the overlay`, confirmLabel: $localize`:@@scene.overlayRemoveConfirm:Remove the overlay` };
+  }
 }
 
 /** What a scene records as the descriptor: the model alone for the built-in Ollama, `provider:model` for any other. */
@@ -359,4 +364,5 @@ function mergeOverrides(placeholders: Record<string, string>, limits: Record<str
   const out: Record<string, FieldOverride> = {};
   for (const [k, v] of Object.entries(limits)) out[k] = { ...v, ...(placeholders[k] !== undefined ? { placeholder: placeholders[k] } : {}) };
   return out;
+
 }

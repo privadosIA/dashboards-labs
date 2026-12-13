@@ -134,20 +134,6 @@
       "key": "model",
       "type": "text",
       "label": "Modelo (vacío: el del proveedor)"
-    },
-    {
-      "key": "yaml",
-      "type": "textarea",
-      "label": "El proyecto con el que se hace (YAML)",
-      "props": {
-        "rows": 8
-      },
-      "validation": {
-        "required": true,
-        "messages": {
-          "required": "El proyecto base no puede estar vacío."
-        }
-      }
     }
   ]
 }

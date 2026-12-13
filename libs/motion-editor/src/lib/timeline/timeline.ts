@@ -208,6 +208,12 @@ export class MotionTimeline {
         moving: !pending && moving?.index === index,
       }));
   });
+  /** How many words are in view but too narrow to be drawn at this zoom: with none drawn, the lane says so instead of looking empty. */
+  protected readonly narrowWords = computed(() => {
+    const { from, to } = this.range();
+    const scale = this.scale();
+    return this.songMap().words.filter((word) => word.end >= from && word.start <= to && scale.widthOf(word.end - word.start) < MIN_WORD_PX).length;
+  });
   protected readonly bars = computed(() => {
     const m = this.songMap();
     return barBeats(m.beats, m.beatBase, this.range().from, this.range().to).map((i) => m.beats[i]);

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -11,7 +12,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { ApiErrorBody, ProviderInfo, ProviderInput, ProviderTestResult } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { PanelComponent } from '../../shared/panel/panel.component';
 import { AvailabilityStore } from '../../core/availability.store';
 
@@ -49,6 +50,7 @@ const EMPTY: Form = { editing: null, name: '', type: 'openai', base_url: '', tex
 export class ProvidersCardComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly availability = inject(AvailabilityStore);
 
   /** Emits when a provider was added, edited or deleted, so other cards re-read the list. */
@@ -148,7 +150,7 @@ export class ProvidersCardComponent implements OnInit {
 
   protected async remove(p: ProviderInfo): Promise<void> {
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@providers.deleteTitle:Delete provider`,
         message: $localize`:@@providers.deleteMessage:The provider ${p.name}:name: and its saved key, if any, are deleted. Nothing is deleted on the other side.`,
         confirmLabel: $localize`:@@providers.deleteConfirm:Delete provider`,

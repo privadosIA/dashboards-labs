@@ -1,10 +1,21 @@
 <h2 class="title">{{ t.history.title }}</h2>
-@if (items().length === 0) {
+@if (pager.loaded() && pager.total() === 0 && !narrowing()) {
   <div class="empty">
     <p>{{ t.history.empty }}</p>
   </div>
 } @else {
-  <lab-paged-list listId="video-history" [sticky]="true" [pageSizeOptions]="[5, 10, 20, 100]" [initialSize]="5" [data]="items()" [lang]="lang">
+  <div class="tools">
+    <div class="kinds" role="group" [attr.aria-label]="t.history.kind.label" data-testid="history-kinds">
+      @for (k of kinds; track k) {
+        <button type="button" class="kind" [class.kind--on]="kind() === k" [attr.aria-pressed]="kind() === k" [attr.data-testid]="'history-kind-' + k" (click)="choose(k)">{{ t.history.kind[k] }}</button>
+      }
+    </div>
+    <input class="search" type="search" [value]="pager.search()" (input)="pager.setSearch($any($event.target).value)" [attr.aria-label]="t.history.search" [placeholder]="t.history.search" data-testid="history-search" />
+  </div>
+  @if (pager.loaded() && pager.total() === 0) {
+    <p class="empty" role="status" data-testid="history-no-match">{{ t.history.noMatch }}</p>
+  }
+  <lab-paged-list listId="video-history" [sticky]="true" [pageSizeOptions]="[5, 10, 20, 100]" [initialSize]="5" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang">
     <ng-template let-page>
       <ul>
         @for (item of typed(page); track item.id) {

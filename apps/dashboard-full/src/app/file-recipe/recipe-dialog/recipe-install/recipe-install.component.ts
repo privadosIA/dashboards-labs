@@ -57,6 +57,10 @@ export class RecipeInstallComponent {
   protected readonly someFailed = signal(false);
 
   protected readonly key = itemKey;
+  /** The server could not read the licence: its terms have only the id as their name (or none at all). */
+  protected unreadable(licence: ImportInstallLicence): boolean {
+    return !licence.terms?.name || licence.terms.name === licence.id;
+  }
   protected readonly outside = computed<ImportInstallItem[]>(() => this.plan().install.filter(needsConfirm));
   protected readonly urls = urlsOf;
   protected readonly installable = computed(() => canInstall(this.plan()));

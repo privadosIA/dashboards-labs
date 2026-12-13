@@ -50,7 +50,7 @@
             <label [for]="'p-' + f.property">{{ t.properties[f.property] }}</label>
             @if (parametrised(f.property)) {
               <span class="badge" data-testid="is-parameter">{{ t.props.isParameter }}</span>
-              <button type="button" class="link" [attr.data-testid]="'remove-param-' + f.property" (click)="removeParam($any(f.property))">{{ t.props.removeParameter }}</button>
+              <button type="button" class="link" [attr.data-testid]="'remove-param-' + f.property" [labConfirmDelete]="paramAsk($any(f.property))" (confirmed)="removeParam($any(f.property))">{{ t.props.removeParameter }}</button>
             } @else {
               <input
                 type="number"
@@ -250,7 +250,7 @@
             <label [for]="'p-' + property + '-mode'">{{ t.properties[property] }}</label>
             @if (parametrised(property)) {
               <span class="badge" data-testid="is-parameter">{{ t.props.isParameter }}</span>
-              <button type="button" class="link" [attr.data-testid]="'remove-param-' + property" (click)="removeParam(property)">{{ t.props.removeParameter }}</button>
+              <button type="button" class="link" [attr.data-testid]="'remove-param-' + property" [labConfirmDelete]="paramAsk(property)" (confirmed)="removeParam(property)">{{ t.props.removeParameter }}</button>
             } @else {
               <select [id]="'p-' + property + '-mode'" [attr.data-testid]="'mode-' + property" [disabled]="animated(property)" (change)="setMode(property, $event)">
                 <option value="keep" [selected]="mode(property) === 'keep'">{{ t.props.paintKeep }}</option>
@@ -314,7 +314,7 @@
           <span class="label">{{ t.props.text }}</span>
           @if (textParam(); as param) {
             <span class="badge" data-testid="is-parameter-text">{{ t.props.isParameter }}</span>
-            <button type="button" class="link" data-testid="remove-param-text" (click)="removeTextParam(param.name)">{{ t.props.removeParameter }}</button>
+            <button type="button" class="link" data-testid="remove-param-text" [labConfirmDelete]="textParamAsk(param.name)" (confirmed)="removeTextParam(param.name)">{{ t.props.removeParameter }}</button>
           } @else {
             <button type="button" class="link" data-testid="param-text" (click)="openParam('text')">{{ t.props.parameter }}</button>
           }

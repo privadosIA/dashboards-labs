@@ -6,37 +6,42 @@ export type StepState = 'done' | 'todo' | 'waiting' | 'optional';
 export interface StepInfo {
   id: StepId;
   state: StepState;
+  /** The step can be pressed: its earlier steps that are not optional are finished. A finished step is always pressable, so the person can go back. */
+  enabled: boolean;
   /** What the step waits for, when it cannot be done yet. */
   need?: Need;
 }
 
 /**
- * Where each step of the flow stands, from what the server holds. A step that depends on an earlier one says what is missing instead of failing:
- * the treatment needs a chop, the prompts an approved treatment. The cast only matters for the continuity `cast` and `continuous`, so it is optional;
- * it is offered once the treatment has characters.
+ * Where each step of the flow stands, from what the server holds. The order is a chain that skips what is optional: the chop opens the treatment, and the
+ * approved treatment opens the cast, the prompts, the project and the render. The cast only matters for the continuity `cast` and `continuous` and the project
+ * writes the prompts that are missing, so neither blocks what comes after. A step that cannot be pressed yet says what it waits for.
  */
-export function stepsOf(clip: Clip): StepInfo[] {
+export function stepsOf(clip: Clip, projectMade = false): StepInfo[] {
   const { chop, direction } = clip;
   const treatment = direction.treatment;
   const prompted = chop !== null && direction.prompts.length >= chop.pieces.length && chop.pieces.length > 0;
   const hasCast = (treatment?.cast.length ?? 0) > 0;
+  /** What stops the steps that need the approved treatment, in the order the person meets it. */
+  const missing: Need | undefined = !chop ? 'chop' : !treatment ? 'treatment' : !treatment.approved ? 'approved' : undefined;
+  const open = (id: StepId, state: StepState): StepInfo => ({ id, state, enabled: true });
+  const locked = (id: StepId, need: Need): StepInfo => ({ id, state: 'waiting', enabled: false, need });
   const info = (id: StepId): StepInfo => {
     switch (id) {
       case 'chop':
-        return { id, state: chop ? 'done' : 'todo' };
+        return open(id, chop ? 'done' : 'todo');
       case 'treatment':
-        return chop ? { id, state: treatment?.approved ? 'done' : 'todo' } : { id, state: 'waiting', need: 'chop' };
+        return chop ? open(id, treatment?.approved ? 'done' : 'todo') : locked(id, 'chop');
       case 'cast':
-        if (!treatment) return { id, state: 'waiting', need: 'treatment' };
-        return hasCast ? { id, state: treatment.castApproved ? 'done' : 'optional' } : { id, state: 'optional' };
+        if (missing) return locked(id, missing === 'chop' ? 'treatment' : missing);
+        return open(id, hasCast && treatment?.castApproved ? 'done' : 'optional');
       case 'prompts':
-        if (!chop) return { id, state: 'waiting', need: 'chop' };
-        if (!treatment?.approved) return { id, state: 'waiting', need: 'approved' };
-        return { id, state: prompted ? 'done' : 'todo' };
+        if (missing) return locked(id, missing === 'treatment' ? 'approved' : missing);
+        return open(id, prompted ? 'done' : 'todo');
       case 'project':
-        return chop ? { id, state: 'todo' } : { id, state: 'waiting', need: 'chop' };
+        return missing ? locked(id, missing) : open(id, projectMade ? 'done' : 'todo');
       case 'render':
-        return chop ? { id, state: 'todo' } : { id, state: 'waiting', need: 'chop' };
+        return missing ? locked(id, missing) : open(id, 'todo');
     }
   };
   return STEPS.map(info);

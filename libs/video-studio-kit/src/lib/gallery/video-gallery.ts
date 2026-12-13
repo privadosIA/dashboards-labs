@@ -1,11 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, viewChild } from '@angular/core';
+import { ConfirmService } from '@lab/confirm-ui';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { filter, switchMap } from 'rxjs';
+import { BusyService } from '@lab/busy-ui';
+import { filter, from, switchMap, type Observable } from 'rxjs';
 
+import { LanguageService } from '../core/language';
+import { textsFor } from '../core/texts';
 import { EditViewerDialog, type EditViewerAction } from '../edit-viewer-dialog/edit-viewer.dialog';
 import { History } from '../history/history';
-import { ConfirmDialog } from '../shared/confirm-dialog/confirm.dialog';
 import type { VideoEdit } from '../video-edit/model';
 import { VIDEO_EDIT } from '../video-edit/tokens';
 import type { Generation } from '../video/model';
@@ -28,8 +31,10 @@ export class VideoGallery {
   private readonly port = inject(VIDEO_GENERATION);
   private readonly editPort = inject(VIDEO_EDIT);
   private readonly dialog = inject(MatDialog);
-  protected readonly generations = toSignal(this.port.list(), { initialValue: [] });
-  protected readonly edits = toSignal(this.editPort.list(), { initialValue: [] });
+  private readonly confirmation = inject(ConfirmService);
+  private readonly blocking = inject(BusyService);
+  private readonly t = textsFor(inject(LanguageService).lang);
+  private readonly history = viewChild(History);
   protected readonly models = toSignal(this.port.models(), { initialValue: [] });
 
   protected open(generation: Generation): void {
@@ -42,7 +47,7 @@ export class VideoGallery {
   }
 
   protected remove(generation: Generation): void {
-    this.confirm(() => this.port.remove(generation.id));
+    this.confirm(() => this.blocking.run({ label: this.t.busy.removing, cancel: { kind: 'abort' } }, this.port.remove(generation.id)));
   }
 
   protected openEdit(edit: VideoEdit): void {
@@ -55,17 +60,15 @@ export class VideoGallery {
   }
 
   protected removeEdit(edit: VideoEdit): void {
-    this.confirm(() => this.editPort.remove(edit.id));
+    this.confirm(() => this.blocking.run({ label: this.t.busy.removing, cancel: { kind: 'abort' } }, this.editPort.remove(edit.id)));
   }
 
-  private confirm(work: () => ReturnType<typeof this.port.remove>): void {
-    this.dialog
-      .open<ConfirmDialog, void, boolean>(ConfirmDialog)
-      .afterClosed()
+  private confirm(work: () => Observable<unknown>): void {
+    from(this.confirmation.ask({ question: this.t.confirm.question, noun: this.t.confirm.noun }))
       .pipe(
-        filter((confirmed) => confirmed === true),
+        filter((answer) => answer.confirmed),
         switchMap(work),
       )
-      .subscribe();
+      .subscribe(() => this.history()?.reload());
   }
 }

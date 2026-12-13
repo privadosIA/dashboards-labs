@@ -51,7 +51,7 @@
         </div>
       }
       @case (1) {
-        <app-song-step [songs]="songs()" [error]="songsError()" [chosen]="song()" (picked)="pick($event)" />
+        <app-song-step [chosen]="song()" (picked)="pick($event)" />
         <div class="nav">
           <button type="button" data-testid="back" (click)="go(0)">{{ n.back }}</button>
           <button type="button" class="primary" data-testid="next" [disabled]="!song()" (click)="go(2)">{{ n.next }}</button>

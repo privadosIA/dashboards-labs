@@ -1,6 +1,6 @@
 import { type Observable, of, throwError } from 'rxjs';
 
-import { AnimationFailure, type AnimationPort, Catalog, Choices, Design, Draft, DraftInput, DraftText, Part, PartText, Piece, PieceDetail, Preset, PresetInput, Reference, ReferenceInput, Script, Song, SongMap } from '@lab/animation-core';
+import { type SongTrack, type PieceCounts, matchesPiecesFilter, AnimationFailure, type AnimationPort, Catalog, Choices, Design, Draft, DraftInput, DraftText, Part, PartText, Piece, PieceDetail, Preset, PresetInput, Reference, ReferenceInput, Script, Song, SongMap, pageOf, type Page, type PageRequest, type PiecesFilter } from '@lab/animation-core';
 import { CATALOG } from '@lab/animation-core/testing';
 
 /** The songs the fake port offers. Both are 48 seconds long, so a golden script fits either. */
@@ -48,6 +48,21 @@ export class FakePort implements AnimationPort {
   songs = (): Observable<readonly Song[]> => of(this.songList);
   catalog = (): Observable<Catalog> => of(this.catalogValue);
   pieces = (): Observable<readonly Piece[]> => of([...this.pieceMap.values()]);
+  songsPage = (query: PageRequest): Observable<Page<SongTrack>> => {
+    const needle = query.q?.trim().toLowerCase();
+    const tracks = new Map<string, Song[]>();
+    for (const s of this.songList) if (!needle || s.title.toLowerCase().includes(needle)) tracks.set(`${s.project}/${s.trackId}`, [...(tracks.get(`${s.project}/${s.trackId}`) ?? []), s]);
+    const all = [...tracks].map(([id, versions]) => ({ id, project: versions[0].project, trackId: versions[0].trackId, title: versions[0].title, versions: [...versions].sort((a, b) => a.variant - b.variant) }));
+    return of({ items: all.slice(query.offset, query.offset + query.limit), total: all.length });
+  };
+  piecesPage = (query: PageRequest & PiecesFilter): Observable<Page<Piece>> => of(pageOf([...this.pieceMap.values()].filter((p) => matchesPiecesFilter(p, query)), query, (p) => p.title));
+  piecesCounts = (query: PiecesFilter & { readonly q?: string }): Observable<PieceCounts> => {
+    const needle = query.q?.trim().toLowerCase();
+    const mine = [...this.pieceMap.values()].filter((p) => matchesPiecesFilter(p, query, false) && (!needle || p.title.toLowerCase().includes(needle)));
+    const counts = { draft: 0, queued: 0, running: 0, done: 0, failed: 0, total: mine.length };
+    for (const p of mine) counts[p.state] += 1;
+    return of(counts);
+  };
   piece = (id: string): Observable<PieceDetail> => (this.pieceMap.has(id) ? of(this.pieceMap.get(id)!) : throwError(() => new Error(`no piece ${id}`)));
 
   create(song: Song, choices: Choices): Observable<PieceDetail> {
@@ -86,6 +101,7 @@ export class FakePort implements AnimationPort {
   saveScript = (id: string, script: Script): Observable<PieceDetail> => this.update(id, { script, scriptSource: 'user' });
 
   references = (): Observable<readonly Reference[]> => of([...this.referenceMap.values()]);
+  referencesPage = (query: PageRequest & { readonly state?: string }): Observable<Page<Reference>> => of(pageOf([...this.referenceMap.values()].filter((r) => !query.state || r.state === query.state), query, (r) => r.title));
   reference = (id: string): Observable<Reference> => of(this.referenceMap.get(id)!);
   addReference(input: ReferenceInput): Observable<Reference> {
     const r: Reference = { id: this.id('ref'), title: input.title ?? '', notes: input.notes ?? '', tags: input.tags ?? [], ...(input.url ? { source: input.url } : {}), state: 'ready', createdAt: 0 };
@@ -94,6 +110,7 @@ export class FakePort implements AnimationPort {
   }
 
   presets = (): Observable<readonly Preset[]> => of([...this.presetMap.values()]);
+  presetsPage = (query: PageRequest): Observable<Page<Preset>> => of(pageOf([...this.presetMap.values()], query, (p) => p.name));
   preset = (id: string): Observable<Preset> => of(this.presetMap.get(id)!);
   makePreset(referenceId: string, name?: string): Observable<Preset> {
     const p: Preset = { id: this.id('preset'), name: name ?? 'style', referenceId, createdAt: 0, design: DESIGN, rhythm: 6, parts: [], adjustments: [] };
@@ -107,6 +124,7 @@ export class FakePort implements AnimationPort {
   }
 
   drafts = (): Observable<readonly Draft[]> => of([...this.draftMap.values()]);
+  draftsPage = (query: PageRequest & { readonly state?: string; readonly kind?: 'scene' | 'part' }): Observable<Page<Draft>> => of(pageOf([...this.draftMap.values()].filter((d) => (!query.state || d.state === query.state) && (!query.kind || (query.kind === 'scene') === (d.scene !== undefined))), query, (d) => `${d.name ?? ''} ${d.request}`));
   draft = (id: string): Observable<Draft> => of(this.draftMap.get(id)!);
   askDraft(input: DraftInput): Observable<Draft> {
     const d: Draft = { id: this.id('draft'), state: 'ready', request: input.request, withPicture: false, attempts: 1, problems: [], createdAt: 0, preview: [] };
@@ -171,6 +189,8 @@ export class FakePort implements AnimationPort {
   removeDraft = unsupported('removeDraft');
   createPart = unsupported('createPart');
   libraryItems = unsupported('libraryItems') as AnimationPort['libraryItems'];
+  libraryPage = unsupported('libraryPage') as AnimationPort['libraryPage'];
+  partsPage = unsupported('partsPage') as AnimationPort['partsPage'];
   libraryItem = unsupported('libraryItem');
   addLibraryItem = unsupported('addLibraryItem');
   replaceLibraryItem = unsupported('replaceLibraryItem');

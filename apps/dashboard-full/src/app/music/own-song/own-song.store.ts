@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 import { ApiErrorBody } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { APP_CLIENT } from '../../core/app-client';
+import { DetectedLanguage, detectedLanguage } from '../../shared/detected-language/detected-language';
+import { VOCAL_LANGUAGES } from '../music-options';
 import { MusicStore } from '../music.store';
 
 /** What the server takes as the song: an MP3 or a WAV, or a video whose audio it takes. */
@@ -33,6 +35,17 @@ export class OwnSongStore {
   readonly lyrics = signal('');
   readonly instrumental = signal(false);
   readonly language = signal('');
+  /** What the last *Transcribe* detected (null when the person had chosen the language, or nothing was transcribed): the dialog says it and, when it is unclear, asks. */
+  readonly detected = signal<DetectedLanguage | null>(null);
+  /**
+   * The detection to show now: a clear one while the language field still holds it, an unclear one while the field is empty. Once the person chooses (from the candidates or the list),
+   * an unclear one goes away; a clear one goes away if they change it.
+   */
+  readonly detectedShown = computed(() => {
+    const d = this.detected();
+    if (!d) return null;
+    return d.unclear ? (this.language() === '' ? d : null) : this.language() === d.language ? d : null;
+  });
   /** The person's word that the song and its lyrics are theirs or that they may use them: never ticked beforehand, never kept between times. */
   readonly rights = signal(false);
   readonly transcribing = signal(false);
@@ -63,6 +76,7 @@ export class OwnSongStore {
         return;
       }
       this.source.set(name);
+      this.detected.set(null);
       if (!this.title().trim()) this.title.set(titleOf(file.name));
     } finally {
       this.uploading.set(false);
@@ -81,7 +95,10 @@ export class OwnSongStore {
         return;
       }
       this.lyrics.set(heard.text);
-      if (!this.language() && heard.language) this.language.set(heard.language);
+      // a language the person chose is kept and nothing is said about detection; a detected one fills the field only when it is clear
+      const detected = this.language() ? null : detectedLanguage(heard, VOCAL_LANGUAGES);
+      this.detected.set(detected);
+      if (!this.language() && heard.language && !detected?.unclear) this.language.set(heard.language);
     } catch (err) {
       this.error.set(serverMessage(err) ?? $localize`:@@ownSong.transcribeFailed:The lyrics could not be read.`);
     } finally {

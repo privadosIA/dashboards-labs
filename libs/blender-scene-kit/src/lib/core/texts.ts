@@ -37,9 +37,8 @@ export interface Texts {
     place: string;
     needScene: string;
     remove: string;
-    removeAsk: (name: string) => string;
-    removeYes: string;
-    removeNo: string;
+    /** The word of the button of the shared confirmation that removes a model from the list. */
+    removeNoun: string;
     clips: (n: number) => string;
     noClips: string;
     triangles: (n: number) => string;
@@ -49,6 +48,8 @@ export interface Texts {
     placeName: Record<'project' | 'piece', string>;
     placed: (id: string) => string;
   };
+  /** What the veil of the busy layer says while a job that blocks the page runs. */
+  busy: { writing: string; saving: string; previewing: string };
   problem: {
     noScene: string;
     noValid: string;
@@ -95,9 +96,7 @@ const es: Texts = {
     place: 'Colocar en la escena',
     needScene: 'Escribe la escena antes de colocar un modelo.',
     remove: 'Quitar',
-    removeAsk: (name) => `¿Quitar «${name}»?`,
-    removeYes: 'Sí, quitar',
-    removeNo: 'No',
+    removeNoun: 'modelo',
     clips: (n) => (n === 1 ? '1 animación' : `${n} animaciones`),
     noClips: 'Sin animaciones',
     triangles: (n) => `${n.toLocaleString('es')} triángulos`,
@@ -107,6 +106,7 @@ const es: Texts = {
     placeName: { project: 'el proyecto', piece: 'la pieza' },
     placed: (id) => `«${id}» está en la descripción.`,
   },
+  busy: { writing: 'Escribiendo la descripción de la escena…', saving: 'Guardando la descripción…', previewing: 'Dibujando el fotograma…' },
   problem: {
     noScene: 'Todavía no hay descripción: escribe primero la escena.',
     noValid: 'No salió ninguna descripción que pase las comprobaciones.',
@@ -153,9 +153,7 @@ const en: Texts = {
     place: 'Place in the scene',
     needScene: 'Write the scene before placing a model.',
     remove: 'Remove',
-    removeAsk: (name) => `Remove “${name}”?`,
-    removeYes: 'Yes, remove',
-    removeNo: 'No',
+    removeNoun: 'model',
     clips: (n) => (n === 1 ? '1 animation' : `${n} animations`),
     noClips: 'No animations',
     triangles: (n) => `${n.toLocaleString('en')} triangles`,
@@ -165,6 +163,7 @@ const en: Texts = {
     placeName: { project: 'the project', piece: 'the piece' },
     placed: (id) => `“${id}” is in the description.`,
   },
+  busy: { writing: 'Writing the description of the scene…', saving: 'Saving the description…', previewing: 'Drawing the frame…' },
   problem: {
     noScene: 'There is no description yet: write the scene first.',
     noValid: 'No description that passes the checks came out.',

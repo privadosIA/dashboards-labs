@@ -111,3 +111,13 @@ tbody th {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.search {
+  display: block;
+  margin-bottom: var(--lab-space-2);
+}
+
+.cell--search {
+  width: min(100%, 20rem);
+  text-align: start;
+}

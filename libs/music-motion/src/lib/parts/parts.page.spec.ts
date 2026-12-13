@@ -1,14 +1,17 @@
 import type { Type } from '@angular/core';
+import '@lab/confirm-ui/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideLabForms } from '@lab/forms-kit';
 import { TicketService } from '@lab/server-connection';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { tap } from 'rxjs/operators';
 
 import { MUSIC_MOTION_OPTIONS } from '../core/options';
 import { MUSIC_MOTION_LINKS } from '../core/external-links';
-import { AnimationFailure, type AnimationPort, type Draft, type DraftInput, type Part, type Reference } from '@lab/animation-core';
+import { AnimationFailure, type PageRequest, type AnimationPort, type Draft, type DraftInput, type Part, type Reference } from '@lab/animation-core';
 import { ANIMATION } from '../animation/tokens';
+import { fakeServerPage } from '../../testing/fake-server-page';
 import { stubStorage } from '../../testing/memory-storage';
 import { DraftsPage } from './drafts/drafts.page';
 import { PartsPage } from './parts.page';
@@ -35,27 +38,37 @@ const settle = async (fixture: ComponentFixture<unknown>) => {
   fixture.detectChanges();
 };
 
-function create(initial: readonly Draft[], overrides: Partial<AnimationPort> = {}, references: readonly Reference[] = [ready()], lang: 'es' | 'en' = 'en', page: Type<unknown> = DraftsPage) {
+function create(initial: readonly Draft[], overrides: Partial<AnimationPort> = {}, references: readonly Reference[] = [ready()], lang: 'es' | 'en' = 'en', page: Type<unknown> = DraftsPage, mine: readonly Part[] = []) {
   stubStorage();
-  const list = new BehaviorSubject<readonly Draft[]>(initial);
+  const drafts = fakeServerPage<Draft, PageRequest & { state?: string; kind?: string }>(initial, (d) => `${d.name ?? ''} ${d.request}`, { state: (d, state) => d.state === state, kind: (d, kind) => (kind === 'scene') === (d.scene !== undefined) });
+  const parts = fakeServerPage<Part, PageRequest & { source?: string }>(mine, (p) => `${p.name} ${p.description}`, { source: (p, source) => p.source === source });
   const askDraft = vi.fn((input: DraftInput) => of(draft('new', { state: 'writing', request: input.request })));
-  const removeDraft = vi.fn(() => of(undefined));
-  const port = { drafts: () => list.asObservable(), references: () => of(references), catalog: () => of({ parts: [] }), askDraft, removeDraft, ...overrides } as unknown as AnimationPort;
+  // what the server does once it deletes: the next page it answers no longer holds it
+  const removeDraft = vi.fn((id: string, ...rest: unknown[]) => (overrides.removeDraft ? (overrides.removeDraft as (...a: unknown[]) => ReturnType<AnimationPort['removeDraft']>)(id, ...rest) : of(undefined)).pipe(tap(() => (drafts.items = drafts.items.filter((d) => d.id !== id)))));
+  const removePart = vi.fn((name: string, force?: boolean) => (overrides.removePart ? overrides.removePart(name, force) : of(undefined)).pipe(tap(() => (parts.items = parts.items.filter((p) => p.name !== name)))));
+  const port = { references: () => of(references), askDraft, ...overrides, draftsPage: drafts.page, partsPage: parts.page, removeDraft, removePart } as unknown as AnimationPort;
   TestBed.configureTestingModule({
     providers: [ ...assistTestProviders(),{ provide: MUSIC_MOTION_OPTIONS, useValue: { lang, client: 'dashboard-full' } }, provideRouter([]), provideLabForms({ lang }), { provide: ANIMATION, useValue: port }, { provide: TicketService, useValue: { withTicket: (u: string) => `${u}?ticket=T` } }],
   });
   const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const fixture = TestBed.createComponent(page);
   const el = fixture.nativeElement as HTMLElement;
-  return { fixture, el, list, askDraft, removeDraft, navigate, text: () => el.textContent ?? '' };
+  return { fixture, el, drafts, parts, askDraft, removeDraft, removePart, navigate, text: () => el.textContent ?? '' };
 }
 
-/** The page of the approved parts of the user's, with the catalog the test gives. */
-const createParts = (overrides: Partial<AnimationPort> = {}, lang: 'es' | 'en' = 'en') => create([], overrides, [ready()], lang, PartsPage);
+/** The page of the approved parts of the user's: `parts` is what the server holds, whatever its source. */
+const createParts = ({ parts = [], ...overrides }: Partial<AnimationPort> & { parts?: readonly Part[] } = {}, lang: 'es' | 'en' = 'en') => create([], overrides, [ready()], lang, PartsPage, parts);
+
+/** Lets the page settle under fake timers: `whenStable` would wait for timers that never run there. */
+const tick = async (fixture: ComponentFixture<unknown>, ms = 0) => {
+  fixture.detectChanges();
+  await vi.advanceTimersByTimeAsync(ms);
+  fixture.detectChanges();
+};
 
 const get = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`);
 const ask = (el: HTMLElement) => get(el, 'ask') as HTMLButtonElement;
-const confirm = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`)!;
+const confirm = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid === 'confirm' ? 'confirm-yes' : 'confirm-no'}"]`)!;
 const phrase = async (fixture: ComponentFixture<unknown>, value: string) => {
   const box = (fixture.nativeElement as HTMLElement).querySelector<HTMLTextAreaElement>('textarea')!;
   box.value = value;
@@ -78,17 +91,26 @@ describe('DraftsPage', () => {
     expect(text()).toContain('Being written');
   });
 
-  it('says there are none, and reflects the list when a draft is done, without a reload', async () => {
+  it('says there are none, and reads the page again by itself while a draft is being written, until it is done', async () => {
     const empty = create([]);
     await settle(empty.fixture);
     expect(get(empty.el, 'empty')).not.toBeNull();
     TestBed.resetTestingModule();
-    const { fixture, el, list } = create([draft('b', { state: 'writing' })]);
-    await settle(fixture);
-    list.next([draft('b', { name: 'my-part' })]);
-    await settle(fixture);
-    expect(get(el, 'draft-b')!.querySelector('[data-testid="state"]')!.textContent).toContain('Ready');
-    expect(get(el, 'writing')).toBeNull();
+    vi.useFakeTimers();
+    try {
+      const { fixture, el, drafts } = create([draft('b', { state: 'writing' })]);
+      await tick(fixture);
+      expect(drafts.calls).toHaveLength(1);
+      drafts.items = [draft('b', { name: 'my-part' })];
+      await tick(fixture, 1500);
+      expect(drafts.calls).toHaveLength(2);
+      expect(get(el, 'draft-b')!.querySelector('[data-testid="state"]')!.textContent).toContain('Ready');
+      expect(get(el, 'writing')).toBeNull();
+      await tick(fixture, 10_000);
+      expect(drafts.calls).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('opens a draft', async () => {
@@ -125,7 +147,7 @@ describe('DraftsPage', () => {
 
   describe('the parts of the user\'s', () => {
     const builtin = userPart('toggle', { source: 'builtin' });
-    const catalogWith = (...parts: Part[]) => ({ catalog: () => of({ parts }) as never });
+    const catalogWith = (...parts: Part[]) => ({ parts });
     const open = async (fixture: ComponentFixture<unknown>, el: HTMLElement, id: string, which: 'mine-edit' | 'mine-remove') => {
       (get(el, id)!.querySelector(`[data-testid="${which}"]`) as HTMLButtonElement).click();
       await settle(fixture);
@@ -219,17 +241,23 @@ describe('DraftsPage', () => {
     const parts = (n: number) => Array.from({ length: n }, (_, i) => userPart(`part-${String(i).padStart(2, '0')}`));
     const paginators = (el: HTMLElement) => el.querySelectorAll('mat-paginator');
 
-    it('shows ten drafts with a paginator, and the ask form outside it', async () => {
-      const { fixture, el } = create(many(25));
+    it('asks the server for ten drafts at a time, with a paginator, and the ask form outside it', async () => {
+      const { fixture, el, drafts } = create(many(25));
       await settle(fixture);
+      expect(drafts.calls).toEqual([{ limit: 10, offset: 0 }]);
       expect(el.querySelectorAll('[data-testid^="draft-"]')).toHaveLength(10);
       expect(paginators(el)).toHaveLength(1);
       expect(el.querySelector('[data-testid="ask-part"]')!.closest('mat-paginator, lab-paged-list')).toBeNull();
+      (el.querySelector('mat-paginator .mat-mdc-paginator-navigation-next') as HTMLButtonElement).click();
+      await settle(fixture);
+      expect(drafts.calls.at(-1)).toEqual({ limit: 10, offset: 10 });
+      expect(get(el, 'draft-d10')).not.toBeNull();
     });
 
-    it('shows ten parts with a paginator', async () => {
-      const { fixture, el } = createParts({ catalog: () => of({ parts: parts(12) }) as never });
+    it('asks the server for the parts of the user\'s only, ten at a time, with a paginator', async () => {
+      const { fixture, el, parts: server } = createParts({ parts: [...parts(12), userPart('toggle', { source: 'builtin' })] });
       await settle(fixture);
+      expect(server.calls).toEqual([{ source: 'user', limit: 10, offset: 0 }]);
       expect(el.querySelectorAll('[data-testid^="mine-part-"]')).toHaveLength(10);
       expect(paginators(el)).toHaveLength(1);
     });
@@ -240,25 +268,43 @@ describe('DraftsPage', () => {
       expect(el.querySelectorAll('[data-testid^="draft-"]')).toHaveLength(3);
       expect(paginators(el)).toHaveLength(0);
       TestBed.resetTestingModule();
-      const few = createParts({ catalog: () => of({ parts: parts(2) }) as never });
+      const few = createParts({ parts: parts(2) });
       await settle(few.fixture);
       expect(paginators(few.el)).toHaveLength(0);
     });
 
-    it('goes back a page when the only part on the last one is deleted', async () => {
-      const removePart = vi.fn(() => of(undefined));
-      const { fixture, el } = createParts({ catalog: () => of({ parts: parts(11) }) as never, removePart });
+    it('goes back a page when the only part on the last one is deleted, reading the page again', async () => {
+      const { fixture, el, parts: server, removePart } = createParts({ parts: parts(11) });
       await settle(fixture);
       (el.querySelector('mat-paginator .mat-mdc-paginator-navigation-next') as HTMLButtonElement).click();
       await settle(fixture);
       expect(el.querySelectorAll('[data-testid^="mine-part-"]')).toHaveLength(1);
-      (el.querySelector('[data-testid="mine-part-10"] [data-testid="mine-remove"], [data-testid="mine-part-10"] [data-testid="mine-remove"]') as HTMLButtonElement).click();
+      (el.querySelector('[data-testid="mine-part-10"] [data-testid="mine-remove"]') as HTMLButtonElement).click();
       await settle(fixture);
       confirm('confirm').click();
       await new Promise((r) => setTimeout(r, 300));
       await settle(fixture);
       expect(removePart).toHaveBeenCalledWith('part-10', false);
       expect(el.querySelectorAll('[data-testid^="mine-part-"]')).toHaveLength(10);
+      expect(server.calls.at(-1)).toEqual({ source: 'user', limit: 10, offset: 0 });
+    });
+
+    it('keeps the page and offers to try again when a read fails', async () => {
+      const { fixture, el, parts: server } = createParts({ parts: parts(2) });
+      await settle(fixture);
+      server.fail = new AnimationFailure('unavailable', 'the server is down');
+      (el.querySelector('[data-testid="mine-part-00"] [data-testid="mine-remove"]') as HTMLButtonElement).click();
+      await settle(fixture);
+      confirm('confirm').click();
+      await new Promise((r) => setTimeout(r, 300));
+      await settle(fixture);
+      expect(get(el, 'load-failed')!.textContent).toContain('the server is down');
+      expect(el.querySelectorAll('[data-testid^="mine-part-"]')).toHaveLength(2);
+      server.fail = undefined;
+      (get(el, 'retry') as HTMLButtonElement).click();
+      await settle(fixture);
+      expect(get(el, 'load-failed')).toBeNull();
+      expect(el.querySelectorAll('[data-testid^="mine-part-"]')).toHaveLength(1);
     });
 
     it('has the paginator in Spanish when the host is', async () => {
@@ -397,13 +443,10 @@ describe('DraftsPage', () => {
 });
 
 describe('DraftsPage, the filters', () => {
-  const scene = { piece: 'p1', scriptPiece: 'a' };
   const drafts = (): Draft[] => [
-    ...Array.from({ length: 12 }, (_, i) => draft(`sf${i}`, { state: 'failed', scene })),
-    draft('s-ok', { state: 'ready', scene }),
-    draft('p-fail', { state: 'failed' }),
-    draft('p-ok', { state: 'ready' }),
-    draft('p-wr', { state: 'writing' }),
+    ...Array.from({ length: 12 }, (_, i) => draft(`f${i}`, { state: 'failed' })),
+    draft('ok', { state: 'ready' }),
+    draft('wr', { state: 'writing' }),
   ];
   const chip = async (fixture: ComponentFixture<unknown>, el: HTMLElement, id: string) => {
     (get(el, id) as HTMLButtonElement).click();
@@ -411,34 +454,44 @@ describe('DraftsPage, the filters', () => {
   };
   const ids = (el: HTMLElement) => Array.from(el.querySelectorAll('li.card[data-testid^="draft-"]')).map((c) => c.getAttribute('data-testid'));
 
-  it('shows the failed scenes only, with a paginator over them, and counts every failed draft on its chip', async () => {
-    const { fixture, el } = create(drafts());
+  it('asks the server for the failed drafts only, from the first page, with a paginator over them', async () => {
+    const { fixture, el, drafts: server } = create(drafts());
     await settle(fixture);
-    expect(get(el, 'failed-count')!.textContent).toBe('13');
     await chip(fixture, el, 'state-failed');
-    await chip(fixture, el, 'kind-scene');
+    expect(server.calls.at(-1)).toEqual({ state: 'failed', limit: 10, offset: 0 });
     expect(ids(el)).toHaveLength(10);
-    expect(ids(el).every((i) => i!.startsWith('draft-sf'))).toBe(true);
+    expect(ids(el).every((i) => i!.startsWith('draft-f'))).toBe(true);
     expect(el.textContent).toContain('1 – 10 of 12');
-    expect(get(el, 'failed-count')!.textContent).toBe('13');
     expect(get(el, 'state-failed')!.getAttribute('aria-pressed')).toBe('true');
     expect(get(el, 'state-all')!.getAttribute('aria-pressed')).toBe('false');
+    await chip(fixture, el, 'state-all');
+    expect(server.calls.at(-1)).toEqual({ limit: 10, offset: 0 });
   });
 
-  it('keeps the part drafts apart from the scenes', async () => {
-    const { fixture, el } = create(drafts());
+  it('draws no count on the chips, and a row for the kind that asks the server for the scene drafts or the part drafts', async () => {
+    const scene = draft('s', { scene: { piece: 'p', scriptPiece: 'p001' } });
+    const { fixture, el, drafts: server } = create([draft('a'), scene]);
     await settle(fixture);
+    expect(get(el, 'failed-count')).toBeNull();
+    await chip(fixture, el, 'kind-scene');
+    expect(server.calls.at(-1)).toMatchObject({ kind: 'scene', offset: 0 });
+    expect(ids(el)).toEqual(['draft-s']);
     await chip(fixture, el, 'kind-part');
-    expect(ids(el)).toEqual(['draft-p-fail', 'draft-p-ok', 'draft-p-wr']);
+    expect(server.calls.at(-1)).toMatchObject({ kind: 'part' });
+    expect(ids(el)).toEqual(['draft-a']);
+    await chip(fixture, el, 'kind-all');
+    expect(server.calls.at(-1)?.kind).toBeUndefined();
+    expect(ids(el)).toEqual(['draft-a', 'draft-s']);
   });
 
-  it('lists a draft that turns failed while Failed is chosen, without choosing again', async () => {
-    const { fixture, el, list } = create([draft('a', { state: 'writing' }), draft('b', { state: 'failed' })]);
+  it('asks the server again when a state is chosen again, so a draft that turned failed is listed', async () => {
+    const { fixture, el, drafts: server } = create([draft('a', { state: 'writing' }), draft('b', { state: 'failed' })]);
     await settle(fixture);
     await chip(fixture, el, 'state-failed');
     expect(ids(el)).toEqual(['draft-b']);
-    list.next([draft('a', { state: 'failed' }), draft('b', { state: 'failed' })]);
-    await settle(fixture);
+    server.items = [draft('a', { state: 'failed' }), draft('b', { state: 'failed' })];
+    await chip(fixture, el, 'state-all');
+    await chip(fixture, el, 'state-failed');
     expect(ids(el)).toEqual(['draft-a', 'draft-b']);
   });
 
@@ -453,8 +506,8 @@ describe('DraftsPage, the filters', () => {
   it('speaks Spanish on its chips', async () => {
     const { fixture, text } = create(drafts(), {}, [ready()], 'es');
     await settle(fixture);
-    expect(text()).toContain('Escenas');
     expect(text()).toContain('Todos');
+    expect(text()).toContain('Falló');
   });
 
   describe('the search over the user\'s own parts', () => {
@@ -463,24 +516,26 @@ describe('DraftsPage, the filters', () => {
       const input = get(el, 'filter-search') as HTMLInputElement;
       input.value = value;
       input.dispatchEvent(new Event('input'));
+      await new Promise((r) => setTimeout(r, 350));
       await settle(fixture);
     };
 
-    it('keeps the parts whose name or description holds the text, without case or accents', async () => {
+    it('sends the text once to the server, which keeps the parts whose name or description holds it', async () => {
       const parts = [...many(14), userPart('bokeh-timeline', { description: 'Círculos con desenfoque' })];
-      const { fixture, el } = createParts({ catalog: () => of({ parts }) as never });
+      const { fixture, el, parts: server } = createParts({ parts });
       await settle(fixture);
       expect(el.querySelectorAll('[data-testid="mine"] li.card')).toHaveLength(10);
-      await type(fixture, el, 'BOKEH');
+      await type(fixture, el, 'bokeh');
+      expect(server.calls.at(-1)).toEqual({ source: 'user', q: 'bokeh', limit: 10, offset: 0 });
       expect(el.querySelectorAll('[data-testid="mine"] li.card')).toHaveLength(1);
-      await type(fixture, el, 'circulos');
       expect(get(el, 'mine-bokeh-timeline')).not.toBeNull();
       await type(fixture, el, 'zzz');
       expect(el.querySelector('[data-testid="mine"] [data-testid="paged-list-no-match"]')!.textContent).toContain('None of your parts');
+      expect(get(el, 'mine-empty')).toBeNull();
     });
 
     it('draws the field even for a short list, and filters it', async () => {
-      const { fixture, el } = createParts({ catalog: () => of({ parts: many(4) }) as never });
+      const { fixture, el } = createParts({ parts: many(4) });
       await settle(fixture);
       expect(get(el, 'filter-search')).not.toBeNull();
       await type(fixture, el, 'part-2');
@@ -516,7 +571,7 @@ describe('PartsPage, the links to other screens', () => {
 
 describe('PartsPage, the parts that keep their example text', () => {
   it('marks a part that draws example text of its own, with its explanation, and not the others', async () => {
-    const { fixture, el } = createParts({ catalog: () => of({ parts: [userPart('titled', { fixedCopy: true }), userPart('plain')] }) as never });
+    const { fixture, el } = createParts({ parts: [userPart('titled', { fixedCopy: true }), userPart('plain')] });
     await settle(fixture);
     const mark = get(el, 'mine-titled')!.querySelector('[data-testid="fixed-copy"]')!;
     expect(mark.textContent).toContain('Draws example text of its own');
@@ -525,7 +580,7 @@ describe('PartsPage, the parts that keep their example text', () => {
   });
 
   it('says it in Spanish', async () => {
-    const { fixture, el } = createParts({ catalog: () => of({ parts: [userPart('titled', { fixedCopy: true })]}) as never }, 'es');
+    const { fixture, el } = createParts({ parts: [userPart('titled', { fixedCopy: true })] }, 'es');
     await settle(fixture);
     expect(get(el, 'fixed-copy')!.textContent).toContain('Dibuja un texto de ejemplo propio');
   });

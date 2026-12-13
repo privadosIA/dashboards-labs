@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { ConfirmService } from '@lab/confirm-ui';
+import { fakeConfirm } from '@lab/confirm-ui/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -53,7 +55,7 @@ describe('ReviewPageComponent', () => {
         provideRouter([]),
         { provide: ApiService, useValue: api },
         { provide: EnvironmentStore, useValue: { ensureLoaded: async () => undefined, gpus: () => [] } },
-        { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(confirm) }) } },
+        { provide: ConfirmService, useValue: fakeConfirm(confirm).service },
       ],
     });
     if (availability) TestBed.inject(AvailabilityStore).data.set(availability);
@@ -69,6 +71,12 @@ describe('ReviewPageComponent', () => {
 
   beforeEach(() => {
     Object.values(api).forEach((f) => f.mockClear());
+  });
+
+  it('has the project menu, to delete the project from inside, in its header', async () => {
+    const f = await setup();
+    const actions = (f.nativeElement as HTMLElement).querySelector('[data-testid="page-actions"]') as HTMLElement;
+    expect(actions.querySelector('app-project-menu [data-testid="project-delete"]')).not.toBeNull();
   });
 
   it('opens the latest review and lists its findings with the fix', async () => {

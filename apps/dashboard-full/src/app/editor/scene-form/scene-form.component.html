@@ -154,7 +154,7 @@
 
     <ng-template moSlot="overlayPage">
           <app-motion-page [sceneId]="s.id" [overlay]="true" [described]="(s.overlay?.text ?? '').trim() !== ''">
-            <button slot="actions" mat-button type="button" data-testid="overlay-remove" (click)="setOverlay(false)" i18n="@@scene.overlayRemove">Remove the overlay</button>
+            <button slot="actions" mat-button type="button" data-testid="overlay-remove" [labConfirmDelete]="removeOverlayRequest()" (confirmed)="setOverlay(false)" i18n="@@scene.overlayRemove">Remove the overlay</button>
           </app-motion-page>
     </ng-template>
 

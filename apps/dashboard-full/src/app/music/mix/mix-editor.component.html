@@ -50,7 +50,7 @@
         <mat-icon>blender</mat-icon>
         <ng-container i18n="@@mix.mixNow">Mix</ng-container>
       </button>
-      <button mat-icon-button type="button" class="danger" data-testid="remove-mix" (click)="remove()" i18n-aria-label="@@mix.removeMix" aria-label="Remove mix">
+      <button mat-icon-button type="button" class="danger" data-testid="remove-mix" [labConfirmDelete]="removeRequest()" (confirmed)="remove()" i18n-aria-label="@@mix.removeMix" aria-label="Remove mix">
         <mat-icon>delete</mat-icon>
       </button>
     </header>

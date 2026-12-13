@@ -1,4 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
+import { fakeConfirm } from '@lab/confirm-ui/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
@@ -23,7 +25,7 @@ describe('StorageDialogComponent', () => {
   async function open(extra: { mediaDir?: string } = {}) {
     // The confirm dialog is a MatDialog of its own: the component gets a stand-in the test answers.
     TestBed.overrideComponent(StorageDialogComponent, {
-      set: { providers: [{ provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(confirm) }) } }] },
+      set: { providers: [{ provide: ConfirmService, useValue: fakeConfirm(() => confirm).service }] },
     });
     await TestBed.configureTestingModule({
       imports: [StorageDialogComponent],

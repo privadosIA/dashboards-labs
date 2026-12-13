@@ -1,13 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
-import { PagedList } from '@lab/paged-list';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BusyService } from '@lab/busy-ui';
+import { PagedList, serverPager } from '@lab/paged-list';
 import { firstValueFrom } from 'rxjs';
 
 import { LanguageService } from '../core/language';
 import { textsFor } from '../core/texts';
-import { ConfirmDialog } from '../shared/confirm-dialog/confirm.dialog';
-import type { Song } from '../song/model';
+import { isFinished, type Song } from '../song/model';
 import { requestOf } from '../song/request';
 import { SongDraftStore } from '../song/draft.store';
 import { SONGS } from '../song/tokens';
@@ -21,15 +20,28 @@ import { SongCard } from './song-card/song-card';
   imports: [SongCard, PagedList],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SongsPanel {
+export class SongsPanel implements OnInit {
   private readonly port = inject(SONGS);
-  private readonly dialog = inject(MatDialog);
   private readonly draft = inject(SongDraftStore);
+  private readonly busy = inject(BusyService);
   protected readonly t = textsFor(inject(LanguageService).lang);
   protected readonly lang = inject(LanguageService).lang;
-  /** `null` until the history has been read. */
-  protected readonly songs = toSignal(this.port.songs(), { initialValue: null });
+  /** The songs, a page at a time (the server pages the history); the page is read again while one is unfinished and whenever this dashboard asks for, cancels or removes one. */
+  protected readonly pager = serverPager<Song>({
+    listId: 'studio-songs',
+    initialSize: 5,
+    read: (query) => this.port.songsPage(query),
+    refreshWhile: { when: (songs) => songs.some((s) => !isFinished(s)), everyMs: 1500 },
+  });
   protected readonly failed = signal(false);
+
+  constructor() {
+    this.port.changes?.pipe(takeUntilDestroyed()).subscribe(() => this.pager.reload());
+  }
+
+  ngOnInit(): void {
+    this.pager.reload();
+  }
 
   protected async cancel(song: Song): Promise<void> {
     await this.attempt(firstValueFrom(this.port.cancel(song.id)));
@@ -44,9 +56,9 @@ export class SongsPanel {
     this.draft.load(song);
   }
 
+  /** The song card asked first, in the shared confirmation. Deleting leaves nothing else to do: a blocking job of the busy layer, with Stop waiting (the server cannot stop it). */
   protected async remove(song: Song): Promise<void> {
-    const sure = await firstValueFrom(this.dialog.open<ConfirmDialog, void, boolean>(ConfirmDialog).afterClosed());
-    if (sure) await this.attempt(firstValueFrom(this.port.remove(song.id)));
+    await this.attempt(firstValueFrom(this.busy.run({ label: this.t.busy.removing, onAbandon: 'error', cancel: { kind: 'abort' } }, this.port.remove(song.id))));
   }
 
   private async attempt(work: Promise<unknown>): Promise<void> {

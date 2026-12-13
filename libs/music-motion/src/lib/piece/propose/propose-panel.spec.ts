@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import '@lab/confirm-ui/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideLabForms } from '@lab/forms-kit';
 import { of, throwError } from 'rxjs';
@@ -64,7 +65,7 @@ async function create(piece: PieceDetail, calls: Calls | (() => unknown) = {}, l
 }
 
 const button = (el: HTMLElement, testid: string) => el.querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`)!;
-const dialogButton = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`)!;
+const dialogButton = (testid: 'confirm' | 'cancel') => document.querySelector<HTMLButtonElement>(`[data-testid="${testid === 'confirm' ? 'confirm-yes' : 'confirm-no'}"]`)!;
 
 async function ask(fixture: ComponentFixture<unknown>, testid: string, answer: 'confirm' | 'cancel' = 'confirm') {
   button(fixture.nativeElement as HTMLElement, testid).click();

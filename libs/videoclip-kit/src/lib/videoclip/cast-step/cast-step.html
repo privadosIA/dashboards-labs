@@ -18,17 +18,38 @@
             @if (m.referenceSource) {
               <span class="vc-badge" data-testid="cast-source">{{ m.referenceSource === 'own' ? t.cast.own : t.cast.generated }}</span>
             }
+            @if (m.referenceModel) {
+              <span class="vc-badge" data-testid="cast-model-badge">{{ t.cast.drawnWith(modelName(m.referenceModel)) }}</span>
+            }
           </div>
           <p class="vc-note">{{ m.description }}</p>
           @if (m.reference) {
             @for (src of [picture(m.name)]; track src) {
-              <img class="card__picture" data-testid="cast-picture" [src]="src" [alt]="t.cast.pictureOf(m.name)" />
+              @if (src) {
+                <img class="card__picture" data-testid="cast-picture" [src]="src" [alt]="t.cast.pictureOf(m.name)" />
+              }
             }
           } @else {
             <p class="card__none vc-note" data-testid="cast-no-picture">{{ t.cast.noPicture }}</p>
           }
           @if (drawing(m.name)) {
             <p class="vc-note" role="status" data-testid="cast-drawing">{{ t.cast.drawing }}</p>
+          }
+          <label class="lbl">
+            <span class="vc-note">{{ t.cast.promptLabel }}</span>
+            <textarea class="field" rows="3" data-testid="cast-prompt" [value]="text(m)" [disabled]="store.busy() !== null" (input)="typeText(m.name, $event)"></textarea>
+          </label>
+          <p class="vc-note" data-testid="cast-prompt-hint">{{ t.cast.promptHint }}</p>
+          @if (choosable()) {
+            <label class="lbl">
+              <span class="vc-note">{{ t.cast.modelLabel }}</span>
+              <select class="field" data-testid="cast-model" [disabled]="store.busy() !== null" (change)="chooseModel(m.name, $event)">
+                <option value="" [selected]="model(m) === ''">{{ t.cast.modelAuto }}</option>
+                @for (c of models(); track c.id) {
+                  <option [value]="c.id" [disabled]="!c.available" [selected]="model(m) === c.id">{{ optionLabel(c) }}</option>
+                }
+              </select>
+            </label>
           }
           <div class="vc-row">
             <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-draw" [disabled]="store.busy() !== null" (click)="draw(m.name)">
@@ -47,6 +68,9 @@
     </div>
 
     <p class="vc-note">{{ t.cast.drawNote }} {{ t.cast.changeNote }}</p>
+    @if (choosable()) {
+      <p class="vc-note" data-testid="cast-models-note">{{ t.cast.modelsNote }}</p>
+    }
     @if (missing().length) {
       <p class="vc-note" data-testid="cast-missing">{{ t.cast.missing(missing().join(', ')) }}</p>
     }

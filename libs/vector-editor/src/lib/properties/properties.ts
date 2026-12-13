@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 
 import { BEAT_KINDS, PAINT_VARS, PULSE_DECAY, type BeatKind, type BeatLink, type ImageNode, type Node, type PaintVar, type Property, type TextAlign, type TextNode } from '../model/document';
 import { editProperty, keyframeIndexAt, toggleKeyframe } from '../model/auto-key';
@@ -43,6 +44,7 @@ const round3 = (n: number): number => Math.round(n * 1000) / 1000;
   selector: 'lab-vector-properties',
   templateUrl: './properties.html',
   styleUrl: './properties.scss',
+  imports: [ConfirmDelete],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VectorProperties {
@@ -425,5 +427,16 @@ export class VectorProperties {
 
   protected removeTextParam(name: string): void {
     this.store().apply((doc) => removeParam(doc, name));
+  }
+
+  /** What the shared confirmation asks before the parameter of a property is removed: the editor has its Undo for it. */
+  protected paramAsk(property: 'fill' | 'stroke' | 'width' | 'height' | 'fontSize'): ConfirmRequest {
+    const n = this.node();
+    const param = this.store().doc().params.find((p) => p.target.nodeId === n?.id && p.target.what === property);
+    return this.textParamAsk(param?.name ?? this.t.properties[property]);
+  }
+
+  protected textParamAsk(name: string): ConfirmRequest {
+    return { thing: name, noun: this.t.confirm.parameter, undo: true };
   }
 }

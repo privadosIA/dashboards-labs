@@ -100,6 +100,38 @@ describe('SongExtractStore', () => {
     expect(store.busy()).toBe(false);
   });
 
+  it('says what was detected and uses a clear language: confidence 0.99 is high, the assistant gets the language', async () => {
+    api.transcribeSource.mockReturnValue(of({ ...HEARD, language_confidence: 0.99 }));
+    await store.run(opts());
+    expect(store.proposal()?.language).toBe('es');
+    expect(store.proposal()?.detected).toMatchObject({ language: 'es', level: 'high', unclear: false });
+    expect(api.assistSong).toHaveBeenCalledWith(expect.objectContaining({ language: 'es' }));
+  });
+
+  it('does not use an unclear language: with candidates the proposal has none and the assistant is asked without one', async () => {
+    api.transcribeSource.mockReturnValue(of({ ...HEARD, language_confidence: 0.9, language_candidates: [{ language: 'es', share: 0.682 }, { language: 'en', share: 0.318 }] }));
+    await store.run(opts());
+    expect(store.proposal()?.language).toBe('');
+    expect(store.proposal()?.detected?.unclear).toBe(true);
+    expect(store.proposal()?.detected?.candidates.map((c) => [c.language, c.percent])).toEqual([['es', 68], ['en', 32]]);
+    expect(api.assistSong.mock.calls[0][0]).not.toHaveProperty('language');
+    expect(store.proposal()?.lyrics).toBe(DRAFT.lyrics);
+  });
+
+  it('does not use a low confidence either', async () => {
+    api.transcribeSource.mockReturnValue(of({ ...HEARD, language_confidence: 0.42 }));
+    await store.run(opts());
+    expect(store.proposal()?.language).toBe('');
+    expect(api.assistSong.mock.calls[0][0]).not.toHaveProperty('language');
+  });
+
+  it('with a language given nothing is detected: no sentence, and the language is the given one', async () => {
+    api.transcribeSource.mockReturnValue(of({ ...HEARD, language: 'en', language_detected: false }));
+    await store.run(opts({ language: 'en' }));
+    expect(store.proposal()?.detected).toBeNull();
+    expect(store.proposal()?.language).toBe('en');
+  });
+
   it('passes the language when the user gave it', async () => {
     await store.run(opts({ language: 'en' }));
     expect(api.transcribeSource).toHaveBeenCalledWith('songs', 'balada.mp3', 'en');

@@ -6,6 +6,9 @@
 //   installfull  the same plan on a disk that is too small (`fits: false`, verdict `no`)
 //   installbad   a plan whose download from the allowed host ends in a failed hash check
 //   installok    one model from the catalog and nothing else: once it is installed the file needs nothing and the answer has no plan
+//   workflow     (not a marker: a ComfyUI workflow in the editor format, see `workflowPlan`) the models it names, each outside the catalog, with the role it has in the workflow and the licence read
+//                from its Hugging Face page: a name starting `open-` is Apache-2.0 (shown, nothing to accept), one with `gated` asks for the huggingface key as well, any other is a licence to accept
+//                (`hf:<owner/repo>`), and a host that is not Hugging Face is `outside:<host>`, whose licence cannot be read (the terms carry only the id)
 // What was installed (a download that ended well, a file dropped) is remembered: the same file opened again no longer lists it.
 // A plan lasts an hour (`MOCK_INSTALL_TTL=<ms>` to make it shorter); the downloads of the mock end at once, well or in the failure the plan carries.
 import { createHash } from 'node:crypto';
@@ -50,8 +53,36 @@ const unresolved = [
   { file: 'old-style.ckpt', role: 'lora', reason: 'a pickled file (.ckpt, .pt) is never installed', action: 'none' },
 ];
 
+/** The plan of the models an editor-format workflow names, the way the server makes it (licence read per model). */
+export function workflowPlan(models, roleOf) {
+  const list = [];
+  const licences = new Map();
+  const tokens = new Set();
+  for (const m of models) {
+    const url = new URL(m.url);
+    const hf = url.hostname === 'huggingface.co';
+    const repo = hf ? url.pathname.split('/').slice(1, 3).join('/') : '';
+    const permissive = hf && m.name.startsWith('open-');
+    const licence = permissive ? undefined : hf ? `hf:${repo}` : `outside:${url.hostname}`;
+    const item = {
+      kind: 'model', action: 'install', id: '', name: m.name, size: 600 * MB, files: [{ name: m.name, url: m.url }], outside: true, host: url.hostname, ...(hf ? { hash_from_host: true } : { unverified: true }), role: roleOf(m.directory), for: [],
+      ...(permissive ? { licence_name: 'Apache-2.0', licence_url: `https://huggingface.co/${repo}` } : hf ? { licence_name: 'Other (custom terms)', licence_url: `https://huggingface.co/${repo}` } : {}),
+      ...(licence ? { licence } : {}),
+      ...(hf && m.name.includes('gated') ? { token: 'huggingface' } : {}),
+    };
+    list.push(item);
+    if (licence) {
+      const known = licences.get(licence) ?? { id: licence, items: [], terms: hf ? { id: licence, name: 'Other (custom terms)', url: `https://huggingface.co/${repo}`, summary: 'The model page names its own terms: read them before accepting', commercial: 'unknown' } : { id: licence, name: licence, commercial: 'unknown' } };
+      known.items.push(m.name);
+      licences.set(licence, known);
+    }
+    if (item.token) tokens.add(item.token);
+  }
+  return { install: list, present, licences: [...licences.values()], tokens: [...tokens], unresolved: [], disk_bytes: list.reduce((n, i) => n + i.size, 0), free_bytes: 120 * GB, fits: true, verdict: 'yes' };
+}
+
 /** The plan each marker case answers, without what was already installed; null when the file needs nothing. */
-function planOf(kase) {
+function planOf(kase, extra) {
   const sum = (list) => list.reduce((n, i) => n + i.size, 0);
   switch (kase) {
     case 'install':
@@ -66,6 +97,8 @@ function planOf(kase) {
     }
     case 'installbad':
       return { install: [items.corrupt], present, disk_bytes: items.corrupt.size, free_bytes: 120 * GB, fits: true, verdict: 'yes' };
+    case 'workflow':
+      return workflowPlan(extra.models, extra.roleOf);
     case 'installok':
       return { install: [items.flux], present, disk_bytes: items.flux.size, free_bytes: 120 * GB, fits: true, verdict: 'yes' };
     default:
@@ -74,8 +107,8 @@ function planOf(kase) {
 }
 
 /** The plan of a case with what is installed taken out of it. */
-function remaining(kase, done) {
-  const plan = planOf(kase);
+function remaining(kase, done, extra) {
+  const plan = planOf(kase, extra);
   if (!plan) return null;
   const left = plan.install.filter((i) => !done.includes(i.name));
   const unresolvedLeft = (plan.unresolved ?? []).filter((u) => !done.includes(u.file));
@@ -93,9 +126,9 @@ export function importInstall({ db, save, ts }) {
   let counter = 0;
 
   /** `{install_id, install}` for a marker case that needs something, null for the others. */
-  const planFor = (kase) => {
+  const planFor = (kase, extra) => {
     db.importDone ??= [];
-    const install = remaining(kase, db.importDone);
+    const install = remaining(kase, db.importDone, extra);
     if (!install) return null;
     const install_id = `plan-${++counter}`;
     plans.set(install_id, { install, kase, at: Date.now() });

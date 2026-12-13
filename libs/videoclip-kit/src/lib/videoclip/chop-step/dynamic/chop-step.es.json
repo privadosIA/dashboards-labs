@@ -136,7 +136,7 @@
     {
       "key": "keepEdits",
       "type": "checkbox",
-      "label": "Conservar los cortes que hice a mano",
+      "label": "Conservar lo que corregí a mano",
       "defaultValue": false,
       "logic": {
         "showWhen": {

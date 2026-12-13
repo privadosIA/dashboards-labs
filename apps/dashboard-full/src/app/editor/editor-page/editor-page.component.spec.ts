@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -81,6 +82,16 @@ describe('EditorPageComponent', () => {
   });
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  describe('the delete from inside the project', () => {
+    it('is a plain Delete button at the end of the row of the header, after Save', () => {
+      const actions = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="page-actions"]') as HTMLElement;
+      const last = actions.lastElementChild as HTMLElement;
+      expect(last.tagName.toLowerCase()).toBe('app-project-menu');
+      expect(last.querySelector('[data-testid="project-delete"]')?.textContent).toContain('Borrar');
+      expect(actions.firstElementChild?.tagName.toLowerCase()).not.toBe('app-project-menu');
+    });
+  });
 
   describe('the history of the project', () => {
     let open: ReturnType<typeof vi.spyOn>;
@@ -294,6 +305,7 @@ describe('EditorPageComponent', () => {
     it('discarding the changes undoes the switch', async () => {
       await pickMode('music');
       el().querySelector<HTMLButtonElement>('[data-testid="editor-discard"]')!.click();
+      await answerConfirm('yes');
       await settle();
       http.expectOne('/api/projects/demo/config').flush({ yaml: '', parsed: structuredClone(CONFIG), valid: true });
       await settle();

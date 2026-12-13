@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { MAX_PAGE_PARTS, itemLength, itemPartProblem, layerEditProblem, layerOf, layerProblems, pageParts, removeItem, removeLayer, setItemParams, setItemPart, setItemRange, touches, type Catalog, type Script } from '@lab/animation-core';
 import { PartParams, type Part, type PartLevel } from '@lab/motion-parts';
 
 import { LanguageService } from '../../../core/language';
+import { removeRequest } from '../../../core/confirm-request';
 import { textsFor } from '../../../core/texts';
 import { Collapsible } from '../../../shared/collapsible/collapsible';
 import { AnimatePanel } from '../animate/animate-panel';
@@ -24,7 +26,7 @@ interface Choice {
  */
 @Component({
   selector: 'app-item-panel',
-  imports: [AnimatePanel, Collapsible, PartParams],
+  imports: [ConfirmDelete, AnimatePanel, Collapsible, PartParams],
   templateUrl: './item-panel.html',
   styleUrl: './item-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -113,5 +115,12 @@ export class ItemPanel {
 
   protected value(event: Event): string {
     return (event.target as HTMLInputElement | HTMLSelectElement).value;
+  }
+
+  private readonly confirmTexts = textsFor(inject(LanguageService).lang).confirm;
+
+  /** What the shared confirmation asks before an item, or the whole layer, is removed: the editor has its Undo for both. */
+  protected removeAsk(kind: 'item' | 'layer'): ConfirmRequest {
+    return removeRequest(this.confirmTexts, kind, { undo: true });
   }
 }

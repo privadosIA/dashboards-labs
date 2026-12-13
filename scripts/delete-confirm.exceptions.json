@@ -1,0 +1,82 @@
+[
+  {
+    "file": "apps/dashboard-full/src/app/editor/assist-actions/assist-actions.component.html",
+    "id": "discard",
+    "reason": "Discards an assistant proposal that was never applied: nothing stored is deleted and the proposal can be asked for again."
+  },
+  {
+    "file": "apps/dashboard-full/src/app/editor/describe-reference/describe-reference.component.html",
+    "id": "discard",
+    "reason": "Discards a description the assistant proposed and the person did not use: nothing stored is deleted and it can be asked for again."
+  },
+  {
+    "file": "apps/dashboard-full/src/app/music/track-assist/track-assist.component.html",
+    "id": "discard",
+    "reason": "Discards an assistant proposal that was never applied: nothing stored is deleted and the proposal can be asked for again."
+  },
+  {
+    "file": "apps/dashboard-full/src/app/installation/installation-page/installation-page.component.html",
+    "id": "remove",
+    "reason": "The button is enabled only after the person types the confirming word (flow.wordOk): a stronger confirmation than the modal, kept as it is."
+  },
+  {
+    "file": "libs/motion-edit-kit/src/lib/editor/scenes/scenes-strip/scenes-strip.html",
+    "id": "strip-dirty-discard",
+    "reason": "One of the three answers (Save, Discard, Cancel) of a question that already asks what to do with the unsaved changes before approving the batch: the question is the confirmation, and Cancel stays."
+  },
+  {
+    "file": "libs/motion-edit-kit/src/lib/editor/vector/leave-dialog/leave-dialog.html",
+    "id": "vector-leave-discard",
+    "reason": "One of the three answers (Save, Discard, Stay) of a native modal dialog that already asks before leaving the vector part with unsaved changes; Escape and the backdrop are Stay."
+  },
+  {
+    "file": "libs/motion-editor/src/lib/layers/layers.html",
+    "id": "layer-remove",
+    "reason": "The component only emits a request for the host to remove it (it deletes nothing); the host, the editor page of motion-edit-kit, asks through the shared confirmation before it edits the script."
+  },
+  {
+    "file": "libs/motion-editor/src/lib/timeline/timeline.html",
+    "id": "text-remove",
+    "reason": "The component only emits a request for the host to remove it (it deletes nothing); the host, the editor page of motion-edit-kit, asks through the shared confirmation before it edits the script."
+  },
+  {
+    "file": "libs/motion-editor/src/lib/timeline/timeline.html",
+    "id": "piece-remove",
+    "reason": "The component only emits a request for the host to remove it (it deletes nothing); the host, the editor page of motion-edit-kit, asks through the shared confirmation before it edits the script."
+  },
+  {
+    "file": "libs/motion-editor/src/lib/timeline/video-lane/video-lane.html",
+    "id": "removeItem",
+    "reason": "The component only emits a request for the host to remove it (it deletes nothing); the host, the editor page of motion-edit-kit, asks through the shared confirmation before it edits the script."
+  },
+  {
+    "file": "libs/music-motion/src/lib/library/library-card/library-card.html",
+    "id": "remove",
+    "reason": "The card only emits a request for the page to remove it (it deletes nothing); the page that lists the cards asks through the shared confirmation (askConfirm) before it deletes."
+  },
+  {
+    "file": "libs/music-motion/src/lib/pieces/piece-card/piece-card.html",
+    "id": "remove",
+    "reason": "The card only emits a request for the page to remove it (it deletes nothing); the page that lists the cards asks through the shared confirmation (askConfirm) before it deletes."
+  },
+  {
+    "file": "libs/music-motion/src/lib/references/reference-card/reference-card.html",
+    "id": "remove",
+    "reason": "The card only emits a request for the page to remove it (it deletes nothing); the page that lists the cards asks through the shared confirmation (askConfirm) before it deletes."
+  },
+  {
+    "file": "libs/music-motion/src/lib/style-builder/part-picker/part-picker.html",
+    "id": "remove",
+    "reason": "Takes a part off the selection of a style being built in a form (a chip with a cross): nothing is stored until the style is saved, and the part can be added again from the same list."
+  },
+  {
+    "file": "libs/video-studio-kit/src/lib/create-panel/references/references.html",
+    "id": "remove",
+    "reason": "Takes a picture off the form of a generation that has not been sent: nothing is stored on the server, the file stays where it was and the person can choose it again."
+  },
+  {
+    "file": "libs/video-studio-kit/src/lib/create-panel/start-image/start-image.html",
+    "id": "remove",
+    "reason": "Takes a picture off the form of a generation that has not been sent: nothing is stored on the server, the file stays where it was and the person can choose it again."
+  }
+]

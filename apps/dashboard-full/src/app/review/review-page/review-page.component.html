@@ -3,7 +3,9 @@
   i18n-title="@@review.title"
   description="Analyze the clips of {{ id() }}, see which problems were found and how they will be fixed, and launch them as tasks."
   i18n-description="@@review.desc"
-/>
+>
+  <app-project-menu moActions [projectId]="id()" />
+</mo-page-header>
 
 <mo-panel
   heading="Analyze"

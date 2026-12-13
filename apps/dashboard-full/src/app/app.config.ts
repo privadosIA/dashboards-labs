@@ -13,6 +13,8 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
+import { provideBusyUi } from '@lab/busy-ui';
+import { provideConfirmUi } from '@lab/confirm-ui';
 import { provideDatasetImport } from '@lab/dataset-import';
 import { provideDatasetStudio } from '@lab/dataset-studio-kit';
 import { provideMotionEdit } from '@lab/motion-edit-kit';
@@ -54,6 +56,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([authInterceptor, apiErrorInterceptor])),
     provideServerConnection({ lang: activeLang() }),
+    provideBusyUi({ lang: activeLang() }),
+    provideConfirmUi({ lang: activeLang() }),
     provideMotionParts({ lang: activeLang() }),
     provideMusicMotion({ lang: activeLang(), client: 'dashboard-full' }),
     provideBlenderScene({ lang: activeLang() }),
@@ -66,7 +70,7 @@ export const appConfig: ApplicationConfig = {
     provideVectorStudio({ lang: activeLang(), client: 'dashboard-full' }),
     provideMotionEdit({ lang: activeLang(), client: 'dashboard-full', videoclipBase: '/videoclip' }),
     // The videoclip of a song (chop, treatment, cast, prompts, project, render); its clips go into a piece of Motion Edit
-    provideVideoclip({ lang: activeLang(), client: 'dashboard-full', modelsLink: '/models', pieceLink: (id) => ['/animation', 'motion-edit', 'pieces', id] }),
+    provideVideoclip({ lang: activeLang(), client: 'dashboard-full', modelsLink: '/models' }),
     // The Dataset section: the server's import (preview and creation) and the studio's own provider, at the start, as the other sections'.
     provideDatasetImport({ lang: activeLang(), mode: 'video' }),
     provideDatasetStudio({ lang: activeLang(), client: 'dashboard-full' }),

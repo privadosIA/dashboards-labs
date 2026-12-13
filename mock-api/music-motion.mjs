@@ -128,6 +128,9 @@ export const BACKGROUNDS = [
 const userLibrary = { characters: () => [], backgrounds: () => [] };
 export const VERSE_STYLES = ['plain', 'highlight', 'karaoke', 'glow'];
 export const HIT_STYLES = ['plain', 'metal', 'glow'];
+/** A piece made with this client name behaves as one whose song file was removed (the library has no way to remove a song, so the mock needs a hook): hearing its words and rendering it answer `409 piece_song_missing`. */
+const LOST_SONG_CLIENT = 'lost-song';
+
 /** Songs the mock hears no words for, as a server without Whisper does: hearing them answers 503. */
 const NO_WHISPER = (song) => song.project === 'morning-light';
 
@@ -666,6 +669,7 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
       if (beat !== undefined && beat > before && w.end - beat >= 0.05) return { ...heard, start: beat, snapped: 'beat' };
       return heard;
     });
+    rec.hearings = (rec.hearings ?? 0) + 1; // how many times the words were heard: the mock's chop of the song reads it (a piece is never served with it)
     rec.song_map = { ...map, words, words_estimated: false, words_source: 'heard', attacks: 0 };
     return afterWords(rec);
   }
@@ -1061,6 +1065,24 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
     return v;
   }
   const newest = (a, b) => (a.created_at === b.created_at ? (a.id < b.id ? 1 : -1) : a.created_at < b.created_at ? 1 : -1);
+  /** The pieces under the filters every list of them takes (client, project, track_id, variant) and the states asked for; `error` is the 400 of a value that is not valid. */
+  function pieceFilters(query) {
+    const c = clientFilter(query);
+    if (c.error) return { error: c.error };
+    const asked = (name) => (query.has(name) ? query.get(name) : undefined);
+    let variant;
+    if (asked('variant') !== undefined) {
+      if (!/^\d+$/.test(asked('variant'))) return { error: err(400, 'invalid_request', 'variant: a whole number from 0') };
+      variant = Number(asked('variant'));
+    }
+    const names = ['draft', 'queued', 'running', 'done', 'failed'];
+    const states = new Set(query.has('state') ? query.get('state').split(',') : []);
+    for (const name of states) if (!names.includes(name)) return { error: err(400, 'invalid_request', `state: "${name}" is not one of ${names.join(', ')}`) };
+    const mine = (item) => (asked('project') === undefined || item.source?.project === asked('project')) && (asked('track_id') === undefined || item.source?.track_id === asked('track_id')) && (variant === undefined || item.source?.variant === variant);
+    const items = Object.values(db.pieces).sort(newest).map((r) => view(r, false)).filter((item) => c.keep(item) && mine(item));
+    return { items, states };
+  }
+
   const find = (params) => {
     const rec = db.pieces[params.id] ?? null;
     if (rec) proposalOf(rec);
@@ -1068,6 +1090,9 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
   };
   const notFound = (id) => err(404, 'not_found', `piece "${id}" not found`);
   const drawing = (id) => err(409, 'conflict', `piece "${id}" is being drawn: wait for it to end`);
+  /** The song of a piece is not in the library any more (its file was removed): hearing its words and drawing it are refused, with the reason a screen can tell from a busy one. */
+  const songGone = (rec) => !songOf(rec) || rec.client === LOST_SONG_CLIENT;
+  const songMissing = (rec) => [409, { error: { code: 'conflict', message: `the piece no longer has its song (song.mp3): ${rec.source.project}/${rec.source.track_id}`, reason: 'piece_song_missing' } }];
   /** Cut or join an item of the track: the answer of `run` is the script it makes (checked whole, saved and answered) or its refusal. */
   const trackEdit = (params, body, run) => {
     const rec = find(params);
@@ -1133,6 +1158,7 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
         id: newId(),
         created_at: ts(),
         title: song.title,
+        song_title: song.title,
         source: { project: song.project, track_id: song.track_id, variant: song.variant },
         style,
         level,
@@ -1164,8 +1190,21 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
       return [201, { ...view(rec, true), ...(words_note ? { words_note } : {}) }];
     },
     'GET /api/music-motion/pieces': ({ query, page }) => {
-      const c = clientFilter(query);
-      return c.error ?? page(Object.values(db.pieces).sort(newest).map((r) => view(r, false)).filter((item) => c.keep(item)), { search: ['title'] });
+      const found = pieceFilters(query);
+      if (found.error) return found.error;
+      // `q` matches the title of the piece and the title its song had when it was made (kept apart, so renaming the piece does not lose it)
+      const songTitle = (item) => db.pieces[item.id]?.song_title ?? db.pieces[item.id]?.title ?? '';
+      return page(found.items.filter((item) => found.states.size === 0 || found.states.has(item.state)), { search: ['title', songTitle] });
+    },
+    // How many pieces are in each state under the same filters except `state` (and the paging, which it does not read)
+    'GET /api/music-motion/pieces/counts': ({ query }) => {
+      const found = pieceFilters(query);
+      if (found.error) return found.error;
+      const text = (query.get('q') ?? '').toLowerCase();
+      const items = text ? found.items.filter((item) => `${item.title} ${db.pieces[item.id]?.song_title ?? ''}`.toLowerCase().includes(text)) : found.items;
+      const counts = { draft: 0, queued: 0, running: 0, done: 0, failed: 0, total: items.length };
+      for (const item of items) counts[item.state] += 1;
+      return [200, counts];
     },
     'GET /api/music-motion/pieces/{id}': ({ params }) => {
       const rec = find(params);
@@ -1333,9 +1372,11 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
       if (scene !== null && scene !== 'true') return err(400, 'invalid_request', 'scene: the only value is true');
       const level = query.get('level');
       if (level !== null && !LEVELS.includes(level)) return err(400, 'invalid_request', `level: one of ${LEVELS.join(', ')}`);
+      const kind = query.get('kind');
+      if (kind !== null && kind !== 'vector') return err(400, 'invalid_request', 'kind: the only value is vector');
       const piece = query.get('piece');
       // the scenes written for a piece are left out unless `scene=true` (only them) or `piece` (only those of that piece)
-      const items = allParts().filter((p) => (piece ? p.scene?.piece === piece : scene === 'true' ? !!p.scene : !p.scene) && (!source || p.source === source) && (!level || p.levels.includes(level)));
+      const items = allParts().filter((p) => (piece ? p.scene?.piece === piece : scene === 'true' ? !!p.scene : !p.scene) && (!source || p.source === source) && (!level || p.levels.includes(level)) && (kind !== 'vector' || /<script[^>]*\bdata-vector-model\b/.test(readPartText(p.name)?.fragment ?? '')));
       return page(items, { search: ['name', 'description'], by: { updated_at: (p) => db.partUpdated?.[p.name] } });
     },
     'POST /api/music-motion/parts': ({ body }) => {
@@ -1376,7 +1417,8 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
         .sort(newest)
         .map(learningView)
         .filter((l) => (!reference || l.reference_id === reference) && (!query.has('state') || l.state === query.get('state')));
-      return page(items, { wrap: 'learnings' });
+      // `q` looks in what a learning lists: the names it learned, what it discarded or skipped, and the reasons
+      return page(items, { wrap: 'learnings', search: [(l) => JSON.stringify([l.styles, l.part_drafts, l.discarded, l.skipped])] });
     },
     'GET /api/music-motion/learnings/{id}': ({ params }) => (learnings()[params.id] ? [200, learningView(learnings()[params.id])] : err(404, 'not_found', `learning "${params.id}" not found`)),
     'DELETE /api/music-motion/learnings/{id}': ({ params }) => {
@@ -1459,10 +1501,12 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
     'GET /api/music-motion/part-drafts': ({ query, page }) => {
       const states = ['writing', 'ready', 'failed'];
       if (query.has('state') && !states.includes(query.get('state'))) return err(400, 'invalid_request', `state: one of ${states.join(', ')}`);
+      // `kind`: `scene` is a draft written for a scene of a piece, `part` one of the catalog
+      if (query.has('kind') && !['scene', 'part'].includes(query.get('kind'))) return err(400, 'invalid_request', 'kind: one of scene, part');
       const items = Object.values(db.drafts)
         .sort(newest)
         .map((d) => draftView(d, false))
-        .filter((d) => (!query.has('state') || d.state === query.get('state')) && (!query.has('piece') || d.scene?.piece === query.get('piece')));
+        .filter((d) => (!query.has('state') || d.state === query.get('state')) && (!query.has('piece') || d.scene?.piece === query.get('piece')) && (!query.has('kind') || (query.get('kind') === 'scene') === (d.scene !== undefined)));
       // a failed draft shows no name, but its record has the one it was written under: the search looks in both
       return page(items, { wrap: 'drafts', search: ['request', (d) => db.drafts[d.id]?.name ?? ''] });
     },
@@ -1713,6 +1757,7 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
       if (proposing(rec)) return proposalBusy(rec.id);
       if (body?.separate !== undefined && !SEPARATE_VALUES.includes(body.separate)) return invalid('separate must be "auto", true or false');
       const song = songOf(rec);
+      if (songGone(rec)) return songMissing(rec);
       if (song && NO_WHISPER(song)) return err(503, 'unavailable', 'whisper-cli is not installed on this machine');
       if (body?.separate === true) return err(503, 'unavailable', NO_SEPARATOR);
       // A song with no words: the piece comes back as it was, with the note.
@@ -2044,6 +2089,7 @@ export function musicMotionHandlers({ db, save, ts, speed, models3d }) {
       const rec = find(params);
       if (!rec) return notFound(params.id);
       if (busy(rec)) return drawing(rec.id);
+      if (songGone(rec)) return songMissing(rec);
       const why = scriptProblem(rec.script, rec.song_map, rec.level, rec.design.design, allParts(), rec.models ?? {}, rec.backgrounds ?? {});
       if (why) return invalid(why);
       rec.rendered_at = ts();

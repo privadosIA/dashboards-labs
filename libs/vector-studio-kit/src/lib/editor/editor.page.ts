@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ConfirmService } from '@lab/confirm-ui';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { hasSvgFeature } from '@lab/animation-core';
@@ -49,6 +50,7 @@ export class EditorPage {
   protected readonly preferredModel = rememberedModel();
   /** Describe is offered only when the server says it can write a drawing: a server without the operation never lists the feature. */
   private readonly port = inject(ANIMATION);
+  private readonly confirm = inject(ConfirmService);
   private readonly destroyedRef = inject(DestroyRef);
   private readonly catalog = toSignal(this.port.catalog().pipe(catchError(() => of(null))), { initialValue: null });
   protected readonly canDescribe = computed(() => hasSvgFeature(this.catalog()));
@@ -140,7 +142,8 @@ export class EditorPage {
     this.draft.set(null);
   }
 
-  protected discardDraft(): void {
+  protected async discardDraft(): Promise<void> {
+    if (!(await this.confirm.ask({ question: this.t.draftAsk, confirmLabel: this.t.draftDiscard })).confirmed) return;
     clearDraft();
     this.draft.set(null);
   }

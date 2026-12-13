@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { BusyService } from '@lab/busy-ui';
 import { firstValueFrom } from 'rxjs';
 
 import { LanguageService } from '../core/language';
@@ -15,6 +16,7 @@ import { LibraryFailed, MODEL_LIBRARY_PORT, type ImportRequest, type ModelPack }
 export class PacksStore {
   private readonly port = inject(MODEL_LIBRARY_PORT);
   private readonly t = textsFor(inject(LanguageService).lang);
+  private readonly blocking = inject(BusyService);
   private readonly pollMs = inject(MODEL_LIBRARY_OPTIONS, { optional: true })?.pollMs ?? 1000;
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private gone = false;
@@ -122,7 +124,8 @@ export class PacksStore {
   /** Removes a pack and reads the list again: a pack of the server's list is available again, an imported one is gone. */
   remove(id: string): Promise<void> {
     return this.run(id, async () => {
-      await firstValueFrom(this.port.remove(id));
+      // Removing leaves nothing else to do: a blocking job of the busy layer (installs and their progress stay on their own card).
+      await firstValueFrom(this.blocking.run({ label: this.t.busy.removingPack, onAbandon: 'error', cancel: { kind: 'abort' } }, this.port.remove(id)));
       this.set(await firstValueFrom(this.port.packs()));
     });
   }

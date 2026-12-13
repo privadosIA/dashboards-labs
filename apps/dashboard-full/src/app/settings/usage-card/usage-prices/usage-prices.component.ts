@@ -1,19 +1,23 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, ElementRef, LOCALE_ID, computed, effect, inject, signal, untracked } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatIconModule } from '@angular/material/icon';
 import { AutoAnimateDirective } from '@lab/motion-ui';
-import { PagedList, PageSizeStore } from '@lab/paged-list';
+import { PagedList } from '@lab/paged-list';
 
 import { UsagePrice } from '../../../core/api.models';
-import { openConfirm } from '../../../shared/confirm-dialog/confirm-dialog.component';
+import { ApiService } from '../../../core/api.service';
+import { openConfirm } from '../../../shared/confirm/open-confirm';
 import { UsageStore } from '../usage.store';
 import { count } from '../usage-format';
 
 /** One line of the table: the numbers are what is typed, so an empty or wrong one can be told apart from 0. */
 interface PriceRow {
-  id: number;
+  /** What tells the row apart: `provider/model` for a price of the server, `new-N` for one added by hand. */
+  id: string;
   model: string;
   provider?: string;
   input: string;
@@ -31,15 +35,13 @@ const MAX = 10_000;
 /** How long a folded section takes to open (see `usage-section`): scrolling to a row waits for it. */
 const SECTION_OPENING_MS = 320;
 
-/** The id of the list for `PageSizeStore`: the size the person chose is kept for the session. */
-const LIST_ID = 'usage-prices';
-const FIRST_SIZE = 10;
+const keyOf = (p: { provider?: string; model: string }): string => `${p.provider ?? ''}/${p.model}`;
 
 /**
  * The prices a remote call is costed with, in USD per million tokens: the table in use with its date, the person's own prices over the ones that ship, and a button that
  * computes the history again. Saving sends the person's own list whole (the server replaces it); the server's reason for a 400 is shown as it wrote it.
- * The table is drawn ten rows at a time like the other lists (`lab-paged-list` in its host-owned mode): the component keeps the page, so a row that is added, or that the
- * "No price" tile asks for, is shown by moving to its page.
+ * The table is a page of the server's list (it pages, searches by model or provider and sorts): the page comes with the person's own list whole, so what is edited, removed or added on one
+ * page is kept while the person moves to another and is sent together. The rows added by hand are drawn above the page, whichever page it is.
  */
 @Component({
   selector: 'app-usage-prices',
@@ -50,33 +52,40 @@ const FIRST_SIZE = 10;
 })
 export class UsagePricesComponent {
   protected readonly store = inject(UsageStore);
+  private readonly api = inject(ApiService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly rows = signal<PriceRow[]>([]);
+  protected readonly pager = this.store.pricesPager;
+  /** The person's own prices as they are being edited, by `provider/model`: what the server holds, with the changes made on any page. */
+  private readonly own = signal<ReadonlyMap<string, PriceRow>>(new Map());
+  /** The prices of the page the person removed, hidden until saved. */
+  private readonly removed = signal<ReadonlySet<string>>(new Set());
+  /** The rows added by hand, not saved yet. */
+  protected readonly added = signal<PriceRow[]>([]);
   protected readonly dirty = signal(false);
   protected readonly saving = signal(false);
   protected readonly recalculating = signal(false);
   /** The server's reason for refusing the prices, or what was wrong before sending. */
   protected readonly error = signal<string | null>(null);
   protected readonly prices = this.store.prices;
-  protected readonly allLocal = this.store.allLocal;
   protected readonly count = count;
   private nextId = 1;
-  protected readonly listId = LIST_ID;
   protected readonly lang = inject(LOCALE_ID).startsWith('es') ? 'es' : 'en';
-  private readonly sizes = inject(PageSizeStore);
-  private readonly pageSize = signal(this.sizes.get(LIST_ID, FIRST_SIZE));
-  private readonly requestedPage = signal(0);
-  /** The page shown: the one asked for, or the last one when the rows shrank under it (a price removed). */
-  protected readonly pageIndex = computed(() => Math.min(this.requestedPage(), Math.max(0, Math.ceil(this.rows().length / this.pageSize()) - 1)));
-  /** The rows of the page shown. */
-  protected readonly page = computed(() => this.rows().slice(this.pageIndex() * this.pageSize(), (this.pageIndex() + 1) * this.pageSize()));
+
+  /** The rows drawn: the ones added by hand, then the page of the server with what the person changed over it. */
+  protected readonly rows = computed<PriceRow[]>(() => {
+    const own = this.own();
+    const removed = this.removed();
+    const page = this.pager.items().filter((p) => !removed.has(keyOf(p))).map((p) => own.get(keyOf(p)) ?? this.rowOf(p));
+    return [...this.added(), ...page];
+  });
 
   /** Why the rows cannot be sent yet, in the person's words; null when they can. */
   protected readonly invalid = computed(() => {
     const seen = new Set<string>();
-    for (const r of this.rows().filter((x) => x.custom)) {
+    for (const r of this.toSend()) {
       if (!r.model.trim()) return $localize`:@@usage.prices.noModel:Every price needs the name of its model.`;
       const fields = [
         { text: r.input, label: $localize`:@@usage.prices.input:Input`, required: true },
@@ -94,14 +103,22 @@ export class UsagePricesComponent {
     return null;
   });
 
+  /** The person's own prices as they would be sent: the ones the server holds that were not removed, the ones edited, and the ones added. */
+  private toSend(): PriceRow[] {
+    const removed = this.removed();
+    return [...[...this.own()].filter(([key]) => !removed.has(key)).map(([, row]) => row), ...this.added()];
+  }
+
   constructor() {
-    // The table in use is the server's: when it changes (opened, saved), the rows are drawn again from it.
+    // The person's own list is the server's until something is changed: when a page is read (opened, saved), it is taken from it.
     effect(() => {
       const p = this.store.prices();
       if (!p) return;
       untracked(() => {
-        this.rows.set(p.effective.map((x) => this.rowOf(x)));
-        this.dirty.set(false);
+        if (this.dirty()) return;
+        this.own.set(new Map(p.overrides.map((o) => [keyOf(o), { ...this.rowOf(o), custom: true }])));
+        this.removed.set(new Set());
+        this.added.set([]);
       });
     });
     // The "No price" tile sends the person here with the model's row ready to fill.
@@ -109,84 +126,101 @@ export class UsagePricesComponent {
       const focus = this.store.priceFocus();
       if (!focus || !this.store.prices()) return;
       untracked(() => {
-        const row = this.rows().find((r) => r.model === focus.model && (!focus.provider || !r.provider || r.provider === focus.provider));
-        if (row) {
-          this.showRow(row.id);
-        } else {
-          const id = this.nextId++;
-          this.rows.update((list) => [...list, { id, model: focus.model, provider: focus.provider, input: '', cached: '', output: '', custom: true, fresh: !focus.model }]);
-          this.dirty.set(true);
-          this.showRow(id);
-        }
         this.store.priceFocus.set(null);
-        // A section that was folded takes a moment to open: the row is looked for once it has its place.
-        const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        setTimeout(() => {
-          // the page may be gone when the timer fires (a test that ended, a closed tab): nothing to scroll to then
-          if (!globalThis.CSS) return;
-          const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-          this.host.nativeElement.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-          this.host.nativeElement.querySelector<HTMLInputElement>(`[data-model="${CSS.escape(focus.model)}"] input`)?.focus();
-        }, focus.wasClosed && !reducedMotion ? SECTION_OPENING_MS : 0);
+        void this.showModel(focus);
       });
     });
+  }
+
+  /** Shows the row of a model: the page that has it (the search is the model, so the person sees why), or a row of its own to fill when the server has no price for it. */
+  private async showModel(focus: { model: string; provider?: string; wasClosed?: boolean }): Promise<void> {
+    const already = this.own().has(keyOf(focus)) || this.added().some((r) => r.model === focus.model);
+    let known = already;
+    if (!known) {
+      try {
+        const found = await firstValueFrom(this.api.getUsagePricesPage({ limit: 10, offset: 0, q: focus.model }));
+        known = found.items.some((p) => p.model === focus.model && (!focus.provider || !p.provider || p.provider === focus.provider));
+      } catch {
+        known = false;
+      }
+    }
+    if (known) {
+      this.search.set(focus.model);
+      this.pager.setSearch(focus.model);
+    } else {
+      this.add(focus.model, focus.provider);
+    }
+    // A section that was folded takes a moment to open: the row is looked for once it has its place.
+    const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => {
+      // the page may be gone when the timer fires (a test that ended, a closed tab): nothing to scroll to then
+      if (!globalThis.CSS) return;
+      const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      this.host.nativeElement.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      this.host.nativeElement.querySelector<HTMLInputElement>(`[data-model="${CSS.escape(focus.model)}"] input`)?.focus();
+    }, focus.wasClosed && !reducedMotion ? SECTION_OPENING_MS : 0);
+  }
+
+  /** What is typed in the search box (the pager sends it a moment after the last key). */
+  protected readonly search = signal('');
+
+  protected find(text: string): void {
+    this.search.set(text);
+    this.pager.setSearch(text);
   }
 
   private rowOf(p: UsagePrice): PriceRow {
     const then = p.then ? [p.then.input, p.then.output].filter((n) => n !== undefined).join(' / ') : '';
     return {
-      id: this.nextId++, model: p.model, provider: p.provider, input: String(p.input), cached: p.cached_input ? String(p.cached_input) : '', output: String(p.output), custom: p.custom === true,
+      id: keyOf(p), model: p.model, provider: p.provider, input: String(p.input), cached: p.cached_input ? String(p.cached_input) : '', output: String(p.output), custom: p.custom === true,
       ...(p.until && p.then ? { intro: { until: p.until, then } } : {}),
     };
   }
 
   protected edit(row: PriceRow, patch: Partial<PriceRow>): void {
-    this.rows.update((list) => list.map((r) => (r.id === row.id ? { ...r, ...patch, custom: true } : r)));
+    const next = { ...row, ...patch, custom: true };
+    if (row.fresh) this.added.update((list) => list.map((r) => (r.id === row.id ? next : r)));
+    else this.own.update((m) => new Map(m).set(row.id, next));
     this.dirty.set(true);
     this.error.set(null);
   }
 
-  protected add(): void {
-    const id = this.nextId++;
-    this.rows.update((list) => [...list, { id, model: '', input: '', cached: '', output: '', custom: true, fresh: true }]);
+  protected add(model = '', provider?: string): void {
+    const id = `new-${this.nextId++}`;
+    this.added.update((list) => [{ id, model, ...(provider ? { provider } : {}), input: '', cached: '', output: '', custom: true, fresh: true }, ...list]);
     this.dirty.set(true);
-    this.showRow(id);
-  }
-
-  /** The person asked for another page or size in the paginator. */
-  protected goTo(e: { pageIndex: number; pageSize: number }): void {
-    this.pageSize.set(e.pageSize);
-    this.requestedPage.set(e.pageIndex);
-  }
-
-  /** Moves to the page that holds a row, so that a row just added, or the one a tile points at, is on screen. */
-  private showRow(id: number): void {
-    const at = this.rows().findIndex((r) => r.id === id);
-    if (at >= 0) this.requestedPage.set(Math.floor(at / this.pageSize()));
+    if (this.pager.index() !== 0) this.pager.goTo({ pageIndex: 0, pageSize: this.pager.size() });
   }
 
   protected remove(row: PriceRow): void {
-    this.rows.update((list) => list.filter((r) => r.id !== row.id));
+    if (row.fresh) this.added.update((list) => list.filter((r) => r.id !== row.id));
+    else {
+      this.own.update((m) => {
+        const next = new Map(m);
+        next.delete(row.id);
+        return next;
+      });
+      this.removed.update((s) => new Set(s).add(row.id));
+    }
     this.dirty.set(true);
     this.error.set(null);
   }
 
   protected save(): void {
     if (this.invalid() || this.saving()) return;
-    const list: UsagePrice[] = this.rows()
-      .filter((r) => r.custom)
-      .map((r) => ({
-        model: r.model.trim(),
-        ...(r.provider ? { provider: r.provider } : {}),
-        input: Number(r.input),
-        ...(r.cached.trim() !== '' ? { cached_input: Number(r.cached) } : {}),
-        output: Number(r.output),
-      }));
+    const list: UsagePrice[] = this.toSend().map((r) => ({
+      model: r.model.trim(),
+      ...(r.provider ? { provider: r.provider } : {}),
+      input: Number(r.input),
+      ...(r.cached.trim() !== '' ? { cached_input: Number(r.cached) } : {}),
+      output: Number(r.output),
+    }));
     this.saving.set(true);
     this.error.set(null);
     this.store.savePrices(list).subscribe({
       next: (p) => {
         this.saving.set(false);
+        this.dirty.set(false);
         this.store.pricesSaved(p);
         this.store.notice.set({ kind: 'info', text: $localize`:@@usage.prices.saved:The prices were saved. The calls already recorded keep their cost until you recalculate the history.` });
       },
@@ -198,7 +232,7 @@ export class UsagePricesComponent {
   }
 
   protected recalculate(): void {
-    openConfirm(this.dialog, {
+    openConfirm(this.confirm, {
       title: $localize`:@@usage.recalc.title:Recalculate the history`,
       message: $localize`:@@usage.recalc.message:Changing a price does not rewrite the costs already recorded. This computes the cost of the remote calls again at the prices now in use, for the ones whose cost came from the price table or had none. The cost a provider itself reported is never changed.`,
       confirmLabel: $localize`:@@usage.recalc.confirm:Recalculate`,

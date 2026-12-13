@@ -18,16 +18,23 @@
     <app-import-dataset class="import" />
   }
 
-  @if (pieces() === null) {
+  @if (pager.failure()) {
+    <p class="failed" role="alert" data-testid="load-failed">
+      {{ t.readFailed }} {{ failed() }}
+      <button type="button" class="ctl" data-testid="retry" (click)="pager.reload()">{{ t.retry }}</button>
+    </p>
+  }
+
+  @if (!pager.loaded()) {
     <app-list-loading [label]="texts.loading" />
-  } @else if (pieces()!.length === 0) {
+  } @else if (pager.total() === 0 && !pager.search().trim() && !pager.failure() && !pager.filters().state) {
     <div class="notice" data-testid="empty">
       <p>{{ t.empty }}</p>
       <p class="hint">{{ t.emptyHint }}</p>
     </div>
-  } @else {
-    <app-list-filter [label]="t.filters.state" [options]="chips()" [(value)]="state" [searchLabel]="t.filters.search" [(query)]="query" />
-    <lab-paged-list listId="motion-edit-pieces" [data]="pieces()!" [lang]="lang" [filter]="match()" [emptyFilterText]="t.filters.none">
+  } @else if (pager.total() > 0 || pager.search().trim() || pager.filters().state) {
+    <app-list-filter [label]="t.filters.state" [options]="chips()" [value]="chosen()" (valueChange)="choose($event)" [searchLabel]="t.filters.search" [query]="pager.search()" (queryChange)="pager.setSearch($event)" />
+    <lab-paged-list listId="motion-edit-pieces" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang">
       <ng-template let-page>
         <ul class="list">
           @for (p of page; track p.id) {
@@ -36,5 +43,8 @@
         </ul>
       </ng-template>
     </lab-paged-list>
+    @if (pager.total() === 0) {
+      <p class="hint" role="status" data-testid="no-match">{{ t.filters.none }}</p>
+    }
   }
 </section>

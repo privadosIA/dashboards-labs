@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { MOTION_EDIT_OPTIONS } from '../../../core/options';
 import type { Catalog, Keyframe, Script } from '@lab/animation-core';
 
@@ -128,22 +129,25 @@ describe('AnimatePanel', () => {
       expect((option.q('animate-value') as HTMLSelectElement).value).toBe('down');
     });
 
-    it('adds a keyframe at the playhead with the value it has there, removes one, stops animating, and removes them all', () => {
+    it('adds a keyframe at the playhead with the value it has there, removes one, stops animating, and removes them all', async () => {
       const { el, q, apply, picks, fixture } = setup({ script: animated(), playhead: 14, selected: { param: 'to', keyframe: 0 } });
       (q('animate-add') as HTMLElement).click();
       expect(apply().pieces[0].animate!['to'].map((k) => [k.t, k.value])).toEqual([[0, 0], [4, 50], [8, 100]]);
       expect(picks.at(-1)).toEqual({ param: 'to', keyframe: 1 });
       // the keyframe just added is the one chosen: Remove takes that one away
       (q('animate-remove') as HTMLElement).click();
+      await answerConfirm('yes');
       expect(apply().pieces[0].animate!['to'].map((k) => k.t)).toEqual([0]);
       // and choosing the first one makes Remove take that one
       (el.querySelectorAll('[data-testid="animate-frame"]')[0] as HTMLElement).click();
       fixture.detectChanges();
       (q('animate-remove') as HTMLElement).click();
+      await answerConfirm('yes');
       expect(apply().pieces[0].animate!['to'].map((k) => k.t)).toEqual([8]);
       (q('animate-stop') as HTMLElement).click();
       expect(apply().pieces[0].animate).toBeUndefined();
       (q('animate-remove-all') as HTMLElement).click();
+      await answerConfirm('yes');
       expect(apply().pieces[0].animate).toBeUndefined();
       expect(apply().pieces[0].with![0].animate).toBeUndefined();
       expect(el).toBeTruthy();
@@ -158,11 +162,12 @@ describe('AnimatePanel', () => {
     });
   });
 
-  it('says the server does not accept animated parameters, and offers to remove them, when it does not say it takes them', () => {
+  it('says the server does not accept animated parameters, and offers to remove them, when it does not say it takes them', async () => {
     const { q, apply } = setup({ features: [], script: script({ to: [kf(0, 1)] }) });
     expect(q('animate-unsupported')!.textContent).toContain('The server does not accept animated parameters');
     expect(q('animate-go')).toBeNull();
     (q('animate-remove-all') as HTMLElement).click();
+    await answerConfirm('yes');
     expect(apply().pieces[0].animate).toBeUndefined();
   });
 

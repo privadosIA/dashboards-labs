@@ -59,3 +59,34 @@
   margin: 0;
   color: var(--lab-danger);
 }
+
+.lbl {
+  display: grid;
+  gap: var(--lab-space-1);
+}
+
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--lab-control-h, 2.5rem);
+  padding: var(--lab-space-2);
+  border: 1px solid var(--lab-control-line, var(--lab-line));
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+  color: var(--lab-ink);
+  font: inherit;
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+textarea.field {
+  resize: vertical;
+}

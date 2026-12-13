@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -11,8 +12,9 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { EnvironmentStore } from '../../core/environment.store';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
-import { VOCAL_LANGUAGES } from '../music-options';
+import { openConfirm } from '../../shared/confirm/open-confirm';
+import { DetectedLanguageComponent } from '../../shared/detected-language/detected-language.component';
+import { languagesWith } from '../music-options';
 import { OwnSongStore } from './own-song.store';
 
 /**
@@ -22,7 +24,7 @@ import { OwnSongStore } from './own-song.store';
 @Component({
   selector: 'app-own-song-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, RouterLink],
+  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, RouterLink, DetectedLanguageComponent],
   providers: [OwnSongStore],
   templateUrl: './own-song-dialog.component.html',
   styleUrl: './own-song-dialog.component.scss',
@@ -30,10 +32,11 @@ import { OwnSongStore } from './own-song.store';
 export class OwnSongDialogComponent {
   private readonly ref = inject<MatDialogRef<OwnSongDialogComponent, boolean>>(MatDialogRef);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly env = inject(EnvironmentStore);
   protected readonly song = inject(OwnSongStore);
 
-  protected readonly languages = VOCAL_LANGUAGES;
+  protected readonly languagesWith = languagesWith;
   protected readonly whisperReady = this.env.whisperReady;
   protected readonly whisperMissing = this.env.whisperMissing;
 
@@ -47,7 +50,7 @@ export class OwnSongDialogComponent {
   protected async transcribe(): Promise<void> {
     if (this.song.lyrics().trim()) {
       const ok = await firstValueFrom(
-        openConfirm(this.dialog, {
+        openConfirm(this.confirm, {
           title: $localize`:@@ownSong.replaceTitle:Replace the lyrics`,
           message: $localize`:@@ownSong.replaceMessage:Reading the lyrics from the song replaces what you wrote. You can correct what it hears before adding the song.`,
           confirmLabel: $localize`:@@ownSong.replaceAction:Replace`,

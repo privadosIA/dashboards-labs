@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -21,7 +22,7 @@ const KEPT = 'kept:';
 @Component({
   selector: 'app-clip-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, ClipTrimComponent],
+  imports: [ConfirmDelete, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, ClipTrimComponent],
   templateUrl: './clip-picker.component.html',
   styleUrl: './clip-picker.component.scss',
 })
@@ -102,5 +103,11 @@ export class ClipPickerComponent implements OnInit {
 
   protected async remove(name: string): Promise<void> {
     await this.store.deleteSource(name);
+  }
+
+
+  /** What the shared confirmation asks before an unused video is deleted from the project. */
+  protected removeRequest(name: string): ConfirmRequest {
+    return { thing: name, noun: $localize`:@@clipPicker.removeNoun:video` };
   }
 }

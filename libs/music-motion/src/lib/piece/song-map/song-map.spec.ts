@@ -137,6 +137,14 @@ describe('SongMapView hearing the words', () => {
     expect(get('sync-warning')!.textContent).toContain('kept');
   });
 
+  it('shows the note of a detection that was not sure as the server wrote it', () => {
+    const note = 'the language was detected as "es" with a confidence of 0.42: if it is not the one sung, choose it and hear the words again';
+    const { fixture, button, get } = withPort(() => of(piece({ notice: note })));
+    button().click();
+    fixture.detectChanges();
+    expect(get('sync-notice')!.textContent).toContain(note);
+  });
+
   it('shows the note when no words were heard, and does not say they were synced', () => {
     const { fixture, button, get } = withPort(() => of(piece({ notice: 'the song has no words' })));
     button().click();

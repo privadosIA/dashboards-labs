@@ -11,6 +11,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { BusyScope } from '@lab/busy-ui';
 import { ConnectionDialogService, ConnectionService } from '@lab/server-connection';
 
 import { environment } from '../environments/environment';
@@ -76,6 +77,7 @@ function readRailOpen(): boolean {
     TabBarComponent,
     DropOverlayComponent,
     OpenFileButtonComponent,
+    BusyScope,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',

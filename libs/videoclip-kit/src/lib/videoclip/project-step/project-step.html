@@ -81,16 +81,41 @@
       </ol>
     </div>
 
-    @if (plan()?.warnings?.length) {
+    @if (warned().others.length) {
       <div class="vc-card vc-stack" data-testid="project-warnings">
         <h3 class="vc-title">{{ t.project.warnings }}</h3>
         <ul class="warnings">
-          @for (w of plan()!.warnings; track w) {
+          @for (w of warned().others; track w) {
             <li>{{ w }}</li>
           }
         </ul>
       </div>
     }
+    @if (warned().completed.length) {
+      <div class="vc-card vc-stack" data-testid="project-completed">
+        <h3 class="vc-title">{{ t.project.completedTitle }}</h3>
+        <p class="vc-note">{{ t.project.completedNote }}</p>
+        <ul class="warnings">
+          @for (c of warned().completed; track c.field) {
+            <li data-testid="project-completed-field"><code>{{ c.field }}</code>: {{ c.value }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <details class="vc-card advanced" data-testid="project-advanced">
+      <summary>{{ t.project.advanced }}</summary>
+      <div class="vc-stack">
+        <p class="vc-note">{{ t.project.advancedNote }}</p>
+        <label class="advanced__field">
+          <span class="vc-note">{{ t.project.yamlLabel }}</span>
+          <textarea class="advanced__yaml" rows="8" spellcheck="false" data-testid="project-yaml" [value]="yaml()" (input)="yaml.set($any($event.target).value)"></textarea>
+        </label>
+        @if (!yamlValid()) {
+          <p class="refusal" role="alert" data-testid="project-yaml-empty">{{ t.project.yamlRequired }}</p>
+        }
+      </div>
+    </details>
 
     <div class="vc-row" appAutoAnimate>
       @switch (check().state) {

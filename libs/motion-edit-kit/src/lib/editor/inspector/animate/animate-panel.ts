@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { EASES, addItemKeyframe, addKeyframe, clearAnimate, editItemKeyframe, editKeyframe, evaluateKeyframes, hasAnimateFeature, layerOf, moveItemKeyframe, moveKeyframe, removeItemKeyframe, removeKeyframe, setItemKeyframes, setKeyframes, type Catalog, type Ease, type Keyframe, type Script, type ScriptPiece } from '@lab/animation-core';
 import { readDefault, type Part, type PartParam } from '@lab/motion-parts';
 
 import { LanguageService } from '../../../core/language';
+import { removeRequest } from '../../../core/confirm-request';
 import { textsFor } from '../../../core/texts';
 import { onScript, type EditRequest } from '../edit';
 
@@ -23,6 +25,7 @@ interface Row {
  */
 @Component({
   selector: 'app-animate-panel',
+  imports: [ConfirmDelete],
   templateUrl: './animate-panel.html',
   styleUrl: './animate-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -230,5 +233,12 @@ export class AnimatePanel {
 
   private apply(fn: (script: Script) => Script, label?: string): void {
     this.edit.emit(onScript(fn, label));
+  }
+
+  private readonly confirmTexts = textsFor(inject(LanguageService).lang).confirm;
+
+  /** What the shared confirmation asks before a keyframe, or every keyframe, is taken away: the editor has its Undo for both. */
+  protected removeAsk(all: boolean): ConfirmRequest {
+    return removeRequest(this.confirmTexts, all ? 'allKeyframes' : 'keyframe', { undo: true });
   }
 }

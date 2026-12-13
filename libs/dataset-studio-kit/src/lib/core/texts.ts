@@ -62,6 +62,8 @@ export interface Texts {
     draftFound: string;
     restore: string;
     discard: string;
+    /** The question of the shared confirmation before the draft of the last time is thrown away. */
+    discardAsk: string;
     songHint: string;
     blenderHint: string;
     presetBrief: string;
@@ -76,6 +78,8 @@ export interface Texts {
     imported: (added: number, already: number, refused: number) => string;
     refusedAt: (index: number, reason: string) => string;
     notBundle: string;
+    /** What the veil of the busy layer says while the bundle is imported. */
+    busyImporting: string;
     exportTitle: string;
     exportOwn: string;
     noOwn: string;
@@ -134,6 +138,8 @@ export interface Texts {
     pinnedMax: (max: number) => string;
     pinnedTitle: string;
     delete: string;
+    /** The word of the button of the shared confirmation before an own preset is deleted. */
+    deleteNoun: string;
     deleteFailed: (reason: string) => string;
     loadFailed: (reason: string) => string;
     source: (source: string, licence: string) => string;
@@ -249,6 +255,7 @@ const es: Texts = {
     draftFound: 'Hay un borrador de la última vez.',
     restore: 'Recuperarlo',
     discard: 'Descartarlo',
+    discardAsk: '¿Seguro que quieres descartar el borrador de la última vez?',
     songHint: 'Una canción por generación: para añadir otra, cambia el texto y genera otra vez.',
     blenderHint: 'Cada escena se escribe como escena 3D (Blender) con el modelo de gráficos: el servidor se queda con las 6 primeras y tarda un rato (unos 30 s por escena con un modelo local). Si borras la línea «Blender:» de una entrada, su escena no se envía.',
     presetBrief: 'Se guarda el texto, el negativo, el aspecto y el tipo.',
@@ -263,6 +270,7 @@ const es: Texts = {
     imported: (added, already, refused) => `Importado: ${added} nuevos, ${already} ya estaban, ${refused} rechazados.`,
     refusedAt: (index, reason) => (index < 0 ? reason : `Entrada ${index + 1}: ${reason}`),
     notBundle: 'Ese fichero no es un paquete de presets.',
+    busyImporting: 'Importando los presets…',
     exportTitle: 'Exportar los tuyos',
     exportOwn: 'Exportar mis presets',
     noOwn: 'Todavía no tienes presets propios.',
@@ -336,6 +344,7 @@ const es: Texts = {
     pinnedMax: (max) => `Ya hay ${max} ejemplos fijados: quita uno para fijar otro.`,
     pinnedTitle: 'Ejemplos fijados',
     delete: 'Borrar',
+    deleteNoun: 'preset',
     deleteFailed: (reason) => `No se pudo borrar: ${reason}`,
     loadFailed: (reason) => `No se pudieron leer los presets: ${reason}`,
     source: (source, licence) => `${source} · ${licence}`,
@@ -512,6 +521,7 @@ const en: Texts = {
     draftFound: 'There is a draft from last time.',
     restore: 'Restore it',
     discard: 'Discard it',
+    discardAsk: 'Are you sure you want to discard the draft from last time?',
     songHint: 'One song per generation: to add another, change the text and generate again.',
     blenderHint: 'Every scene is written as a 3D scene (Blender) with the graphics model: the server keeps the first 6 and it takes a while (about 30 s a scene with a local model). If you delete the «Blender:» line of an entry, its scene is not sent.',
     presetBrief: 'The brief, the negative, the look and the kind are kept.',
@@ -526,6 +536,7 @@ const en: Texts = {
     imported: (added, already, refused) => `Imported: ${added} new, ${already} were already there, ${refused} refused.`,
     refusedAt: (index, reason) => (index < 0 ? reason : `Entry ${index + 1}: ${reason}`),
     notBundle: 'That file is not a bundle of presets.',
+    busyImporting: 'Importing the presets…',
     exportTitle: 'Export your own',
     exportOwn: 'Export my presets',
     noOwn: 'You have no presets of your own yet.',
@@ -599,6 +610,7 @@ const en: Texts = {
     pinnedMax: (max) => `${max} examples are already pinned: unpin one to pin another.`,
     pinnedTitle: 'Pinned examples',
     delete: 'Delete',
+    deleteNoun: 'preset',
     deleteFailed: (reason) => `Could not delete it: ${reason}`,
     loadFailed: (reason) => `Could not read the presets: ${reason}`,
     source: (source, licence) => `${source} · ${licence}`,

@@ -46,8 +46,13 @@ describe('ApiService: what the language models cost', () => {
   });
 
   it('reads and replaces the prices the person set, and recalculates and forgets on purpose', () => {
-    api.getUsagePrices().subscribe();
-    http.expectOne('/api/usage/prices').flush({ as_of: '2026-12-12', defaults: [], overrides: [], effective: [] });
+    let page: unknown;
+    api.getUsagePricesPage({ limit: 10, offset: 20, q: 'gpt', sort: 'provider' }).subscribe((p) => (page = p));
+    const get = http.expectOne((r) => r.url === '/api/usage/prices');
+    expect(get.request.params.keys().sort()).toEqual(['limit', 'offset', 'q', 'sort']);
+    expect(get.request.params.get('offset')).toBe('20');
+    get.flush({ as_of: '2026-12-12', defaults: [], overrides: [{ model: 'mine', input: 1, output: 2 }], effective: [{ model: 'gpt-4.1', input: 2, output: 8 }] }, { headers: { 'X-Total-Count': '41' } });
+    expect(page).toMatchObject({ total: 41, items: [{ model: 'gpt-4.1' }], prices: { overrides: [{ model: 'mine' }] } });
     api.putUsagePrices([{ model: 'm', input: 1, output: 2 }]).subscribe();
     const put = http.expectOne('/api/usage/prices');
     expect(put.request.method).toBe('PUT');

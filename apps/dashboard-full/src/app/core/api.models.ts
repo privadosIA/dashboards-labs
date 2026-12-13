@@ -920,6 +920,13 @@ export interface UsagePrices {
   effective: UsagePrice[];
 }
 
+/** One page of the prices in use (`GET /api/usage/prices?limit&offset&sort&q`): the page of `effective` with the total, and the table's date, note and whole list of the person's own prices. */
+export interface UsagePricesPage {
+  items: UsagePrice[];
+  total: number;
+  prices: UsagePrices;
+}
+
 export interface SettingsResponse {
   ollama: OllamaSettings;
   heartmula?: HeartMulaSettings;
@@ -979,8 +986,8 @@ export interface RecipeInput {
 /** The answer of `POST /api/import/file`: how a PNG or an MP4 was made and what this server can do with it. It creates nothing. */
 export interface FileRecipe {
   source: 'veritmo' | 'comfyui' | (string & {});
-  /** What the file is; a kind of a newer server is shown as the text it came with. `piece` is a piece chopped from a song and cannot be made again. */
-  kind: 'picture' | 'clip' | 'video' | 'song' | 'model3d' | 'graphic' | 'piece' | (string & {});
+  /** What the file is; a kind of a newer server is shown as the text it came with. `piece` is a piece chopped from a song and `workflow` a ComfyUI workflow in the editor format: neither can be made again. */
+  kind: 'picture' | 'clip' | 'video' | 'song' | 'model3d' | 'graphic' | 'piece' | 'workflow' | (string & {});
   recipe?: Record<string, unknown>;
   parameters?: string;
   models: RecipeModel[];
@@ -1008,9 +1015,14 @@ export interface ImportInstallItem {
   name: string;
   size: number;
   files?: { name: string; sha256?: string; size?: number; url?: string; convert?: string }[];
-  /** The licence to accept first. */
+  /** The licence to accept first (a file outside the catalog: `hf:<owner/repo>`, or `outside:<host>` for a host whose licence cannot be read). */
   licence?: string;
-  /** The account (`huggingface`, `civitai`) whose key it needs. */
+  /** The licence a file outside the catalog is published under, as its page says; shown even when nothing has to be accepted. */
+  licence_name?: string;
+  licence_url?: string;
+  /** What the file is for in the workflow that named it (`lora`, `vae`, `text_encoder`, `diffusion_model`…). */
+  role?: string;
+  /** The account (`huggingface`, `civitai`) whose key it needs; a model Hugging Face gates needs the key of an account that agreed to its terms. */
   token?: string;
   /** The files of the recipe it gives. */
   for?: string[];
@@ -1718,6 +1730,10 @@ export interface TranscribeResult {
   language: string;
   /** The language was detected (not given). */
   language_detected: boolean;
+  /** How sure the detection is, from 0 to 1 (the mean probability of the winning language); absent when the language was given, and on a server that does not say. */
+  language_confidence?: number;
+  /** Each language the windows heard with its share, most likely first; present only when the windows disagree, absent when the language was given. */
+  language_candidates?: { language: string; share: number }[];
   /** The segments joined by line breaks; empty when the source has no words. */
   text: string;
   segments: { start: number; end: number; text: string }[];

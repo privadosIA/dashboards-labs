@@ -1,4 +1,5 @@
 import { signal, type WritableSignal } from '@angular/core';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -305,6 +306,7 @@ describe('DatasetStudioPage (memory)', () => {
     storage.setItem(DRAFT_KEY, JSON.stringify({ kind: 'images', brief: 'old', negative: '', look: '', raws: {} }));
     const b = await create();
     click(b.el, 'draft-discard');
+    await answerConfirm('yes');
     await settle(b.fixture);
     expect(storage.getItem(DRAFT_KEY)).toBeNull();
     expect(b.page.brief()).toBe('');

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 
 import { type Dataset, validateDataset } from '../../animation/dataset';
 import { BUILT_IN_PART_NAMES } from '../../animation/fixtures';
@@ -31,10 +31,15 @@ export class LoadExample {
   /** Why the last file was refused: the first problems, and how many more there were. */
   protected readonly problems = signal<readonly string[]>([]);
   protected readonly more = signal(0);
+  /** The in-memory adapter has other pieces now: the list that shows them reads its page again. */
+  readonly changed = output<void>();
 
   protected load(): void {
     this.problems.set([]);
-    this.memory?.loadSample().subscribe(() => this.done.set('example'));
+    this.memory?.loadSample().subscribe(() => {
+      this.done.set('example');
+      this.changed.emit();
+    });
   }
 
   protected async import(event: Event): Promise<void> {
@@ -57,6 +62,9 @@ export class LoadExample {
     const found = validateDataset(json, BUILT_IN_PART_NAMES, this.lang);
     if (found.length) return refuse(found.slice(0, SHOWN), Math.max(0, found.length - SHOWN));
     refuse([]);
-    this.memory.loadDataset(json as Dataset).subscribe(() => this.done.set('import'));
+    this.memory.loadDataset(json as Dataset).subscribe(() => {
+      this.done.set('import');
+      this.changed.emit();
+    });
   }
 }

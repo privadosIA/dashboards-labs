@@ -147,7 +147,7 @@ export const imageModelsWithLicences = (db, models) => {
   });
   if (installed(db, KREA2_MODEL_ID)) {
     const ok = accepted(db, KREA2_LICENCE_ID);
-    out.push({ id: KREA2_MODEL_ID, name: 'Krea 2 Turbo', description: 'A fast generation model; never used for anything labelled for adults.', kind: 'img2img', no_adult: true, available: ok, ...(ok ? {} : { reason: notAccepted(KREA2_LICENCE_ID, 'Krea 2') }), strength: true, negative_prompt: true, max_variants: 4, default: false });
+    out.push({ id: KREA2_MODEL_ID, name: 'Krea 2 Turbo', description: 'A fast generation model; never used for anything labelled for adults.', kind: 'img2img', no_adult: true, text_to_image: true, available: ok, ...(ok ? {} : { reason: notAccepted(KREA2_LICENCE_ID, 'Krea 2') }), strength: true, negative_prompt: true, max_variants: 4, default: false });
   }
   if (!out.some((m) => m.default && m.available)) {
     const first = out.find((m) => m.available);

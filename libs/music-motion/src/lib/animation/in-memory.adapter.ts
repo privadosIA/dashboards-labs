@@ -3,7 +3,7 @@ import { Observable, concat, defer, firstValueFrom, from, merge, of, throwError,
 import { distinctUntilChanged, filter, ignoreElements, map, switchMap, take, takeWhile, tap } from 'rxjs/operators';
 import { BehaviorSubject } from 'rxjs';
 
-import { AnimationFailure, FEATURE_VERSE_LEGIBILITY, FEATURE_VIDEO_TRACK, pieceVerseNotes, trackPartProblems, trackProblems, type VideoItem, type ClipOption, type MakeClipInput, type MakeClipStep, type PieceClip, type PieceClipMade, MAX_STORYLINE, MAX_TITLE, PIECE_DEVICES, FEATURE_BLENDER_MOTION, FEATURE_BLENDER_MODELS, type PieceModelCopy, type PieceModelFile, FEATURE_REFERENCE_BREAKDOWN, FEATURE_WORD_TIMING, FEATURE_PLAN, FEATURE_SVG, MAX_PLAN_TEXT, MAX_SVG_TEXT, hasAnimateFeature, hasLayersFeature, isBusy, STRICTNESSES, isFinished, isProposing, keyframeProblem, layerProblems, MAX_PROMPT, MAX_RHYTHM, MIN_RHYTHM, pictureLost, type Analysis, type Animate, type Separate, type WordMove, type AnimationPort, type LibraryCharacter, type LibraryItem, type LibraryItemDetail, type LibraryItemInput, type LibraryKind, type PiecePatch, type LearnDiscarded, type Learning, type LearnSimilar, type LearnSkipped, type Strictness, type AssistModels, type Catalog, type Choices, type Design, type Draft, type DraftInput, type DraftText, type Estimate, type Part, type PartText, type Piece, type PieceDetail, type PieceState, type Preset, type PresetInput, type Proposal, type ProposalState, type ProposeInput, type Reference, type ReferenceInput, type ReferencePatch, type Script, type Song, type SvgInput, type AssistedPlan, type PlanInput, type SceneBatch, type SceneInput, type SceneApproval, type SceneFrameInput, type ScenePieceInput, type ScenePieceWritten, type PieceReview, type DraftReview, type ReviewAsk, type ScriptPiece, type Theme, FEATURE_SCENE, FEATURE_THEME, FEATURE_REVIEW, REVIEW_ATTEMPTS_MAX, SCENE_BRIEF_MAX, THEME_ASSET_BYTES, THEME_ASSET_NAME, THEME_ASSETS_MAX, THEME_CSS_MAX, THEME_HUD_MAX, TRANSITION_MAX, verdictOf } from '@lab/animation-core';
+import { type SongTrack, type PieceCounts, matchesPiecesFilter, AnimationFailure, FEATURE_VERSE_LEGIBILITY, FEATURE_VIDEO_TRACK, pieceVerseNotes, trackPartProblems, trackProblems, type VideoItem, type ClipOption, type MakeClipInput, type MakeClipStep, type PieceClip, type PieceClipMade, MAX_STORYLINE, MAX_TITLE, PIECE_DEVICES, FEATURE_BLENDER_MOTION, FEATURE_BLENDER_MODELS, type PieceModelCopy, type PieceModelFile, FEATURE_REFERENCE_BREAKDOWN, FEATURE_WORD_TIMING, FEATURE_PLAN, FEATURE_SVG, MAX_PLAN_TEXT, MAX_SVG_TEXT, hasAnimateFeature, hasLayersFeature, isBusy, STRICTNESSES, isFinished, isProposing, keyframeProblem, layerProblems, MAX_PROMPT, MAX_RHYTHM, MIN_RHYTHM, pictureLost, type Analysis, type Animate, type Separate, type WordMove, type AnimationPort, type LibraryCharacter, type LibraryItem, type LibraryItemDetail, type LibraryItemInput, type LibraryKind, type PiecePatch, type LearnDiscarded, type Learning, type LearnSimilar, type LearnSkipped, type Strictness, type AssistModels, type Catalog, type Choices, type Design, type Draft, type DraftInput, type DraftText, type Estimate, type Part, type PartText, type Piece, type PieceDetail, type PieceState, type Preset, type PresetInput, type Proposal, type ProposalState, type ProposeInput, type Reference, type ReferenceInput, type ReferencePatch, type Script, type Song, type SvgInput, type AssistedPlan, type PlanInput, type SceneBatch, type SceneInput, type SceneApproval, type SceneFrameInput, type ScenePieceInput, type ScenePieceWritten, type PieceReview, type DraftReview, type ReviewAsk, type ScriptPiece, type Theme, FEATURE_SCENE, FEATURE_THEME, FEATURE_REVIEW, REVIEW_ATTEMPTS_MAX, SCENE_BRIEF_MAX, THEME_ASSET_BYTES, THEME_ASSET_NAME, THEME_ASSETS_MAX, THEME_CSS_MAX, THEME_HUD_MAX, TRANSITION_MAX, verdictOf, pageOf, type Page, type PageRequest, type PiecesFilter } from '@lab/animation-core';
 import { BUILT_IN_DATASET, type Dataset, type DatasetVideo } from './dataset';
 import { PALETTES, SONGS, fixtureSong, plannedFrom, frameOf, memoryCatalog, paramsOfManifest, scriptOf, songMapOf, svgOf, withOwnParts, type FixtureSong } from './fixtures';
 import { BUILTIN_BACKGROUNDS, BUILTIN_CHARACTERS, LIBRARY_NAME, builtinDetail, detailOf, kindWord, libraryProblems, listed, type StoredLibraryItem } from './library';
@@ -342,6 +342,39 @@ export class InMemoryAnimation implements AnimationPort {
     return defer(() => {
       this.publish();
       return this.list.asObservable();
+    });
+  }
+
+  songsPage(query: PageRequest): Observable<Page<SongTrack>> {
+    return this.songs().pipe(
+      map((songs) => {
+        const needle = query.q?.trim().toLowerCase();
+        const tracks = new Map<string, Song[]>();
+        for (const s of songs) if (!needle || s.title.toLowerCase().includes(needle)) tracks.set(`${s.project}/${s.trackId}`, [...(tracks.get(`${s.project}/${s.trackId}`) ?? []), s]);
+        const all = [...tracks].map(([id, versions]) => {
+          const sorted = [...versions].sort((a, b) => a.variant - b.variant);
+          return { id, project: sorted[0].project, trackId: sorted[0].trackId, title: sorted[0].title, versions: sorted };
+        });
+        return { items: all.slice(query.offset, query.offset + query.limit), total: all.length };
+      }),
+    );
+  }
+
+  piecesPage(query: PageRequest & PiecesFilter): Observable<Page<Piece>> {
+    return defer(() => {
+      this.publish();
+      return of(pageOf(this.list.value.filter((p) => matchesPiecesFilter(p, query)), query, (p) => p.title));
+    });
+  }
+
+  piecesCounts(query: PiecesFilter & { readonly q?: string }): Observable<PieceCounts> {
+    return defer(() => {
+      this.publish();
+      const needle = query.q?.trim().toLowerCase();
+      const mine = this.list.value.filter((p) => matchesPiecesFilter(p, query, false) && (!needle || p.title.toLowerCase().includes(needle)));
+      const counts = { draft: 0, queued: 0, running: 0, done: 0, failed: 0, total: mine.length };
+      for (const p of mine) counts[p.state] += 1;
+      return of(counts);
     });
   }
 
@@ -1124,6 +1157,13 @@ export class InMemoryAnimation implements AnimationPort {
     });
   }
 
+  referencesPage(query: PageRequest & { readonly state?: string }): Observable<Page<Reference>> {
+    return defer(() => {
+      this.publishReferences();
+      return of(pageOf(this.refList.value.filter((r) => !query.state || r.state === query.state), query, (r) => r.title));
+    });
+  }
+
   reference(id: string): Observable<Reference> {
     return defer(() => this.findReference(id).pipe(map((r) => this.readReference(r))));
   }
@@ -1180,6 +1220,13 @@ export class InMemoryAnimation implements AnimationPort {
     return defer(() => {
       this.publishDrafts();
       return this.draftList.asObservable();
+    });
+  }
+
+  draftsPage(query: PageRequest & { readonly state?: string; readonly kind?: 'scene' | 'part' }): Observable<Page<Draft>> {
+    return defer(() => {
+      this.publishDrafts();
+      return of(pageOf(this.draftList.value.filter((d) => (!query.state || d.state === query.state) && (!query.kind || (query.kind === 'scene') === (d.scene !== undefined))), query, (d) => `${d.name ?? ""} ${d.request}`));
     });
   }
 
@@ -1413,6 +1460,18 @@ export class InMemoryAnimation implements AnimationPort {
   libraryItems(kind: LibraryKind): Observable<readonly (LibraryItem | LibraryCharacter)[]>;
   libraryItems(kind: LibraryKind): Observable<readonly (LibraryItem | LibraryCharacter)[]> {
     return defer(() => of(this.libraryList(kind)));
+  }
+
+  libraryPage(kind: LibraryKind, query: PageRequest): Observable<Page<LibraryItem | LibraryCharacter>> {
+    return defer(() => of(pageOf(this.libraryList(kind), query, (i) => `${i.name} ${i.description}`)));
+  }
+
+  partsPage(query: PageRequest & { readonly source?: 'user' | 'builtin'; readonly kind?: 'vector' }): Observable<Page<Part>> {
+    return defer(() => {
+      const isVector = (name: string): boolean => /<script[^>]*\bdata-vector-model\b/.test(this.partTexts.get(name)?.fragment ?? '');
+      const parts = this.visibleCatalog().parts.filter((p) => (!query.source || p.source === query.source) && (query.kind !== 'vector' || isVector(p.name)));
+      return of(pageOf(parts, query, (p) => `${p.name} ${p.description}`));
+    });
   }
 
   libraryItem(kind: LibraryKind, name: string): Observable<LibraryItemDetail> {
@@ -1697,6 +1756,13 @@ export class InMemoryAnimation implements AnimationPort {
 
   presets(): Observable<readonly Preset[]> {
     return defer(() => of([...this.presetsById.values()].sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1))));
+  }
+
+  presetsPage(query: PageRequest): Observable<Page<Preset>> {
+    return defer(() => {
+      const all = [...this.presetsById.values()].sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1));
+      return of(pageOf(all, query, (p) => p.name));
+    });
   }
 
   preset(id: string): Observable<Preset> {

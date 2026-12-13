@@ -1,4 +1,5 @@
 import { HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject, of, throwError } from 'rxjs';
@@ -68,11 +69,11 @@ describe('DataCardComponent', () => {
         { provide: ApiService, useValue: api },
         { provide: ShareService, useValue: share },
         {
-          provide: MatDialog,
+          provide: ConfirmService,
           useValue: {
-            open: (_c: unknown, config: { data: (typeof dialogData)[number] }) => {
-              dialogData.push(config.data);
-              return { afterClosed: () => of(confirm) };
+            ask: (request: { detail?: string; confirmLabel: string }) => {
+              dialogData.push({ message: request.detail ?? '', destructive: true, confirmLabel: request.confirmLabel });
+              return Promise.resolve({ confirmed: confirm, option: false });
             },
           },
         },

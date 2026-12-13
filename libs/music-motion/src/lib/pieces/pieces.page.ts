@@ -1,22 +1,25 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
-import { PagedList } from '@lab/paged-list';
+import { PagedList, serverPager } from '@lab/paged-list';
 
 import { injectLink } from '../core/links';
-import type { Piece } from '@lab/animation-core';
+import { type Piece, type PieceCounts, isBusy } from '@lab/animation-core';
 import { ANIMATION } from '../animation/tokens';
 import { LanguageService } from '../core/language';
 import { textsFor } from '../core/texts';
-import { ConfirmDialog, type ConfirmData } from '../shared/confirm-dialog/confirm.dialog';
+import { ConfirmService } from '@lab/confirm-ui';
+import { askConfirm, type ConfirmData } from '../shared/confirm/confirm';
 import { failureText } from '../shared/failure-text';
-import { ListFilter, pieceMatcher, pieceStateChips } from '../shared/list-filter/list-filter';
+import { ListFilter, pieceStateChipsOf } from '../shared/list-filter/list-filter';
 import { LoadExample } from './load-example/load-example';
 import { PieceCard } from './piece-card/piece-card';
 import { ListLoading } from '../shared/list-loading/list-loading';
 
-/** The pieces, newest first. The port refreshes them while any is being drawn, so progress moves by itself. */
+/** How often the page on screen is read again while a piece on it is being drawn, so its progress moves by itself. */
+const WATCH_MS = 1500;
+
+/** The pieces, newest first, one page at a time from the server. The page is read again while a piece on it is being drawn. */
 @Component({
   selector: 'app-pieces-page',
   imports: [LoadExample, PieceCard, RouterLink, PagedList, ListFilter, ListLoading],
@@ -28,28 +31,39 @@ export class PiecesPage implements OnInit {
   private readonly port = inject(ANIMATION);
   private readonly router = inject(Router);
   protected readonly link = injectLink();
-  private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly destroyed = inject(DestroyRef);
   private readonly texts = textsFor(inject(LanguageService).lang);
   protected readonly t = this.texts.pieces;
   protected readonly common = this.texts;
   protected readonly lang = inject(LanguageService).lang;
 
-  protected readonly pieces = signal<readonly Piece[] | null>(null);
-  /** What the list is narrowed to: `all`, or one state. */
-  protected readonly state = signal('all');
-  protected readonly query = signal('');
-  /** One chip per state that some piece is in, with how many are, and the whole list first. */
-  protected readonly chips = computed(() => pieceStateChips(this.pieces() ?? [], this.t.states, this.common.filters.all));
-  protected readonly match = computed(() => pieceMatcher(this.state(), this.query()));
+  /** The page on screen, its total and the search; the server cuts and searches. */
+  protected readonly pager = serverPager<Piece, { state?: string }, PieceCounts>({
+    listId: 'motion-pieces',
+    read: (query) => this.port.piecesPage(query),
+    // the chips say how many pieces each state has under the search, read with every page
+    counts: (query) => this.port.piecesCounts({ ...(query.q ? { q: query.q } : {}) }),
+    refreshWhile: { when: (items) => items.some(isBusy), everyMs: WATCH_MS },
+  });
+  /** One chip for all the pieces and one per state the server counted, each with its number. */
+  protected readonly chips = computed(() => pieceStateChipsOf(this.pager.counts(), this.pager.filters().state ?? 'all', this.t.states, this.common.filters.all));
+  protected readonly chosen = computed(() => this.pager.filters().state ?? 'all');
+
+  protected choose(state: string): void {
+    this.pager.setFilters({ state: state === 'all' ? undefined : state });
+  }
+
   /** Why the last deletion did not happen, in the server's words. */
   protected readonly refused = signal('');
 
   ngOnInit(): void {
-    this.port
-      .pieces()
-      .pipe(takeUntilDestroyed(this.destroyed))
-      .subscribe((list) => this.pieces.set(list));
+    this.pager.reload();
+  }
+
+  /** Why the page could not be read, in the server's words. */
+  protected failed(): string {
+    return failureText(this.pager.failure(), this.texts);
   }
 
   protected open(piece: Piece): void {
@@ -57,17 +71,16 @@ export class PiecesPage implements OnInit {
   }
 
   protected remove(piece: Piece): void {
-    const data: ConfirmData = { title: this.t.removeTitle, message: `${piece.title}: ${this.t.removeMessage}`, action: this.t.removeAction, danger: true };
-    this.dialog
-      .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, { data })
-      .afterClosed()
+    const message = `${piece.title}: ${this.t.removeMessage}${isBusy(piece) ? ` ${this.t.removeRunning}` : ''}`;
+    const data: ConfirmData = { title: this.t.removeTitle, message, action: this.t.removeAction };
+    askConfirm(this.confirm, data)
       .subscribe((go) => {
         if (!go) return;
         this.refused.set('');
         this.port
           .remove(piece.id)
           .pipe(takeUntilDestroyed(this.destroyed))
-          .subscribe({ error: (e) => this.refused.set(failureText(e, this.texts)) });
+          .subscribe({ next: () => undefined, complete: () => this.pager.reload(), error: (e) => this.refused.set(failureText(e, this.texts)) });
       });
   }
 }

@@ -3,6 +3,9 @@ import { ApiClient } from '@lab/api-client';
 import { BLENDER_SCENE_PORT, InMemoryBlenderScene, provideBlenderAvailable, provideBlenderScene } from '@lab/blender-scene-kit';
 
 import { VIDEO_STUDIO_OPTIONS, type VideoStudioOptions } from './core/options';
+import { VIDEO_HISTORY } from './history/history.port';
+import { InMemoryVideoHistory } from './history/in-memory.history';
+import { ServerVideoHistory } from './history/server.history';
 import { InMemoryMotionLibrary } from './motions/in-memory.adapter';
 import { ServerMotionLibrary } from './motions/server.adapter';
 import { MOTION_LIBRARY } from './motions/tokens';
@@ -33,6 +36,7 @@ export function provideVideoStudio(options: VideoStudioOptions): EnvironmentProv
     { provide: IMAGE_EDIT, useFactory: () => (memory ? new InMemoryImageEdit() : new ServerImageEdit(inject(ApiClient), { client })) },
     { provide: MOTION_LIBRARY, useFactory: () => (memory ? new InMemoryMotionLibrary() : new ServerMotionLibrary(inject(ApiClient))) },
     { provide: VIDEO_EDIT, useFactory: () => (memory ? new InMemoryVideoEdit() : new ServerVideoEdit(inject(ApiClient), { client, ...(allClients ? { allClients } : {}) })) },
+    { provide: VIDEO_HISTORY, useFactory: () => (memory ? new InMemoryVideoHistory(inject(VIDEO_GENERATION), inject(VIDEO_EDIT)) : new ServerVideoHistory(inject(ApiClient), { client, ...(allClients ? { allClients } : {}) })) },
     { provide: VIDEO_GENERATION, useFactory: () => (memory ? new InMemoryVideoGeneration({ storage: sessionStorage }) : new ServerVideoGeneration(inject(ApiClient), { client, ...(allClients ? { allClients } : {}) })) },
   ]);
 }

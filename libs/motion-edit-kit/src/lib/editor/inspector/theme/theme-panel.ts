@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 import { THEME_ASSETS_MAX, THEME_ASSET_BYTES, THEME_CSS_MAX, TRANSITION_MAX, type Catalog, type Design, type Script } from '@lab/animation-core';
 import { pickSchema } from '@lab/forms-kit';
 
 import { LanguageService } from '../../../core/language';
+import { removeRequest } from '../../../core/confirm-request';
+import { textsFor } from '../../../core/texts';
 import { sceneTextsFor } from '../../scenes/texts';
 import type { EditRequest } from '../edit';
 import { CssBox } from './css-box/css-box';
@@ -20,7 +23,7 @@ const PREFIX = { css: /^design\.theme\.css\b/, assets: /^design\.theme\.assets\b
  */
 @Component({
   selector: 'app-theme-panel',
-  imports: [CssBox, DynamicFormComponent],
+  imports: [ConfirmDelete, CssBox, DynamicFormComponent],
   templateUrl: './theme-panel.html',
   styleUrl: './theme-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -133,5 +136,10 @@ export class ThemePanel {
     const note = made.result === 'added' ? this.t.framePresetDone : made.result === 'has' ? this.t.framePresetHas : (made.reason ?? '');
     this.frameNote.set(note);
     if (made.result === 'added') this.edit.emit({ fn: (d) => ({ ...d, script: framePreset(d.script, this.catalog()).script }) });
+  }
+
+  /** What the shared confirmation asks before an asset of the theme is removed: the editor has its Undo for it. */
+  protected removeAsk(name: string): ConfirmRequest {
+    return removeRequest(textsFor(this.lang).confirm, 'asset', { thing: name, undo: true });
   }
 }

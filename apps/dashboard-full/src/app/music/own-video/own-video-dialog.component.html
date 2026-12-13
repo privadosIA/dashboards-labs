@@ -24,7 +24,7 @@
     </p>
   }
 
-  <mat-form-field class="own__field">
+  <mat-form-field class="own__field lab-hint-air">
     <mat-label i18n="@@ownVideo.songTitle">Title</mat-label>
     <input matInput data-testid="own-video-title" [value]="video.title()" (input)="video.title.set($any($event.target).value)" maxlength="200" [disabled]="video.adding()" />
   </mat-form-field>
@@ -33,7 +33,7 @@
     <ng-container i18n="@@ownVideo.instrumental">It has no lyrics (instrumental)</ng-container>
   </mat-checkbox>
 
-  <mat-form-field class="own__field">
+  <mat-form-field class="own__field lab-hint-air">
     <mat-label i18n="@@ownVideo.language">Language of the voice</mat-label>
     <mat-select data-testid="own-video-language" [value]="video.language()" (selectionChange)="video.language.set($event.value)" [disabled]="video.adding() || video.instrumental()">
       <mat-option value="" i18n="@@ownVideo.languageAuto">— detect it —</mat-option>
@@ -43,13 +43,13 @@
     </mat-select>
   </mat-form-field>
 
-  <mat-form-field class="own__field">
+  <mat-form-field class="own__field lab-hint-air">
     <mat-label i18n="@@ownVideo.lyrics">Lyrics</mat-label>
     <textarea matInput rows="8" data-testid="own-video-lyrics" [value]="video.lyrics()" (input)="video.lyrics.set($any($event.target).value)" [disabled]="video.adding() || video.instrumental()"></textarea>
     <mat-hint i18n="@@ownVideo.lyricsHint">Optional. Without them the words are what is heard in the video, in the editor.</mat-hint>
   </mat-form-field>
 
-  <mat-form-field class="own__field">
+  <mat-form-field class="own__field lab-hint-air">
     <mat-label i18n="@@ownVideo.verseStyle">How the lyrics are marked</mat-label>
     <mat-select data-testid="own-video-style" [value]="video.verseStyle()" (selectionChange)="video.verseStyle.set($event.value)" [disabled]="video.adding()">
       @for (s of styles; track s) {
@@ -64,7 +64,7 @@
     </mat-expansion-panel-header>
     <div class="own">
       @if (video.presets().length > 0) {
-        <mat-form-field class="own__field">
+        <mat-form-field class="own__field lab-hint-air">
           <mat-label i18n="@@ownVideo.preset">Style of the piece</mat-label>
           <mat-select data-testid="own-video-preset" [value]="video.preset()" (selectionChange)="video.preset.set($event.value)" [disabled]="video.adding()">
             <mat-option value="" i18n="@@ownVideo.presetNone">— the usual one —</mat-option>
@@ -75,7 +75,7 @@
           <mat-hint i18n="@@ownVideo.presetHint">The design and the parts of the piece start as the style's.</mat-hint>
         </mat-form-field>
       }
-      <mat-form-field class="own__field">
+      <mat-form-field class="own__field lab-hint-air">
         <mat-label i18n="@@ownVideo.scrim">Veil over the video (0 to 0.8)</mat-label>
         <input matInput type="number" min="0" [max]="scrimMax" step="0.05" data-testid="own-video-scrim" [value]="video.scrim()" (input)="setScrim($any($event.target).value)" [disabled]="video.adding()" />
         <mat-hint i18n="@@ownVideo.scrimHint">A light veil of the design's background colour so that the lyrics read; 0.15 by default.</mat-hint>

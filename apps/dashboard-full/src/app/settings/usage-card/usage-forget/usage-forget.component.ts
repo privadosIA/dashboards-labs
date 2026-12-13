@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 
-import { openConfirm } from '../../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../../shared/confirm/open-confirm';
 import { UsageStore } from '../usage.store';
 
 /** Forgets the calls made before a day. The day starts empty, so nothing is forgotten by accident, and the confirmation says the date and that it cannot be undone. */
@@ -19,6 +20,7 @@ import { UsageStore } from '../usage.store';
 export class UsageForgetComponent {
   private readonly store = inject(UsageStore);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
 
   protected readonly day = signal('');
   protected readonly busy = signal(false);
@@ -26,7 +28,7 @@ export class UsageForgetComponent {
   protected forget(): void {
     const before = this.day();
     if (!before || this.busy()) return;
-    openConfirm(this.dialog, {
+    openConfirm(this.confirm, {
       title: $localize`:@@usage.forget.title:Forget the calls before ${before}:day:`,
       message: $localize`:@@usage.forget.message:The calls made before ${before}:day: will be deleted for good, and their costs and tokens will disappear from the report. The day itself stays. This cannot be undone.`,
       confirmLabel: $localize`:@@usage.forget.confirm:Forget them`,

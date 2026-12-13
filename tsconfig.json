@@ -43,6 +43,15 @@
       "@lab/dataset-studio-kit": [
         "./libs/dataset-studio-kit/src/public-api.ts"
       ],
+      "@lab/busy-ui": [
+        "./libs/busy-ui/src/public-api.ts"
+      ],
+      "@lab/confirm-ui": [
+        "./libs/confirm-ui/src/public-api.ts"
+      ],
+      "@lab/confirm-ui/testing": [
+        "./libs/confirm-ui/src/testing/index.ts"
+      ],
       "@lab/dataset-import": [
         "./libs/dataset-import/src/public-api.ts"
       ],

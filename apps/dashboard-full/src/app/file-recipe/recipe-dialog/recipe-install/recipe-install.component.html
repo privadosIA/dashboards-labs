@@ -1,5 +1,5 @@
 <section class="install" data-testid="recipe-install">
-  <p class="install__lead" i18n="@@recipe.install.lead">To make this again this server lacks some things. Nothing is installed until you press Install.</p>
+  <p class="install__lead" i18n="@@recipe.install.lead">This server lacks some things the file needs. Nothing is installed until you press Install.</p>
 
   <app-install-items [plan]="plan()" />
 
@@ -11,6 +11,9 @@
           <li class="row" [attr.data-testid]="'install-licence-' + licence.id">
             <mat-icon aria-hidden="true">gavel</mat-icon>
             <span class="row__text" i18n="@@recipe.install.licenceFor">The licence {{ licence.terms?.name || licence.id }} is needed by {{ licence.items.join(', ') }}.</span>
+            @if (unreadable(licence)) {
+              <span class="row__why" data-testid="install-licence-unread" i18n="@@recipe.install.licenceUnread">The server could not read this licence ({{ licence.id }}): read the page of the model before you accept it.</span>
+            }
             @if (accepted().has(licence.id)) {
               <span class="row__state" data-testid="install-licence-accepted"><mat-icon aria-hidden="true">check_circle</mat-icon><ng-container i18n="@@recipe.install.licenceAccepted">Accepted</ng-container></span>
               <button mat-button type="button" class="mo-compact" (click)="takeBack(licence.id)" data-testid="install-licence-takeback" i18n="@@recipe.install.takeBack">Take it back</button>
@@ -70,6 +73,9 @@
           <li class="row">
             <mat-icon aria-hidden="true">key</mat-icon>
             <span class="row__text" i18n="@@recipe.install.tokenFor">Something needs your {{ token }} key and none is set.</span>
+            @if (token === 'huggingface') {
+              <span class="row__why" data-testid="install-token-gated" i18n="@@recipe.install.tokenGated">A model that Hugging Face gates needs the key of an account that agreed to its terms.</span>
+            }
           </li>
         }
       </ul>

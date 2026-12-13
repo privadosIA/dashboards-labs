@@ -1,0 +1,28 @@
+<section class="reset vc-stack" data-testid="chop-reset">
+  @if (showUndoAll() || showAutomatic()) {
+    <div class="vc-row">
+      @if (showUndoAll()) {
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="reset-undo-all" [disabled]="busy() || pending() !== null" (click)="ask('undoAll')">{{ t.undoAll }}</button>
+      }
+      @if (showAutomatic()) {
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="reset-automatic" [disabled]="busy() || pending() !== null" (click)="ask('automatic')">{{ t.automatic }}</button>
+      }
+    </div>
+  }
+
+  @if (pending(); as p) {
+    <div class="confirm vc-card vc-stack" role="group" [attr.aria-label]="p === 'undoAll' ? t.undoAll : t.automatic" data-testid="reset-confirm" (keydown.escape)="cancel()">
+      <p data-testid="reset-question">{{ question() }}</p>
+      <div class="vc-row">
+        <button type="button" #noButton class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="reset-no" (click)="cancel()">{{ t.cancel }}</button>
+        <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="reset-yes" (click)="confirm()">{{ t.confirm }}</button>
+      </div>
+    </div>
+  }
+
+  @if (working()) {
+    <p class="vc-note" role="status" data-testid="reset-working">{{ t.working }}</p>
+  } @else if (result(); as said) {
+    <p role="status" data-testid="reset-result">{{ said }}</p>
+  }
+</section>

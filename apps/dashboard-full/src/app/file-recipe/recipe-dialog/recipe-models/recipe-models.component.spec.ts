@@ -50,6 +50,23 @@ describe('RecipeModelsComponent', () => {
     fixture.detectChanges();
   };
 
+  it('points a model the install plan lists as outside the catalog to the plan, with no catalog link, no licence button and no "catalog did not say" note', () => {
+    const list: RecipeModel[] = [
+      { file: 'style.safetensors', role: 'lora', state: 'licence', licence: 'hf:acme/styles' },
+      { file: 'open.safetensors', role: 'checkpoint', state: 'missing' },
+      { file: 'other.safetensors', state: 'missing' },
+    ];
+    open.mockReset();
+    const { fixture, row } = mount(list);
+    fixture.componentRef.setInput('listed', ['style.safetensors', 'open.safetensors']);
+    fixture.detectChanges();
+    for (const file of ['style.safetensors', 'open.safetensors']) {
+      expect(row(file).querySelector('[data-testid="model-below"]')?.textContent).toContain('Lo que necesita');
+      expect(row(file).querySelector('a, button')).toBeNull();
+    }
+    expect(row('other.safetensors').querySelector('[data-testid="model-below"]')).toBeNull();
+  });
+
   it('tells each state in words and gives each its action', () => {
     const { row } = mount();
     expect(row('a.safetensors').textContent).toContain('Instalado');

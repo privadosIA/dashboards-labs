@@ -1,8 +1,10 @@
 import type { EnvironmentProviders, Provider } from '@angular/core';
+import '@lab/confirm-ui/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { BusyService } from '@lab/busy-ui';
 import { provideLabForms } from '@lab/forms-kit';
 import { firstValueFrom, throwError } from 'rxjs';
 
@@ -12,6 +14,7 @@ import { Notifier } from '../shared/notifier';
 import { InMemoryVideoGeneration } from '../video/in-memory.adapter';
 import { ApiError } from '@lab/api-client';
 import { DEFAULT_SETTINGS } from '../video/model';
+import { MEMORY_HISTORY } from '../../testing/history';
 import { VIDEO_GENERATION } from '../video/tokens';
 import { StudioPage } from './studio.page';
 import { InMemoryVideoEdit } from '../video-edit/in-memory.adapter';
@@ -21,7 +24,7 @@ function setup(lang: 'es' | 'en' = 'en', extra: (Provider | EnvironmentProviders
   stubStorage({ 'dashboard-full.lang': lang });
   const adapter = new InMemoryVideoGeneration({ pace: 10, steps: 4, videoUrl: 'v.mp4' });
   const notifier = { request: vi.fn(async () => undefined), show: vi.fn() };
-  TestBed.configureTestingModule({ providers: [provideLabForms({ lang }), { provide: VIDEO_GENERATION, useValue: adapter }, { provide: VIDEO_EDIT, useValue: new InMemoryVideoEdit() }, { provide: Notifier, useValue: notifier }, ...extra] });
+  TestBed.configureTestingModule({ providers: [provideLabForms({ lang }), { provide: VIDEO_GENERATION, useValue: adapter }, { provide: VIDEO_EDIT, useValue: new InMemoryVideoEdit() }, MEMORY_HISTORY, { provide: Notifier, useValue: notifier }, ...extra] });
   const fixture = TestBed.createComponent(StudioPage);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
@@ -250,21 +253,33 @@ describe('StudioPage', () => {
       const s = await finished();
       s.button('Delete')!.click();
       await s.settle();
-      const confirm = document.querySelector('app-confirm-dialog') as HTMLElement;
+      const confirm = document.querySelector('[data-testid="confirm-modal"]') as HTMLElement;
       expect(confirm).not.toBeNull();
       expect(s.states()).toEqual(['done']);
 
-      s.button('Cancel', confirm)!.click();
+      confirm.querySelector<HTMLButtonElement>('[data-testid="confirm-no"]')!.click();
       await s.settle(500);
       expect(s.dialogs()).toBe(0);
       expect(s.states()).toEqual(['done']);
 
       s.button('Delete')!.click();
       await s.settle();
-      s.button('Delete', document.querySelector('app-confirm-dialog') as HTMLElement)!.click();
+      document.querySelector<HTMLButtonElement>('[data-testid="confirm-yes"]')!.click();
       await s.settle(500);
       expect(s.states()).toEqual([]);
       expect(s.el.querySelector('app-history .empty')).not.toBeNull();
+    });
+
+    it('deletes as a blocking job of the busy layer, with Stop waiting, and lets go when it is gone', async () => {
+      const s = await finished();
+      const busy = TestBed.inject(BusyService);
+      const run = vi.spyOn(busy, 'run');
+      s.button('Delete')!.click();
+      await s.settle();
+      document.querySelector<HTMLButtonElement>('[data-testid="confirm-yes"]')!.click();
+      await s.settle(500);
+      expect(run).toHaveBeenCalledWith(expect.objectContaining({ label: 'Deleting…', cancel: { kind: 'abort' } }), expect.anything());
+      expect(busy.running()).toBe(0);
     });
 
     it('asks before deleting from the viewer as well', async () => {
@@ -273,7 +288,7 @@ describe('StudioPage', () => {
       await s.settle();
       s.button('Delete', document.querySelector('app-viewer-dialog') as HTMLElement)!.click();
       await s.settle(500);
-      expect(document.querySelector('app-confirm-dialog')).not.toBeNull();
+      expect(document.querySelector('[data-testid="confirm-modal"]')).not.toBeNull();
       expect(s.states()).toEqual(['done']);
     });
 
@@ -283,7 +298,7 @@ describe('StudioPage', () => {
       await s.settle(15);
       s.button('Delete')!.click();
       await s.settle();
-      s.button('Delete', document.querySelector('app-confirm-dialog') as HTMLElement)!.click();
+      document.querySelector<HTMLButtonElement>('[data-testid="confirm-yes"]')!.click();
       await s.settle(500);
       expect(s.states()).toEqual([]);
     });
@@ -390,7 +405,7 @@ describe('StudioPage', () => {
       await vi.advanceTimersByTimeAsync(15);
 
       const after = new InMemoryVideoGeneration({ pace: 10, steps: 4, videoUrl: 'v.mp4', storage: store });
-      TestBed.configureTestingModule({ providers: [provideLabForms({ lang: 'en' }), { provide: VIDEO_GENERATION, useValue: after }, { provide: VIDEO_EDIT, useValue: new InMemoryVideoEdit() }] });
+      TestBed.configureTestingModule({ providers: [provideLabForms({ lang: 'en' }), { provide: VIDEO_GENERATION, useValue: after }, { provide: VIDEO_EDIT, useValue: new InMemoryVideoEdit() }, MEMORY_HISTORY] });
       const fixture = TestBed.createComponent(StudioPage);
       fixture.detectChanges();
       // The previous page's timer is still on the fake clock, so `whenStable` would wait for it: only flush the clock.
@@ -409,7 +424,7 @@ describe('StudioPage', () => {
       const old = { id: 'gen-1', state: 'done', progress: 100, videoUrl: 'v.mp4', settings: { ...DEFAULT_SETTINGS, prompt: 'old one', model: 'retired-model' } };
       const store = { getItem: () => JSON.stringify([old]), setItem: () => undefined };
       const adapter = new InMemoryVideoGeneration({ pace: 10, steps: 4, videoUrl: 'v.mp4', storage: store });
-      TestBed.configureTestingModule({ providers: [provideLabForms({ lang: 'en' }), { provide: VIDEO_GENERATION, useValue: adapter }, { provide: VIDEO_EDIT, useValue: new InMemoryVideoEdit() }] });
+      TestBed.configureTestingModule({ providers: [provideLabForms({ lang: 'en' }), { provide: VIDEO_GENERATION, useValue: adapter }, { provide: VIDEO_EDIT, useValue: new InMemoryVideoEdit() }, MEMORY_HISTORY] });
       const fixture = TestBed.createComponent(StudioPage);
       fixture.detectChanges();
       await vi.advanceTimersByTimeAsync(0);

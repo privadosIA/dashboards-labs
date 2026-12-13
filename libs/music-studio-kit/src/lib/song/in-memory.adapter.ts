@@ -1,4 +1,5 @@
-import { BehaviorSubject, Observable, defer, distinctUntilChanged, filter, map, of, takeWhile, throwError } from 'rxjs';
+import type { PageResult } from '@lab/paged-list';
+import { BehaviorSubject, Observable, defer, distinctUntilChanged, filter, map, of, skip, takeWhile, throwError } from 'rxjs';
 
 import { GENERATORS, GENERATOR_ORDER } from './generators';
 import { DEFAULT_SECONDS } from './request';
@@ -187,6 +188,18 @@ export class InMemorySongs implements SongPort {
       this.publish([song, ...this.list.value]);
       this.script(song.id);
       return of(song);
+    });
+  }
+
+  /** Each change of the list, after the one that comes with the subscription (a song made, moved on, cancelled or removed). */
+  get changes(): Observable<void> {
+    return this.list.pipe(skip(1), map(() => undefined));
+  }
+
+  songsPage(query: { limit: number; offset: number }): Observable<PageResult<Song>> {
+    return defer(() => {
+      const all = this.list.value;
+      return of({ items: all.slice(query.offset, query.offset + query.limit), total: all.length });
     });
   }
 

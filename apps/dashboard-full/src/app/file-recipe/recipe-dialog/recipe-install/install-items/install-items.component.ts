@@ -20,6 +20,27 @@ export class InstallItemsComponent {
   readonly plan = input.required<ImportInstallPlan>();
 
   protected readonly key = itemKey;
+  /** What a file is for in the workflow that named it, in words; a role the page does not know is shown as the server wrote it. */
+  protected roleName(role: string): string {
+    switch (role) {
+      case 'lora':
+        return $localize`:@@recipe.install.role.lora:LoRA`;
+      case 'vae':
+        return $localize`:@@recipe.install.role.vae:VAE`;
+      case 'text_encoder':
+        return $localize`:@@recipe.install.role.textEncoder:text encoder`;
+      case 'diffusion_model':
+        return $localize`:@@recipe.install.role.diffusionModel:diffusion model`;
+      case 'checkpoint':
+        return $localize`:@@recipe.install.role.checkpoint:checkpoint`;
+      default:
+        return role;
+    }
+  }
+  /** The page of a licence, only when it is a web address. */
+  protected link(url: string | undefined): string | null {
+    return url && /^https?:\/\//i.test(url) ? url : null;
+  }
   protected readonly bytes = formatBytes;
   protected readonly verdict = computed(() => verdictView(this.plan().verdict));
   /** What the plan takes against what is free, when the server said how much is free. */

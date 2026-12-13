@@ -8,7 +8,7 @@ import { catchError, debounceTime, map, of, startWith, switchMap, type Observabl
 import { formatSeconds } from '../../core/format';
 import { LanguageService } from '../../core/language';
 import { textsFor } from '../../core/texts';
-import { withOptions } from '../../core/with-options';
+import { withOptions, withoutFields } from '../../core/with-options';
 import type { ChopPiece, Continuity, PieceChoice, PieceKind, PieceLyrics, PlannedPiece, ProjectChoices, ProjectPlan, RetouchEngine } from '../../port/model';
 import { failure } from '../../port/server.adapter';
 import { VideoclipStore } from '../videoclip.store';
@@ -40,6 +40,26 @@ export function choiceOf(row: FormModel, piece: Pick<ChopPiece, 'outro'>): Piece
     if (row['clipAudio'] === true) choice.clipAudio = true;
   }
   return choice;
+}
+
+/** A field the server filled in when the base project left it out: the warning is `<field> was not set: <value>`. */
+export interface Completed {
+  field: string;
+  value: string;
+}
+
+const COMPLETED = /^(\S+) was not set: (.*)$/s;
+
+/** The warnings that say the server completed a field of the base, apart from the other warnings (those that are not of that form stay warnings, whatever they hold). */
+export function completedByServer(warnings: readonly string[]): { completed: Completed[]; others: string[] } {
+  const completed: Completed[] = [];
+  const others: string[] = [];
+  for (const w of warnings) {
+    const m = COMPLETED.exec(w.trim());
+    if (m) completed.push({ field: m[1], value: m[2].trim() });
+    else others.push(w);
+  }
+  return { completed, others };
 }
 
 /** The project's choices from the top form and the rows. Only what differs from the server's defaults is sent per piece. */
@@ -86,12 +106,17 @@ export class ProjectStep {
   protected readonly t = textsFor(this.lang);
   protected readonly format = formatSeconds;
 
-  private readonly baseTop = pickSchema('project-step', { en: enProject, es: esProject }, this.lang);
+  private readonly baseTop = withoutFields(pickSchema('project-step', { en: enProject, es: esProject }, this.lang), 'yaml');
   private readonly basePiece = pickSchema('piece-choice', { en: enPiece, es: esPiece }, this.lang);
 
   protected readonly pieces = computed(() => this.store.chop()?.pieces ?? []);
   protected readonly castApproved = computed(() => this.store.treatment()?.castApproved === true);
-  protected readonly top = signal<FormModel>({ id: '', continuity: 'look', lyrics: 'none', crossfade: 0, yaml: DEFAULT_BASE });
+  protected readonly top = signal<FormModel>({ id: '', continuity: 'look', lyrics: 'none', crossfade: 0 });
+  /** The base project the new one is made like, in the Advanced block (closed unless the person opens it); the server completes what it leaves out. */
+  protected readonly yaml = signal(DEFAULT_BASE);
+  protected readonly yamlValid = computed(() => this.yaml().trim() !== '');
+  /** The base as it goes to the server: the form's choices with the YAML of the Advanced block. */
+  private readonly withYaml = computed<FormModel>(() => ({ ...this.top(), yaml: this.yaml() }));
   protected readonly topValid = signal(false);
   protected readonly rows = signal<Readonly<Record<number, FormModel>>>({});
 
@@ -110,7 +135,7 @@ export class ProjectStep {
   protected readonly outroSchema = this.basePiece;
 
   private readonly rowsKey = computed(() => this.pieces().map((p) => `${p.n}${p.outro ? 'o' : ''}`).join(','));
-  protected readonly choices = computed(() => choicesOf(this.top(), this.rows(), this.pieces(), false));
+  protected readonly choices = computed(() => choicesOf(this.withYaml(), this.rows(), this.pieces(), false));
   protected readonly continuity = computed(() => text(this.top()['continuity']) || 'look');
   protected readonly retouchEngine = computed(() => text(this.top()['retouchEngine']) as RetouchEngine);
   /** Something in a clip piece is missing, which the dry run cannot know yet. */
@@ -133,11 +158,13 @@ export class ProjectStep {
     const c = this.check();
     return c.state === 'ok' ? c.plan : null;
   });
+  /** What the server completed in the base, and the warnings that are about something else. */
+  protected readonly warned = computed(() => completedByServer(this.plan()?.warnings ?? []));
   protected readonly refusal = computed(() => {
     const c = this.check();
     return c.state === 'refused' ? c.message : '';
   });
-  protected readonly canMake = computed(() => this.check().state === 'ok' && this.topValid() && this.clipsNamed() && this.store.busy() === null);
+  protected readonly canMake = computed(() => this.check().state === 'ok' && this.topValid() && this.yamlValid() && this.clipsNamed() && this.store.busy() === null);
   protected readonly making = computed(() => this.store.busy() === 'project');
   protected readonly made = this.store.made;
 
@@ -179,6 +206,6 @@ export class ProjectStep {
   }
 
   protected make(): void {
-    if (this.canMake()) this.store.makeProject(choicesOf(this.top(), this.rows(), this.pieces(), true));
+    if (this.canMake()) this.store.makeProject(choicesOf(this.withYaml(), this.rows(), this.pieces(), true));
   }
 }

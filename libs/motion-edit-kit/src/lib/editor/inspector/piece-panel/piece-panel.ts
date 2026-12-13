@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { FEATURE_BLENDER_MOTION, hasVerseLegibilityFeature, hasVideoTrackFeature, itemNotesUnder, itemsTouching, moveVerseTo, pieceNotes, type VerseBand, type VerseNote, type PreviewVideoItem, isSceneEmpty, isScenePiece, setScene, addExtra, extraChoices, removeExtra, setExtraParams, setExtraPart, setMode, setParams, setPart, setPieceDesign, setStage, type Catalog, type Design, type Mode, type PieceReview, type ReviewScene, verdictOf, type PieceDesign, type Script, type ScriptPiece, type SongMap, type Stage } from '@lab/animation-core';
 import { modeFor, motionEditorTexts, warningText, type Warning } from '@lab/motion-editor';
 import { PartParams, type Part, type PartLevel } from '@lab/motion-parts';
@@ -6,6 +7,7 @@ import { BLENDER_AVAILABLE, BlenderScene } from '@lab/blender-scene-kit';
 import { ANIMATION, PieceDesignForm, StageEditor } from '@lab/music-motion';
 
 import { LanguageService } from '../../../core/language';
+import { removeRequest } from '../../../core/confirm-request';
 import { textsFor } from '../../../core/texts';
 import { sceneTextsFor } from '../../scenes/texts';
 import { hasSceneFeature, hasThemeFeature } from '../../scenes/features';
@@ -27,7 +29,7 @@ import { videoTextsFor } from './video-block/texts';
  */
 @Component({
   selector: 'app-piece-panel',
-  imports: [AnimatePanel, BlenderScene, Collapsible, HitEditor, LinesEditor, PartBandsView, PartParams, PieceDesignForm, StageEditor, VerseNotes, VideoBlock],
+  imports: [ConfirmDelete, AnimatePanel, BlenderScene, Collapsible, HitEditor, LinesEditor, PartBandsView, PartParams, PieceDesignForm, StageEditor, VerseNotes, VideoBlock],
   templateUrl: './piece-panel.html',
   styleUrl: './piece-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -255,5 +257,10 @@ export class PiecePanel {
     const i = this.index();
     if (i < 0) return;
     this.edit.emit(onScript((s) => moveVerseTo(s, i, band), `verse-move-${this.pieceId()}`));
+  }
+
+  /** What the shared confirmation asks before an extra part of the piece is removed: the editor has its Undo for it. */
+  protected removeAsk(part: string): ConfirmRequest {
+    return removeRequest(textsFor(this.lang).confirm, 'extra', { thing: part, undo: true });
   }
 }

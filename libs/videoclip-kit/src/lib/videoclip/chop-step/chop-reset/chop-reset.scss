@@ -1,0 +1,7 @@
+@use '../../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}

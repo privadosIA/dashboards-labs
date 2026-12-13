@@ -12,9 +12,9 @@ export interface Texts {
     install: string;
     cancel: string;
     remove: string;
-    removeAsk: (name: string) => string;
-    removeYes: string;
-    removeNo: string;
+    /** What the shared confirmation says before a pack is removed: its word and what stays. */
+    removeNoun: string;
+    removeKept: string;
     retry: string;
     import: string;
     models: (n: number) => string;
@@ -73,6 +73,8 @@ export interface Texts {
     madeAt: (iso: string) => string;
     adult: string;
   };
+  /** What the veil of the busy layer says while a job that blocks the page runs. */
+  busy: { removingPack: string; removingModel: string };
   picker: {
     title: (place: string) => string;
     name: string;
@@ -208,6 +210,7 @@ export interface Texts {
       cancel: string;
       remove: string;
       removeNote: string;
+      removeNoun: string;
       relabel: string;
       model: (id: string) => string;
     };
@@ -228,9 +231,8 @@ const es: Texts = {
     install: 'Instalar',
     cancel: 'Cancelar instalación',
     remove: 'Quitar',
-    removeAsk: (name) => `¿Quitar «${name}»? Los modelos que ya copiaste a proyectos o piezas se quedan.`,
-    removeYes: 'Sí, quitar',
-    removeNo: 'No',
+    removeNoun: 'paquete',
+    removeKept: 'los modelos que ya copiaste a proyectos o piezas',
     retry: 'Reintentar',
     import: 'Importar un zip',
     models: (n) => (n === 1 ? '1 modelo' : `${n} modelos`),
@@ -289,6 +291,7 @@ const es: Texts = {
     madeAt: (iso) => `el ${String(iso).slice(0, 10)}`,
     adult: 'Para mayores de 18 años',
   },
+  busy: { removingPack: 'Quitando el paquete…', removingModel: 'Borrando el modelo…' },
   picker: {
     title: (place) => `Añadir un modelo a ${place}`,
     name: 'Nombre del archivo (opcional)',
@@ -437,6 +440,7 @@ const es: Texts = {
       cancel: 'Cancelar',
       remove: 'Quitar de la lista',
       removeNote: 'El modelo sigue en la biblioteca.',
+      removeNoun: 'modelo',
       relabel: 'Etiqueta',
       model: (id) => `Modelo ${id}`,
     },
@@ -455,9 +459,8 @@ const en: Texts = {
     install: 'Install',
     cancel: 'Cancel install',
     remove: 'Remove',
-    removeAsk: (name) => `Remove “${name}”? The models you already copied to projects or pieces stay.`,
-    removeYes: 'Yes, remove',
-    removeNo: 'No',
+    removeNoun: 'pack',
+    removeKept: 'the models you already copied to projects or pieces',
     retry: 'Try again',
     import: 'Import a zip',
     models: (n) => (n === 1 ? '1 model' : `${n} models`),
@@ -516,6 +519,7 @@ const en: Texts = {
     madeAt: (iso) => `on ${String(iso).slice(0, 10)}`,
     adult: 'For people of 18 or older',
   },
+  busy: { removingPack: 'Removing the pack…', removingModel: 'Deleting the model…' },
   picker: {
     title: (place) => `Add a model to ${place}`,
     name: 'File name (optional)',
@@ -664,6 +668,7 @@ const en: Texts = {
       cancel: 'Cancel',
       remove: 'Remove from the list',
       removeNote: 'The model stays in the library.',
+      removeNoun: 'model',
       relabel: 'Label',
       model: (id) => `Model ${id}`,
     },

@@ -25,6 +25,7 @@ without sound.
 6. **Nothing over it.** With the video as long as the song the lane offers no gap; shorten its end and the gap after it offers *Put a clip here*. Try a clip that
    overlaps the locked item from a saved script and note the `422`.
 7. **With the words asked for at once.** The dashboard never sends `transcribe: true`; try it by hand (curl) with a short video and note how long the answer takes.
+7b. **The language of the words** (change `add-detected-language-ui`). The own-video dialog does not hear the words, so it asks nothing about the language: its language field stays on *detect it*. After *Hear again* in the editor look at the piece's note: when the detection was not sure the server's `words_note` says the language was detected with a confidence (for example 0.42) and the dialog shows that sentence as it comes, with no buttons of its own. Check that the sentence is shown and what it asks of the person.
 8. **Draw it.** Draw the piece: the panel says the video keeps your video's own sound. Play the result and compare its sound with the original (copied, or encoded
    once at 320k when the MP4 does not take the codec: the run says so).
 9. **Refusals.** A video with no sound gives `422 ... has no sound`; without ffmpeg `503` (the dialog says the server cannot take the sound now); a run active or the same

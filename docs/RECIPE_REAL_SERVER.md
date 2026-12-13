@@ -9,6 +9,7 @@ down anything that differs. Use `dashboard-full` (a build or `npm start`) agains
 - A PNG and an MP4 **made by this server** (any generation, a clip of a project, a final video) and one made **before** the server wrote recipes.
 - A PNG **made by ComfyUI** (its API graph in `prompt`: text to image, image to image, with LoRAs) and, if there is one, an MP4 of Wan 2.2 or LTX 2.3.
 - A text file renamed `x.png`, and a file over 512 MB (or any big video).
+- For the workflow `.json` (change `add-open-comfyui-workflow-json`, veritmo `e42ca3bf`, contract 320 operations): `workflow-comfyui-api.json` and `comfyui-real-prompt.png` (the same graph in a picture) from `/Volumes/wars/dashboards-labs-pruebas/comfyui-importacion/`, a workflow saved with ComfyUI's plain **Save** (the editor format, with `nodes` and `links`), and any other `.json` (a dataset).
 
 ## Path
 
@@ -36,10 +37,13 @@ down anything that differs. Use `dashboard-full` (a build or `npm start`) agains
     without metadata* saves a copy; open it with *Open a file*: it must say it carries no recipe (422). *Download* still carries it. Songs keep their plain link.
 11. **Share.** The share button of a picture or a video is a menu. *Share without its recipe* hands the copy with `?strip=true` (check in the network panel and open the
     result with *Open a file*: 422, no recipe); *Share with its recipe* hands the original, which does open. A song is shared as it is.
+12. **A ComfyUI workflow in `.json`.** *Open a file* and choose `workflow-comfyui-api.json` (the chooser offers `.json`; dropping it on any page does the same): the dialog says *Made by ComfyUI*, with an icon (no thumbnail), `report` under *What will differ*, `inputs` under *Pictures you have to give* and the same models and plan as `comfyui-real-prompt.png`. *Make it again* makes a project. The editor-format file **that names no model with an address** (`properties.models` with `url`): the dialog shows the server's 422 sentence (use *Save (API format)*) and not "carries no recipe". The dataset JSON: the server's 415 sentence, not the text about pictures and songs. Write down any case where the server's answer differs from `docs/server-request-comfyui-json.md`.
+
+13. **A ComfyUI workflow in the editor format, with models** (change `add-comfyui-workflow-models-ui`, contract 321 operations). *Open a file* and choose the owner's editor-format `.json` (the one that names its models, subgraphs included): the dialog says *Made by ComfyUI: a workflow* and, in place of *Make it again*, the server's `refused` sentence (it cannot be made again as a project: save it with *Save (API format)*); there is no dataset entry. *What it needs* lists each model once with *Used as:* its role (checkpoint, LoRA, VAE, text encoder, diffusion model) and *Licence:* its name linked to the page (a word and an icon, never only colour). Check: (a) an item under a permissive licence (e.g. Apache-2.0) shows the licence and asks for no tick; (b) an `hf:<owner/repo>` licence appears under the licences with *Read and accept*: its terms open in the dialog and only the tick inside it accepts; (c) a model on a host that is not Hugging Face has the licence `outside:<host>`: the dialog says the server could not read it and shows the id; the tick is still the person's; (d) a model Hugging Face gates, with no key, lists `huggingface` among the keys and says the key must be of an account that agreed to its terms; (e) *Install* sends `accept_licences` with exactly the ids ticked and `confirm_urls` with the addresses confirmed; what was not ticked comes back in `skipped` with its reason; (f) a LoRA ends in its folder (`GET /api/assets` shows its `origin`); (g) a file with no model address is still the 422 sentence. Write down any answer that differs from `docs/server-request-comfyui-models.md` (if it exists) or from the server's note.
 
 ## What the mock simulates (`mock-api/recipe.mjs`)
 
-A file answers by a marker `VERITMO-MOCK:<case>` in its bytes: `picture`, `states` (the four model states), `licence` (MiniMax H3 not accepted), `clip`
+A ComfyUI workflow `.json` is read by its content (API graph → the `comfyui` answer; editor format → 200 `kind: workflow` with `refused`, `models` and the plan when it names models with an address (`properties.models`, in a subgraph too), 422 when it names none; other JSON → 415; over 4 MiB → 422; in the plan a name starting `open-` is Apache-2.0 with nothing to accept, a Hugging Face repo is `hf:<repo>`, another host `outside:<host>`, a name with `gated` asks for the huggingface key). Otherwise a file answers by a marker `VERITMO-MOCK:<case>` in its bytes: `picture`, `states` (the four model states), `licence` (MiniMax H3 not accepted), `clip`
 (with a first frame in `inputs`), `video`, `comfyui` (report and inputs), `lowlevel` (prompt only). The pictures and videos the mock serves carry `picture` and
 `clip`; their copy with `?strip=true` carries nothing. To try a case: `printf '\x89PNG\r\n\x1a\nVERITMO-MOCK:states' > states.png` and drop it.
 
@@ -55,3 +59,12 @@ A file answers by a marker `VERITMO-MOCK:<case>` in its bytes: `picture`, `state
 ## Open
 
 - Nothing: Share was decided by the owner (2026-12-12): it goes out **without** the recipe, and *Share with its recipe* sends the original.
+
+## What the server's session answered (2026-12-12, read in its code, not run against a long MP4)
+
+- **`?strip=true` on an MP4 does not re-encode, but it does not answer at once either.** The route copies the whole file to a temporary one and then, if it carries a recipe, `ffmpeg`
+  remuxes it with `-c copy` and `+faststart`; the first bytes do not go out until all of that is done, and the cost grows with the size of the file (disk, not video CPU). A file with
+  neither recipe nor `parameters` is only copied. There is no `Range` until the temporary file is ready, and then there is. If it fails the answer is `500`, never the file with its recipe.
+  So on the walk, time *Download without metadata* on a long clip: the browser waits for the first byte. `?strip=all` also exists in the server; the dashboard does not use it.
+- **`POST /api/licences/{id}/accept` is idempotent.** Repeating it keeps the first record (date and client) and answers `200` with `licence: {id, accepted: true, acceptance}`. A `404` is an id that
+  is not a licence this server asks to accept; a `400` with `reason: licence_acceptance_required` is an `accept_licence` that is not equal to the id. The server never accepts for anybody.

@@ -8,9 +8,10 @@ import { videoStudioRoutes } from './routes';
 import { InMemoryVideoEdit } from './video-edit/in-memory.adapter';
 import { VIDEO_EDIT } from './video-edit/tokens';
 import { InMemoryVideoGeneration } from './video/in-memory.adapter';
+import { MEMORY_HISTORY } from '../testing/history';
 import { VIDEO_GENERATION } from './video/tokens';
 
-const ports = () => [provideLabForms({ lang: 'en' }), { provide: VIDEO_GENERATION, useValue: new InMemoryVideoGeneration() }, { provide: VIDEO_EDIT, useValue: new InMemoryVideoEdit() }];
+const ports = () => [provideLabForms({ lang: 'en' }), { provide: VIDEO_GENERATION, useValue: new InMemoryVideoGeneration() }, { provide: VIDEO_EDIT, useValue: new InMemoryVideoEdit() }, MEMORY_HISTORY];
 
 describe('videoStudioRoutes', () => {
   afterEach(() => vi.unstubAllGlobals());

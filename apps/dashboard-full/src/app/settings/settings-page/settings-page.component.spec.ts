@@ -164,7 +164,7 @@ describe('SettingsPageComponent', () => {
   });
 
   describe('the sections', () => {
-    const cards = (el: HTMLElement) => [...el.querySelectorAll('app-providers-card, app-tasks-card, app-motion-model-card, app-heartmula-card, app-diffrhythm2-card, app-clap-card, app-database-card, app-data-card, app-browser-card, app-monitoring-card, app-metadata-card, app-import-hosts-card, app-usage-card')].map((c) => c.tagName.toLowerCase().replace('app-', '').replace('-card', ''));
+    const cards = (el: HTMLElement) => [...el.querySelectorAll('app-providers-card, app-tasks-card, app-motion-model-card, app-heartmula-card, app-diffrhythm2-card, app-clap-card, app-video-vision-card, app-database-card, app-data-card, app-browser-card, app-monitoring-card, app-metadata-card, app-import-hosts-card, app-usage-card')].map((c) => c.tagName.toLowerCase().replace('app-', '').replace('-card', ''));
 
     it('draws only the cards of the section: Assistant has Ollama, Providers, Tasks and the motion model', async () => {
       await open(LOCAL, 'assistant');
@@ -175,6 +175,7 @@ describe('SettingsPageComponent', () => {
     it.each([
       ['costs', ['usage']],
       ['music', ['heartmula', 'diffrhythm2', 'clap']],
+      ['video', ['video-vision']],
       ['data', ['database', 'data']],
       ['system', ['browser', 'monitoring', 'metadata', 'import-hosts']],
     ])('%s has its own cards and no Ollama panel', async (name, expected) => {
@@ -205,16 +206,16 @@ describe('SettingsPageComponent', () => {
       expect(el.querySelector('app-usage-card')).not.toBeNull();
     });
 
-    it('marks the open section with aria-current, and links the five sections', async () => {
+    it('marks the open section with aria-current, and links the six sections', async () => {
       await open(LOCAL, 'music');
       const links = [...el.querySelectorAll<HTMLAnchorElement>('[data-testid="settings-sections"] a')];
-      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/settings/assistant', '/settings/costs', '/settings/music', '/settings/data', '/settings/system']);
-      expect(links.map((a) => a.getAttribute('aria-current'))).toEqual([null, null, 'page', null, null]);
+      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/settings/assistant', '/settings/costs', '/settings/music', '/settings/video', '/settings/data', '/settings/system']);
+      expect(links.map((a) => a.getAttribute('aria-current'))).toEqual([null, null, 'page', null, null, null]);
     });
 
     it('names the sections in the language of the tests (Spanish)', async () => {
       await open(LOCAL, 'data');
-      expect([...el.querySelectorAll('[data-testid="settings-sections"] a')].map((a) => a.textContent!.trim())).toEqual(['Asistente', 'Costes', 'Música', 'Datos', 'Sistema']);
+      expect([...el.querySelectorAll('[data-testid="settings-sections"] a')].map((a) => a.textContent!.trim())).toEqual(['Asistente', 'Costes', 'Música', 'Vídeo', 'Datos', 'Sistema']);
     });
 
     it('opens Assistant, and puts it in the address, for a section that does not exist', async () => {

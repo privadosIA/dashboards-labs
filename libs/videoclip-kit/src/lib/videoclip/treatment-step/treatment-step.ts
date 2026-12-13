@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
 import { AutoAnimateDirective } from '@lab/motion-ui';
@@ -35,7 +36,7 @@ export const lookOf = (m: FormModel): Treatment['look'] => ({
 /** The second step: the director writes the treatment from the person's idea, and the person edits and approves it. */
 @Component({
   selector: 'lab-treatment-step',
-  imports: [DynamicFormComponent, AutoAnimateDirective],
+  imports: [DynamicFormComponent, AutoAnimateDirective, ConfirmDelete],
   templateUrl: './treatment-step.html',
   styleUrl: './treatment-step.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -112,5 +113,10 @@ export class TreatmentStep {
 
   protected changeMember(key: number, model: FormModel): void {
     this.rows.update((rows) => rows.map((r) => (r.key === key ? { key, model } : r)));
+  }
+
+  /** What the shared confirmation asks before a member of the cast is removed: it names the member. */
+  protected removeRequest(row: MemberRow): ConfirmRequest {
+    return { thing: text(row.model['name']).trim() || this.t.treatment.memberNoun, noun: this.t.treatment.memberNoun };
   }
 }

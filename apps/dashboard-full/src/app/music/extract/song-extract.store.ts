@@ -6,6 +6,8 @@ import { ApiErrorBody, MeasureResult, MusicGeneratorName, RecognizeMethod, Sourc
 import { ApiService } from '../../core/api.service';
 import { AssistModelStore } from '../../editor/assist-model/assist-model.store';
 import { RoutingStore } from '../../core/routing.store';
+import { DetectedLanguage, detectedLanguage } from '../../shared/detected-language/detected-language';
+import { VOCAL_LANGUAGES } from '../music-options';
 import { MusicStore } from '../music.store';
 
 /** What is being done now; the dialog says it. */
@@ -34,8 +36,11 @@ export interface ExtractOptions {
 /** What reading a song gave. It is a PROPOSAL: nothing reaches the track until the user applies it. */
 export interface ExtractProposal {
   source: string;
+  /** The language the proposal ends with: the one given, or the detected one when it is clear; empty when the detection is unclear, until the person chooses. */
   language: string;
   languageDetected: boolean;
+  /** What the detection said, with its confidence and candidates; null when the language was given or the server named none. */
+  detected: DetectedLanguage | null;
   lyrics: string;
   caption: string;
   tags: string;
@@ -179,10 +184,14 @@ export class SongExtractStore {
     }
 
     const noWords = heard.text.trim() === '';
+    // an unclear language is not used: the proposal leaves it empty and the assistant is asked with none, until the person chooses
+    const detected = detectedLanguage(heard, VOCAL_LANGUAGES);
+    const language = detected?.unclear ? '' : heard.language;
     const base: ExtractProposal = {
       source: o.source.name,
-      language: heard.language,
+      language,
       languageDetected: heard.language_detected,
+      detected,
       lyrics: heard.text,
       caption: '',
       tags: '',
@@ -206,7 +215,7 @@ export class SongExtractStore {
         this.api.assistSong({
           text: heard.text,
           generator: o.generator,
-          ...(heard.language ? { language: heard.language } : {}),
+          ...(language ? { language } : {}),
           ...(hintOf(o.hint, heardTags) ? { hint: hintOf(o.hint, heardTags) } : {}),
           ...(measure?.bpm ? { bpm: measure.bpm } : {}),
           ...(measure?.keyscale ? { keyscale: measure.keyscale } : {}),

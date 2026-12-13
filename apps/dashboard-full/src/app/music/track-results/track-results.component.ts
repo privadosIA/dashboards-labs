@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ViewContainerRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,10 +9,11 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { MusicIssue, MusicManifestEntry } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
-import { openConfirm } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirm } from '../../shared/confirm/open-confirm';
 import { AudioPlayerComponent } from '../../shared/audio-player/audio-player.component';
+import { SaveLinkDirective } from '../../shared/save-link/save-link.directive';
 import { EXTEND_MAX_SECONDS, EXTEND_MIN_SECONDS, EXTEND_OVERLAP_SECONDS, MusicStore } from '../music.store';
-import { STEMS, clock, lyricsDiffer, taskLabel } from '../music-options';
+import { STEMS, clock, showsLyricsDiffer, taskLabel } from '../music-options';
 import { RepaintDialogComponent, RepaintDialogData } from '../wave/repaint-dialog.component';
 import { SeparateDialogComponent, SeparateDialogData } from '../wave/separate-dialog.component';
 import { isOwnSong } from '../own-song/own-song';
@@ -28,7 +30,7 @@ import { VideoclipDialogComponent, VideoclipDialogData, VideoclipResult } from '
 @Component({
   selector: 'app-track-results',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule, AudioPlayerComponent, TrackWaveComponent],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, AudioPlayerComponent, SaveLinkDirective, TrackWaveComponent],
   templateUrl: './track-results.component.html',
   styleUrl: './track-results.component.scss',
 })
@@ -39,6 +41,8 @@ export class TrackResultsComponent {
   private readonly api = inject(ApiService);
 
   private readonly dialog = inject(MatDialog);
+
+  private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
   private readonly vcr = inject(ViewContainerRef);
 
@@ -152,7 +156,7 @@ export class TrackResultsComponent {
     const a = this.added();
     if (!a) return;
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@music.removeAddedTitle:Remove these tracks`,
         message: $localize`:@@music.removeAddedMessage:${a.tracks}:tracks: tracks and ${a.songs}:songs: songs are removed from the project. The song they came from is not touched. This cannot be undone.`,
         confirmLabel: $localize`:@@music.removeAddedAction:Remove`,
@@ -166,7 +170,7 @@ export class TrackResultsComponent {
     const drops = this.store.keepVariantDrops(e);
     const others = this.entries().length - 1;
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@music.keepTitle:Keep this version`,
         message:
           $localize`:@@music.keepMessage:The track keeps variant ${e.variant + 1}:variant: and the other ${others}:count: are deleted from the project when it is created again.` +
@@ -180,7 +184,7 @@ export class TrackResultsComponent {
 
   protected async remove(e: MusicManifestEntry): Promise<void> {
     const ok = await firstValueFrom(
-      openConfirm(this.dialog, {
+      openConfirm(this.confirm, {
         title: $localize`:@@music.deleteSongTitle:Delete the song`,
         message: $localize`:@@music.deleteSongMessage:The audio «${this.fileName(e)}:file:» (variant ${e.variant + 1}:variant:) is deleted from the project. The track stays: you can create it again. This cannot be undone.`,
         confirmLabel: $localize`:@@music.deleteSongAction:Delete song`,
@@ -219,7 +223,7 @@ export class TrackResultsComponent {
   }
 
   protected differs(e: MusicManifestEntry): boolean {
-    return lyricsDiffer(e.lyrics_requested, e.lyrics_sung);
+    return showsLyricsDiffer(e);
   }
 
   protected length(e: MusicManifestEntry): string {

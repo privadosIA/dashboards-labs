@@ -33,3 +33,30 @@
   color: var(--lab-danger);
   white-space: pre-line;
 }
+
+.advanced > summary {
+  cursor: pointer;
+  font-weight: var(--lab-fw-control);
+}
+
+.advanced__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-1);
+}
+
+.advanced__yaml {
+  min-height: calc(var(--lab-control-h) * 3);
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-control-line);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+  font-family: monospace;
+  font-size: var(--lab-fs-meta);
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus);
+    outline-offset: 2px;
+  }
+}

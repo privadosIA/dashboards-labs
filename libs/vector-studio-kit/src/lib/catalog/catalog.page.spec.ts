@@ -1,6 +1,9 @@
+import { BusyService } from '@lab/busy-ui';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AnimationFailure, ANIMATION, InMemoryAnimation } from '@lab/music-motion';
+import type { PageRequest } from '@lab/animation-core';
 import { setKeyframe, toPart, type PartFiles } from '@lab/vector-editor';
 import { installBBoxPolyfill, sampleDocument } from '@lab/vector-editor/testing';
 import { firstValueFrom, lastValueFrom, of, throwError } from 'rxjs';
@@ -21,12 +24,18 @@ function files(name: string, description = 'A logo that turns'): PartFiles {
 }
 
 /** Puts a part of the user's in the catalog the way the editor does: a draft from the exported files, approved. */
+/** The person says yes in the shared confirmation, and what follows (the delete as a job of the busy layer) runs. */
+async function yes(): Promise<void> {
+  await answerConfirm('yes');
+  await new Promise((r) => setTimeout(r, 0));
+}
+
 async function send(port: InMemoryAnimation, name: string, description?: string): Promise<void> {
   const d = await firstValueFrom(port.createDraftFromText(files(name, description)));
   await lastValueFrom(port.approveDraft(d.id));
 }
 
-async function setup(port: InMemoryAnimation | { catalog: () => unknown; [k: string]: unknown } = new InMemoryAnimation({ storage: memoryStorage() })) {
+async function setup(port: InMemoryAnimation | { partsPage: (query: unknown) => unknown; [k: string]: unknown } = new InMemoryAnimation({ storage: memoryStorage() })) {
   TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ANIMATION, useValue: port }] });
   const fixture: ComponentFixture<CatalogPage> = TestBed.createComponent(CatalogPage);
   const settle = async (): Promise<void> => {
@@ -100,14 +109,27 @@ describe('CatalogPage', () => {
     await send(port, 'other-logo');
     const { q, click } = await setup(port);
     await click('remove-part', 'part-spin-logo');
-    expect(q('ask')!.textContent).toContain('Delete the part "spin-logo"?');
-    await click('cancel-remove', 'part-spin-logo');
+    expect(document.querySelector('[data-testid="confirm-title"]')!.textContent).toContain('Are you sure you want to delete “spin-logo”?');
+    await answerConfirm('no');
     expect(q('part-spin-logo')).not.toBeNull();
     await click('remove-part', 'part-spin-logo');
-    await click('confirm-remove', 'part-spin-logo');
+    await yes();
     expect(q('part-spin-logo')).toBeNull();
     expect(q('part-other-logo')).not.toBeNull();
     expect((await firstValueFrom(port.catalog())).parts.some((p) => p.name === 'spin-logo')).toBe(false);
+  });
+
+  it('deletes as a blocking job of the busy layer, and a wait that is stopped is a refusal, not a deletion', async () => {
+    const port = new InMemoryAnimation({ storage: memoryStorage() });
+    await send(port, 'spin-logo');
+    const { q, click } = await setup(port);
+    const busy = TestBed.inject(BusyService);
+    const run = vi.spyOn(busy, 'run');
+    await click('remove-part', 'part-spin-logo');
+    await yes();
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ label: 'Deleting the part…', cancel: { kind: 'abort' }, onAbandon: 'error' }), expect.anything());
+    expect(busy.running()).toBe(0);
+    expect(q('part-spin-logo')).toBeNull();
   });
 
   it('shows the server’s reason when pieces use the part, and deletes anyway when asked', async () => {
@@ -121,10 +143,12 @@ describe('CatalogPage', () => {
     };
     const { q, click } = await setup(port);
     await click('remove-part', 'part-spin-logo');
-    await click('confirm-remove', 'part-spin-logo');
+    await yes();
     expect(q('ask')!.textContent).toContain('"spin-logo" is in use: the piece "Song" uses it');
-    expect(q('confirm-remove')!.textContent).toContain('Delete anyway');
-    await click('confirm-remove', 'part-spin-logo');
+    expect(q('remove-part')!.textContent).toContain('Delete anyway');
+    await click('remove-part', 'part-spin-logo');
+    expect(document.querySelector('[data-testid="confirm-yes"]')!.textContent).toContain('Delete anyway');
+    await yes();
     expect(calls).toEqual([false, true]);
     expect(q('part-spin-logo')).toBeNull();
   });
@@ -135,7 +159,7 @@ describe('CatalogPage', () => {
     port.removePart = () => throwError(() => new AnimationFailure('refused', 'it comes with the program'));
     const { q, click } = await setup(port);
     await click('remove-part', 'part-spin-logo');
-    await click('confirm-remove', 'part-spin-logo');
+    await yes();
     expect(q('notice')!.textContent).toContain('The server did not delete it: it comes with the program');
     expect(q('part-spin-logo')).not.toBeNull();
   });
@@ -143,7 +167,7 @@ describe('CatalogPage', () => {
   it('says the catalog needs a server when the server cannot be reached, and tries again', async () => {
     let up = false;
     const inner = new InMemoryAnimation({ storage: memoryStorage() });
-    const port = { catalog: () => (up ? inner.catalog() : throwError(() => new AnimationFailure('unavailable', 'connection refused'))), partText: () => of(undefined) };
+    const port = { partsPage: (query: PageRequest) => (up ? inner.partsPage(query) : throwError(() => new AnimationFailure('unavailable', 'connection refused'))), partText: () => of(undefined) };
     const { q, click } = await setup(port as never);
     expect(q('needs-server')!.textContent).toContain('The catalog needs a server');
     expect(q('needs-server')!.textContent).toContain('connection refused');
@@ -179,5 +203,67 @@ describe('CatalogPage', () => {
     await send(port, 'late-logo');
     await click('reload');
     expect(q('part-late-logo')).not.toBeNull();
+  });
+
+  it('asks the server for one page of the user\'s parts, and reads the text of only the parts of that page', async () => {
+    const port = new InMemoryAnimation({ storage: memoryStorage() });
+    for (let i = 1; i <= 12; i++) await send(port, `logo-${String(i).padStart(2, '0')}`);
+    const pages = vi.spyOn(port, 'partsPage');
+    const texts = vi.spyOn(port, 'partText');
+    const { el, settle } = await setup(port);
+    expect(pages).toHaveBeenCalledTimes(1);
+    expect(pages.mock.calls[0][0]).toEqual({ limit: 10, offset: 0, source: 'user', kind: 'vector' });
+    expect(texts).toHaveBeenCalledTimes(10);
+    expect(el.querySelector('.mat-mdc-paginator-range-label')!.textContent).toContain('1 – 10 of 12');
+    texts.mockClear();
+    (el.querySelector('.mat-mdc-paginator-navigation-next') as HTMLButtonElement).click();
+    await settle();
+    expect(pages.mock.calls.at(-1)![0]).toEqual({ limit: 10, offset: 10, source: 'user', kind: 'vector' });
+    expect(texts.mock.calls.map((c) => c[0]).sort()).toEqual(['logo-11', 'logo-12']);
+  });
+
+  it('counts only the vector parts: a part that is not drawn in the editor is neither on the page nor in the total', async () => {
+    const port = new InMemoryAnimation({ storage: memoryStorage() });
+    await send(port, 'spin-logo');
+    const { firstValueFrom } = await import('rxjs');
+    await firstValueFrom(port.createPart({ manifest: JSON.stringify({ name: 'plain-part', description: 'not vector', version: 1, params: [] }), fragment: '<div>hello</div>' } as never));
+    const { el, q } = await setup(port);
+    expect(q('part-spin-logo')).not.toBeNull();
+    expect(q('part-plain-part')).toBeNull();
+    expect((await firstValueFrom(port.partsPage({ limit: 10, offset: 0, source: 'user', kind: 'vector' }))).total).toBe(1);
+    expect((await firstValueFrom(port.partsPage({ limit: 10, offset: 0, source: 'user' }))).total).toBe(2);
+    expect(el).toBeTruthy();
+  });
+
+  it('reads the page again after a deletion, and the deleted part is gone from it', async () => {
+    const port = new InMemoryAnimation({ storage: memoryStorage() });
+    await send(port, 'spin-logo');
+    await send(port, 'other-logo');
+    const pages = vi.spyOn(port, 'partsPage');
+    const { q, click } = await setup(port);
+    const before = pages.mock.calls.length;
+    await click('remove-part', 'part-spin-logo');
+    await yes();
+    expect(pages.mock.calls.length).toBe(before + 1);
+    expect(q('part-spin-logo')).toBeNull();
+    expect(q('part-other-logo')).not.toBeNull();
+  });
+
+  it('keeps the page it has and says why when a later read fails, and reads it again on request', async () => {
+    const inner = new InMemoryAnimation({ storage: memoryStorage() });
+    await send(inner, 'spin-logo');
+    let fail = false;
+    const port = { partsPage: (query: PageRequest & { source?: 'user' }) => (fail ? throwError(() => new AnimationFailure('unavailable', 'the server went away')) : inner.partsPage(query)), partText: (name: string) => inner.partText(name) };
+    const { q, click } = await setup(port as never);
+    expect(q('part-spin-logo')).not.toBeNull();
+    fail = true;
+    await click('reload');
+    expect(q('read-failed')!.textContent).toContain('the server went away');
+    expect(q('part-spin-logo')).not.toBeNull();
+    expect(q('needs-server')).toBeNull();
+    fail = false;
+    await click('retry-page');
+    expect(q('read-failed')).toBeNull();
+    expect(q('part-spin-logo')).not.toBeNull();
   });
 });

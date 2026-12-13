@@ -1,0 +1,110 @@
+:host {
+  display: contents;
+}
+
+// A translucent layer of the dashboard's own surface over the scope, with one centred card. Nothing here has a colour of its own: two dashboards show it each with their tokens.
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: var(--lab-space-4);
+  background: color-mix(in srgb, var(--lab-surface) 78%, transparent);
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &--page {
+    position: fixed;
+    z-index: 1000;
+  }
+
+  // The job is over: it fades and blocks nothing while it goes.
+  &--leaving {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.card {
+  display: grid;
+  gap: var(--lab-space-3);
+  justify-items: center;
+  max-width: min(26rem, 100%);
+  padding: var(--lab-space-5);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel, var(--lab-radius));
+  background: var(--lab-surface-high);
+  color: var(--lab-ink);
+  box-shadow: 0 0.5rem 2rem color-mix(in srgb, var(--lab-ink) 18%, transparent);
+  text-align: center;
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus, var(--lab-accent));
+    outline-offset: 2px;
+  }
+}
+
+.bars {
+  display: flex;
+  align-items: center;
+  gap: var(--lab-space-1);
+  height: 2rem;
+}
+
+.bar {
+  width: 0.35rem;
+  height: 100%;
+  border-radius: var(--lab-radius-pill, var(--lab-radius));
+  background: var(--lab-accent);
+  transform: scaleY(0.6);
+  transform-origin: center;
+}
+
+.label {
+  margin: 0;
+  font-size: var(--lab-fs-body);
+  font-weight: var(--lab-fw-title);
+}
+
+.note,
+.problem {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.problem {
+  color: var(--lab-danger);
+}
+
+.progress {
+  width: 100%;
+  accent-color: var(--lab-accent);
+}
+
+.button {
+  min-height: var(--lab-control-h, 2.5rem);
+  padding: 0 var(--lab-space-4);
+  border: 1px solid var(--lab-control-line, var(--lab-line));
+  border-radius: var(--lab-radius-pill, var(--lab-radius));
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+  font: inherit;
+  font-weight: var(--lab-fw-control);
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: var(--lab-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus, var(--lab-accent));
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: progress;
+  }
+}

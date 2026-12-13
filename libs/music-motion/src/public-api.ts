@@ -24,4 +24,4 @@ export { withDesignCatalog } from './lib/piece/design-form/with-design-catalog';
 export { LOCK_KEY } from './lib/shared/lock';
 export { warmLists } from './lib/shared/warm-lists';
 export { ListLoading } from './lib/shared/list-loading/list-loading';
-export { ListFilter, pieceMatcher, pieceStateChips, type FilterOption } from './lib/shared/list-filter/list-filter';
+export { ListFilter, pieceMatcher, pieceStateChips, pieceStateChipsOf, type FilterOption } from './lib/shared/list-filter/list-filter';

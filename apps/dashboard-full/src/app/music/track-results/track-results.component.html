@@ -174,7 +174,7 @@
         </button>
       }
       @if (!isMissing(e)) {
-        <a mat-stroked-button [href]="url(e)" [attr.download]="fileName(e)" data-testid="download">
+        <a mat-stroked-button appSaveLink [href]="url(e)" [attr.download]="fileName(e)" data-testid="download">
           <mat-icon>download</mat-icon>
           <ng-container i18n="@@music.download">Download</ng-container>
         </a>

@@ -1,4 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
+import { fakeConfirm } from '@lab/confirm-ui/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -38,7 +40,7 @@ describe('ProvidersCardComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AvailabilityStore, useValue: { refresh: () => refresh() } },
-        { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(confirm) }) } },
+        { provide: ConfirmService, useValue: fakeConfirm(() => confirm).service },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);

@@ -1,7 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideLabForms } from '@lab/forms-kit';
-import { firstValueFrom, throwError } from 'rxjs';
+import { firstValueFrom, map, throwError } from 'rxjs';
 
 import { InMemoryVideoclip } from '../../port/in-memory.adapter';
 import type { ChopPiece } from '../../port/model';
@@ -10,7 +10,7 @@ import { VIDEOCLIP } from '../../port/tokens';
 import { provideVideoclip } from '../../provide-videoclip';
 import { VideoclipPage } from '../videoclip.page';
 import { VideoclipStore } from '../videoclip.store';
-import { DEFAULT_BASE, ProjectStep, choiceOf, choicesOf, startingRow } from './project-step';
+import { DEFAULT_BASE, ProjectStep, choiceOf, choicesOf, completedByServer, startingRow } from './project-step';
 
 const SONG = { project: 'lluvia', track: 't', variant: 0 };
 const q = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
@@ -50,6 +50,29 @@ const withCast = async (port: InMemoryVideoclip) => {
   await firstValueFrom(port.approveCast(SONG));
 };
 const piece = (n: number, outro = false): ChopPiece => ({ n, start: 0, end: 4, seconds: 4, frames: 100, outro, doubtful: false, lines: [] });
+
+describe('completedByServer', () => {
+  it('takes the warnings of the form "<field> was not set: <value>" apart from the rest', () => {
+    const out = completedByServer(['output.file was not set: out/lluvia.mp4', 'the treatment is not approved: the pieces were made from the fallback']);
+    expect(out.completed).toEqual([{ field: 'output.file', value: 'out/lluvia.mp4' }]);
+    expect(out.others).toEqual(['the treatment is not approved: the pieces were made from the fallback']);
+  });
+
+  it('reads several, and a value that has colons and spaces whole', () => {
+    const out = completedByServer(['defaults.animate.ltx_2_3.model was not set: C:\\models\\ltx 2.3: dev', 'output.mode was not set: video']);
+    expect(out.completed).toEqual([
+      { field: 'defaults.animate.ltx_2_3.model', value: 'C:\\models\\ltx 2.3: dev' },
+      { field: 'output.mode', value: 'video' },
+    ]);
+    expect(out.others).toEqual([]);
+  });
+
+  it('leaves a warning that is not of that form where it is, and an empty list is empty', () => {
+    expect(completedByServer(['the size was not set to even numbers']).completed).toEqual([]);
+    expect(completedByServer(['the size was not set to even numbers']).others).toHaveLength(1);
+    expect(completedByServer([])).toEqual({ completed: [], others: [] });
+  });
+});
 
 describe('choicesOf', () => {
   const pieces = [piece(1), piece(2), piece(3, true)];
@@ -226,5 +249,77 @@ describe('ProjectStep', () => {
     expect(step.rowOf(pieces[0])['lyrics']).toBe('none');
     expect(q(el, 'project-motion-note')).toBeTruthy();
     expect(DEFAULT_BASE).toContain('engine: ltx-2.3');
+  });
+
+  it('shows what the server completed in its own block, apart from the warnings, and nothing when it completed nothing', async () => {
+    const { el } = await open(chopped, (p) => {
+      const plan = p.project.bind(p);
+      p.project = (song, choices, dryRun) =>
+        plan(song, choices, dryRun).pipe(map((r) => ({ ...r, warnings: ['output.file was not set: out/lluvia.mp4', 'the treatment is not approved: the pieces were made from the fallback'] })));
+    });
+    expect(q(el, 'project-completed')?.querySelector('h3')?.textContent).toContain('Completed by the server');
+    expect(all(el, 'project-completed-field').map((f) => f.textContent?.trim())).toEqual(['output.file: out/lluvia.mp4']);
+    expect(q(el, 'project-warnings')?.textContent).toContain('the treatment is not approved');
+    expect(q(el, 'project-warnings')?.textContent).not.toContain('output.file');
+    TestBed.resetTestingModule();
+    const plain = await open(chopped, (p) => {
+      const plan = p.project.bind(p);
+      p.project = (song, choices, dryRun) => plan(song, choices, dryRun).pipe(map((r) => ({ ...r, warnings: [] })));
+    });
+    expect(q(plain.el, 'project-completed')).toBeNull();
+    expect(q(plain.el, 'project-warnings')).toBeNull();
+  });
+
+  it('says it in Spanish too', async () => {
+    TestBed.resetTestingModule();
+    const port = new InMemoryVideoclip();
+    await chopped(port);
+    const plan = port.project.bind(port);
+    port.project = (song, choices, dryRun) => plan(song, choices, dryRun).pipe(map((r) => ({ ...r, warnings: ['output.file was not set: x'] })));
+    TestBed.configureTestingModule({ providers: [provideLabForms(), provideVideoclip({ lang: 'es', memory: true }), { provide: VIDEOCLIP, useValue: port }] });
+    const fixture = TestBed.createComponent(VideoclipPage);
+    for (const [k, v] of Object.entries({ project: SONG.project, track: SONG.track, variant: '0' })) fixture.componentRef.setInput(k, v);
+    await settle(fixture);
+    fixture.debugElement.injector.get(VideoclipStore).go('project');
+    await checked(fixture);
+    expect(q(fixture.nativeElement, 'project-completed')?.textContent).toContain('Completado por el servidor');
+  });
+
+  it('keeps the base YAML in a closed Advanced block that starts from the default base, and sends it as written', async () => {
+    const { el, fixture, store, port } = await open(chopped);
+    const advanced = q(el, 'project-advanced') as HTMLDetailsElement;
+    expect(advanced.open).toBe(false);
+    const yaml = q(el, 'project-yaml') as HTMLTextAreaElement;
+    expect(yaml.value).toBe(DEFAULT_BASE);
+    const seen: string[] = [];
+    const plan = port.project.bind(port);
+    port.project = (song, choices, dryRun) => {
+      seen.push(choices.yaml);
+      return plan(song, choices, dryRun);
+    };
+    yaml.value = 'project: mine\noutput:\n  mode: video\n';
+    yaml.dispatchEvent(new Event('input'));
+    await checked(fixture);
+    expect(seen.at(-1)).toBe('project: mine\noutput:\n  mode: video\n');
+    const id = el.querySelector('input[type="text"]') as HTMLInputElement;
+    id.value = 'my-clip';
+    id.dispatchEvent(new Event('input'));
+    await checked(fixture);
+    q(el, 'project-make')?.click();
+    await settle(fixture);
+    expect(store.made()?.id).toBe('my-clip');
+  });
+
+  it('does not let an empty base through and says so, and shows the refusal of the server about it with its single line', async () => {
+    const { el, fixture } = await open(chopped, (p) => {
+      p.project = () => throwError(() => new VideoclipFailed('refused', 422, 'defaults.resolution: not a size'));
+    });
+    expect(q(el, 'project-refused')?.textContent).toContain('defaults.resolution: not a size');
+    const yaml = q(el, 'project-yaml') as HTMLTextAreaElement;
+    yaml.value = '  ';
+    yaml.dispatchEvent(new Event('input'));
+    await checked(fixture);
+    expect(q(el, 'project-yaml-empty')?.textContent).toContain('The base project cannot be empty.');
+    expect((q(el, 'project-make') as HTMLButtonElement).disabled).toBe(true);
   });
 });

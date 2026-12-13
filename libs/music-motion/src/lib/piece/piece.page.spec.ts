@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import '@lab/confirm-ui/testing';
 import { TicketService } from '@lab/server-connection';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideLabForms } from '@lab/forms-kit';
@@ -267,7 +268,7 @@ describe('PiecePage', () => {
     await settle(fixture);
     el.querySelector<HTMLButtonElement>('[data-testid="propose-all"]')!.click();
     await settle(fixture);
-    (document.querySelector('[data-testid="confirm"]') as HTMLButtonElement).click();
+    (document.querySelector('[data-testid="confirm-yes"]') as HTMLButtonElement).click();
     await new Promise((r) => setTimeout(r, 300));
     await settle(fixture);
     expect(follow).toHaveBeenCalledWith('api-mm-1');

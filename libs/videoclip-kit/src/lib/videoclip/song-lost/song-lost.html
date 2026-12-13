@@ -1,0 +1,7 @@
+<div class="lost vc-stack" data-testid="song-lost">
+  <p class="vc-note">{{ t.hint }}</p>
+  <div class="vc-row">
+    <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="lost-delete" [disabled]="store.busy() !== null" (click)="delete()">{{ t.deletePiece }}</button>
+    <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="lost-make" [disabled]="store.busy() !== null" (click)="make()">{{ t.makeNew }}</button>
+  </div>
+</div>

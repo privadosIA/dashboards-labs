@@ -16,7 +16,7 @@
         }
       </p>
     }
-    <app-history [generations]="generations()" [edits]="edits()" [models]="models()" (open)="open($event)" (repeat)="repeat($event)" (remove)="remove($event)" (openEdit)="openEdit($event)" (removeEdit)="removeEdit($event)" />
+    <app-history [models]="models()" (generationsShown)="generations.set($event)" (open)="open($event)" (repeat)="repeat($event)" (remove)="remove($event)" (openEdit)="openEdit($event)" (removeEdit)="removeEdit($event)" />
     @if (demo) {
       <label class="demo">
         <input type="checkbox" [checked]="failArmed()" (change)="failNext($event)" />

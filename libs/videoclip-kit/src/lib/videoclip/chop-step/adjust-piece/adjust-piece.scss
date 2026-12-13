@@ -1,0 +1,235 @@
+@use '../../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: contents;
+}
+
+// A window that can be moved (by its bar), resized (by its corner) and maximized. The class sets the size it opens with; the corner (`resize`) and the bar write the size and the place
+// as styles of the element, which the maximized class overrides until it is restored. Inside, the header stays and the two columns scroll on their own.
+.modal {
+  width: min(62rem, 96vw);
+  height: min(40rem, 92dvh);
+  min-width: min(24rem, 100vw);
+  min-height: min(18rem, 100dvh);
+  max-width: 100vw;
+  max-height: 100dvh;
+  padding: 0;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel, var(--lab-radius));
+  background: var(--lab-surface-high);
+  color: var(--lab-ink);
+  overflow: hidden;
+  resize: both;
+  container-type: inline-size;
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--lab-ink) 55%, transparent);
+  }
+
+  &--max {
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-height: none;
+    margin: 0 !important;
+    border: 0;
+    border-radius: 0;
+    resize: none;
+  }
+}
+
+.window-scope {
+  display: block;
+  height: 100%;
+}
+
+.stopped {
+  padding: var(--lab-space-2) var(--lab-space-4);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--lab-space-3);
+  padding: var(--lab-space-2) var(--lab-space-3) var(--lab-space-2) var(--lab-space-4);
+  border-bottom: 1px solid var(--lab-line);
+  background: var(--lab-surface);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--lab-fs-body);
+    font-weight: var(--lab-fw-title);
+  }
+
+  &__grow {
+    flex: 1;
+  }
+
+  &__button {
+    display: inline-grid;
+    place-items: center;
+    min-width: calc(var(--lab-control-h, 2.5rem) * 0.8);
+    min-height: calc(var(--lab-control-h, 2.5rem) * 0.8);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--lab-radius);
+    background: transparent;
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-title);
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--lab-line);
+      color: var(--lab-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--lab-focus, var(--lab-accent));
+      outline-offset: 1px;
+    }
+  }
+}
+
+.modal--max .bar {
+  cursor: default;
+}
+
+.refusal {
+  flex: none;
+  margin: 0;
+  padding: var(--lab-space-2) var(--lab-space-4);
+  border-bottom: 1px solid var(--lab-danger);
+  color: var(--lab-danger);
+  white-space: pre-line;
+}
+
+// One column in a narrow window, which scrolls as a whole; two in a wide one (the lines and their sound at the left, the tools at the right), each with its own scroll so that the sound stays in sight.
+.body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--lab-space-4);
+  min-height: 0;
+  padding: var(--lab-space-3) var(--lab-space-4) var(--lab-space-4);
+  overflow: auto;
+}
+
+.col {
+  display: grid;
+  align-content: start;
+  gap: var(--lab-space-3);
+  min-width: 0;
+}
+
+@container (min-width: 52rem) {
+  .body {
+    grid-template-columns: minmax(0, 1.55fr) minmax(17rem, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .col {
+    min-height: 0;
+    padding-right: var(--lab-space-1);
+    overflow: auto;
+  }
+}
+
+.notes {
+  display: grid;
+  gap: var(--lab-space-1);
+}
+
+.lines-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lab-space-2) var(--lab-space-3);
+}
+
+.lines {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface);
+
+  &--now {
+    border-color: var(--lab-accent);
+    box-shadow: 0 0 0 1px var(--lab-accent);
+  }
+}
+
+// A tool: the same small framed block for each thing the person can do with the cuts or the lines.
+.tool {
+  display: grid;
+  gap: var(--lab-space-2);
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface);
+
+  &__title {
+    margin: 0;
+    font-size: var(--lab-fs-body);
+    font-weight: var(--lab-fw-title);
+  }
+}
+
+lab-add-line.tool {
+  display: block;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  cursor: pointer;
+}
+
+.tight {
+  gap: var(--lab-space-2);
+}
+
+.time {
+  box-sizing: border-box;
+  width: 6.5rem;
+  min-height: calc(var(--lab-control-h, 2.5rem) * 0.8);
+  padding: 0 var(--lab-space-2);
+  border: 1px solid var(--lab-control-line, var(--lab-line));
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+  color: var(--lab-ink);
+  font: inherit;
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus, var(--lab-accent));
+    outline-offset: 1px;
+  }
+}

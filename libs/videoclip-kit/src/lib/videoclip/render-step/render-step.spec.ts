@@ -1,5 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { answerConfirm, confirmIsOpen } from '@lab/confirm-ui/testing';
 import { provideRouter } from '@angular/router';
+import { BusyService } from '@lab/busy-ui';
 import { provideLabForms } from '@lab/forms-kit';
 import { firstValueFrom, of, throwError } from 'rxjs';
 
@@ -113,15 +115,14 @@ describe('RenderStep', () => {
     const head = before.find((s) => before.some((x) => x.dependsOn === s.id)) as { id: string };
     const row = all(el, 'scene').find((s) => s.dataset['scene'] === head.id) as HTMLElement;
     (row.querySelector('[data-testid="scene-remove"]') as HTMLElement).click();
-    await settle(fixture);
-    expect(q(el, 'scenes-warning')?.textContent).toContain('would lose their start');
+    await vi.waitFor(() => expect(confirmIsOpen()).toBe(true));
+    expect(document.querySelector('[data-testid="confirm-lost"]')?.textContent).toContain('would lose their start');
     expect((await firstValueFrom(port.scenes('my-clip'))).scenes).toHaveLength(before.length);
-    q(el, 'scenes-keep')?.click();
+    await answerConfirm('no');
     await settle(fixture);
-    expect(q(el, 'scenes-warning')).toBeNull();
+    expect((await firstValueFrom(port.scenes('my-clip'))).scenes).toHaveLength(before.length);
     (row.querySelector('[data-testid="scene-remove"]') as HTMLElement).click();
-    await settle(fixture);
-    q(el, 'scenes-confirm')?.click();
+    await answerConfirm('yes');
     await settle(fixture);
     const after = (await firstValueFrom(port.scenes('my-clip'))).scenes;
     expect(after.find((s) => s.id === head.id)).toBeUndefined();
@@ -148,11 +149,16 @@ describe('RenderStep', () => {
     await settle(fixture);
     expect(q(el, 'render-estimated')?.textContent).toMatch(/About .+, estimated from the server's table/);
     q(el, 'render-run')?.click();
+    // A render runs in the background with its own progress: it is not a job that veils the page.
+    expect(TestBed.inject(BusyService).running()).toBe(0);
     await until(fixture, () => all(el, 'render-scene').length > 0);
     expect(all(el, 'render-scene').length).toBeGreaterThan(0);
     await until(fixture, () => q(el, 'render-video') !== null);
     expect(q(el, 'render-state')?.textContent).toContain('succeeded');
     expect(q(el, 'render-video')).toBeTruthy();
+    const download = q(el, 'render-download') as HTMLAnchorElement;
+    expect(download.hasAttribute('download')).toBe(true);
+    expect(download.getAttribute('href')).toBe(q(el, 'render-video')!.getAttribute('src'));
     expect(all(el, 'render-scene').every((s) => s.dataset['done'] === 'true')).toBe(true);
   });
 
@@ -299,11 +305,11 @@ describe('RenderStep with key frames', () => {
     expect((await firstValueFrom(port.scenes('my-clip'))).scenes.find((s) => s.id === first.id)).toMatchObject({ prompt: 'Another prompt', endFrom: first.endFrom });
     const target = all(el, 'scene').find((s) => s.dataset['scene'] === first.endFrom) as HTMLElement;
     (target.querySelector('[data-testid="scene-remove"]') as HTMLElement).click();
-    await settle(fixture);
-    expect(q(el, 'scenes-loses-end')?.textContent).toContain(first.id);
-    expect(q(el, 'scenes-warning')?.textContent).toContain('would end on nothing');
+    await vi.waitFor(() => expect(confirmIsOpen()).toBe(true));
+    expect(document.querySelector('[data-testid="confirm-lost"]')?.textContent).toContain(first.id);
+    expect(document.querySelector('[data-testid="confirm-lost"]')?.textContent).toContain('would end on nothing');
     expect((await firstValueFrom(port.scenes('my-clip'))).scenes).toHaveLength(before.length);
-    q(el, 'scenes-confirm')?.click();
+    await answerConfirm('yes');
     await settle(fixture);
     const after = (await firstValueFrom(port.scenes('my-clip'))).scenes;
     expect(after.find((s) => s.id === first.endFrom)).toBeUndefined();

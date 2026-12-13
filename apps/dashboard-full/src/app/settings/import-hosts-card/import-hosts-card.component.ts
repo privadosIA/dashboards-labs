@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -17,7 +18,7 @@ import { FIXED_HOSTS, isHostName, withHost, withoutHost } from './import-hosts';
 @Component({
   selector: 'app-import-hosts-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PanelComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [ConfirmDelete, PanelComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './import-hosts-card.component.html',
   styleUrl: './import-hosts-card.component.scss',
 })
@@ -70,5 +71,10 @@ export class ImportHostsCardComponent {
     } finally {
       this.saving.set(false);
     }
+  }
+
+
+  protected removeRequest(host: string): ConfirmRequest {
+    return { thing: host, noun: $localize`:@@importHosts.noun:host` };
   }
 }

@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { answerConfirm, confirmIsOpen } from '@lab/confirm-ui/testing';
 import { MOTION_EDIT_OPTIONS } from '../../core/options';
 import { firstValueFrom, throwError } from 'rxjs';
 import { AnimationFailure } from '@lab/animation-core';
@@ -51,7 +52,9 @@ describe('NewPartDialog', () => {
       this.setAttribute('open', '');
     };
     proto.close = function (this: HTMLDialogElement) {
+      if (!this.hasAttribute('open')) return;
       this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
     };
   });
   afterEach(() => vi.restoreAllMocks());
@@ -158,9 +161,12 @@ describe('NewPartDialog', () => {
     await ask('a part to throw away');
     await settle(() => expect(q('draft-pictures')).not.toBeNull());
     q('draft-remove')!.click();
-    await settle(() => expect(q('draft-remove')!.textContent).toContain('Delete this draft?'));
+    await settle(() => expect(document.querySelector('[data-testid="confirm-title"]')?.textContent).toContain('delete'));
+    await answerConfirm('no');
+    await settle(() => expect(confirmIsOpen()).toBe(false));
     expect(await firstValueFrom(port.drafts())).toHaveLength(1);
     q('draft-remove')!.click();
+    await answerConfirm('yes');
     await settle(() => expect(q('draft')).toBeNull());
     expect(await firstValueFrom(port.drafts())).toEqual([]);
   });

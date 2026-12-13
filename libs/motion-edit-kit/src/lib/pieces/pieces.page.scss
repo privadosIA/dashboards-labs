@@ -73,3 +73,17 @@ app-list-filter {
   display: block;
   margin-bottom: var(--lab-space-3);
 }
+
+.failed {
+  margin: 0 0 var(--lab-space-3);
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-danger);
+  border-radius: var(--lab-radius);
+  color: var(--lab-danger);
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin: 0;
+  color: var(--lab-ink-dim);
+}

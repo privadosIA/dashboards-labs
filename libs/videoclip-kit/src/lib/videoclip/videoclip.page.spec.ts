@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
 import { throwError } from 'rxjs';
 
@@ -44,13 +45,38 @@ describe('VideoclipPage', () => {
     expect(q(el, 'chop-run')?.textContent).toContain('Cortar la canción');
   });
 
-  it('says what a step waits for when it is opened too early', async () => {
+  it('draws the steps by name and colour only, and a locked one says what it waits for and does not open', async () => {
     const { el, fixture } = await open();
-    q(el, 'step-treatment')?.click();
+    expect(el.querySelector('.step__state')).toBeNull();
+    expect(q(el, 'step-chop')?.dataset['state']).toBe('todo');
+    expect(q(el, 'step-chop')?.getAttribute('aria-disabled')).toBeNull();
+    const treatment = q(el, 'step-treatment')!;
+    expect(treatment.getAttribute('aria-disabled')).toBe('true');
+    expect(treatment.closest('li')?.getAttribute('data-hint')).toContain('Chop the song first.');
+    expect(treatment.getAttribute('title')).toBeNull();
+    expect(treatment.getAttribute('aria-label')).toContain('Treatment.');
+    treatment.click();
     await settle(fixture);
-    expect(q(el, 'step-needs')?.textContent).toContain('Chop the song first.');
-    expect(q(el, 'treatment-needs-chop')).toBeTruthy();
-    expect((q(el, 'treatment-write') as HTMLButtonElement).disabled).toBe(true);
+    expect(q(el, 'chop-step')).toBeTruthy();
+    expect(q(el, 'treatment-needs-chop')).toBeNull();
+    expect(treatment.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('says in the host language what each colour means', async () => {
+    const { el } = await open({ lang: 'es' });
+    expect(q(el, 'step-chop')?.closest('li')?.getAttribute('data-hint')).toBe('Aún sin terminar.');
+    expect(q(el, 'step-treatment')?.closest('li')?.getAttribute('data-hint')).toContain('Corta primero la canción.');
+  });
+
+  it('a finished step stays pressable and the project is finished once it is made', async () => {
+    const port = new InMemoryVideoclip();
+    await new Promise<void>((ok) => port.chop(SONG, {}).subscribe(() => ok()));
+    const { el, fixture } = await open({ port });
+    expect(q(el, 'step-chop')?.dataset['state']).toBe('done');
+    expect(q(el, 'step-chop')?.closest('li')?.getAttribute('data-hint')).toBe('Finished.');
+    q(el, 'step-chop')?.click();
+    await settle(fixture);
+    expect(q(el, 'step-chop')?.getAttribute('aria-current')).toBe('step');
   });
 
   it('chops the song and shows what was found: the length, the silent end and the pieces', async () => {
@@ -134,6 +160,7 @@ describe('VideoclipPage', () => {
     expect(el.querySelectorAll('[data-testid="cast-row"]').length).toBe(3);
     expect((q(el, 'treatment-approve') as HTMLButtonElement).disabled).toBe(true);
     (el.querySelectorAll('[data-testid="cast-remove"]')[2] as HTMLElement).click();
+    await answerConfirm('yes');
     await settle(fixture);
     expect(el.querySelectorAll('[data-testid="cast-row"]').length).toBe(2);
     expect((q(el, 'treatment-approve') as HTMLButtonElement).disabled).toBe(false);

@@ -111,6 +111,8 @@ export interface Texts {
     /** The prompt and the sound are `{over}` characters over the limit of `{max}`. */
     promptTooLong: string;
   };
+  /** What the veil of the busy layer says while a job that blocks the page runs. */
+  busy: { removing: string };
   history: {
     title: string;
     empty: string;
@@ -120,6 +122,9 @@ export interface Texts {
     repeat: string;
     remove: string;
     simulated: string;
+    kind: { label: string; all: string; generation: string; video_edit: string };
+    search: string;
+    noMatch: string;
   };
   retouch: {
     button: string;
@@ -135,7 +140,8 @@ export interface Texts {
     failed: string;
   };
   viewer: { title: string; close: string };
-  confirm: { title: string; message: string; cancel: string; remove: string };
+  /** The shared confirmation before a generation or an edit is deleted: the question and the word of the button ("Delete generation"). */
+  confirm: { question: string; noun: string };
   /** The Motion library screen of the Edit tab. `{n}`, `{from}` and `{to}` are filled in. */
   motionLibrary: {
     name: string;
@@ -158,8 +164,9 @@ export interface Texts {
     seconds: string;
     peopleOne: string;
     peopleMany: string;
-    removeTitle: string;
-    removeMessage: string;
+    /** The question of the shared confirmation before a motion leaves the library, and the word of its button. */
+    removeQuestion: string;
+    removeNoun: string;
     edit: string;
     editTitle: string;
     save: string;
@@ -301,6 +308,7 @@ const es: Texts = {
     soundCount: 'Quedan {left} caracteres de {max}',
     promptTooLong: 'El prompt y el sonido se pasan {over} caracteres del límite de {max}.',
   },
+  busy: { removing: 'Borrando…' },
   history: {
     title: 'Historial',
     empty: 'Aún no hay generaciones. Describe un vídeo y pulsa «Generar».',
@@ -310,6 +318,9 @@ const es: Texts = {
     repeat: 'Repetir',
     remove: 'Borrar',
     simulated: 'Vídeo simulado: este estudio aún no está conectado al servidor.',
+    kind: { label: 'Tipo', all: 'Todo', generation: 'Generaciones', video_edit: 'Ediciones' },
+    search: 'Buscar en el historial',
+    noMatch: 'Nada del historial coincide con la búsqueda.',
   },
   retouch: {
     button: 'Retocar',
@@ -325,7 +336,7 @@ const es: Texts = {
     failed: 'No se pudo retocar la imagen:',
   },
   viewer: { title: 'Vídeo', close: 'Cerrar' },
-  confirm: { title: 'Borrar generación', message: '¿Seguro que quieres borrar esta generación? No se puede deshacer.', cancel: 'Cancelar', remove: 'Borrar' },
+  confirm: { question: '¿Seguro que quieres borrar esta generación?', noun: 'generación' },
   motionLibrary: {
     name: 'Biblioteca de movimientos',
     hint: 'Los vídeos de personas moviéndose que usa Motion Control',
@@ -347,8 +358,8 @@ const es: Texts = {
     seconds: '{n} s',
     peopleOne: '1 persona',
     peopleMany: '{n} personas',
-    removeTitle: 'Quitar movimiento',
-    removeMessage: '¿Seguro que quieres quitar este movimiento de la biblioteca? No se puede deshacer.',
+    removeQuestion: '¿Seguro que quieres quitar este movimiento de la biblioteca?',
+    removeNoun: 'movimiento',
     edit: 'Editar',
     editTitle: 'Cambiar el título y las etiquetas',
     save: 'Guardar',
@@ -488,6 +499,7 @@ const en: Texts = {
     soundCount: '{left} characters left of {max}',
     promptTooLong: 'The prompt and the sound are {over} characters over the {max} limit.',
   },
+  busy: { removing: 'Deleting…' },
   history: {
     title: 'History',
     empty: 'No generations yet. Describe a video and press "Generate".',
@@ -497,6 +509,9 @@ const en: Texts = {
     repeat: 'Repeat',
     remove: 'Delete',
     simulated: 'Simulated video: this studio is not connected to the server yet.',
+    kind: { label: 'Kind', all: 'All', generation: 'Generations', video_edit: 'Edits' },
+    search: 'Search the history',
+    noMatch: 'Nothing in the history matches the search.',
   },
   retouch: {
     button: 'Retouch',
@@ -512,7 +527,7 @@ const en: Texts = {
     failed: 'The image could not be retouched:',
   },
   viewer: { title: 'Video', close: 'Close' },
-  confirm: { title: 'Delete generation', message: 'Do you really want to delete this generation? This cannot be undone.', cancel: 'Cancel', remove: 'Delete' },
+  confirm: { question: 'Are you sure you want to delete this generation?', noun: 'generation' },
   motionLibrary: {
     name: 'Motion library',
     hint: 'The videos of people moving that Motion Control uses',
@@ -534,8 +549,8 @@ const en: Texts = {
     seconds: '{n} s',
     peopleOne: '1 person',
     peopleMany: '{n} people',
-    removeTitle: 'Remove motion',
-    removeMessage: 'Do you really want to remove this motion from the library? This cannot be undone.',
+    removeQuestion: 'Are you sure you want to remove this motion from the library?',
+    removeNoun: 'motion',
     edit: 'Edit',
     editTitle: 'Change the title and the tags',
     save: 'Save',

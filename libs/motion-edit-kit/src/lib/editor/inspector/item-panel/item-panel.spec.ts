@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { MOTION_EDIT_OPTIONS } from '../../../core/options';
 import type { Catalog, Keyframe, Script } from '@lab/animation-core';
 import { provideLabForms } from '@lab/forms-kit';
@@ -122,11 +123,13 @@ describe('ItemPanel', () => {
     expect(apply().layers![0].items[1].animate).toEqual({ weight: [kf(0, 1), kf(10, 1)] });
   });
 
-  it('removes the item, or the whole layer', () => {
+  it('removes the item, or the whole layer, once the shared confirmation says yes', async () => {
     const { q, edits, apply } = setup();
     q('item-remove')!.click();
+    await answerConfirm('yes');
     expect(apply(0).layers![0].items.map((i) => i.start)).toEqual([40]);
     q('item-remove-layer')!.click();
+    await answerConfirm('yes');
     expect(apply(1).layers).toBeUndefined();
     expect(edits).toHaveLength(2);
   });

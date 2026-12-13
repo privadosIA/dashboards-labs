@@ -1,0 +1,84 @@
+<section class="clips vc-stack" data-testid="videoclips-tab">
+  <header class="clips__head">
+    <div>
+      <h2 class="clips__title">{{ t.title }}</h2>
+      <p class="vc-note">{{ t.intro }}</p>
+    </div>
+    <button type="button" class="vc-btn vc-btn--small vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="clips-make" [disabled]="store.working() !== null" (click)="make()">{{ t.makeAnother }}</button>
+  </header>
+
+  @if (store.refusal(); as r) {
+    @if (!r.id) {
+      <p class="vc-card failure" role="alert" data-testid="clips-refusal">{{ r.text }}</p>
+    }
+  }
+
+  @if (pager.failure()) {
+    <div class="vc-card vc-stack failure" role="alert" data-testid="clips-read-failed">
+      <p>{{ t.readFailed }} {{ failed() }}</p>
+      <div class="vc-row">
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="clips-retry" (click)="store.read()">{{ common.retry }}</button>
+      </div>
+    </div>
+  }
+
+  @if (!pager.loaded()) {
+    <p class="vc-note" role="status" data-testid="clips-loading">{{ t.loading }}</p>
+  } @else if (pager.total() === 0 && !searching() && !pager.failure() && !pager.filters().state) {
+    <div class="vc-card" data-testid="clips-empty">
+      <p>{{ t.empty }}</p>
+      <p class="vc-note">{{ t.emptyHint }}</p>
+    </div>
+  } @else if (pager.total() > 0 || searching() || pager.filters().state) {
+    @if (store.chips().length > 1) {
+      <div class="clips__chips" role="group" [attr.aria-label]="t.stateLabel" data-testid="clips-states">
+        @for (c of store.chips(); track c.value) {
+          <button type="button" class="vc-btn vc-btn--small chip transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" [class.chip--on]="store.chosen() === c.value" [attr.aria-pressed]="store.chosen() === c.value" [attr.data-testid]="'clips-state-' + c.value" (click)="store.choose(c.value)">
+            {{ c.label }} <span class="chip__count">{{ c.count }}</span>
+          </button>
+        }
+      </div>
+    }
+    <div class="clips__tools">
+      <label class="clips__field">
+        <span class="vc-note">{{ t.search }}</span>
+        <input class="clips__input" type="search" data-testid="clips-search" [value]="pager.search()" (input)="search($event)" />
+      </label>
+      <label class="clips__field">
+        <span class="vc-note">{{ t.sort }}</span>
+        <select class="clips__input" data-testid="clips-sort" [value]="store.sort()" (change)="sort($event)">
+          <option value="-created_at" [selected]="store.sort() === '-created_at'">{{ t.sortNewest }}</option>
+          <option value="title" [selected]="store.sort() === 'title'">{{ t.sortTitle }}</option>
+        </select>
+      </label>
+    </div>
+    @if (pager.loading()) {
+      <div class="clips__bar" role="progressbar" [attr.aria-label]="t.loading" data-testid="clips-bar"></div>
+    }
+    <lab-paged-list listId="videoclip-pieces" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang">
+      <ng-template let-page>
+        <div class="clips__scroll">
+        <table class="clips__table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t.columns.title }}</th>
+              <th scope="col">{{ t.columns.state }}</th>
+              <th scope="col">{{ t.columns.date }}</th>
+              <th scope="col" class="num">{{ t.columns.size }}</th>
+              <th scope="col" class="actions"><span class="sr-only">{{ t.columns.actions }}</span></th>
+            </tr>
+          </thead>
+          <tbody appAutoAnimate>
+            @for (p of page; track p.id) {
+              <tr lab-video-row [piece]="p" [link]="link(p)" [videoUrl]="video(p)" [busy]="store.working() !== null" [refusal]="refusalOf(p.id)" (remove)="remove($event)"></tr>
+            }
+          </tbody>
+        </table>
+        </div>
+      </ng-template>
+    </lab-paged-list>
+    @if (pager.total() === 0) {
+      <p class="vc-note" role="status" data-testid="clips-none">{{ t.none }}</p>
+    }
+  }
+</section>

@@ -58,7 +58,7 @@
     {
       "key": "keepEdits",
       "type": "checkbox",
-      "label": "Keep the cuts I made by hand",
+      "label": "Keep what I corrected by hand",
       "defaultValue": false,
       "logic": { "showWhen": { "field": "hasChop", "operator": "truthy" }, "resetOnHide": false }
     },

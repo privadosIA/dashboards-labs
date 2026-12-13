@@ -89,6 +89,7 @@ export const ideogramImageModel = (db) => {
     kind: 'instruction',
     family: 'ideogram4',
     no_adult: true,
+    text_to_image: true,
     available: !reason,
     ...(reason ? { reason } : {}),
     ...(!installed ? { model_missing: true, hint: 'Download Ideogram 4.6 in Models and try again.' } : {}),

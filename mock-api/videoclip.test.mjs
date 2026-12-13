@@ -316,3 +316,183 @@ test('chain_clips: a chain restarts at the next piece once it has that many clip
   const look = await post('/chop/project', { ...DRY, continuity: 'look' });
   assert.ok(look.body.pieces.every((p) => p.chain_clips === undefined));
 });
+
+test('a chop is edited by hand: move, split, join and delete a cut, with the contract rules, and nothing is written on a refusal', async () => {
+  assert.equal((await m.json('POST', '/api/projects/demo-musica/songs/track-1/1/chop/edit', { op: 'join', piece: 1 })).status, 404);
+  const first = await post('/chop', { way: 'fixed', every_seconds: 6 });
+  const n = first.body.manifest.pieces.length;
+  assert.ok(n >= 4);
+  const edit = (body) => post('/chop/edit', body);
+  const moved = await edit({ op: 'move', piece: 2, at: 7.3, no_snap: true });
+  assert.equal(moved.status, 200);
+  assert.equal(moved.body.manifest.cut.edited, true);
+  const p2 = moved.body.manifest.pieces[1];
+  assert.equal(p2.start, 7.32);
+  assert.equal(p2.cut, 'hand');
+  assert.equal(p2.snapped, false);
+  assert.equal(moved.body.manifest.pieces[0].end, 7.32);
+  assert.ok(moved.body.wrote.length >= 2);
+  const split = await edit({ op: 'split', piece: 3, at: 14, no_snap: true });
+  assert.equal(split.body.manifest.pieces.length, n + 1);
+  assert.deepEqual(split.body.manifest.pieces.map((p) => p.n), Array.from({ length: n + 1 }, (_, i) => i + 1));
+  const joined = await edit({ op: 'join', piece: 3 });
+  assert.equal(joined.body.manifest.pieces.length, n);
+  const deleted = await edit({ op: 'delete_cut', piece: 3 });
+  assert.equal(deleted.body.manifest.pieces.length, n - 1);
+  const pieces = deleted.body.manifest.pieces;
+  for (let i = 1; i < pieces.length; i++) assert.equal(pieces[i].start, pieces[i - 1].end);
+  assert.ok(pieces.every((p) => p.frames === Math.round(p.seconds * 25)));
+  // The refusals say why and change nothing.
+  const before = JSON.stringify((await m.json('GET', `/api/projects/demo-musica/artifacts/out/chop/track-1_v1/pieces.json`)).body);
+  for (const [body, words] of [[{ op: 'move', piece: 1, at: 1 }, /first cut cannot be moved/], [{ op: 'delete_cut', piece: 1 }, /first cut cannot be deleted/], [{ op: 'join', piece: pieces.length }, /last piece cannot be joined/], [{ op: 'move', piece: 2, at: 0.001 }, /must stay between/], [{ op: 'split', piece: 2, at: 999 }, /must be inside it/], [{ op: 'join', piece: 99 }, /no piece 99/], [{ op: 'nothing', piece: 1 }, /op "nothing"/], [{ op: 'move', piece: 2 }, /at \(seconds\) is required/]]) {
+    const r = await edit(body);
+    assert.equal(r.status, 422);
+    assert.match(r.body.error.message, words);
+  }
+  const after = JSON.stringify((await m.json('GET', `/api/projects/demo-musica/artifacts/out/chop/track-1_v1/pieces.json`)).body);
+  assert.equal(after, before);
+  // A chop that keeps the hand cuts leaves them, and another one replaces them.
+  const kept = await post('/chop', { keep_edits: true });
+  assert.equal(kept.body.manifest.cut.edited, true);
+  const replaced = await post('/chop', {});
+  assert.equal(replaced.body.manifest.cut.edited, undefined);
+});
+
+test('the words of a chop come from a heard piece of the song: beats with none, every fourth piece badged after one hearing, clear after a second', async () => {
+  const song = { project: 'demo-musica', track_id: 'track-1', variant: 0 };
+  const chop = (body = {}) => post('/chop', body);
+  const none = await chop({ way: 'fixed', every_seconds: 4 });
+  assert.equal(none.body.manifest.cut.by, 'beats');
+  assert.equal(none.body.words_piece, undefined);
+  assert.match(none.body.manifest.cut.notes[0], /not heard/);
+  assert.ok(none.body.manifest.pieces.every((p) => !p.doubtful && p.lines.length === 0));
+  // A piece made from the song has its words estimated, which the chop does not read.
+  const made = await m.json('POST', '/api/music-motion/pieces', { ...song, client: 'test' });
+  assert.equal(made.status, 201);
+  const id = made.body.id;
+  const estimated = await chop({ way: 'fixed', every_seconds: 4 });
+  assert.equal(estimated.body.manifest.cut.by, 'beats');
+  const first = await m.json('POST', `/api/music-motion/pieces/${id}/transcribe`);
+  assert.equal(first.status, 200);
+  const once = await chop({ way: 'fixed', every_seconds: 4 });
+  assert.equal(once.body.words_piece, id);
+  assert.equal(once.body.manifest.cut.by, 'song_map');
+  const badged = once.body.manifest.pieces.filter((p) => p.doubtful).map((p) => p.n);
+  assert.deepEqual(badged, once.body.manifest.pieces.filter((p) => p.n % 4 === 0).map((p) => p.n));
+  assert.ok(once.body.manifest.pieces.filter((p) => p.doubtful).every((p) => p.lines[0].heard === 'doubtful'));
+  await m.json('POST', `/api/music-motion/pieces/${id}/transcribe`);
+  const twice = await chop({ way: 'fixed', every_seconds: 4 });
+  assert.equal(twice.body.words_piece, id);
+  assert.ok(twice.body.manifest.pieces.every((p) => !p.doubtful && p.lines[0].heard === 'yes'));
+});
+
+test('the manifest keeps the options of the chop as the real server does: the limits only for the automatic way, and the size, frames and sound format always', async () => {
+  const auto = await post('/chop', { way: 'auto', min_seconds: 3, max_seconds: 6, size: '1024x576', fps: 24, audio: 'pcm' });
+  const a = auto.body.manifest;
+  assert.deepEqual([a.cut.way, a.cut.min_seconds, a.cut.max_seconds, a.size, a.fps, a.container, a.audio_codec], ['auto', 3, 6, '1024x576', 24, 'mov', 'pcm_s16le']);
+  for (const way of ['line', 'section', 'fixed']) {
+    const made = await post('/chop', { way, every_seconds: 6 });
+    assert.equal(made.body.manifest.cut.way, way);
+    assert.equal(made.body.manifest.cut.min_seconds, 0);
+    assert.equal(made.body.manifest.cut.max_seconds, 0);
+    assert.equal(made.body.manifest.cut.every_seconds, undefined);
+  }
+  await post('/chop', {});
+});
+
+test('the lines of a chop are corrected, deleted and added by hand with the contract rules; chop/edit keeps them, keep_edits puts them back and a chop without it does not', async () => {
+  const song = { project: 'demo-musica', track_id: 'track-1', variant: 0 };
+  const lines = (body) => post('/chop/lines', body);
+  const made = await m.json('POST', '/api/music-motion/pieces', { ...song, client: 'test' });
+  assert.equal((await m.json('POST', `/api/music-motion/pieces/${made.body.id}/transcribe`)).status, 200);
+  const first = await post('/chop', { way: 'fixed', every_seconds: 4 });
+  const doubtful = first.body.manifest.pieces.find((p) => p.doubtful);
+  assert.ok(doubtful, 'one hearing leaves a badged piece');
+  const n = doubtful.n;
+  const original = first.body.manifest.pieces.map((p) => p.lines);
+
+  const fixed = await lines({ op: 'edit', piece: n, line: 1, text: '  What   was sung ' });
+  assert.equal(fixed.status, 200);
+  assert.deepEqual(fixed.body.wrote, ['pieces.json', 'lines.json']);
+  const p = fixed.body.manifest.pieces[n - 1];
+  assert.deepEqual(p.lines[0], { text: 'What was sung', start: doubtful.lines[0].start, end: doubtful.lines[0].end, heard: 'yes', edited: true });
+  assert.equal(p.doubtful, undefined);
+  assert.equal(fixed.body.manifest.cut.lines_edited, true);
+  assert.equal(fixed.body.manifest.cut.edited, undefined);
+  assert.equal((await m.json('GET', `/api/projects/demo-musica/artifacts/out/chop/track-1_v1/pieces.json`)).body.pieces[n - 1].lines[0].text, 'What was sung');
+
+  const added = await lines({ op: 'add', piece: 1, after: 1, text: 'In the gap' });
+  assert.equal(added.status, 200);
+  const one = added.body.manifest.pieces[0];
+  assert.equal(one.lines[1].text, 'In the gap');
+  assert.equal(one.lines[1].start, original[0][0].end);
+  assert.equal(one.lines[1].end, one.end);
+  const timed = await lines({ op: 'add', piece: 2, after: 0, text: 'With times', start: doubtful.start === 0 ? 0 : first.body.manifest.pieces[1].start, end: first.body.manifest.pieces[1].start + 0.4 });
+  assert.equal(timed.status, 200);
+  assert.equal(timed.body.manifest.pieces[1].lines[0].text, 'With times');
+  const deleted = await lines({ op: 'delete', piece: 1, line: 2 });
+  assert.equal(deleted.body.manifest.pieces[0].lines.length, 1);
+  assert.equal(deleted.body.manifest.pieces[0].end, first.body.manifest.pieces[0].end, 'the piece keeps its length');
+
+  // The refusals say why and change nothing.
+  const before = JSON.stringify((await m.json('GET', `/api/projects/demo-musica/artifacts/out/chop/track-1_v1/pieces.json`)).body);
+  for (const [body, words] of [
+    [{ op: 'edit', piece: 99, line: 1, text: 'x' }, /no piece 99/],
+    [{ op: 'delete', piece: 1, line: 9 }, /no line 9/],
+    [{ op: 'edit', piece: 1, line: 1, text: '   ' }, /empty/],
+    [{ op: 'edit', piece: 1, line: 1, text: 'x'.repeat(301) }, /up to 300 letters/],
+    [{ op: 'add', piece: 1, after: 7, text: 'x' }, /cannot go after 7/],
+    [{ op: 'add', piece: 1, after: 0, text: 'x', start: 1 }, /come together/],
+    [{ op: 'add', piece: 1, after: 0, text: 'x', start: -1, end: 1 }, /inside the piece/],
+    [{ op: 'nothing', piece: 1 }, /op "nothing"/],
+  ]) {
+    const r = await lines(body);
+    assert.equal(r.status, 422);
+    assert.match(r.body.error.message, words);
+  }
+  assert.equal(JSON.stringify((await m.json('GET', `/api/projects/demo-musica/artifacts/out/chop/track-1_v1/pieces.json`)).body), before);
+  await lines({ op: 'edit', piece: 1, line: 1, text: 'x' });
+  const edge = first.body.manifest.pieces[0].end;
+  assert.equal((await lines({ op: 'add', piece: 1, after: 1, text: 'fills the rest', start: edge - 0.2, end: edge })).status, 200);
+  // less than 0.3 s is left between the first line and the one that was just added
+  const nr = await lines({ op: 'add', piece: 1, after: 1, text: 'no room' });
+  assert.equal(nr.status, 422);
+  assert.match(nr.body.error.message, /give its start and its end/);
+
+  // A cut moved by hand keeps the corrected lines; a chop that keeps the edits puts them back; one without does not.
+  const moved = await post('/chop/edit', { op: 'move', piece: 2, at: 4.4, no_snap: true });
+  assert.equal(moved.status, 200);
+  assert.equal(moved.body.manifest.cut.lines_edited, true);
+  assert.ok(moved.body.manifest.pieces.some((q) => q.lines.some((l) => l.edited)));
+  const kept = await post('/chop', { keep_edits: true });
+  assert.equal(kept.body.manifest.cut.lines_edited, true);
+  assert.equal(kept.body.manifest.pieces[0].lines[0].text, 'x');
+  const fresh = await post('/chop', {});
+  assert.equal(fresh.body.manifest.cut.lines_edited, undefined);
+  assert.ok(fresh.body.manifest.pieces.every((q) => q.lines.every((l) => !l.edited)));
+  assert.equal((await m.json('POST', '/api/projects/demo-musica/songs/track-1/1/chop/lines', { op: 'delete', piece: 1, line: 1 })).status, 404);
+});
+
+test('the project completes what the base leaves empty and lists each field it completed; what the base writes wins', async () => {
+  await post('/chop', {});
+  await post('/chop/treatment', {});
+  const empty = (await post('/chop/project', { ...DRY, yaml: 'defaults:\n  animate:\n    engine: ltx-2.3\n' })).body;
+  assert.deepEqual(
+    empty.warnings.filter((w) => w.includes('was not set')),
+    [
+      'output.file was not set: out/preview.mp4',
+      'defaults.animate.diffusion_model was not set: models/video/ltx-2.3-22b-distilled_transformer.safetensors',
+      'defaults.animate.llm was not set: models/text/gemma-3-12b-it-qat.safetensors',
+      'defaults.animate.vae was not set: models/video/ltx-2.3-22b-distilled_video_vae.safetensors',
+      'defaults.animate.audio_vae was not set: models/video/ltx-2.3-22b-distilled_audio_vae.safetensors',
+      'defaults.animate.connectors was not set: models/video/ltx-2.3-22b-distilled_embeddings_connectors.safetensors',
+    ],
+  );
+  assert.match(empty.yaml, /file: out\/preview\.mp4/);
+  assert.match(empty.yaml, /vae: models\/video\/ltx-2\.3-22b-distilled_video_vae\.safetensors/);
+  const own = (await post('/chop/project', { ...DRY, yaml: 'output:\n  file: out/mine.mp4\ndefaults:\n  animate:\n    engine: ltx-2.3\n    vae: models/mine/vae.safetensors\n' })).body;
+  assert.ok(!own.warnings.some((w) => w.startsWith('output.file') || w.startsWith('defaults.animate.vae')));
+  assert.match(own.yaml, /file: out\/mine\.mp4/);
+  assert.match(own.yaml, /vae: models\/mine\/vae\.safetensors/);
+  assert.ok(own.warnings.some((w) => w.startsWith('defaults.animate.llm was not set')));
+});

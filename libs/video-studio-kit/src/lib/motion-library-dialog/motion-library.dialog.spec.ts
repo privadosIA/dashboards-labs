@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatDialogRef } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { provideLabForms } from '@lab/forms-kit';
 import { firstValueFrom, of, throwError } from 'rxjs';
 
@@ -19,7 +20,7 @@ const file = (name = 'walk.mp4') => new File([new Uint8Array(8)], name, { type: 
 function setup(library: MotionLibraryPort, lang: 'en' | 'es' = 'en', confirm: boolean | null = true) {
   stubStorage({ 'dashboard-full.lang': lang });
   TestBed.configureTestingModule({ providers: [provideLabForms({ lang }), { provide: MOTION_LIBRARY, useValue: library }, { provide: MatDialogRef, useValue: { close: vi.fn() } }] });
-  const asked = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(confirm) } as never);
+  const asked = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue({ confirmed: confirm === true, option: false });
   const fixture = TestBed.createComponent(MotionLibraryDialog);
   const el = fixture.nativeElement as HTMLElement;
   const settle = async () => {
@@ -191,12 +192,14 @@ describe('MotionLibraryDialog', () => {
     const yes = setup(port, 'en', true);
     await yes.settle();
     yes.el.querySelector<HTMLButtonElement>('[data-testid=remove-a]')!.click();
+    await new Promise((r) => setTimeout(r, 0));
     expect(removed).toEqual(['a']);
     TestBed.resetTestingModule();
     const no = fake([motion('a', 'ready')]);
     const cancelled = setup(no.port, 'en', false);
     await cancelled.settle();
     cancelled.el.querySelector<HTMLButtonElement>('[data-testid=remove-a]')!.click();
+    await new Promise((r) => setTimeout(r, 0));
     expect(no.removed).toEqual([]);
   });
 

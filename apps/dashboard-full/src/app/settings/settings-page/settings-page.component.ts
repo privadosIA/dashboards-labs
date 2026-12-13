@@ -15,6 +15,7 @@ import { PageHeaderComponent } from '../../shared/page-header/page-header.compon
 import { PanelComponent } from '../../shared/panel/panel.component';
 import { MotionModelCardComponent } from '../motion-model-card/motion-model-card.component';
 import { ClapCardComponent } from '../clap-card/clap-card.component';
+import { VideoVisionCardComponent } from '../video-vision-card/video-vision-card.component';
 import { DiffRhythm2CardComponent } from '../diffrhythm2-card/diffrhythm2-card.component';
 import { HeartMulaCardComponent } from '../heartmula-card/heartmula-card.component';
 import { MonitoringCardComponent } from '../monitoring-card/monitoring-card.component';
@@ -33,6 +34,7 @@ export const SETTINGS_SECTIONS = [
   { key: 'assistant', label: () => $localize`:@@settings.section.assistant:Assistant` },
   { key: 'costs', label: () => $localize`:@@settings.section.costs:Costs` },
   { key: 'music', label: () => $localize`:@@settings.section.music:Music` },
+  { key: 'video', label: () => $localize`:@@settings.section.video:Video` },
   { key: 'data', label: () => $localize`:@@settings.section.data:Data` },
   { key: 'system', label: () => $localize`:@@settings.section.system:System` },
 ] as const;
@@ -40,7 +42,7 @@ export const SETTINGS_SECTIONS = [
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['key'];
 
 /**
- * The server's settings, in sections (assistant, costs, music, data, system). In the assistant: the address of Ollama, which the prompt the address of Ollama, which the prompt
+ * The server's settings, in sections (assistant, costs, music, video, data, system). In the assistant: the address of Ollama, which the prompt the address of Ollama, which the prompt
  * assistant, "describe a reference" and the quality check use. The address in
  * use and where it comes from are always shown; the typed one can be tested
  * before it is saved, and a saved one takes effect without a restart. The
@@ -50,7 +52,7 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['key'];
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ClapCardComponent, PanelComponent, PageHeaderComponent, DatabaseCardComponent, DataCardComponent, MonitoringCardComponent, BrowserCardComponent, MetadataCardComponent, ImportHostsCardComponent, HeartMulaCardComponent, DiffRhythm2CardComponent, MotionModelCardComponent, ProvidersCardComponent, UsageCardComponent, TasksCardComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
+  imports: [RouterLink, ClapCardComponent, VideoVisionCardComponent, PanelComponent, PageHeaderComponent, DatabaseCardComponent, DataCardComponent, MonitoringCardComponent, BrowserCardComponent, MetadataCardComponent, ImportHostsCardComponent, HeartMulaCardComponent, DiffRhythm2CardComponent, MotionModelCardComponent, ProvidersCardComponent, UsageCardComponent, TasksCardComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
 })

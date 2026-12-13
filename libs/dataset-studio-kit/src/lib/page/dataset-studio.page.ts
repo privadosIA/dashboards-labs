@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ConfirmService } from '@lab/confirm-ui';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ANIMATION } from '@lab/animation-core';
 import { BLENDER_AVAILABLE } from '@lab/blender-scene-kit';
@@ -58,6 +59,7 @@ export class DatasetStudioPage {
   private readonly language = inject(LanguageService).lang;
   protected readonly debounceMs = inject(DATASET_STUDIO_OPTIONS, { optional: true })?.debounceMs ?? 500;
   private readonly all = textsFor(this.language);
+  private readonly confirm = inject(ConfirmService);
   protected readonly t = this.all.page;
   protected readonly kt = this.all.kind;
   protected readonly actionsT = this.all.actions;
@@ -235,7 +237,8 @@ export class DatasetStudioPage {
     this.draftFound.set(false);
   }
 
-  protected discardDraft(): void {
+  protected async discardDraft(): Promise<void> {
+    if (!(await this.confirm.ask({ question: this.t.discardAsk, confirmLabel: this.t.discard })).confirmed) return;
     clearDraft(this.storage);
     this.storedDraft = null;
     this.draftFound.set(false);

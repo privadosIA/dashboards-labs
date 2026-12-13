@@ -20,15 +20,21 @@
   }
 
   <section class="mine" data-testid="mine">
-    @if (mine() === null) {
+    @if (loadFailed()) {
+      <p class="refused" role="alert" data-testid="load-failed">
+        {{ loadFailed() }}
+        <button type="button" data-testid="retry" (click)="pager.reload()">{{ common.retry }}</button>
+      </p>
+    }
+    @if (!pager.loaded()) {
       <app-list-loading [label]="common.loading" />
-    } @else if (mine()!.length === 0) {
+    } @else if (pager.total() === 0 && !searching() && !loadFailed()) {
       <div class="notice" data-testid="mine-empty">
         <p>{{ t.mineEmpty }}</p>
       </div>
-    } @else {
-      <app-list-filter [searchLabel]="t.filters.searchMinePlaceholder" [(query)]="search" />
-      <lab-paged-list listId="motion-parts-mine" [data]="mine()!" [filter]="mineFilter()" [emptyFilterText]="t.filters.noMineMatches" [lang]="lang">
+    } @else if (pager.total() > 0 || searching()) {
+      <app-list-filter [searchLabel]="t.filters.searchMinePlaceholder" [query]="pager.search()" (queryChange)="pager.setSearch($event)" />
+      <lab-paged-list listId="motion-parts-mine" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [emptyFilterText]="t.filters.noMineMatches" [lang]="lang">
         <ng-template let-page>
           <ul class="list">
             @for (p of page; track p.name) {

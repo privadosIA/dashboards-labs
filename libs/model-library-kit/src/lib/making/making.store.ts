@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { BusyService } from '@lab/busy-ui';
 import { firstValueFrom } from 'rxjs';
 
 import { LanguageService } from '../core/language';
@@ -21,6 +22,7 @@ export const START_TRIES = 60;
 export class MakingStore {
   private readonly port = inject(MODEL_LIBRARY_PORT);
   private readonly t = textsFor(inject(LanguageService).lang);
+  private readonly blocking = inject(BusyService);
   private readonly pollMs = inject(MODEL_LIBRARY_OPTIONS, { optional: true })?.pollMs ?? 1000;
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private gone = false;
@@ -288,7 +290,7 @@ export class MakingStore {
 
   removeGeneration(id: string): Promise<void> {
     return this.run(id, async () => {
-      await firstValueFrom(this.port.deleteGeneration(id));
+      await firstValueFrom(this.blocking.run({ label: this.t.busy.removingModel, onAbandon: 'error', cancel: { kind: 'abort' } }, this.port.deleteGeneration(id)));
       this.generations.update((list) => list.filter((g) => g.id !== id));
     });
   }

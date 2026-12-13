@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
@@ -177,6 +178,7 @@ describe('EditorPage, layers', () => {
     page.itemSelection.set({ layer: 'one', item: 0 });
     fixture.detectChanges();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }));
+    await answerConfirm('yes');
     await settle(() => expect(page.doc().script.layers![0].items).toEqual([]));
     expect(page.itemSelection()).toBeNull();
   });
@@ -202,11 +204,13 @@ describe('EditorPage, layers the server does not take', () => {
     await settle(() => expect(q('layers-blocked')).not.toBeNull());
     expect(q('layers-blocked')!.textContent).toContain('The server does not accept layers');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }));
+    await answerConfirm('yes');
     await settle(() => expect(q('dirty')).not.toBeNull());
     expect((q('save') as HTMLButtonElement).disabled).toBe(true);
     expect(q('save')!.getAttribute('title')).toBe('The server does not accept layers: remove the layers to be able to save.');
     expect(el.querySelector('[data-testid="new-layer"]')).toBeNull();
     (q('layers-blocked-remove') as HTMLElement).click();
+    await answerConfirm('yes');
     await settle(() => expect(q('layers-blocked')).toBeNull());
     expect(page.doc().script.layers).toBeUndefined();
     expect((q('save') as HTMLButtonElement).disabled).toBe(false);

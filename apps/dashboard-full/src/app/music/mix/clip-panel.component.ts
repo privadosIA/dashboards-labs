@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -19,7 +20,7 @@ type NumberField = 'start' | 'gain' | 'fade_in' | 'fade_out' | 'trim_start' | 't
 @Component({
   selector: 'app-clip-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [ConfirmDelete, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './clip-panel.component.html',
   styleUrl: './clip-panel.component.scss',
 })
@@ -79,5 +80,14 @@ export class ClipPanelComponent {
     } finally {
       this.busy.set(false);
     }
+  }
+
+
+  protected removeRequest(): ConfirmRequest {
+    return {
+      question: $localize`:@@mix.removeClipQuestion:Are you sure you want to remove this track from the mix?`,
+      confirmLabel: $localize`:@@mix.removeClipConfirm:Remove track`,
+      kept: [$localize`:@@mix.removeClipKept:the song itself`],
+    };
   }
 }

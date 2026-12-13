@@ -81,6 +81,9 @@
       </svg>
 
       <svg class="lane words" [attr.width]="width()" [attr.height]="lane.words">
+        @if (words().length === 0 && narrowWords() > 0) {
+          <text class="words-hint" data-testid="words-zoom-hint" x="6" y="21">{{ t.timeline.wordsNarrow(narrowWords()) }}</text>
+        }
         @for (word of words(); track word.index) {
           <svg class="word-hit" [class.editable]="wordsEditable()" [class.moving]="word.moving" [class.pending]="word.pending" [attr.x]="x(word.start)" [attr.width]="w(word.start, word.end)" [attr.height]="lane.words" data-testid="word" [attr.data-index]="word.index" (pointerdown)="onWordDown($event, word.index)">
             <title>{{ word.label }}{{ word.pending ? ' · ' + t.timeline.word.pending : '' }}{{ wordsEditable() ? '. ' + t.timeline.word.moveKeys : '' }}</title>

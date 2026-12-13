@@ -172,6 +172,7 @@
           </p>
           <mat-progress-bar mode="determinate" aria-label="Memory in use" i18n-aria-label="@@env.ramBar" [value]="((m.total_bytes - m.available_bytes) / m.total_bytes) * 100" />
           <app-music-containers />
+          <app-music-containers kind="video" />
         </mo-panel>
       }
     </div>

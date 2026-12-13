@@ -1,7 +1,8 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideLabForms } from '@lab/forms-kit';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
+import { AnimationFailure } from '@lab/animation-core';
 
 import { InMemoryAnimation } from '../animation/in-memory.adapter';
 import type { AnimationPort } from '@lab/animation-core';
@@ -99,8 +100,51 @@ describe('DatasetsPage export', () => {
   });
 
   it('says there are no animations when the server has none', async () => {
-    const { get } = await create((memory) => Object.assign(Object.create(memory), { pieces: () => of([]) }) as AnimationPort);
+    const { get } = await create((memory) => Object.assign(Object.create(memory), { piecesPage: () => of({ items: [], total: 0 }) }) as AnimationPort);
     expect(get('empty')!.textContent).toContain('no animations to export');
+  });
+
+  it('reads the animations a page at a time from the server, the search over the title, and a chip per state with its count', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const asked: object[] = [];
+      const { rows, el, fixture, port } = await create((memory) =>
+        Object.assign(Object.create(memory), {
+          piecesPage: (q: { limit: number; offset: number; q?: string }) => {
+            asked.push({ limit: q.limit, offset: q.offset, ...(q.q ? { q: q.q } : {}) });
+            return memory.piecesPage(q);
+          },
+        }) as AnimationPort,
+      );
+      expect(asked).toEqual([{ limit: 10, offset: 0 }]);
+      expect(el.querySelector('[data-testid="filter-all"]')).not.toBeNull();
+      const all = await firstValueFrom(port.piecesPage({ limit: 500, offset: 0 }));
+      expect(el.querySelector('mat-paginator')!.textContent).toContain(`of ${all.total}`);
+      const box = el.querySelector<HTMLInputElement>('[data-testid="filter-search"]')!;
+      const title = all.items[0].title;
+      box.value = title;
+      box.dispatchEvent(new Event('input'));
+      expect(asked).toHaveLength(1);
+      vi.advanceTimersByTime(300);
+      fixture.detectChanges();
+      expect(asked.at(-1)).toEqual({ limit: 10, offset: 0, q: title });
+      expect(rows().length).toBeGreaterThan(0);
+      expect(rows().every((r) => r.textContent!.includes(title))).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says a read that failed, with a way to try again, instead of saying there are no animations', async () => {
+    let fail = true;
+    const { el, get, fixture } = await create((memory) => Object.assign(Object.create(memory), { piecesPage: (q: never) => (fail ? throwError(() => new AnimationFailure('unavailable', 'no server')) : memory.piecesPage(q)) }) as AnimationPort);
+    expect(get('load-failed')!.textContent).toContain('no server');
+    expect(get('empty')).toBeNull();
+    fail = false;
+    get('retry')!.click();
+    await settle(fixture);
+    expect(get('load-failed')).toBeNull();
+    expect(el.querySelectorAll('[data-testid^="animation-"]').length).toBeGreaterThan(0);
   });
 
   it('shows the reason, in the server\'s words, when an animation cannot be read, and saves nothing', async () => {

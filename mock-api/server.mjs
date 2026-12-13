@@ -29,10 +29,11 @@ import { blenderDescriptionHandlers, descriptionProblems, filesOf, isSceneName }
 import { datasetAssistHandlers } from './dataset-assist.mjs';
 import { musicMotionHandlers, PARTS, SAMPLE_VIDEO_FILE, isSampleVideo, seedSample } from './music-motion.mjs';
 import { motionChoice, motionConfigProblem } from './motion-scenes.mjs';
-import { pager, isPaged } from './listing.mjs';
+import { pager, isPaged, clientFilter } from './listing.mjs';
 import { databaseHandlers } from './database.mjs';
 import { ownManifest, ownSongHandlers } from './own-song.mjs';
 import { ownVideoHandlers } from './own-video.mjs';
+import { transcribeHandlers } from './transcribe.mjs';
 import { usageHandlers } from './usage.mjs';
 import { checkImportHosts, importInstall } from './import-install.mjs';
 import { dataHandlers } from './data.mjs';
@@ -428,14 +429,18 @@ const handlers = {
     save();
     return [202, { run: publicRun(run), queue_position: busy.length, warnings: [] }];
   },
-  'GET /api/runs': ({ query }) => {
+  'GET /api/runs': ({ query, page }) => {
     let list = db.runs;
     const modes = modesOf(query.get('mode'));
     if (modes?.problem) return modes.problem;
     if (modes) list = list.filter((r) => modes.has(runModeOf(r)));
     if (query.get('project')) list = list.filter((r) => r.project === query.get('project'));
-    const limit = Number(query.get('limit')) || list.length;
-    return [200, list.slice(0, limit).map(publicRun)];
+    const clients = clientFilter(query);
+    if (clients.error) return clients.error;
+    // the client of a run is the one of its project (`embedded` when it has none)
+    list = list.filter((r) => clients.keep({ client: clientOf(r.project) }));
+    // every parameter of the page (`limit`, `offset`, `sort`) answers a page with its total; none of them answers the whole history
+    return page(list.map(publicRun), { natural: !query.has('sort'), by: { created_at: (r) => r.created_at ?? r.started_at ?? '' } });
   },
   'GET /api/runs/{id}': ({ params }) => {
     const r = db.runs.find((x) => x.id === params.id);
@@ -594,12 +599,26 @@ const handlers = {
   }),
   ...generationHandlers({ db, save, ts, speed: SPEED }),
   ...videoEditHandlers({ db, save, ts, speed: SPEED }),
+  // The generations and the video edits in one list, newest first, each with its `kind`: what a screen needs to page, search and filter both without merging two lists.
+  'GET /api/video/history': ({ query, page }) => {
+    const kinds = ['generation', 'video_edit'];
+    if (query.has('kind') && !kinds.includes(query.get('kind'))) return err(400, 'invalid_request', `kind: one of ${kinds.join(', ')}`);
+    const clients = clientFilter(query);
+    if (clients.error) return clients.error;
+    const all = new URLSearchParams();
+    const pick = (handler, kind) => (handler({ query: all, page: (list) => [200, list] })[1] ?? []).map((item) => ({ ...item, kind }));
+    const history = [...pick(handlers['GET /api/generations'], 'generation'), ...pick(handlers['GET /api/video-edits'], 'video_edit')]
+      .filter((item) => (!query.has('kind') || item.kind === query.get('kind')) && clients.keep(item))
+      .sort((a, b) => (a.created_at === b.created_at ? (a.id < b.id ? 1 : -1) : a.created_at < b.created_at ? 1 : -1));
+    return page(history, { natural: !query.has('sort'), search: [(item) => item.request?.prompt ?? item.request?.instruction ?? item.request?.settings?.prompt ?? ''] });
+  },
   ...motionPageHandlers({ db }),
   ...blenderDescriptionHandlers({ db }),
   ...datasetAssistHandlers({ db }),
   ...models3d.handlers,
   // the songs the person brings to a music project: after the 3D module, whose source routes it wraps for the music projects
   ...ownSongsAndVideos,
+  ...transcribeHandlers({ db }),
   ...musicMotionHandlers({ db, save, ts, speed: SPEED, models3d }),
   ...usageHandlers({ db, save }),
 };

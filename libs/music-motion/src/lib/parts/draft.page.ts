@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
@@ -12,7 +11,8 @@ import { AnimationFailure, isWriting, pictureLost, type Draft, type Part } from 
 import { ANIMATION } from '../animation/tokens';
 import { LanguageService } from '../core/language';
 import { textsFor } from '../core/texts';
-import { ConfirmDialog, type ConfirmData } from '../shared/confirm-dialog/confirm.dialog';
+import { ConfirmService } from '@lab/confirm-ui';
+import { askConfirm, type ConfirmData } from '../shared/confirm/confirm';
 import { failureText } from '../shared/failure-text';
 import { AskChange } from './ask-change/ask-change';
 import { PartPreview } from './part-preview/part-preview';
@@ -36,7 +36,7 @@ export class DraftPage implements OnInit {
   private id = this.route.snapshot.paramMap.get('id') ?? '';
   private readonly router = inject(Router);
   protected readonly link = injectLink();
-  private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly destroyed = inject(DestroyRef);
   private readonly ticket = inject(TicketService);
   private following?: Subscription;
@@ -223,9 +223,7 @@ export class DraftPage implements OnInit {
     const d = this.draft();
     if (!d || this.working() || d.state !== 'ready') return;
     const data: ConfirmData = { title: this.t.approveTitle, message: `${d.name ?? d.request}: ${this.t.approveMessage}`, action: this.t.approveAction };
-    this.dialog
-      .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, { data })
-      .afterClosed()
+    askConfirm(this.confirm, data)
       .subscribe((go) => {
         if (!go) return;
         this.working.set('approve');
@@ -253,10 +251,8 @@ export class DraftPage implements OnInit {
     const d = this.draft();
     const target = this.target();
     if (!d || !target || this.working() || d.state !== 'ready') return;
-    const data: ConfirmData = { title: this.t.replaceTitle, message: `${target.name}: ${this.t.replaceMessage}`, action: this.t.replaceAction, danger: true };
-    this.dialog
-      .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, { data })
-      .afterClosed()
+    const data: ConfirmData = { title: this.t.replaceTitle, message: `${target.name}: ${this.t.replaceMessage}`, action: this.t.replaceAction };
+    askConfirm(this.confirm, data)
       .subscribe((go) => {
         if (!go) return;
         this.working.set('replace');
@@ -284,10 +280,8 @@ export class DraftPage implements OnInit {
   protected remove(): void {
     const d = this.draft();
     if (!d) return;
-    const data: ConfirmData = { title: this.t.removeTitle, message: `${d.name ?? d.request}: ${this.t.removeMessage}`, action: this.t.removeAction, danger: true };
-    this.dialog
-      .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, { data })
-      .afterClosed()
+    const data: ConfirmData = { title: this.t.removeTitle, message: `${d.name ?? d.request}: ${this.t.removeMessage}`, action: this.t.removeAction };
+    askConfirm(this.confirm, data)
       .subscribe((go) => {
         if (!go) return;
         this.refused.set('');

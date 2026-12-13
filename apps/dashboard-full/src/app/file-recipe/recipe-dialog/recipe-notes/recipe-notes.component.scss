@@ -1,15 +1,20 @@
 .notes {
   display: grid;
-  gap: var(--lab-space-3);
+  gap: var(--lab-space-5);
 
   h3 {
-    margin: 0 0 var(--lab-space-1);
+    margin: 0 0 var(--lab-space-2);
     font-size: var(--lab-fs-section);
   }
 
   ul {
     margin: 0;
     padding-inline-start: var(--lab-space-5);
+  }
+
+  // A long list (a ComfyUI file can have more than fifteen lines) is read one line at a time: each one has air of its own.
+  li + li {
+    margin-top: var(--lab-space-2);
   }
 }
 

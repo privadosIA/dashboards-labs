@@ -15,26 +15,33 @@
         <h2>{{ t.lists[s.kind] }}</h2>
         <a class="new" [attr.data-testid]="'new-' + s.kind" [routerLink]="link('library', s.kind, 'new')">{{ t.newItem[s.kind] }}</a>
       </div>
-      @if (s.items(); as items) {
-        @if (items.length === 0) {
-          <div class="notice" [attr.data-testid]="'empty-' + s.kind">
-            <p>{{ t.empty[s.kind] }}</p>
-          </div>
-        } @else {
-          <lab-paged-list [listId]="'library-' + s.kind" [data]="items" [lang]="lang">
-            <ng-template let-page>
-              <ul class="list" appAutoAnimate>
-                @for (item of page; track item.name) {
-                  <li>
-                    <app-library-card [kind]="s.kind" [item]="item" (edit)="edit(s.kind, item)" (duplicate)="duplicate(s.kind, item)" (preview)="preview(s.kind, item)" (remove)="remove(s.kind, item)" />
-                  </li>
-                }
-              </ul>
-            </ng-template>
-          </lab-paged-list>
-        }
-      } @else {
+      @if (s.pager.failure(); as failure) {
+        <div class="notice error" role="alert" [attr.data-testid]="'load-failed-' + s.kind">
+          <p data-testid="load-failed">{{ readFailure(failure) }}</p>
+          <button type="button" [attr.data-testid]="'retry-' + s.kind" (click)="s.pager.reload()">{{ common.retry }}</button>
+        </div>
+      }
+      @if (!s.pager.loaded()) {
         <app-list-loading [label]="common.loading" [rows]="2" />
+      } @else if (s.pager.total() === 0 && !s.pager.failure()) {
+        <div class="notice" [attr.data-testid]="'empty-' + s.kind">
+          <p>{{ t.empty[s.kind] }}</p>
+        </div>
+      } @else if (s.pager.items().length > 0) {
+        @if (s.pager.loading()) {
+          <p class="reading" role="status" [attr.data-testid]="'reading-' + s.kind">{{ common.loading }}</p>
+        }
+        <lab-paged-list [listId]="'library-' + s.kind" [data]="s.pager.items()" [total]="s.pager.total()" [index]="s.pager.index()" (pageChange)="s.pager.goTo($event)" [lang]="lang">
+          <ng-template let-page>
+            <ul class="list" appAutoAnimate>
+              @for (item of page; track item.name) {
+                <li>
+                  <app-library-card [kind]="s.kind" [item]="item" (edit)="edit(s.kind, item)" (duplicate)="duplicate(s.kind, item)" (preview)="preview(s.kind, item)" (remove)="remove(s.kind, item)" />
+                </li>
+              }
+            </ul>
+          </ng-template>
+        </lab-paged-list>
       }
     </section>
   }

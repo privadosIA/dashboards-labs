@@ -45,6 +45,8 @@ export class RecipeModelsComponent {
   private readonly store = inject(ModelsStore);
 
   readonly models = input.required<RecipeModel[]>();
+  /** The files the install plan below lists as coming from outside the catalog: the plan is where their licence is read and their address confirmed, so this card points there. */
+  readonly listed = input<readonly string[]>([]);
   /** The person follows a link to the models page: the dialog closes. */
   readonly leave = output<void>();
 

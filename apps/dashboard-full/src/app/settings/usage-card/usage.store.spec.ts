@@ -22,7 +22,7 @@ const usageCalls = (http: HttpTestingController) => http.match((r) => r.url === 
 /** Answers everything asked, and what the answers make the store ask in turn, with an empty report. */
 function settle(http: HttpTestingController, answer: (group: string | null) => object = () => report()): void {
   for (let pending = http.match(() => true); pending.length; pending = http.match(() => true)) {
-    pending.forEach((r) => r.flush(r.request.url.endsWith('prices') ? prices : answer(r.request.params.get('group'))));
+    pending.filter((r) => !r.cancelled).forEach((r) => r.flush(r.request.url.endsWith('prices') ? prices : answer(r.request.params.get('group'))));
   }
 }
 
@@ -36,7 +36,7 @@ describe('UsageStore', () => {
     const first = http.expectOne((r) => r.url === '/api/usage' && r.params.get('group') === 'model');
     first.flush(report([{ key: 'gpt-4.1', ...totals }]));
     for (const g of ['provider', 'day', 'task', 'project']) http.expectOne((r) => r.url === '/api/usage' && r.params.get('group') === g).flush(report([{ key: g + '-x', ...totals }]));
-    http.expectOne('/api/usage/prices').flush(prices);
+    http.expectOne((r) => r.url === '/api/usage/prices').flush(prices);
     expect(store.loading()).toBe(false);
     store.open();
     expect(usageCalls(http)).toHaveLength(0);
@@ -98,7 +98,7 @@ describe('UsageStore', () => {
     const { store, http } = setup();
     store.open();
     http.expectOne((r) => r.url === '/api/usage').flush({ error: {} }, { status: 500, statusText: 'x' });
-    http.expectOne('/api/usage/prices').flush(prices);
+    http.expectOne((r) => r.url === '/api/usage/prices').flush(prices);
     expect(store.failed()).toBe(true);
     expect(store.loading()).toBe(false);
     store.load();
@@ -106,7 +106,7 @@ describe('UsageStore', () => {
     const rest = usageCalls(http);
     rest.find((r) => r.request.params.get('group') === 'day')!.flush({}, { status: 500, statusText: 'x' });
     rest.filter((r) => r.request.params.get('group') !== 'day').forEach((r) => r.flush(report([{ key: 'z', ...totals }])));
-    http.expectOne('/api/usage/prices').flush(prices);
+    http.expectOne((r) => r.url === '/api/usage/prices').flush(prices);
     expect(store.failed()).toBe(false);
     expect(store.groups().day).toBeNull();
     expect(store.groups().task).toHaveLength(1);

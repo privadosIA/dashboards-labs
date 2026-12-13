@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { throwError } from 'rxjs';
+import { BusyService } from '@lab/busy-ui';
+import { Subject, throwError } from 'rxjs';
 
 import { MODEL_LIBRARY_OPTIONS } from '../core/options';
 import { InMemoryModelLibrary } from '../memory.adapter';
@@ -79,6 +80,23 @@ describe('PacksStore', () => {
     expect(pack(store, 'kenney-furniture-kit').state).toBe('available');
     await new Promise((r) => setTimeout(r, 20));
     expect(pack(store, 'kenney-furniture-kit').state).toBe('available');
+  });
+
+  it('removes as a blocking job of the busy layer: running while the server has not answered, never while it installs', async () => {
+    const answer = new Subject<void>();
+    const port = new InMemoryModelLibrary();
+    vi.spyOn(port, 'remove').mockReturnValue(answer);
+    const { store } = setup(port);
+    const busy = TestBed.inject(BusyService);
+    await store.load();
+    const done = store.remove('kenney-food-kit');
+    expect(busy.running()).toBe(1);
+    answer.next();
+    answer.complete();
+    await done;
+    expect(busy.running()).toBe(0);
+    await store.install('kenney-food-kit');
+    expect(busy.running()).toBe(0);
   });
 
   it('removes a pack of the list (it is available again) and an imported one (it is gone)', async () => {

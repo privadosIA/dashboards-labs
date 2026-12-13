@@ -87,6 +87,8 @@ export const environment = () => ({
     { name: 'ffprobe', required: true, present: true, path: '/usr/bin/ffprobe', version: '7.1' },
     { name: 'ace-synth', required: false, present: true, path: '/usr/local/bin/ace-synth' },
     { name: 'yt-dlp', required: false, present: false, fix: 'bash scripts/get-ytdlp.sh' },
+    // `MOCK_WHISPER=1` is a machine that can read lyrics (whisper-cli and a model): the dialogs then offer *Transcribe*; without it they say what is missing.
+    process.env.MOCK_WHISPER === '1' ? { name: 'whisper-cli', required: false, present: true, path: '/usr/local/bin/whisper-cli' } : { name: 'whisper-cli', required: false, present: false, fix: 'bash scripts/get-whisper.sh' },
     // `MOCK_BLENDER=missing` is a machine without Blender: the dashboards then show nothing 3D.
     process.env.MOCK_BLENDER === 'missing'
       ? { name: 'blender', required: false, present: false }
@@ -106,7 +108,7 @@ export const environment = () => ({
   disk: { free_bytes: 420 * GB, total_bytes: 1000 * GB, warn_below_bytes: 10 * GB, low: false },
   models_dir: modelsDir(),
   ram: { total_bytes: 32 * GB, available_bytes: 21 * GB },
-  transcription: [],
+  transcription: process.env.MOCK_WHISPER === '1' ? [asset('ggml-small.bin', 465 * MB)] : [],
   separation: [],
   dictation: { available: false, reason: 'simulado: sin Whisper' },
   // An install made by `veritmo setup`, seen from another machine: the card shows the command (the server refuses to open the page, as it does for a request that is not local).
@@ -327,6 +329,7 @@ const model = (id, name, description, kind, over = {}) => ({
   description,
   kind,
   available: true,
+  text_to_image: true,
   strength: kind === 'img2img',
   negative_prompt: kind === 'img2img',
   max_variants: kind === 'img2img' ? 8 : 1,
@@ -338,7 +341,8 @@ export const IMAGE_MODELS = [
   model('image-edit-flux-kontext-q4', 'FLUX.1 Kontext', 'Changes the picture by its prompt, fast.', 'instruction', { default: true }),
   model('image-edit-qwen-image-edit-q4', 'Qwen-Image-Edit', 'Changes the picture by its prompt, precise and slower.', 'instruction', { available: false, reason: 'Qwen-Image-Edit is not installed' }),
   model('sdxl-juggernaut-xl-v9', 'Juggernaut XL v9', 'Starts from the picture with a strength: realistic photos.', 'img2img'),
-  model('sd-1-5', 'Stable Diffusion 1.5', 'Starts from the picture with a strength: light and general.', 'img2img'),
+  // the one that cannot start from a text alone (the server's models all can today): it lets the screens that list the models that draw show their filter
+  model('sd-1-5', 'Stable Diffusion 1.5', 'Starts from the picture with a strength: light and general.', 'img2img', { text_to_image: false }),
 ];
 
 // `MOCK_MODEL_MISSING=1`: what the server marks when a model of the catalog is not installed (not when the machine is too small): the

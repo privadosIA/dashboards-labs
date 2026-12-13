@@ -1,0 +1,50 @@
+@if (offered()) {
+  <section class="hear vc-stack" data-testid="hear-words" aria-labelledby="hear-title">
+    <h3 id="hear-title" class="vc-title">{{ t.title }}</h3>
+    <p class="vc-note" data-testid="hear-intro">{{ beats() ? t.introBeats : t.intro }}</p>
+
+    <fieldset class="choice" data-testid="hear-separate" [disabled]="store.busy() !== null">
+      <legend class="vc-note">{{ t.separate }}</legend>
+      @for (c of choices; track c) {
+        <label class="option">
+          <input type="radio" name="hear-separate" [value]="c" [checked]="choice() === c" [attr.data-testid]="'hear-' + c" (change)="pick(c)" />
+          <span>{{ label(c) }}</span>
+        </label>
+      }
+    </fieldset>
+    <p class="vc-note" data-testid="hear-time">{{ t.time(minutes().mix, minutes().voice) }}</p>
+
+    <div class="vc-row">
+      <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="hear-run" [disabled]="store.busy() !== null" (click)="hear()">{{ t.run }}</button>
+    </div>
+    @if (working()) {
+      <p class="vc-note" role="status" data-testid="hear-working">{{ t.running(minutes().mix, minutes().voice) }}</p>
+    }
+
+    <div appAutoAnimate>
+      @if (result(); as r) {
+        <div class="vc-stack" data-testid="hear-result">
+          @if (r.noPiece) {
+            <p role="alert" data-testid="hear-no-piece">{{ t.noPiece }}</p>
+          } @else {
+            @if (r.made) {
+              <p class="vc-note" data-testid="hear-made">{{ t.made }}</p>
+            }
+            @if (r.source) {
+              <p class="vc-note" data-testid="hear-source">{{ t.source[r.source] }}</p>
+            }
+            @if (r.note) {
+              <p class="vc-note" data-testid="hear-note">{{ r.note }}</p>
+            }
+            @if (r.after === null) {
+              <p data-testid="hear-chop-refused">{{ t.chopRefused }}</p>
+            } @else {
+              <p data-testid="hear-counts">{{ t.result(r.before, r.after) }}</p>
+              <p class="vc-note" data-testid="hear-verdict">{{ r.after === 0 ? t.clean : t.stillBadged }}</p>
+            }
+          }
+        </div>
+      }
+    </div>
+  </section>
+}

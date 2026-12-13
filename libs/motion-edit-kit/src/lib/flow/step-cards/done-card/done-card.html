@@ -5,6 +5,9 @@
     <p class="hint" data-testid="no-video">{{ t.noVideo }}</p>
   }
   <div class="actions">
+    @if (video(); as src) {
+      <a class="button" [href]="src" download data-testid="download">{{ t.download }}</a>
+    }
     <button type="button" data-testid="export" [disabled]="exporting()" (click)="exportDataset()">{{ t.exportDataset }}</button>
     <a class="button" data-testid="open-piece" [routerLink]="pieceLink()">{{ t.openPiece }}</a>
     <button type="button" class="primary" data-testid="new-flow" (click)="newFlow()">{{ t.newFlow }}</button>

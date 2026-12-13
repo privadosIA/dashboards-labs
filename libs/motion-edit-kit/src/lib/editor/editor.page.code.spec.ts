@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { MOTION_EDIT_OPTIONS } from '../core/options';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -120,8 +121,8 @@ describe('EditorPage, the Code tab', () => {
     expect(JSON.stringify(page.doc())).toBe(original);
     expect((el.querySelector('[data-testid="split"]') as HTMLButtonElement).disabled).toBe(true);
     expect(el.querySelector('[data-testid="code-status"]')!.textContent).toContain('1 error');
-    vi.stubGlobal('confirm', () => true);
     click('code-revert');
+    await answerConfirm('yes');
     await settle(() => expect(el.querySelector('[data-testid="code-paused"]')).toBeNull());
     expect(monaco.content).not.toContain('broken');
     expect((el.querySelector('[data-testid="split"]') as HTMLButtonElement).disabled).toBe(false);
@@ -162,13 +163,12 @@ describe('EditorPage, the Code tab', () => {
     await type(`${monaco.content}\nlet broken = 1;`);
     await settle(() => expect(el.querySelector('[data-testid="code-paused"]')).not.toBeNull());
     const saved = vi.spyOn(port, 'saveScript');
-    const ask = vi.fn(() => false);
-    vi.stubGlobal('confirm', ask);
     click('save');
-    expect(ask).toHaveBeenCalledWith('The code has errors. Save the last script that could be applied?');
+    await settle(() => expect(document.querySelector('[data-testid="confirm-title"]')?.textContent).toContain('The code has errors. Save the last script that could be applied?'));
+    await answerConfirm('no');
     expect(saved).not.toHaveBeenCalled();
-    ask.mockReturnValue(true);
     click('save');
+    await answerConfirm('yes');
     await settle(() => expect(saved).toHaveBeenCalledTimes(1));
     expect(JSON.stringify(saved.mock.calls[0][1])).toContain('"mode":"light"');
   });

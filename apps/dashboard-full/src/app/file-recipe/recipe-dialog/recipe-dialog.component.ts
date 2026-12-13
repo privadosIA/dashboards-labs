@@ -11,7 +11,7 @@ import { Subscription } from 'rxjs';
 import { FileRecipe, MAX_RECIPE_FILE_BYTES } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { OpenFileButtonComponent } from '../open-file-button/open-file-button.component';
-import { iconOfFile, isPictureFile, isSongFile } from '../openable';
+import { iconOfFile, isJsonFile, isPictureFile, isSongFile } from '../openable';
 import { RecipeField, recipeFields } from '../recipe-fields';
 import { RecipeActionsComponent } from './recipe-actions/recipe-actions.component';
 import { RecipeInstallComponent } from './recipe-install/recipe-install.component';
@@ -52,6 +52,8 @@ export class RecipeDialogComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly copied = signal(false);
   /** Some model the file names is not installed or waits for its licence: after installing it, the file can be read again. */
+  /** The files of the plan that come from outside the catalog: their licence and address are decided in the plan, not on the models card. */
+  protected readonly listed = computed(() => (this.recipe()?.install?.install ?? []).filter((i) => i.outside).map((i) => i.name));
   protected readonly pending = computed(() => (this.recipe()?.models ?? []).some((m) => m.state !== 'present'));
 
   /** A picture is shown as itself and a song is played; the rest has an icon. Both keep an object URL for as long as the file is open. */
@@ -77,6 +79,8 @@ export class RecipeDialogComponent {
         return $localize`:@@recipe.kind.graphic:a graphic`;
       case 'piece':
         return $localize`:@@recipe.kind.piece:a piece chopped from a song`;
+      case 'workflow':
+        return $localize`:@@recipe.kind.workflow:a workflow`;
       default:
         return this.recipe()?.kind ?? '';
     }
@@ -134,7 +138,7 @@ export class RecipeDialogComponent {
         },
         error: (e: unknown) => {
           this.recipe.set(null);
-          this.error.set(explain(e));
+          this.error.set(explain(e, file));
           this.sending.set(false);
         },
       });
@@ -161,9 +165,11 @@ export class RecipeDialogComponent {
 }
 
 /** What the server's refusal says, in words: the status tells what went wrong, the server's message why. */
-export function explain(e: unknown): string {
+export function explain(e: unknown, file?: Pick<File, 'name' | 'type'>): string {
   const err = e as HttpErrorResponse;
   const why = (err?.error as { error?: { message?: string } } | undefined)?.error?.message;
+  // a workflow .json that is refused (the editor format, any other JSON, a graph too big): the server's words say what to do, as they come
+  if (why && file && isJsonFile(file) && (err?.status === 415 || err?.status === 422)) return why;
   switch (err?.status) {
     case 413:
       return $localize`:@@recipe.error.413:This file is bigger than 512 MB, the most Veritmo opens.`;

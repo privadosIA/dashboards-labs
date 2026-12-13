@@ -1,70 +1,93 @@
+// The models a file names: one list with a hairline between rows. Each row says, from left to right, how it stands (an icon), what it is (the file, its role
+// and its state, and under them what to do about it) and the one action that can be taken.
 .models {
-  display: grid;
-  gap: var(--lab-space-2);
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
   list-style: none;
 }
 
 .model {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--lab-space-2) var(--lab-space-3);
-  padding: var(--lab-space-2) var(--lab-space-3);
-  border: 1px solid var(--lab-line);
-  border-radius: var(--lab-radius);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--lab-space-3);
+  padding: var(--lab-space-3) var(--lab-space-4);
+
+  & + & {
+    border-top: 1px solid var(--lab-line);
+  }
 
   @media (max-width: 600px) {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
   }
 }
 
-.model__main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--lab-space-2);
+.model__icon {
+  margin-top: 1px;
+  color: var(--lab-ink-dim);
+}
+
+.model__body {
+  display: grid;
+  gap: var(--lab-space-1);
   min-width: 0;
 }
 
 .model__file {
+  font-size: var(--lab-fs-body);
   overflow-wrap: anywhere;
 }
 
-.model__role,
-.model__note {
-  color: var(--lab-ink-dim);
+.model__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
   font-size: var(--lab-fs-meta);
+}
+
+// What the file is for: a label, not a sentence.
+.model__role {
+  padding: 0 var(--lab-space-2);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+  color: var(--lab-ink-dim);
+}
+
+.model__state {
+  font-weight: var(--lab-fw-title);
 }
 
 .model__note {
   margin: 0;
-}
-
-.model__note--wide {
-  grid-column: 1 / -1;
-}
-
-.model__state {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lab-space-1);
+  color: var(--lab-ink-dim);
   font-size: var(--lab-fs-meta);
-  white-space: nowrap;
+}
 
-  mat-icon {
-    width: 1.125rem;
-    height: 1.125rem;
-    font-size: 1.125rem;
+.model__action {
+  align-self: center;
+
+  &:empty {
+    display: none;
+  }
+
+  @media (max-width: 600px) {
+    grid-column: 2;
   }
 }
 
-.model[data-state='present'] .model__state mat-icon {
+.model[data-state='present'] .model__icon,
+.model[data-state='present'] .model__state {
   color: var(--lab-accent);
 }
 
-.model[data-state='licence'] .model__state mat-icon {
+.model[data-state='licence'] .model__icon,
+.model[data-state='licence'] .model__state,
+.model[data-state='missing'] .model__icon {
   color: var(--lab-warn);
 }
 

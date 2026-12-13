@@ -1,0 +1,14 @@
+<div class="player" data-testid="piece-player">
+  @if (audio(); as a) {
+    <audio #audio controls preload="none" [src]="src()" [attr.aria-label]="t.label(piece().n)" data-testid="piece-audio" (timeupdate)="onTime()" (seeked)="onTime()" (ended)="onTime()" (error)="onError()"></audio>
+    <p class="vc-note" data-testid="player-time">{{ songTime() === null ? t.notStarted(format(piece().start)) : t.at(format(songTime()!)) }}</p>
+    @if (a.standIn) {
+      <p class="vc-note" data-testid="player-standin">{{ t.standIn }}</p>
+    }
+    @if (failed()) {
+      <p class="refusal" role="alert" data-testid="player-failed">{{ t.failed }}</p>
+    }
+  } @else {
+    <p class="vc-note" data-testid="player-none">{{ t.none }}</p>
+  }
+</div>

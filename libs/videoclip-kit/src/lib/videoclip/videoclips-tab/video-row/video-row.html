@@ -1,0 +1,25 @@
+<td class="cell cell--title">
+  <span class="row__title">{{ piece().title }}</span>
+  @if (refusal()) {
+    <p class="vc-note refusal" role="alert" data-testid="clip-refusal">{{ refusal() }}</p>
+  }
+</td>
+<td class="cell">
+  <span class="state" [attr.data-state]="piece().state" data-testid="clip-state">{{ t.states[piece().state] }}</span>
+  @if (running()) {
+    <span class="vc-note" data-testid="clip-progress">{{ t.progress(piece().progress) }}</span>
+  }
+</td>
+<td class="cell cell--dim">{{ piece().createdAt ? (piece().createdAt | date: 'mediumDate' : undefined : locale) : '' }}</td>
+<td class="cell cell--dim cell--num">{{ size() }}</td>
+<td class="cell cell--actions">
+  <div class="row__actions">
+    @if (videoUrl(); as url) {
+      <a class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="clip-video" [href]="url" target="_blank" rel="noopener">{{ t.video }}</a>
+    }
+    @if (link(); as commands) {
+      <a class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="clip-open" [routerLink]="commands" [attr.aria-label]="t.openLabel(piece().title)">{{ t.open }}</a>
+    }
+    <button type="button" class="vc-btn vc-btn--small transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="clip-delete" [disabled]="busy()" [attr.aria-label]="t.deleteLabel(piece().title)" (click)="delete()">{{ t.delete }}</button>
+  </div>
+</td>

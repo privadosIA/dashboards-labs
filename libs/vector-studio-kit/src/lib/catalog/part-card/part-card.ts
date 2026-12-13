@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 
 import { LanguageService } from '../../core/language';
 import { textsFor } from '../../core/texts';
@@ -20,6 +21,7 @@ export interface CatalogItem {
   templateUrl: './part-card.html',
   styleUrl: './part-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ConfirmDelete],
 })
 export class PartCard {
   readonly item = input.required<CatalogItem>();
@@ -30,14 +32,13 @@ export class PartCard {
   readonly remove = output<boolean>();
 
   protected readonly t = textsFor(inject(LanguageService).lang).catalog;
-  protected readonly confirming = signal(false);
 
-  /** The card stays asking until the part is gone: if the server says it is in use, the reason shows here and the button changes. */
-  protected confirm(): void {
-    this.remove.emit(!!this.busy());
-  }
-
-  protected cancel(): void {
-    this.confirming.set(false);
+  /**
+   * What the shared confirmation asks before the part is deleted. If the server then says pieces use it, the reason shows on the card, the button says Delete anyway and the same
+   * confirmation asks again with that reason, for the same call with `force`.
+   */
+  protected removeAsk(): ConfirmRequest {
+    const reason = this.busy();
+    return { thing: this.item().name, noun: this.t.noun, ...(reason ? { detail: this.t.busy(this.item().name, reason), confirmLabel: this.t.force } : {}) };
   }
 }

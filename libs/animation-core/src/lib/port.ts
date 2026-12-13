@@ -1,5 +1,7 @@
 import type { Observable } from 'rxjs';
 
+import type { Page, PageRequest, PieceCounts, PiecesFilter, SongTrack } from './paging';
+
 import type { ClipOption, MakeClipInput, MakeClipStep, PieceClip, PieceClipMade, PieceModelCopy, PieceModelFile, SceneFrameInput, ScenePieceInput, ScenePieceWritten, LibraryCharacter, LibraryItem, LibraryItemDetail, LibraryItemInput, LibraryKind, PiecePatch, Catalog, Choices, Separate, WordMove, Design, Draft, DraftInput, DraftText, Part, PartText, PiecePreview, Estimate, AssistModels, Piece, PieceDetail, Proposal, ProposeInput, Reference, ReferenceInput, ReferencePatch, Script, Song, SvgInput, AssistedPlan, PlanInput, Preset, PresetInput, Learning, Strictness, SceneBatch, SceneInput, SceneApproval, PieceReview } from './model';
 
 /**
@@ -19,6 +21,12 @@ export interface AnimationPort {
   catalog(piece?: string): Observable<Catalog>;
   /** The pieces, newest first; emits again whenever one is added, changes or goes away. */
   pieces(): Observable<readonly Piece[]>;
+  /** One page of the pieces, newest first, from the server: the search is over the title, the filters keep the pieces of one song (`project`, `track_id`, `variant`) or one client. */
+  piecesPage(query: PageRequest & PiecesFilter): Observable<Page<Piece>>;
+  /** How many pieces are in each state under the same filters and search as a page, ignoring its `state`, so the chips of a list can say how many each would show. */
+  piecesCounts(query: PiecesFilter & { readonly q?: string }): Observable<PieceCounts>;
+  /** One page of the library's tracks (each with the versions that match), newest first; the search is over the title, the caption and the lyrics of a version. */
+  songsPage(query: PageRequest): Observable<Page<SongTrack>>;
   /** One piece with its design, script and song map. */
   piece(id: string): Observable<PieceDetail>;
   /** Makes a piece from a song. It is complete when it comes back: no wait for a model. */
@@ -117,6 +125,8 @@ export interface AnimationPort {
   render(id: string): Observable<Estimate>;
   /** The references, newest first; emits again whenever one is added, changes or goes away, and while one is analysing. */
   references(): Observable<readonly Reference[]>;
+  /** One page of the references, newest first; `state` keeps the ones that are `analysing`, `ready` or `failed`; the search is over the title. */
+  referencesPage(query: PageRequest & { readonly state?: string }): Observable<Page<Reference>>;
   /** One reference with its analysis. */
   reference(id: string): Observable<Reference>;
   /** Adds a reference from an address or a video file; it comes back `analysing`. */
@@ -126,6 +136,8 @@ export interface AnimationPort {
   removeReference(id: string): Observable<void>;
   /** The part drafts, newest first; emits again whenever one is added, changes or goes away, and while one is being written. */
   drafts(): Observable<readonly Draft[]>;
+  /** One page of the part drafts, newest first; `state` keeps the ones that are `writing`, `ready` or `failed`; `kind` keeps the scene drafts a piece's batch writes (`scene`) or the drafts of a part (`part`). */
+  draftsPage(query: PageRequest & { readonly state?: string; readonly kind?: 'scene' | 'part' }): Observable<Page<Draft>>;
   /** One draft with its manifest and fragment. */
   draft(id: string): Observable<Draft>;
   /** Asks for a part; the draft comes back `writing`. */
@@ -177,6 +189,10 @@ export interface AnimationPort {
   libraryItems(kind: 'character'): Observable<readonly LibraryCharacter[]>;
   libraryItems(kind: 'background'): Observable<readonly LibraryItem[]>;
   libraryItems(kind: LibraryKind): Observable<readonly (LibraryItem | LibraryCharacter)[]>;
+  /** One page of the characters or of the backgrounds of the library; the search is over the name and the description. */
+  libraryPage(kind: LibraryKind, query: PageRequest): Observable<Page<LibraryItem | LibraryCharacter>>;
+  /** One page of the parts of the catalog; `source: 'user'` keeps the user's own, `kind: 'vector'` only the parts drawn in the vector editor (the server counts only them); the search is over the name and the description. */
+  partsPage(query: PageRequest & { readonly source?: 'user' | 'builtin'; readonly kind?: 'vector' }): Observable<Page<Part>>;
   /** One item with the text of its drawings. `missing` when there is none of that name. */
   libraryItem(kind: LibraryKind, name: string): Observable<LibraryItemDetail>;
   /**
@@ -197,6 +213,8 @@ export interface AnimationPort {
   editPiece(id: string, patch: PiecePatch): Observable<PieceDetail>;
   /** The presets (the styles a piece can start from), newest first. */
   presets(): Observable<readonly Preset[]>;
+  /** One page of the styles made from references, newest first; the search is over the name. */
+  presetsPage(query: PageRequest): Observable<Page<Preset>>;
   preset(id: string): Observable<Preset>;
   /** Makes a preset from a ready reference. */
   makePreset(referenceId: string, name?: string): Observable<Preset>;

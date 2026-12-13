@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -27,7 +28,7 @@ export const MAX_RETOUCH_REFS = 3;
 @Component({
   selector: 'app-scene-init',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatIconModule, EditEngineSelectComponent, PicturePickerComponent, SliderFieldComponent],
+  imports: [ConfirmDelete, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatIconModule, EditEngineSelectComponent, PicturePickerComponent, SliderFieldComponent],
   templateUrl: './scene-init.component.html',
   styleUrl: './scene-init.component.scss',
 })
@@ -122,5 +123,10 @@ export class SceneInitComponent {
     if (!applied || applied.id !== this.scene()?.id) return;
     this.patch(applied.undo);
     this.metaApplied.set(null);
+  }
+
+
+  protected removeRequest(): ConfirmRequest {
+    return { thing: $localize`:@@scene.initThing:the starting image`, confirmLabel: $localize`:@@scene.initRemoveConfirm:Remove the starting image` };
   }
 }

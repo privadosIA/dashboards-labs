@@ -4,6 +4,7 @@ import { provideLabForms } from '@lab/forms-kit';
 import { stubStorage } from '../../testing/memory-storage';
 import { StudioPage } from '../studio/studio.page';
 import { InMemoryVideoGeneration } from '../video/in-memory.adapter';
+import { MEMORY_HISTORY } from '../../testing/history';
 import { VIDEO_GENERATION } from '../video/tokens';
 import { textsFor } from './texts';
 import { InMemoryVideoEdit } from '../video-edit/in-memory.adapter';
@@ -35,7 +36,7 @@ describe('the language of the page', () => {
   async function open(lang: 'es' | 'en') {
     stubStorage({ 'dashboard-full.lang': lang });
     TestBed.configureTestingModule({
-      providers: [provideLabForms({ lang }), { provide: VIDEO_GENERATION, useValue: new InMemoryVideoGeneration() }, { provide: VIDEO_EDIT, useValue: new InMemoryVideoEdit() }],
+      providers: [provideLabForms({ lang }), { provide: VIDEO_GENERATION, useValue: new InMemoryVideoGeneration() }, { provide: VIDEO_EDIT, useValue: new InMemoryVideoEdit() }, MEMORY_HISTORY],
     });
     const fixture = TestBed.createComponent(StudioPage);
     fixture.detectChanges();

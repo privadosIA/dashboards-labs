@@ -1,4 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
+import { fakeConfirm } from '@lab/confirm-ui/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -102,7 +104,7 @@ describe('LibraryPageComponent', () => {
         provideRouter([]),
         { provide: ApiService, useFactory: () => api },
         { provide: ProjectsStore, useValue: { projects: signal([{ id: 'rock', mode: 'music' }, { id: 'lofi', mode: 'music' }]), load: () => Promise.resolve() } },
-        { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(confirm) }) } },
+        { provide: ConfirmService, useValue: fakeConfirm(() => confirm).service },
       ],
     }).compileComponents();
   });
@@ -428,6 +430,16 @@ describe('LibraryPageComponent', () => {
       await open();
       const link = q<HTMLAnchorElement>('[data-testid="song-rock/anthem/1"] [data-testid="videoclip"]');
       expect(new URL(link.href, 'http://x').pathname).toBe('/videoclip/song/rock/anthem/0');
+    });
+
+    it('offers a download of each song, with its file name, until its file is found missing', async () => {
+      await open();
+      const link = q<HTMLAnchorElement>('[data-testid="song-rock/anthem/1"] [data-testid="download"]');
+      expect(link.hasAttribute('download')).toBe(true);
+      expect(link.getAttribute('download')).toBe(link.href.split('/').pop());
+      q('[data-testid="song-rock/anthem/1"] audio').dispatchEvent(new Event('error'));
+      await settle();
+      expect(q('[data-testid="song-rock/anthem/1"] [data-testid="download"]')).toBeNull();
     });
 
     it('marks a song whose file cannot be loaded and skips it', async () => {

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
+import { ConfirmService } from '@lab/confirm-ui';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -17,7 +18,7 @@ import { ApiService } from '../../core/api.service';
 import { EnvironmentStore } from '../../core/environment.store';
 import { ModeFilterStore, hiddenRunModes, visibleProjects, visibleRuns } from '../../core/mode-filter.store';
 import { ProjectsStore } from '../../core/projects.store';
-import { openConfirmWithOption } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { openConfirmWithOption } from '../../shared/confirm/open-confirm';
 import { ModeSelectComponent } from '../../shared/mode-select/mode-select.component';
 import { schemaFor } from '../../shared/dynamic/schema-loader';
 import { BytesPipe } from '../../shared/pipes/bytes.pipe';
@@ -74,6 +75,7 @@ export class RunsPageComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   protected readonly projects = inject(ProjectsStore);
   protected readonly modes = inject(ModeFilterStore);
   protected readonly env = inject(EnvironmentStore);
@@ -207,7 +209,7 @@ export class RunsPageComponent implements OnInit {
   /** Resolves to null when cancelled, else whether to delete the output files too. */
   private async confirmDelete(count: number): Promise<{ deleteFiles: boolean } | null> {
     const res = await firstValueFrom(
-      openConfirmWithOption(this.dialog, {
+      openConfirmWithOption(this.confirm, {
         title: $localize`:@@runs.deleteTitle:Delete from the history`,
         message: $localize`:@@runs.deleteMessage:${count}:count: run(s) will be deleted from the history, with all their events. This cannot be undone. By default the files they generated (videos, images) are kept.`,
         option: $localize`:@@runs.deleteFilesOption:Also delete the generated files (each run's out/ folder, the clips kept for each scene and the project's tmp/ cache: the editor thumbnails disappear too and the next run will start from scratch)`,

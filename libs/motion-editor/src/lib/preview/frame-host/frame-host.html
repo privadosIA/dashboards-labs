@@ -16,11 +16,6 @@
   } @else if (current() < 0) {
     <p class="empty">{{ t.frame.empty }}</p>
   }
-  @if (videoMissing()) {
-    <p class="video-note" data-testid="video-missing" role="status">{{ t.frame.videoMissing }}</p>
-  } @else if (videoShown()) {
-    <p class="video-note" data-testid="video-approx" role="note">{{ t.frame.videoApprox }}</p>
-  }
   @if (badge(); as b) {
     <span class="badge" tabindex="0" [attr.title]="b.gaps.join('\n')">
       {{ b.label }}
@@ -32,3 +27,8 @@
     </span>
   }
 </div>
+@if (videoMissing()) {
+  <p class="video-note" data-testid="video-missing" role="status">{{ t.frame.videoMissing }}</p>
+} @else if (videoShown()) {
+  <p class="video-note" data-testid="video-approx" role="note">{{ t.frame.videoApprox }}</p>
+}

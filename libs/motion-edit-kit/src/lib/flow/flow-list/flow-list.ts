@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
+import { removeRequest } from '../../core/confirm-request';
 import { Router, RouterLink } from '@angular/router';
 
 import { LanguageService } from '../../core/language';
@@ -13,7 +15,7 @@ import { AUTO_STEPS, type Flow, type StepId } from '../model';
 /** The flows kept in the browser: resume, delete, export as JSON, import from a file, and the "do not stop here" switches new flows start with. */
 @Component({
   selector: 'app-flow-list',
-  imports: [RouterLink],
+  imports: [ConfirmDelete, RouterLink],
   templateUrl: './flow-list.html',
   styleUrl: './flow-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +57,7 @@ export class FlowList {
   }
 
   protected remove(flow: Flow): void {
-    if (confirm(this.t.deleteAsk(flow.prompt))) this.store.remove(flow.id);
+    this.store.remove(flow.id);
   }
 
   protected export(flow: Flow): void {
@@ -76,5 +78,10 @@ export class FlowList {
     }
     this.store.refreshList();
     void this.router.navigate([`${this.base}/flow`, flow.id]);
+  }
+
+  /** What the shared confirmation asks before a flow is deleted: what it made on the server stays, and it cannot be undone. */
+  protected removeAsk(flow: Flow): ConfirmRequest {
+    return removeRequest(this.texts.confirm, 'flow', { thing: flow.prompt, kept: [this.t.deleteKept] });
   }
 }

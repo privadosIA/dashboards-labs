@@ -2,6 +2,10 @@
   <p class="vc-note">{{ t.chop.intro }}</p>
   <p class="vc-note">{{ t.shared }}</p>
 
+  @if (filledFromChop()) {
+    <p class="vc-note" data-testid="chop-form-note">{{ t.chop.reset.formNote }}</p>
+  }
+
   <dynamic-form [schema]="schema" [(model)]="model" [showDefaultActions]="false" (statusChange)="valid.set($event === 'VALID')" (formSubmit)="run()" />
 
   <div class="vc-row">
@@ -13,6 +17,17 @@
     }
   </div>
 
+  @if (confirming()) {
+    <div class="vc-card vc-stack" role="alertdialog" aria-labelledby="chop-guard-question" data-testid="chop-guard" (keydown.escape)="cancelChop()">
+      <p id="chop-guard-question" data-testid="chop-guard-question">{{ t.chop.guard.question }}</p>
+      <div class="vc-row">
+        <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="chop-guard-keep" (click)="keepAndChop()">{{ t.chop.guard.keep }}</button>
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="chop-guard-replace" (click)="replaceAndChop()">{{ t.chop.guard.replace }}</button>
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="chop-guard-cancel" (click)="cancelChop()">{{ t.chop.guard.cancel }}</button>
+      </div>
+    </div>
+  }
+
   @if (chop(); as c) {
     <div class="vc-card vc-stack" data-testid="chop-found">
       <h3 class="vc-title">{{ t.chop.found }}</h3>
@@ -20,6 +35,13 @@
       @for (note of c.notes; track note) {
         <p class="vc-note">{{ note }}</p>
       }
+      @if (c.edited || c.linesEdited) {
+        <p class="vc-note" data-testid="chop-by-hand">{{ t.chop.adjust.byHand }}</p>
+      }
+      @if (adjusting() === null) {
+        <lab-chop-history />
+      }
+      <lab-chop-reset [formOptions]="hearOptions()" />
       @if (head() !== undefined) {
         <p class="vc-note" data-testid="chop-silent-start">{{ t.chop.silentStart(format(head()!)) }}</p>
       }
@@ -35,11 +57,20 @@
               <span class="vc-badge">{{ t.chop.outroNote }}</span>
             }
             @if (p.doubtful) {
-              <span class="vc-badge vc-badge--warn">{{ t.chop.doubtful }}</span>
+              <button type="button" class="vc-badge vc-badge--warn badge-button" data-testid="chop-doubtful" [attr.data-n]="p.n" (click)="adjust(p.n)">{{ t.chop.doubtful }}</button>
+            }
+            @if (lineUndo(p.n); as step) {
+              <button type="button" class="vc-btn vc-btn--small undo-lines transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="chop-undo-lines" [attr.data-n]="p.n" [attr.title]="t.chop.adjust.lineEdit.linesUndo(lineWhat(step))" [attr.aria-label]="t.chop.adjust.lineEdit.linesUndo(lineWhat(step))" [disabled]="running()" (click)="undoLines(p.n)">{{ t.chop.adjust.lineEdit.linesUndoPlain }}</button>
+            }
+            @if (!p.outro) {
+              <button type="button" class="vc-btn adjust transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="chop-adjust" [attr.data-n]="p.n" (click)="adjust(p.n)">{{ t.chop.adjust.button }}</button>
             }
           </li>
         }
       </ol>
+      <lab-hear-words [options]="hearOptions()" />
     </div>
   }
+
+  <lab-adjust-piece [n]="adjusting()" (closed)="closeAdjust()" (moved)="adjusting.set($event)" />
 </section>

@@ -1,4 +1,4 @@
-import { adapterOptions, clock, currentTier, languageModels, lyricsDiffer, modelOptions, selectedModel, synthesisModels, tierSettings } from './music-options';
+import { adapterOptions, clock, currentTier, languageModels, lyricsDiffer, modelOptions, selectedModel, showsLyricsDiffer, synthesisModels, tierSettings } from './music-options';
 
 const files = ['vae-BF16.gguf', 'Qwen3-Embedding-0.6B-Q8_0.gguf', 'acestep-5Hz-lm-1.7B-Q8_0.gguf', 'acestep-5Hz-lm-0.6B-Q8_0.gguf', 'acestep-v15-turbo-Q8_0.gguf'].map((name) => ({ name, size: 1 }));
 
@@ -32,6 +32,17 @@ describe('lyricsDiffer', () => {
   it('is true when the sung lyrics are not what was asked for', () => {
     expect(lyricsDiffer('hola', 'adiós')).toBe(true);
     expect(lyricsDiffer('hola', undefined)).toBe(true);
+  });
+});
+
+describe('showsLyricsDiffer', () => {
+  it('is never true for a song of your own, even with lyrics asked for and none sung', () => {
+    expect(showsLyricsDiffer({ origin: 'own', lyrics_requested: 'hola', lyrics_sung: undefined })).toBe(false);
+    expect(showsLyricsDiffer({ origin: 'own', lyrics_requested: 'hola', lyrics_sung: 'adiós' })).toBe(false);
+  });
+  it('is the plain comparison for a generated song', () => {
+    expect(showsLyricsDiffer({ lyrics_requested: 'hola', lyrics_sung: 'adiós' })).toBe(true);
+    expect(showsLyricsDiffer({ lyrics_requested: 'hola', lyrics_sung: 'hola' })).toBe(false);
   });
 });
 

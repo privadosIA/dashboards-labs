@@ -2,12 +2,12 @@ import type { ApiClient } from '@lab/api-client';
 import { BehaviorSubject, EMPTY, concat, finalize, share, Observable, Subscription, catchError, defer, defaultIfEmpty, distinctUntilChanged, filter, map, of, shareReplay, switchMap, takeWhile, tap, throwError, timer } from 'rxjs';
 
 import { ANIM_CLIENT } from '../core/client';
-import { AnimationFailure, type ClipOption, type MakeClipInput, type MakeClipStep, type PieceClip, type PieceClipMade, type PieceModelCopy, type PieceModelFile, MAX_SVG_TEXT, type SceneFrameInput, type ScenePieceInput, type ScenePieceWritten, failureOf, isAnalysing, isBreakingDown, isBusy, isFinished, isProposing, isWriting, type AnimationPort, type LibraryCharacter, type LibraryItem, type LibraryItemDetail, type LibraryItemInput, type LibraryKind, type PiecePatch, type Separate, type WordMove, type Learning, type Strictness, type AssistModels, type Catalog, type Choices, type Design, type Draft, type DraftInput, type DraftText, type Estimate, type Part, type PartText, type Piece, type PieceDetail, type PiecePreview, type Preset, type PresetInput, type Proposal, type ProposeInput, type Reference, type ReferenceInput, type ReferencePatch, type Script, type Song, type SvgInput, type AssistedPlan, type PlanInput, type SceneBatch, type SceneInput, type SceneApproval, type PieceReview, MAX_PLAN_TEXT } from '@lab/animation-core';
+import { type SongTrack, type PieceCounts, matchesPiecesFilter, AnimationFailure, type ClipOption, type MakeClipInput, type MakeClipStep, type PieceClip, type PieceClipMade, type PieceModelCopy, type PieceModelFile, MAX_SVG_TEXT, type SceneFrameInput, type ScenePieceInput, type ScenePieceWritten, failureOf, isAnalysing, isBreakingDown, isBusy, isFinished, isProposing, isWriting, type AnimationPort, type LibraryCharacter, type LibraryItem, type LibraryItemDetail, type LibraryItemInput, type LibraryKind, type PiecePatch, type Separate, type WordMove, type Learning, type Strictness, type AssistModels, type Catalog, type Choices, type Design, type Draft, type DraftInput, type DraftText, type Estimate, type Part, type PartText, type Piece, type PieceDetail, type PiecePreview, type Preset, type PresetInput, type Proposal, type ProposeInput, type Reference, type ReferenceInput, type ReferencePatch, type Script, type Song, type SvgInput, type AssistedPlan, type PlanInput, type SceneBatch, type SceneInput, type SceneApproval, type PieceReview, MAX_PLAN_TEXT, type Page, type PageRequest, type PiecesFilter, } from '@lab/animation-core';
 import { toPreviewVideo, toScript, toClipOptions, toPieceClip, toPieceClipMade, fromLibraryInput, fromPiecePatch, toBackgroundDetail, toCharacterDetail, toLibraryBackground, toLibraryCharacter, type ServerBackgroundDetail, type ServerCharacterDetail, fromSceneInput, toSceneBatch, toSceneApproval, toPieceReview, fromPlanInput, toAssistedPlan, fromDesign, fromPropose, fromDraftInput, fromDraftText, fromReferenceInput, fromReferencePatch, fromWordMoves, fromScript, fromPreset, toCatalog, toDetail, toDraft, toDraftForm, toPart, toPiece, toAssistModels, toProposal, toReference, type ServerProposal, toReferenceForm, toRequest, toSongs, toPreset, toLearning, type ServerLearning } from './server-mapping';
 import { validateChoices, validateDraftInput, validateReferenceInput } from './validate';
 
 /** What the adapter uses of the API client: the typed calls it makes and the address of a file. */
-export type AnimationApi = Pick<ApiClient, 'get' | 'getBlob' | 'post' | 'postBlob' | 'put' | 'patch' | 'delete' | 'postForm' | 'urlOf'>;
+export type AnimationApi = Pick<ApiClient, 'get' | 'getPage' | 'getBlob' | 'post' | 'postBlob' | 'put' | 'patch' | 'delete' | 'postForm' | 'urlOf'>;
 
 export interface ServerAnimationOptions {
   /** Milliseconds between two reads of the server while a piece is unfinished. */
@@ -94,6 +94,35 @@ export class ServerAnimation implements AnimationPort {
       this.pieceLoad ??= this.refresh().pipe(defaultIfEmpty(undefined), catchError(() => of(undefined)), shareReplay(1));
       return this.pieceLoad.pipe(switchMap(() => this.all.asObservable()));
     });
+  }
+
+  songsPage(query: PageRequest): Observable<Page<SongTrack>> {
+    return defer(() => this.api.getPage('/api/library/songs', { query: { ...query, group: 'track' } as never })).pipe(
+      map((page) => ({
+        items: (page.items as unknown as { project: string; track_id: string; title?: string; versions: Parameters<typeof toSongs>[0] }[]).flatMap((t) => {
+          const versions = toSongs(t.versions ?? [], this.urlOf).sort((a, b) => a.variant - b.variant);
+          return versions.length ? [{ id: `${t.project}/${t.track_id}`, project: t.project, trackId: t.track_id, title: t.title?.trim() || t.track_id, versions }] : [];
+        }),
+        total: page.total,
+      })),
+      failing(),
+    );
+  }
+
+  piecesPage(query: PageRequest & PiecesFilter): Observable<Page<Piece>> {
+    return defer(() => this.api.getPage(PIECES, { query: { ...query } })).pipe(
+      map((page) => ({ items: page.items.map((p) => toPiece(p, this.urlOf)), total: page.total })),
+      failing(),
+    );
+  }
+
+  piecesCounts(query: PiecesFilter & { readonly q?: string }): Observable<PieceCounts> {
+    // only what narrows the count goes: the paging and the state of the page are not read by the server
+    const filters = { ...(query.project !== undefined ? { project: query.project } : {}), ...(query.track_id !== undefined ? { track_id: query.track_id } : {}), ...(query.variant !== undefined ? { variant: query.variant } : {}), ...(query.client !== undefined ? { client: query.client } : {}), ...(query.q ? { q: query.q } : {}) };
+    return defer(() => this.api.get(`${PIECES}/counts` as never, { query: filters } as never) as unknown as Observable<PieceCounts>).pipe(
+      map((c) => ({ draft: c.draft, queued: c.queued, running: c.running, done: c.done, failed: c.failed, total: c.total })),
+      failing(),
+    );
   }
 
   piece(id: string): Observable<PieceDetail> {
@@ -421,6 +450,13 @@ export class ServerAnimation implements AnimationPort {
     });
   }
 
+  referencesPage(query: PageRequest & { readonly state?: string }): Observable<Page<Reference>> {
+    return defer(() => this.api.getPage(REFERENCES, { query: { ...query } as never })).pipe(
+      map((page) => ({ items: (page.items as unknown as { references: Parameters<typeof toReference>[0][] }).references.map((r) => toReference(r, this.urlOf)), total: page.total })),
+      failing(),
+    );
+  }
+
   reference(id: string): Observable<Reference> {
     return defer(() => this.api.get(REFERENCE, { path: { id } })).pipe(
       map((r) => toReference(r, this.urlOf)),
@@ -494,6 +530,13 @@ export class ServerAnimation implements AnimationPort {
       this.draftLoad ??= this.refreshDrafts().pipe(defaultIfEmpty(undefined), catchError(() => of(undefined)), shareReplay(1));
       return this.draftLoad.pipe(switchMap(() => this.draftList.asObservable()));
     });
+  }
+
+  draftsPage(query: PageRequest & { readonly state?: string; readonly kind?: 'scene' | 'part' }): Observable<Page<Draft>> {
+    return defer(() => this.api.getPage(DRAFTS, { query: { ...query } as never })).pipe(
+      map((page) => ({ items: (page.items as unknown as { drafts: Parameters<typeof toDraft>[0][] }).drafts.map((d) => toDraft(d, this.urlOf)), total: page.total })),
+      failing(),
+    );
   }
 
   draft(id: string): Observable<Draft> {
@@ -644,6 +687,13 @@ export class ServerAnimation implements AnimationPort {
     );
   }
 
+  presetsPage(query: PageRequest): Observable<Page<Preset>> {
+    return defer(() => this.api.getPage(PRESETS, { query: { ...query } as never })).pipe(
+      map((page) => ({ items: (page.items as unknown as { presets: Parameters<typeof toPreset>[0][] }).presets.map(toPreset), total: page.total })),
+      failing(),
+    );
+  }
+
   preset(id: string): Observable<Preset> {
     return defer(() => this.api.get(PRESET, { path: { id } })).pipe(map(toPreset), failing());
   }
@@ -700,6 +750,25 @@ export class ServerAnimation implements AnimationPort {
         ? this.api.get('/api/music-motion/library/characters').pipe(map((a) => a.characters.map(toLibraryCharacter)))
         : this.api.get('/api/music-motion/library/backgrounds').pipe(map((a) => a.backgrounds.map(toLibraryBackground))),
     ).pipe(failing());
+  }
+
+  libraryPage(kind: LibraryKind, query: PageRequest): Observable<Page<LibraryItem | LibraryCharacter>> {
+    return defer(() =>
+      kind === 'character'
+        ? this.api.getPage('/api/music-motion/library/characters', { query: { ...query } as never }).pipe(
+            map((page) => ({ items: (page.items as unknown as { characters: Parameters<typeof toLibraryCharacter>[0][] }).characters.map(toLibraryCharacter), total: page.total })),
+          )
+        : this.api.getPage('/api/music-motion/library/backgrounds', { query: { ...query } as never }).pipe(
+            map((page) => ({ items: (page.items as unknown as { backgrounds: Parameters<typeof toLibraryBackground>[0][] }).backgrounds.map(toLibraryBackground), total: page.total })),
+          ),
+    ).pipe(failing());
+  }
+
+  partsPage(query: PageRequest & { readonly source?: 'user' | 'builtin'; readonly kind?: 'vector' }): Observable<Page<Part>> {
+    return defer(() => this.api.getPage('/api/music-motion/parts', { query: { ...query } })).pipe(
+      map((page) => ({ items: page.items.map(toPart), total: page.total })),
+      failing(),
+    );
   }
 
   libraryItem(kind: LibraryKind, name: string): Observable<LibraryItemDetail> {

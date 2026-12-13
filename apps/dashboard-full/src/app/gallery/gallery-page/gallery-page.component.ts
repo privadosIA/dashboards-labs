@@ -1,4 +1,5 @@
 import { DownloadMenuComponent } from '../../shared/download-menu/download-menu.component';
+import { SaveLinkDirective } from '../../shared/save-link/save-link.directive';
 import { ShareMenuComponent } from '../../shared/share-menu/share-menu.component';
 import { stripUrl } from '../../shared/strip-url';
 import { AutoAnimateDirective } from '@lab/motion-ui';
@@ -36,7 +37,7 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import { RouterLink } from '@angular/router';
 import { BytesPipe } from '../../shared/pipes/bytes.pipe';
 import { AudioPlayerComponent } from '../../shared/audio-player/audio-player.component';
-import { clock, lyricsDiffer } from '../../music/music-options';
+import { clock, showsLyricsDiffer } from '../../music/music-options';
 
 /**
  * Gallery: for an images project, a manifest-driven grid of prints on the lightbox
@@ -48,6 +49,7 @@ import { clock, lyricsDiffer } from '../../music/music-options';
   selector: 'app-gallery-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    SaveLinkDirective,
     AutoAnimateDirective,
     DownloadMenuComponent,
     ShareMenuComponent,
@@ -200,7 +202,7 @@ export class GalleryPageComponent implements OnInit {
   }
 
   protected differs(e: MusicManifestEntry): boolean {
-    return lyricsDiffer(e.lyrics_requested, e.lyrics_sung);
+    return showsLyricsDiffer(e);
   }
 
   /** The address of a picture without its recipe, for «Download without metadata». */

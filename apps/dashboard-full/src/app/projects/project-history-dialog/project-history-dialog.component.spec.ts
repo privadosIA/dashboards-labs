@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { ConfirmService } from '@lab/confirm-ui';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
@@ -52,11 +53,11 @@ describe('ProjectHistoryDialogComponent', () => {
         add: {
           providers: [
             {
-              provide: MatDialog,
+              provide: ConfirmService,
               useValue: {
-                open: (_c: unknown, config: { data: (typeof asked)[number] }) => {
-                  asked.push(config.data);
-                  return { afterClosed: () => of(confirmed) };
+                ask: (request: { question: string; detail?: string }) => {
+                  asked.push({ title: request.question, message: request.detail ?? '', destructive: true });
+                  return Promise.resolve({ confirmed, option: false });
                 },
               },
             },

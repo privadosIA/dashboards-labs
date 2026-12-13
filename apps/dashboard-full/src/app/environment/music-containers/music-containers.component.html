@@ -1,6 +1,12 @@
 @if (rows().length > 0) {
-  <section class="containers" data-testid="containers-panel">
-    <h3 class="containers__title" i18n="@@env.containers">Music services</h3>
+  <section class="containers" [attr.data-testid]="kind() === 'music' ? 'containers-panel' : 'containers-panel-' + kind()">
+    <h3 class="containers__title">
+      @if (kind() === 'video') {
+        <ng-container i18n="@@env.containersVideo">Video services</ng-container>
+      } @else {
+        <ng-container i18n="@@env.containers">Music services</ng-container>
+      }
+    </h3>
     @if (engines.starting()) {
       <mat-progress-bar mode="indeterminate" aria-label="Starting the service" i18n-aria-label="@@env.startingBar" />
     }

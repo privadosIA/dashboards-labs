@@ -21,11 +21,27 @@ export interface ChopOptions {
   keepEdits?: boolean;
 }
 
+/** A change of the cuts of a chopped song by hand (`POST …/chop/edit`): move the cut that starts a piece, split a piece, join it with the next one or delete the cut that starts it. */
+export type ChopEdit =
+  | { op: 'move' | 'split'; piece: number; at: number; noSnap?: boolean }
+  | { op: 'join' | 'delete_cut'; piece: number };
+
+/**
+ * A change of the lines of a piece of a chopped song by hand (`POST …/chop/lines`): correct the text of a line, delete a line or add one. `piece` and `line` count from 1; `after` is the line the new one goes after (0 puts it first);
+ * `start` and `end` (seconds of the song, inside the piece) come together or not at all.
+ */
+export type ChopLineEdit =
+  | { op: 'edit'; piece: number; line: number; text: string }
+  | { op: 'delete'; piece: number; line: number }
+  | { op: 'add'; piece: number; after: number; text: string; start?: number; end?: number };
+
 export interface ChopLine {
   text: string;
   start: number;
   end: number;
   heard?: 'yes' | 'missing' | 'doubtful' | 'squeezed';
+  /** The person corrected or added this line by hand: the server says so and calls it `heard: yes`. */
+  edited?: boolean;
 }
 
 export interface ChopPiece {
@@ -39,6 +55,12 @@ export interface ChopPiece {
   outro: boolean;
   /** The words were not sung as written: karaoke is off by default. */
   doubtful: boolean;
+  /** The name of the file with the sound of the piece (`002.wav`), as the chop wrote it; absent when the server names none. */
+  audio?: string;
+  /** How the cut that starts the piece was made (`hand` when the person made it), as the server says it. */
+  cut?: string;
+  /** The cut that starts the piece snapped to a word start or a beat. */
+  snapped?: boolean;
   lines: readonly ChopLine[];
 }
 
@@ -61,6 +83,42 @@ export interface Chop {
   notes: readonly string[];
   silence: ChopSilence | null;
   pieces: readonly ChopPiece[];
+  /** Some cut was made by hand (`manifest.cut.edited`, or a piece that says `cut: hand`: a chop that keeps the hand cuts does not set `edited`): a new chop replaces them unless it keeps them. */
+  edited?: boolean;
+  /** Some line was corrected, deleted or added by hand (`manifest.cut.lines_edited`): a new chop puts the lines back as heard unless it keeps them. */
+  linesEdited?: boolean;
+  /** The music-motion piece the chop read its words from (the answer of a chop names it; a chop read from the server's files later does not). */
+  wordsPiece?: string;
+  /** What the cuts followed: the words of the song's map, or only the beats and the loudness when no words were heard. */
+  cutBy?: 'song_map' | 'beats';
+  /** The options the chop was made with, as far as its manifest tells them: what a new chop needs to give the same automatic cuts (never `keepEdits`). */
+  options?: ChopOptions;
+  /** The options of `options` that the server does not keep and were worked out from the pieces (`everySeconds` of a chop cut every so many seconds). */
+  inferred?: readonly string[];
+}
+
+/** Where the sound of a piece of the chop is: an address an `<audio>` can play, and whether it is a stand-in (a tone, in memory mode) and not the song. */
+export interface PieceAudio {
+  url: string;
+  standIn?: boolean;
+}
+
+/** Whether the voice is separated from the song before its words are heard again: the server decides (`auto`), always, or never. */
+export type HearSeparate = boolean | 'auto';
+
+export interface HearOptions {
+  /** The music-motion piece to hear; when it is not given the port looks for the one of the song. */
+  piece?: string;
+  separate?: HearSeparate;
+}
+
+/** What hearing the words of a song again answered: the piece that was heard, where its words come from now and why they were not heard, if the server says it. */
+export interface HeardWords {
+  piece: string;
+  /** The song had no piece in Music in motion, so one was made to hear its words. */
+  made?: boolean;
+  source?: 'heard' | 'heard-voice';
+  note?: string;
 }
 
 export interface CastMember {
@@ -70,6 +128,27 @@ export interface CastMember {
   /** The file of its picture; absent until one was drawn or uploaded. */
   reference: string | null;
   referenceSource: 'generated' | 'own' | null;
+  /** The id of the model that drew the picture (also when the person asked for the automatic one); null for the person's own picture or one not drawn yet. */
+  referenceModel: string | null;
+  /** What the person asked the picture to show instead of the description, kept by the server; null when there is none. */
+  referencePrompt: string | null;
+}
+
+/** An image model that can draw a member from a text, as the server lists it. */
+export interface CastModel {
+  id: string;
+  name: string;
+  available: boolean;
+  /** Why it cannot be used now (not installed, licence, memory…), in the server's words. */
+  reason?: string;
+  /** Not used for anything labelled adult. */
+  noAdult: boolean;
+}
+
+/** What the person changed before drawing: nothing is sent for what they did not touch. `prompt: ''` makes the server forget the kept text. */
+export interface DrawOptions {
+  prompt?: string;
+  model?: string;
 }
 
 export interface Treatment {
@@ -250,6 +329,48 @@ export interface RunProgress {
 export interface SongPiece {
   id: string;
   title: string;
+}
+
+export type VideoclipState = 'draft' | 'queued' | 'running' | 'done' | 'failed';
+
+/** A videoclip of the song (a music-motion piece made from it), as the list of the song's page shows it. */
+export interface SongVideoclip {
+  id: string;
+  title: string;
+  state: VideoclipState;
+  /** 0 to 100. */
+  progress: number;
+  /** When it was made, in milliseconds since 1970 (0 when the server did not say). */
+  createdAt: number;
+  /** The address of the video, when done. */
+  video?: string;
+  sizeBytes?: number;
+}
+
+/** What the list of videoclips of a song asks: the page, the search over the title and the sort (`-created_at`, the default, or `title`). */
+export interface VideoclipsQuery {
+  limit: number;
+  offset: number;
+  q?: string;
+  sort?: string;
+  /** Only the pieces in these states, comma separated. */
+  state?: string;
+}
+
+/** How many videoclips of the song are in each state under a search, whatever the state asked for. */
+export interface VideoclipCounts {
+  draft: number;
+  queued: number;
+  running: number;
+  done: number;
+  failed: number;
+  total: number;
+}
+
+/** A page of the videoclips of a song, and how many there are in all. */
+export interface VideoclipsPage {
+  items: readonly SongVideoclip[];
+  total: number;
 }
 
 export const finished = (state: RunState): boolean => state !== 'queued' && state !== 'running';

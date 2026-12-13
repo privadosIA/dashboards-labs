@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { answerConfirm, confirmIsOpen } from '@lab/confirm-ui/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideLabForms } from '@lab/forms-kit';
 import { map, of } from 'rxjs';
@@ -305,8 +306,10 @@ describe('ModelMaking', () => {
     expect(root().querySelector('[data-state="cancelled"]')).not.toBeNull();
     (root().querySelector('[data-testid="generation-remove"]') as HTMLButtonElement).click();
     await settle();
-    expect(root().querySelector('[data-testid="generation-remove-yes"]')?.textContent).toContain('Remove from the list');
-    expect(root().textContent).toContain('The model stays in the library');
+    expect(confirmIsOpen()).toBe(true);
+    expect(document.querySelector('[data-testid="confirm-kept"]')?.textContent).toContain('The model stays in the library');
+    await answerConfirm('yes');
+    await settle(5);
   });
   describe('client labels', () => {
     async function withGeneration(relabel?: GenerationRelabel, lang: 'es' | 'en' = 'en'): Promise<void> {

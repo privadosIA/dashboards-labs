@@ -35,6 +35,12 @@ describe('FileDropService', () => {
     expect(open).toHaveBeenCalledWith(picture, 1);
   });
 
+  it('opens a ComfyUI workflow .json dropped on the window like any other file', () => {
+    const workflow = new File(['{}'], 'workflow.json', { type: 'application/json' });
+    event('drop', [workflow]);
+    expect(open).toHaveBeenCalledWith(workflow, 0);
+  });
+
   it('ignores a drag that carries no file', () => {
     const over = event('dragover', null);
     expect(over.defaultPrevented).toBe(false);

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, OnDestroy, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ConfirmService, type ConfirmRequest } from '@lab/confirm-ui';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin, of, Subscription, timer, type Observable } from 'rxjs';
@@ -20,6 +21,7 @@ import type { LaneClip } from '@lab/motion-editor';
 import { hasVerseLegibilityFeature, notesAbout } from '@lab/animation-core';
 import { verseTextsFor } from './inspector/piece-panel/verse-notes/texts';
 import { textsFor } from '../core/texts';
+import { discardRequest, removeRequest } from '../core/confirm-request';
 import { Actions } from './actions/actions';
 import { FlowBar } from './flow-bar/flow-bar';
 import { CodePane } from './code/code-pane/code-pane';
@@ -67,6 +69,7 @@ const DRAFT_DELAY_MS = 3000;
 })
 export class EditorPage implements OnDestroy {
   private readonly port = inject(ANIMATION);
+  private readonly confirm = inject(ConfirmService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly base = inject(MOTION_EDIT_BASE);
@@ -511,7 +514,7 @@ export class EditorPage implements OnDestroy {
       this.split();
     } else if (!mod && !typing && (event.key === 'Delete' || event.key === 'Backspace') && (this.selection() !== null || this.itemSelection() !== null)) {
       event.preventDefault();
-      this.removeSelected();
+      void this.removeSelected();
     } else if (!mod && !typing && event.key === '?') {
       event.preventDefault();
       this.helpOpen.set(true);
@@ -611,7 +614,14 @@ export class EditorPage implements OnDestroy {
       next: (p) => {
         const store = this.store();
         const differs = !!store && JSON.stringify({ design: p.design.design, script: p.script }) !== JSON.stringify(store.saved());
-        if (proposalEnded && store?.dirty() && differs && confirm(this.texts.editing.proposalAsk)) store.discard();
+        if (proposalEnded && store?.dirty() && differs) {
+          // The person's own changes or the proposal: the shared confirmation asks, and the piece is shown whichever the answer.
+          void this.confirm.ask(discardRequest(this.texts.editing.proposalAsk, this.texts.confirm.loadProposal)).then((answer) => {
+            if (answer.confirmed) store.discard();
+            this.show(p);
+          });
+          return;
+        }
         this.show(p);
       },
     });
@@ -685,7 +695,9 @@ export class EditorPage implements OnDestroy {
     }
   }
 
-  protected onRemoveVideo(id: string): void {
+  /** A clip of the video lane is taken off the piece (the clip itself stays in the project): the shared confirmation asks first, with the Undo the editor has. */
+  protected async onRemoveVideo(id: string): Promise<void> {
+    if (!(await this.confirm.ask(removeRequest(this.texts.confirm, 'clip', { undo: true }))).confirmed) return;
     if (this.selectedVideo() === id) this.selectedVideo.set(null);
     this.onScriptEdit((d) => ({ ...d, script: removeTrackItem(d.script, id) }));
   }
@@ -801,8 +813,8 @@ export class EditorPage implements OnDestroy {
     return new Date(at).toLocaleString(this.language === 'en' ? 'en' : 'es', { dateStyle: 'medium', timeStyle: 'short' });
   }
 
-  protected discard(): void {
-    if (this.store()?.dirty() && confirm(this.texts.editing.discardAsk)) {
+  protected async discard(): Promise<void> {
+    if (this.store()?.dirty() && (await this.confirm.ask(discardRequest(this.texts.editing.discardAsk, this.texts.confirm.discard))).confirmed) {
       this.store()!.discard();
       clearDraft(this.id());
       this.refusedPieces.set({});
@@ -831,7 +843,7 @@ export class EditorPage implements OnDestroy {
     const piece = this.piece();
     if (!store || !piece || !store.dirty() || this.saving() || this.locked() || this.animateBlocked() || this.layersBlocked()) return;
     // The document is the last script the code mapped to: sending it is the person's call while the code has errors.
-    if (this.pausedByCode() && !confirm(this.texts.code.saveWithErrors)) return;
+    if (this.pausedByCode() && !(await this.confirm.ask(discardRequest(this.texts.code.saveWithErrors, this.texts.confirm.saveAnyway))).confirmed) return;
     const start = store.doc();
     const saved = store.saved();
     this.saving.set(true);
@@ -1146,8 +1158,31 @@ export class EditorPage implements OnDestroy {
     this.selection.set({ piece: id });
   }
 
-  /** Removes the selected piece (or the selected extra part), or the selected item (or its keyframe). */
-  protected removeSelected(): void {
+  /** Removes the selected piece (or the selected extra part), or the selected item (or its keyframe): the shared confirmation asks first, with the Undo it has. */
+  protected async removeSelected(): Promise<void> {
+    const request = this.removalAsked();
+    if (request && !(await this.confirm.ask(request)).confirmed) return;
+    this.removeNow();
+  }
+
+  /** What the selection would remove, in words for the confirmation; null when there is nothing to remove (the action then says so itself). */
+  private removalAsked(): ConfirmRequest | null {
+    const doc = this.doc();
+    if (!doc || this.frozen()) return null;
+    const t = this.texts.confirm;
+    const item = this.itemSelection();
+    if (item) return removeRequest(t, item.param !== undefined && item.keyframe !== undefined ? 'keyframe' : 'item', { undo: true });
+    const sel = this.selection();
+    if (!sel) return null;
+    const i = doc.script.pieces.findIndex((p) => p.id === sel.piece);
+    if (i < 0) return null;
+    if (sel.param !== undefined && sel.keyframe !== undefined) return removeRequest(t, 'keyframe', { undo: true });
+    if (sel.line !== undefined) return removeRequest(t, 'line', { undo: true });
+    if (sel.extra !== undefined) return removeRequest(t, 'extra', { undo: true });
+    return removeRequest(t, isEmptyPiece(doc.script.pieces[i]) ? 'slot' : 'piece', { thing: sel.piece, undo: true });
+  }
+
+  private removeNow(): void {
     const doc = this.doc();
     const item = this.itemSelection();
     if (doc && item && !this.frozen()) {
@@ -1201,7 +1236,7 @@ export class EditorPage implements OnDestroy {
   /** The remove button of a row of the pieces list. */
   protected onRemovePiece(id: string): void {
     this.selection.set({ piece: id });
-    this.removeSelected();
+    void this.removeSelected();
   }
 
   /** A row of the layers was pressed: select it and take the playhead to where that piece starts (the timeline goes there too). */
@@ -1480,18 +1515,20 @@ export class EditorPage implements OnDestroy {
   };
 
   /** Takes every keyframe off the script, which is what a server that does not take them needs. */
-  protected removeAllKeyframes(): void {
+  protected async removeAllKeyframes(): Promise<void> {
+    if (!(await this.confirm.ask(removeRequest(this.texts.confirm, 'allKeyframes', { undo: true }))).confirmed) return;
     this.onEdit({ fn: (d) => ({ ...d, script: clearAnimate(d.script) }) });
   }
 
   /** Takes every layer off the script, which is what a server that does not take them needs. */
-  protected removeAllLayers(): void {
+  protected async removeAllLayers(): Promise<void> {
+    if (!(await this.confirm.ask(removeRequest(this.texts.confirm, 'allLayers', { undo: true }))).confirmed) return;
     this.onEdit({ fn: (d) => ({ ...d, script: clearLayers(d.script) }) });
     this.itemSelection.set(null);
   }
 
   /** The code is thrown away and written again from the document. */
-  protected revertCode(): void {
-    if (confirm(this.texts.code.revertAsk)) this.sync.revert();
+  protected async revertCode(): Promise<void> {
+    if ((await this.confirm.ask(discardRequest(this.texts.code.revertAsk, this.texts.confirm.revert))).confirmed) this.sync.revert();
   }
 }

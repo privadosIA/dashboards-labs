@@ -9,16 +9,23 @@
     <p class="refused" role="alert" data-testid="refused">{{ refused() }}</p>
   }
 
-  @if (presets() === null) {
+  @if (loadFailed()) {
+    <p class="refused" role="alert" data-testid="load-failed">
+      {{ loadFailed() }}
+      <button type="button" data-testid="retry" (click)="pager.reload()">{{ common.retry }}</button>
+    </p>
+  }
+
+  @if (!pager.loaded()) {
     <app-list-loading [label]="common.loading" />
-  } @else if (presets()!.length === 0 && own().length === 0) {
+  } @else if (pager.total() === 0 && !searching() && own().length === 0 && !loadFailed()) {
     <div class="notice" data-testid="empty">
       <p>{{ t.empty }}</p>
       <p class="hint">{{ t.emptyHint }} <a [routerLink]="link('references')">{{ common.nav.references }}</a></p>
     </div>
-  } @else if (presets()!.length > 0) {
-    <app-list-filter [searchLabel]="common.filters.searchStyles" [(query)]="query" />
-    <lab-paged-list listId="motion-styles" [data]="presets()!" [lang]="lang" [filter]="match()" [emptyFilterText]="common.filters.none">
+  } @else if (pager.total() > 0 || searching()) {
+    <app-list-filter [searchLabel]="common.filters.searchStyles" [query]="pager.search()" (queryChange)="pager.setSearch($event)" />
+    <lab-paged-list listId="motion-styles" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang" [emptyFilterText]="common.filters.none">
       <ng-template let-page>
         <ul class="list">
           @for (p of page; track p.id) {

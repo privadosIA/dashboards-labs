@@ -14,7 +14,7 @@
       @for (host of added(); track host) {
         <li class="chip chip--added mo-data" [attr.data-testid]="'import-host-' + host">
           {{ host }}
-          <button mat-icon-button type="button" class="chip__remove" [disabled]="saving()" (click)="remove(host)" [attr.aria-label]="removeLabel(host)" data-testid="import-host-remove">
+          <button mat-icon-button type="button" class="chip__remove" [disabled]="saving()" [labConfirmDelete]="removeRequest(host)" (confirmed)="remove(host)" [attr.aria-label]="removeLabel(host)" data-testid="import-host-remove">
             <mat-icon>close</mat-icon>
           </button>
         </li>

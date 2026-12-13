@@ -64,6 +64,8 @@ export interface MotionEditorTexts {
     readonly sections: string;
     readonly loudness: string;
     readonly words: string;
+    /** Said in the words lane when the words in view are too narrow to be drawn at this zoom, so that the lane does not look empty. */
+    readonly wordsNarrow: (n: number) => string;
     readonly magnet: string;
     readonly magnetHint: string;
     readonly cut: (n: number) => string;
@@ -229,6 +231,7 @@ const ES: MotionEditorTexts = {
     sections: 'Secciones',
     loudness: 'Volumen',
     words: 'Palabras',
+    wordsNarrow: (n) => `${n} palabras son demasiado estrechas para leerse con este zoom: acércalo para verlas`,
     magnet: 'Imán',
     magnetHint: 'Los cortes se pegan al compás (tecla M; Alt lo suspende mientras se arrastra). Con Mayús, soltar un bloque sobre otro los intercambia.',
     cut: (n) => `Corte entre las piezas ${n} y ${n + 1}`,
@@ -389,6 +392,7 @@ const EN: MotionEditorTexts = {
     sections: 'Sections',
     loudness: 'Loudness',
     words: 'Words',
+    wordsNarrow: (n) => `${n} words are too narrow to read at this zoom: zoom in to see them`,
     magnet: 'Magnet',
     magnetHint: 'Cuts stick to the beat (M key; Alt suspends it while dragging). With Shift, dropping a block on another swaps them.',
     cut: (n) => `Cut between pieces ${n} and ${n + 1}`,

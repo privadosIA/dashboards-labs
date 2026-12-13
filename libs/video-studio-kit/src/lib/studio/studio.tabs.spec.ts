@@ -10,6 +10,7 @@ import { InMemoryMotionLibrary } from '../motions/in-memory.adapter';
 import { MOTION_LIBRARY } from '../motions/tokens';
 import { Notifier } from '../shared/notifier';
 import { InMemoryVideoGeneration } from '../video/in-memory.adapter';
+import { MEMORY_HISTORY } from '../../testing/history';
 import { VIDEO_GENERATION } from '../video/tokens';
 import { IMAGE_EDIT } from '../retouch/tokens';
 import { StudioPage } from './studio.page';
@@ -24,6 +25,7 @@ async function setup(lang: 'es' | 'en' = 'en', videoEdit: VideoEditPort = new In
       provideLabForms({ lang }),
       { provide: VIDEO_GENERATION, useValue: new InMemoryVideoGeneration() },
       { provide: VIDEO_EDIT, useValue: videoEdit },
+      MEMORY_HISTORY,
       { provide: MOTION_LIBRARY, useValue: new InMemoryMotionLibrary({ pace: 0 }) },
       { provide: IMAGE_EDIT, useValue: stubImageEdit() },
       { provide: Notifier, useValue: { request: vi.fn(async () => undefined), show: vi.fn() } },

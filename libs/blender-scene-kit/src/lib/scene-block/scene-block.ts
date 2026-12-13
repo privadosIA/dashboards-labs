@@ -1,3 +1,4 @@
+import { BusyService } from '@lab/busy-ui';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -6,7 +7,7 @@ import { type DfFormSchema, DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
 import { MODEL_PLACE_PORT } from '@lab/model-library-kit';
 import { AutoAnimateDirective } from '@lab/motion-ui';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, type Observable } from 'rxjs';
 
 import { BLENDER_AVAILABLE } from '../availability';
 import { LanguageService } from '../core/language';
@@ -65,6 +66,7 @@ export class BlenderScene {
   /** Nothing is drawn on a machine without Blender: the hosts do not mount the block there, and this is the last guard. */
   protected readonly ready = inject(BLENDER_AVAILABLE);
   private readonly port = inject(BLENDER_SCENE_PORT);
+  private readonly blocking = inject(BusyService);
   /** Where the models live, when the host has a place for them (a project or a piece); a request with no project has none and the panel is not shown. */
   private readonly places = inject(MODEL_PLACE_PORT, { optional: true });
   protected readonly hasModels = computed(() => this.places !== null && (this.places.available?.() ?? true));
@@ -145,6 +147,11 @@ export class BlenderScene {
     }
   }
 
+  /** Writing, saving and drawing a frame leave nothing else to do: blocking jobs of the busy layer, with Stop waiting (Blender cannot be stopped from here). */
+  private job<T>(label: string, call: Observable<T>): Observable<T> {
+    return this.blocking.run({ label, onAbandon: 'error', cancel: { kind: 'abort' } }, call);
+  }
+
   protected setProblem(call: BlenderCall, text: string): void {
     this.problems.update((p) => ({ ...p, [call]: text }));
   }
@@ -156,7 +163,7 @@ export class BlenderScene {
     this.setProblem('write', '');
     try {
       const before = this.stored();
-      const answer = await firstValueFrom(this.port.write(this.context(), this.idea(), revise && before ? before.description : null));
+      const answer = await firstValueFrom(this.job(this.t.busy.writing, this.port.write(this.context(), this.idea(), revise && before ? before.description : null)));
       this.previous.set(before ? pretty(before.description) : null);
       this.stored.set(answer);
       this.text.set(pretty(answer.description));
@@ -194,7 +201,7 @@ export class BlenderScene {
     this.busy.set('saving');
     this.setProblem('save', '');
     try {
-      const saved = await firstValueFrom(this.port.save(this.context(), description));
+      const saved = await firstValueFrom(this.job(this.t.busy.saving, this.port.save(this.context(), description)));
       this.stored.set(saved);
       this.text.set(pretty(saved.description));
       await this.refreshFrame();
@@ -213,7 +220,7 @@ export class BlenderScene {
     if (previous === '') this.busy.set('previewing');
     this.setProblem('preview', '');
     try {
-      const png = await firstValueFrom(this.port.preview(this.context(), held.description, Math.min(this.time(), this.seconds())));
+      const png = await firstValueFrom(this.job(this.t.busy.previewing, this.port.preview(this.context(), held.description, Math.min(this.time(), this.seconds()))));
       this.dropFrame();
       this.frame.set(URL.createObjectURL(png));
     } catch (e) {

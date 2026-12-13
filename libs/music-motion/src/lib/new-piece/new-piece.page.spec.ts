@@ -8,6 +8,7 @@ import { AnimationFailure, type AnimationPort, type PieceDetail, type Preset, ty
 import { CATALOG, SONGS } from '../animation/fixtures';
 import { LocalStyles } from '../animation/local-styles';
 import { ANIMATION } from '../animation/tokens';
+import { groupSongs } from '../songs/group';
 import { stubStorage } from '../../testing/memory-storage';
 import { NewPiecePage, PROGRESS_TICK_MS } from './new-piece.page';
 import { assistTestProviders, chooseAssistant } from '../../testing/assist';
@@ -27,7 +28,8 @@ async function create(options: { features?: string[]; query?: Record<string, str
   const proposeAll = vi.fn(options.proposeAll ?? (() => of({ ...withMap, proposal: { state: 'waiting', what: 'all', startedAt: 1 } })));
   const makePreset = vi.fn(options.makePreset ?? (() => of({ id: 'made-preset' } as Preset)));
   const addReference = vi.fn(options.addReference ?? (() => of({ id: 'ref-new', title: 'New video', notes: '', tags: [], state: 'analysing', createdAt: 1 } as Reference)));
-  const port = { songs: () => of(options.songs ?? [SONG]), catalog: () => of(options.features ? { ...CATALOG, features: options.features } : CATALOG), presets: options.presets ?? (() => of([])), references: () => of(options.references ?? []), reference: () => NEVER, addReference, makePreset, create: createCall, saveDesign, saveScript, propose, proposeAll, assistModels: options.models ?? (() => of({ default: 'qwen3:8b', models: [{ name: 'qwen3:8b', sizeBytes: 5, fits: true }, { name: 'gemma4:26b', sizeBytes: 17, fits: false }] })) } as unknown as AnimationPort;
+  const library = options.songs ?? [SONG];
+  const port = { songs: () => of(library), songsPage: (q: { limit: number; offset: number }) => { const tracks = groupSongs(library); return of({ items: tracks.slice(q.offset, q.offset + q.limit), total: tracks.length }); }, catalog: () => of(options.features ? { ...CATALOG, features: options.features } : CATALOG), presets: options.presets ?? (() => of([])), references: () => of(options.references ?? []), reference: () => NEVER, addReference, makePreset, create: createCall, saveDesign, saveScript, propose, proposeAll, assistModels: options.models ?? (() => of({ default: 'qwen3:8b', models: [{ name: 'qwen3:8b', sizeBytes: 5, fits: true }, { name: 'gemma4:26b', sizeBytes: 17, fits: false }] })) } as unknown as AnimationPort;
   TestBed.configureTestingModule({
     providers: [ ...assistTestProviders(),
       { provide: MUSIC_MOTION_OPTIONS, useValue: { lang, client: 'dashboard-full' } },

@@ -64,6 +64,6 @@
       />
       <p class="note" i18n="@@scene.strengthHint">Low: stays close to the original. High: the prompt reinterprets it. The prompt says what to do with it.</p>
       }
-      <button mat-button type="button" data-testid="init-remove" (click)="setInit(false)" i18n="@@scene.initRemove">Remove the starting image</button>
+      <button mat-button type="button" data-testid="init-remove" [labConfirmDelete]="removeRequest()" (confirmed)="setInit(false)" i18n="@@scene.initRemove">Remove the starting image</button>
     }
   </section>

@@ -1,6 +1,7 @@
 import { ApiError, type ApiClient } from '@lab/api-client';
 import { dump } from 'js-yaml';
-import { BehaviorSubject, Observable, catchError, defer, distinctUntilChanged, filter, firstValueFrom, from, map, of, switchMap, takeWhile, throwError } from 'rxjs';
+import type { PageResult } from '@lab/paged-list';
+import { BehaviorSubject, Observable, Subject, catchError, defer, distinctUntilChanged, filter, firstValueFrom, from, map, of, switchMap, takeWhile, throwError } from 'rxjs';
 
 import { STUDIO_CLIENT } from '../core/client';
 import { GENERATOR_ORDER } from './generators';
@@ -14,7 +15,7 @@ import { DEFAULT_SECONDS, configOf } from './request';
 import { validateCustom } from './validate';
 
 /** What the adapter uses of the API client: the typed calls it makes, and the address of a file. */
-export type SongsApi = Pick<ApiClient, 'get' | 'post' | 'put' | 'delete' | 'getBlobAt' | 'urlOf'>;
+export type SongsApi = Pick<ApiClient, 'get' | 'getPage' | 'post' | 'put' | 'delete' | 'getBlobAt' | 'urlOf'>;
 
 export interface ServerSongsOptions {
   /** Milliseconds between two reads of the server while a song is unfinished. */
@@ -41,6 +42,9 @@ interface Detail {
 
 const KNOWN: readonly GeneratorName[] = GENERATOR_ORDER;
 const isGenerator = (value: unknown): value is GeneratorName => KNOWN.includes(value as GeneratorName);
+/** Projects the server makes for other things (image and video edits, animations, 3D models): their runs are not songs. */
+const NOT_SONGS = ['api-edit-', 'api-vid-', 'api-mm-', 'api-m3d-'];
+
 /** The runs the history asks for: every run of this server, the dashboard keeps its own. */
 const HISTORY_LIMIT = 200;
 
@@ -63,6 +67,8 @@ export class ServerSongs implements SongPort {
   private readonly finished = new Map<string, SongState>();
   private started = false;
   private timer?: ReturnType<typeof setTimeout>;
+  private readonly changed = new Subject<void>();
+  readonly changes: Observable<void> = this.changed.asObservable();
 
   constructor(
     private readonly api: SongsApi,
@@ -170,6 +176,15 @@ export class ServerSongs implements SongPort {
     });
   }
 
+  /** A page of the history: the music runs of this dashboard's client (the server filters by `client` and `mode`, sorts and cuts), each with what its project says. */
+  songsPage(query: { limit: number; offset: number }): Observable<PageResult<Song>> {
+    return defer(() => this.api.getPage('/api/runs', { query: { ...(this.allClients ? {} : { client: this.client }), mode: 'music', sort: '-created_at', limit: query.limit, offset: query.offset } })).pipe(
+      switchMap((page) =>
+        from(Promise.all(page.items.map((r) => this.toSong(r)))).pipe(map((songs) => ({ items: songs.filter((s): s is Song => s !== null), total: page.total }))),
+      ),
+    );
+  }
+
   follow(id: string): Observable<Song> {
     return this.songs().pipe(
       map((songs) => songs.find((s) => s.id === id)),
@@ -195,17 +210,20 @@ export class ServerSongs implements SongPort {
           this.details.delete(id);
           this.finished.delete(id);
           this.list.next(this.current().filter((s) => s.id !== id));
+          this.changed.next();
         })(),
       ),
     );
   }
 
-  /** The projects the generation API made (`api-gen-`, `api-edit-`, `api-vid-`) are deleted through their own endpoint; the server refuses them (400) on the project's. */
+  /** The projects the generation API made (`api-gen-`, `api-edit-`, `api-vid-`, `api-mm-`, `api-m3d-`) are deleted through their own endpoint; the server refuses them (400) on the project's. */
   private deleteProject(id: string): Promise<unknown> {
     const path = { id };
     if (id.startsWith('api-gen-')) return firstValueFrom(this.api.delete('/api/generations/{id}', { path }));
     if (id.startsWith('api-edit-')) return firstValueFrom(this.api.delete('/api/image-edits/{id}', { path }));
     if (id.startsWith('api-vid-')) return firstValueFrom(this.api.delete('/api/video-edits/{id}', { path }));
+    if (id.startsWith('api-mm-')) return firstValueFrom(this.api.delete('/api/music-motion/pieces/{id}', { path }));
+    if (id.startsWith('api-m3d-')) return firstValueFrom(this.api.delete('/api/models3d/generations/{id}', { path }));
     return firstValueFrom(this.api.delete('/api/projects/{id}', { path }));
   }
 
@@ -261,6 +279,7 @@ export class ServerSongs implements SongPort {
       const song: Song = { id, ...this.details.get(id)!, createdAt: this.now(), state: { phase: 'queued', ...(started.queue_position ? { position: started.queue_position } : {}) } };
       this.list.next([song, ...this.current()]);
       this.schedule();
+      this.changed.next();
       return song;
     } catch (e) {
       throw refusal(e);
@@ -272,6 +291,7 @@ export class ServerSongs implements SongPort {
     if (!run) return;
     await firstValueFrom(this.api.post('/api/runs/{id}/cancel', { path: { id: run } }));
     await this.refresh();
+    this.changed.next();
   }
 
   /** Reads the history again: the runs of this dashboard's client, newest first, each with what its project says. */
@@ -297,6 +317,8 @@ export class ServerSongs implements SongPort {
   }
 
   private async toSong(run: { id: string; project: string; state: string; created_at: string; error?: string; result_available?: boolean }): Promise<Song | null> {
+    // the history of the server holds every run of every kind: only the songs are this list's
+    if (NOT_SONGS.some((prefix) => run.project.startsWith(prefix))) return null;
     this.runs.set(run.project, run.id);
     const detail = await this.detail(run.project);
     if (!detail) return null;
@@ -308,7 +330,9 @@ export class ServerSongs implements SongPort {
     if (known) return known;
     try {
       const config = await firstValueFrom(this.api.get('/api/projects/{id}/config', { path: { id } }));
-      const parsed = (config.parsed ?? {}) as { tracks?: { id?: string; title?: string; prompt?: string; tags?: string; lyrics?: string; instrumental?: boolean }[]; defaults?: { music?: { generator?: string } } };
+      const parsed = (config.parsed ?? {}) as { output?: { mode?: string }; tracks?: { id?: string; title?: string; prompt?: string; tags?: string; lyrics?: string; instrumental?: boolean }[]; defaults?: { music?: { generator?: string } } };
+      // a project that says it makes something other than music (a phone project, a video) is not a song
+      if (parsed.output?.mode && parsed.output.mode !== 'music') return null;
       const track = parsed.tracks?.[0];
       const generator = parsed.defaults?.music?.generator;
       const detail: Detail = { title: track?.title ?? id, style: track?.tags ?? track?.prompt ?? '', lyrics: track?.lyrics ?? '', instrumental: track?.instrumental === true, generator: isGenerator(generator) ? generator : 'ace-step', ...(track?.id ? { track: track.id } : {}) };

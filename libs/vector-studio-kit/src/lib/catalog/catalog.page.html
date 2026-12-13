@@ -9,7 +9,7 @@
     <p class="notice" [class.problem]="n.problem" [attr.role]="n.problem ? 'alert' : 'status'" data-testid="notice">{{ n.text }}</p>
   }
 
-  @switch (state()) {
+  @switch (view()) {
     @case ('loading') {
       <p role="status" data-testid="loading">{{ texts.loading }}</p>
     }
@@ -21,10 +21,16 @@
       </div>
     }
     @default {
-      @if (items().length === 0) {
+      @if (pager.failure()) {
+        <p class="notice problem" role="alert" data-testid="read-failed">
+          {{ why() }}
+          <button type="button" class="ctl" data-testid="retry-page" (click)="load()">{{ texts.retry }}</button>
+        </p>
+      }
+      @if (empty()) {
         <p class="empty" data-testid="empty">{{ t.empty }}</p>
       } @else {
-        <lab-paged-list listId="vector-catalog" [data]="items()" [lang]="lang">
+        <lab-paged-list listId="vector-catalog" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang">
           <ng-template let-page>
             <ul class="grid">
               @for (item of page; track item.name) {

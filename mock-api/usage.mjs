@@ -181,7 +181,12 @@ export function usageHandlers({ db, save }) {
       return [200, { deleted: had - db.usage.calls.length }];
     },
 
-    'GET /api/usage/prices': () => [200, pricesBody(db)],
+    // with any of limit, offset, sort and q `effective` is a page of the table in use, `defaults` is empty and `overrides` come whole
+    'GET /api/usage/prices': ({ query, page }) => {
+      const whole = pricesBody(db);
+      if (!['limit', 'offset', 'sort', 'q'].some((n) => query.has(n))) return [200, whole];
+      return page(whole.effective, { search: ['model', 'provider'], by: { model: (p) => p.model, provider: (p) => p.provider ?? '' }, wrap: (items) => ({ ...whole, defaults: [], effective: items }) });
+    },
 
     'PUT /api/usage/prices': ({ body }) => {
       const list = body?.prices;

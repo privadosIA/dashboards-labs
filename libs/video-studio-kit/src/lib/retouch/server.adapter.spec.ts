@@ -14,6 +14,7 @@ const model = (over: Partial<Model>): Model => ({
   description: 'd',
   kind: 'img2img',
   available: true,
+  text_to_image: true,
   strength: true,
   negative_prompt: true,
   max_variants: 8,

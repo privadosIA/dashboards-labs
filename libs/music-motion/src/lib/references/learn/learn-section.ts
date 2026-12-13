@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 import { Subscription, switchMap, takeWhile, timer } from 'rxjs';
 import { pickSchema } from '@lab/forms-kit';
@@ -9,7 +8,8 @@ import { AnimationFailure, STRICTNESSES, isLearning, type Learning, type Referen
 import { ANIMATION } from '../../animation/tokens';
 import { LanguageService } from '../../core/language';
 import { textsFor } from '../../core/texts';
-import { ConfirmDialog, type ConfirmData } from '../../shared/confirm-dialog/confirm.dialog';
+import { ConfirmService } from '@lab/confirm-ui';
+import { askConfirm, type ConfirmData } from '../../shared/confirm/confirm';
 import { failureText } from '../../shared/failure-text';
 import en from '../dynamic/learn.en.json';
 import es from '../dynamic/learn.es.json';
@@ -37,7 +37,7 @@ export class LearnSection implements OnInit {
   readonly pollMs = input(2000);
 
   private readonly port = inject(ANIMATION);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly destroyed = inject(DestroyRef);
   private readonly texts = textsFor(inject(LanguageService).lang);
   protected readonly t = this.texts.references.learn;
@@ -140,10 +140,8 @@ export class LearnSection implements OnInit {
   /** Asks, then deletes the record of the learning on view (the style and the drafts it made stay). */
   protected askDelete(l: Learning): void {
     if (isLearning(l)) return;
-    const data: ConfirmData = { title: this.t.deleteTitle, message: this.t.deleteMessage, action: this.t.deleteAction, danger: true };
-    this.dialog
-      .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, { data })
-      .afterClosed()
+    const data: ConfirmData = { title: this.t.deleteTitle, message: this.t.deleteMessage, action: this.t.deleteAction };
+    askConfirm(this.confirm, data)
       .subscribe((yes) => {
         if (yes) this.delete(l);
       });

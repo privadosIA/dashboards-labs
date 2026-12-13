@@ -48,6 +48,8 @@ describe('DoneCard', () => {
   it('shows the video with the server ticket, and links to the piece', async () => {
     const { get, pieceId } = await create();
     expect(get('video')!.getAttribute('src')).toBe('/media/out.mp4?ticket=T');
+    expect(get('download')!.getAttribute('href')).toBe('/media/out.mp4?ticket=T');
+    expect(get('download')!.hasAttribute('download')).toBe(true);
     expect(get('open-piece')!.getAttribute('href')).toBe(`/motion-edit/pieces/${pieceId}`);
   });
 

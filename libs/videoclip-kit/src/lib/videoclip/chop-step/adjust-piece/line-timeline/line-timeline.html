@@ -1,0 +1,50 @@
+<div class="timeline" data-testid="line-timeline" role="group" [attr.aria-label]="t.timelineLabel">
+  <div #strip class="strip" data-testid="timeline-strip" (pointerdown)="press($event)">
+    @if (wave(); as d) {
+      <svg class="wave" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path [attr.d]="d" /></svg>
+    }
+    @for (o of others(); track o.i) {
+      <span class="other" [style.left.%]="o.left" [style.width.%]="o.width" [attr.title]="o.text"></span>
+    }
+    <span class="chosen" data-testid="timeline-chosen" [style.left.%]="fromPct()" [style.width.%]="toPct() - fromPct()"></span>
+    @if (nowPct() !== null) {
+      <span class="head" data-testid="timeline-head" [style.left.%]="nowPct()"></span>
+    }
+    <button
+      type="button"
+      role="slider"
+      class="handle handle--from"
+      data-testid="timeline-from"
+      [style.left.%]="fromPct()"
+      aria-orientation="horizontal"
+      [attr.aria-label]="t.timelineStart"
+      [attr.aria-valuemin]="piece().start"
+      [attr.aria-valuemax]="to() - 0.1"
+      [attr.aria-valuenow]="from()"
+      [attr.aria-valuetext]="clock(from())"
+      (pointerdown)="drag($event, 'from')"
+      (keydown)="key($event, 'from')"
+    ></button>
+    <button
+      type="button"
+      role="slider"
+      class="handle handle--to"
+      data-testid="timeline-to"
+      [style.left.%]="toPct()"
+      aria-orientation="horizontal"
+      [attr.aria-label]="t.timelineEnd"
+      [attr.aria-valuemin]="from() + 0.1"
+      [attr.aria-valuemax]="piece().end"
+      [attr.aria-valuenow]="to()"
+      [attr.aria-valuetext]="clock(to())"
+      (pointerdown)="drag($event, 'to')"
+      (keydown)="key($event, 'to')"
+    ></button>
+  </div>
+  <div class="scale">
+    <span class="vc-note">{{ clock(piece().start) }}</span>
+    <strong class="summary" data-testid="timeline-summary" aria-live="polite">{{ summary() }}</strong>
+    <span class="vc-note">{{ clock(piece().end) }}</span>
+  </div>
+  <p class="vc-note">{{ t.timelineHelp }}</p>
+</div>
