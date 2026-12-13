@@ -123,7 +123,7 @@ describe('shape and depth', () => {
   });
 
   it('draws the tables of the forms library in a rounded container whose rows light up', () => {
-    expect(styles).toMatch(/\.df-table__scroll\s*\{[^}]*border-radius:\s*var\(--lab-radius-panel\)[^}]*box-shadow:\s*var\(--lab-elev-1\)/);
+    expect(styles).toMatch(/\.df-table__scroll\s*(?:,[^{]*)?\{[^}]*border-radius:\s*var\(--lab-radius-panel\)[^}]*box-shadow:\s*var\(--lab-elev-1\)/);
     expect(styles).toMatch(/tbody tr:hover > td\s*\{[^}]*background:\s*var\(--lab-row-hover\)/);
   });
 });

@@ -34,11 +34,27 @@ down anything that differs. Use `dashboard-full` against a server of that versio
 10. **Give a model.** A private LoRA with `action: drop`: drop it (or choose it) on the zone. The bar goes up; on success the file is read again and the entry is gone.
     A different file: 422, *That is not the model the file was made with*; the zone stays. After an hour (or restart the server): 404 says to open the file again.
 11. **Refused.** An `action: none` entry (a pickled file) is only listed with its reason and has no button.
-12. **Settings.** *Where a file may download from* lists the three always allowed and the hosts you added; adding saves the whole list at once; `https://x/y`,
+12. **Settings.** *Where a file may download from* lists the four always allowed (huggingface.co, hf.co, civitai.com, github.com) and the hosts you added; adding saves the whole list at once; `https://x/y`,
     `host:8080` and spaces are refused before sending; remove the last one and the list is `[]`. Do the server's 400 words show when it refuses something the card let through?
 13. **Export without metadata.** In a project with pictures, videos and songs of its own sources, *Export*: the plain zip, the one **without the recipe** (`strip=true`)
     and the one **without the recipe or the prompts** (`strip=all`). Open a source picture of each zip with *Open a file*: the first says it carries its prompt but no
     recipe, the second says it carries nothing.
+14. **An address for a model the file only names** (change `add-install-by-address`, veritmo `763020f1`; the server has to be restarted on that commit, contract 324 operations). Open an
+    **API-format** ComfyUI workflow that names models with no address (the owner's LTX 2.3 file `ai-on-the-lot-2026-ltx-2-3-i2v-…-api.json`, a checkpoint and a LoRA). *What cannot be downloaded*
+    lists each with a **Where is it?** box, the hosts the server follows, and (because the recipe recorded no hash) the line saying no hash is compared.
+    a. Type `models/x.safetensors`: nothing is sent and the box says the address has to start with http:// or https://.
+    b. Give the Hugging Face **page** of the checkpoint (`https://huggingface.co/<owner>/<repo>/blob/main/<file>`): the network panel shows `POST /api/import/plan` with `install_id` and `urls`;
+       the model moves to *Files from outside the catalog* with the `/resolve/` address (not the page you typed, which stays in *You gave this address*), host `huggingface.co`, its licence
+       (`hf:<owner>/<repo>`, read from its page: *Read and accept*, terms in the dialog) and **no** unverified warning (Hugging Face gives the hash). Write down what the licence says for the real repo.
+    c. Give the LoRA an address on `files.example.net` (not allowed): it stays under *What cannot be downloaded* with the server's reason below it; the checkpoint stays outside. Add that host in
+       Settings and give it again: it moves, *unverified*, licence `outside:files.example.net`.
+    d. The second address: the request has only that one (the server keeps the first in the plan); sending a name already resolved would be a `400`. There is no way to take an address back; open the file again for a new plan.
+    e. Tick the licence and the address of the checkpoint and press *Install*: the request carries `confirm_urls` (the `/resolve/` address) and `accept_licences`, and no `urls`; the download is
+       followed to the end and the file is read again without that model. A key missing for a gated model is listed under *Download keys*.
+    f. Answered by the server: the install needs no `urls` after `/plan`; it keeps the plan made again under the same `install_id`.
+15. **The file by its name.** On the other model (no hash recorded) drop a whole `.safetensors`: `POST /api/import/drop?install_id=…&name=<file>`, answer `200` with `unverified: true`, the file is read
+    again and the entry is gone. Drop the same file cut in two: `422` with the server's reason under the zone (not the text about the hash). Drop a `.gguf`, and a text file renamed `.safetensors` (422).
+    A model whose recipe **did** record a hash is dropped without `name`, as in step 10.
 
 ## Questions for the walk
 

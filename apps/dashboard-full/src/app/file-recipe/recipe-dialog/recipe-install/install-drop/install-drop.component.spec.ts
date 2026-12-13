@@ -9,21 +9,25 @@ import { InstallDropComponent } from './install-drop.component';
 const entries: ImportInstallUnresolved[] = [
   { file: 'private-style.safetensors', role: 'lora', sha256: 'ab', reason: 'it is not in the catalog and has no address: give the file', action: 'drop' },
   { file: 'old.ckpt', role: 'lora', reason: 'a pickled file is never installed', action: 'none' },
+  { file: 'ltx-lora.safetensors', role: 'lora', reason: 'the file records no address: give an address or the file', action: 'drop' },
 ];
 
-function mount() {
+function mount(problems: Record<string, string> = {}) {
   TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: TicketService, useValue: { withTicket: (u: string) => u } }] });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(InstallDropComponent);
   fixture.componentRef.setInput('installId', 'plan-1');
   fixture.componentRef.setInput('entries', entries);
+  fixture.componentRef.setInput('problems', problems);
   const given = vi.fn();
   const expired = vi.fn();
+  const addressed = vi.fn();
   fixture.componentInstance.given.subscribe(given);
   fixture.componentInstance.expired.subscribe(expired);
+  fixture.componentInstance.addressed.subscribe(addressed);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
-  return { fixture, http, el, given, expired, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) };
+  return { fixture, http, el, given, expired, addressed, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) };
 }
 
 const dropEvent = (type: string, files: File[] = []) => {
@@ -32,6 +36,11 @@ const dropEvent = (type: string, files: File[] = []) => {
   return e;
 };
 const lora = () => new File([new Uint8Array(4)], 'private-style.safetensors');
+const type = (fixture: { detectChanges: () => void }, input: HTMLInputElement, text: string) => {
+  input.value = text;
+  input.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+};
 
 describe('InstallDropComponent', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
@@ -42,6 +51,70 @@ describe('InstallDropComponent', () => {
     expect(q('install-unresolved-old.ckpt')?.querySelector('button')).toBeNull();
     expect(q('install-unresolved-old.ckpt')?.textContent).toContain('a pickled file is never installed');
     expect(q('install-unresolved-none')).not.toBeNull();
+  });
+
+  it('asks "Where is it?" for each model that can be given, never for one that is refused', () => {
+    const { q } = mount();
+    expect(q('install-address-private-style.safetensors')).not.toBeNull();
+    expect(q('install-address-ltx-lora.safetensors')).not.toBeNull();
+    expect(q('install-unresolved-old.ckpt')?.querySelector('input')).toBeNull();
+    expect(q('install-unresolved-private-style.safetensors')?.querySelector('[data-testid="install-address-hosts"]')?.textContent).toContain('hf.co');
+  });
+
+  it('sends nothing for what is not an http(s) address, and says so', () => {
+    const { q, fixture, addressed } = mount();
+    const form = q('install-address-ltx-lora.safetensors') as HTMLElement;
+    const input = form.querySelector('input') as HTMLInputElement;
+    const use = form.querySelector('[data-testid="install-address-use"]') as HTMLButtonElement;
+    expect(use.disabled).toBe(true);
+    type(fixture, input, 'models/ltx-lora.safetensors');
+    use.click();
+    fixture.detectChanges();
+    expect(addressed).not.toHaveBeenCalled();
+    expect(q('install-address-invalid')).not.toBeNull();
+    type(fixture, input, 'https://huggingface.co/acme/ltx');
+    expect(q('install-address-invalid')).toBeNull();
+  });
+
+  it('gives the parent the file name and the address, trimmed, of the model it was typed for', () => {
+    const { q, fixture, addressed } = mount();
+    const form = q('install-address-ltx-lora.safetensors') as HTMLElement;
+    type(fixture, form.querySelector('input') as HTMLInputElement, '  https://huggingface.co/acme/ltx/blob/main/ltx-lora.safetensors ');
+    (form.querySelector('[data-testid="install-address-use"]') as HTMLButtonElement).click();
+    expect(addressed).toHaveBeenCalledWith({ file: 'ltx-lora.safetensors', url: 'https://huggingface.co/acme/ltx/blob/main/ltx-lora.safetensors' });
+  });
+
+  it('shows under its model why the server did not take an address, and nowhere else', () => {
+    const { q } = mount({ 'ltx-lora.safetensors': 'files.example.net is not a host files are downloaded from' });
+    expect(q('install-unresolved-ltx-lora.safetensors')?.querySelector('[data-testid="install-address-problem"]')?.textContent).toContain('files.example.net');
+    expect(q('install-unresolved-private-style.safetensors')?.querySelector('[data-testid="install-address-problem"]')).toBeNull();
+  });
+
+  it('says beforehand that no hash is compared, only for a model whose recipe recorded none', () => {
+    const { q } = mount();
+    expect(q('install-unresolved-ltx-lora.safetensors')?.querySelector('[data-testid="install-drop-nohash"]')).not.toBeNull();
+    expect(q('install-unresolved-private-style.safetensors')?.querySelector('[data-testid="install-drop-nohash"]')).toBeNull();
+  });
+
+  it('sends the name of the file with a drop on a model with no hash, and none with a hash', () => {
+    const { q, http, fixture } = mount();
+    (q('install-unresolved-ltx-lora.safetensors')?.querySelector('[data-testid="install-drop-zone"]') as HTMLElement).dispatchEvent(dropEvent('drop', [new File([new Uint8Array(4)], 'whatever.safetensors')]));
+    const named = http.expectOne((r) => r.url === '/api/import/drop');
+    expect(named.request.params.get('name')).toBe('ltx-lora.safetensors');
+    named.flush({ name: 'ltx-lora.safetensors', sha256: 'cd', unverified: true });
+    fixture.detectChanges();
+    (q('install-unresolved-private-style.safetensors')?.querySelector('[data-testid="install-drop-zone"]') as HTMLElement).dispatchEvent(dropEvent('drop', [lora()]));
+    const plain = http.expectOne((r) => r.url === '/api/import/drop');
+    expect(plain.request.params.has('name')).toBe(false);
+    plain.flush({ name: 'private-style.safetensors', sha256: 'ab' });
+  });
+
+  it('shows the server\'s reason for a file sent by name that is refused, and the hash text only for one with a hash', () => {
+    const { q, http, fixture } = mount();
+    (q('install-unresolved-ltx-lora.safetensors')?.querySelector('[data-testid="install-drop-zone"]') as HTMLElement).dispatchEvent(dropEvent('drop', [lora()]));
+    http.expectOne((r) => r.url === '/api/import/drop').flush({ error: { message: 'a tensor ends beyond the end of the file' } }, { status: 422, statusText: 'x' });
+    fixture.detectChanges();
+    expect(q('install-unresolved-ltx-lora.safetensors')?.querySelector('[data-testid="install-drop-error"]')?.textContent).toContain('a tensor ends beyond the end of the file');
   });
 
   it('takes the drop itself so the window does not open the file as a recipe', () => {

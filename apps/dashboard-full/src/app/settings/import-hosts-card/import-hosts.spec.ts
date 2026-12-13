@@ -2,7 +2,7 @@ import { FIXED_HOSTS, isHostName, normalizeHost, withHost, withoutHost } from '.
 
 describe('the hosts a file may download from', () => {
   it('always allows the three the server allows', () => {
-    expect(FIXED_HOSTS).toEqual(['huggingface.co', 'civitai.com', 'github.com']);
+    expect(FIXED_HOSTS).toEqual(['huggingface.co', 'hf.co', 'civitai.com', 'github.com']);
   });
 
   it('accepts a host name, in any case and with spaces around', () => {

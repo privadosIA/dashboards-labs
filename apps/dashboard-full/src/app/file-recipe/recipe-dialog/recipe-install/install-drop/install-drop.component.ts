@@ -2,19 +2,27 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { ImportInstallUnresolved } from '../../../../core/api.models';
 import { ApiService } from '../../../../core/api.service';
+import { FIXED_HOSTS } from '../../../../settings/import-hosts-card/import-hosts';
+import { isHttpAddress } from '../install-plan';
 
-/** What the person is told when the drop is refused: the server's words are only for what it explains better than we can. */
-export function explainDrop(e: unknown): { text: string; expired: boolean } {
+/**
+ * What the person is told when the drop is refused: the server's words are only for what it explains better than we can. A file sent by name (the recipe recorded no hash) has no hash to be
+ * wrong about: its `422` says what is wrong with the file, and the server's reason is shown.
+ */
+export function explainDrop(e: unknown, byName = false): { text: string; expired: boolean } {
   const error = e as HttpErrorResponse;
   switch (error.status) {
     case 404:
       return { text: $localize`:@@recipe.drop.expired:This plan has expired: open the file again.`, expired: true };
     case 422:
+      if (byName) return { text: error.error?.error?.message ?? $localize`:@@recipe.drop.notWhole:That is not a whole .safetensors or .gguf file, or not the one this plan is waiting for.`, expired: false };
       return { text: $localize`:@@recipe.drop.wrong:That is not the model the file was made with: its hash is not the one the recipe recorded.`, expired: false };
     case 409:
       return { text: error.error?.error?.message ?? $localize`:@@recipe.drop.conflict:This file is not waiting for anything.`, expired: false };
@@ -28,13 +36,14 @@ export function explainDrop(e: unknown): { text: string; expired: boolean } {
 }
 
 /**
- * What the plan could not resolve. A model nobody can download (`drop`) has a zone to drop or choose the file the recipe recorded; the server checks its hash.
+ * What the plan could not resolve. A model nobody can download (`drop`) has a field for the address it can be downloaded from (the plan is made again with it, by the parent) and a zone to drop or
+ * choose the file the recipe recorded; the server checks its hash, or, when the recipe recorded none, that it is a whole model file (the file then goes by name).
  * What is refused (`none`) is only listed with its reason. The zone takes the drop itself, so the window does not open the file as a recipe.
  */
 @Component({
   selector: 'app-install-drop',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
   templateUrl: './install-drop.component.html',
   styleUrl: './install-drop.component.scss',
 })
@@ -48,6 +57,37 @@ export class InstallDropComponent {
   readonly given = output<void>();
   /** The server forgot the plan. */
   readonly expired = output<void>();
+  /** An address for the model of this file name, to make the plan again with. */
+  readonly addressed = output<{ file: string; url: string }>();
+  /** Why the server did not take the address of a file name (`skipped`), or an error of the call. */
+  readonly problems = input<Record<string, string>>({});
+  /** The plan is being made again. */
+  readonly planning = input(false);
+
+  /** The hosts the server always follows; the ones the person added in Settings are named in words. */
+  protected readonly hosts = FIXED_HOSTS.join(', ');
+  protected readonly drafts = signal<Record<string, string>>({});
+  /** The address typed is not http(s): told here, nothing is sent. */
+  protected readonly notAddress = signal<ReadonlySet<string>>(new Set());
+
+  protected typed(file: string, event: Event): void {
+    this.drafts.update((d) => ({ ...d, [file]: (event.target as HTMLInputElement).value }));
+    this.notAddress.update((s) => {
+      const next = new Set(s);
+      next.delete(file);
+      return next;
+    });
+  }
+
+  protected useAddress(file: string): void {
+    const text = (this.drafts()[file] ?? '').trim();
+    if (!text) return;
+    if (!isHttpAddress(text)) {
+      this.notAddress.update((s) => new Set(s).add(file));
+      return;
+    }
+    this.addressed.emit({ file, url: text });
+  }
 
   /** The file being sent, with how much has gone up (0 to 100). */
   protected readonly sending = signal<{ file: string; percent: number } | null>(null);
@@ -83,7 +123,7 @@ export class InstallDropComponent {
     this.errors.update((m) => ({ ...m, [entry.file]: '' }));
     this.sending.set({ file: entry.file, percent: 0 });
     this.api
-      .dropImportFile(this.installId(), file)
+      .dropImportFile(this.installId(), file, entry.sha256 ? undefined : entry.file)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (event) => {
@@ -94,7 +134,7 @@ export class InstallDropComponent {
           }
         },
         error: (e: unknown) => {
-          const why = explainDrop(e);
+          const why = explainDrop(e, !entry.sha256);
           this.sending.set(null);
           this.errors.update((m) => ({ ...m, [entry.file]: why.text }));
           if (why.expired) this.expired.emit();

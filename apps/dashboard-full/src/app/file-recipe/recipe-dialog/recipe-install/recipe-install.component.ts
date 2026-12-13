@@ -34,6 +34,7 @@ export class RecipeInstallComponent {
   private readonly store = inject(ModelsStore);
 
   readonly installId = input.required<string>();
+  /** The plan the file gave; the one on screen is `current`, which is the plan made again once the person gave addresses. */
   readonly plan = input.required<ImportInstallPlan>();
   /** The person follows a link to another page: the dialog closes. */
   readonly leave = output<void>();
@@ -56,15 +57,24 @@ export class RecipeInstallComponent {
   /** Every download ended and not all of them well. */
   protected readonly someFailed = signal(false);
 
+  /** The plan made again by `POST /api/import/plan` with the addresses given; null while none was given. */
+  private readonly remade = signal<ImportInstallPlan | null>(null);
+  protected readonly current = computed(() => this.remade() ?? this.plan());
+  /** The addresses the person gave for the models the file only names, by file name, as typed: the ones the server took. Only shown; the server keeps them in the plan. */
+  protected readonly given = signal<Readonly<Record<string, string>>>({});
+  /** Why the server did not take an address (`skipped`), or what went wrong with the call, by file name. */
+  protected readonly problems = signal<Readonly<Record<string, string>>>({});
+  protected readonly planning = signal(false);
+
   protected readonly key = itemKey;
   /** The server could not read the licence: its terms have only the id as their name (or none at all). */
   protected unreadable(licence: ImportInstallLicence): boolean {
     return !licence.terms?.name || licence.terms.name === licence.id;
   }
-  protected readonly outside = computed<ImportInstallItem[]>(() => this.plan().install.filter(needsConfirm));
+  protected readonly outside = computed<ImportInstallItem[]>(() => this.current().install.filter(needsConfirm));
   protected readonly urls = urlsOf;
-  protected readonly installable = computed(() => canInstall(this.plan()));
-  protected readonly programs = computed(() => this.plan().install.filter((i) => i.kind === 'component').map((i) => i.name));
+  protected readonly installable = computed(() => canInstall(this.current()));
+  protected readonly programs = computed(() => this.current().install.filter((i) => i.kind === 'component').map((i) => i.name));
 
   constructor() {
     // another plan (the file was read again): what was decided and started belongs to the old one
@@ -72,6 +82,9 @@ export class RecipeInstallComponent {
       this.installId();
       this.accepted.set(new Set());
       this.confirmed.set(new Set());
+      this.remade.set(null);
+      this.given.set({});
+      this.problems.set({});
       this.started.set(null);
       this.installError.set(null);
       this.someFailed.set(false);
@@ -85,7 +98,7 @@ export class RecipeInstallComponent {
     this.installError.set(null);
     this.someFailed.set(false);
     try {
-      const answer = await firstValueFrom(this.api.installImport(installRequest(this.installId(), this.plan(), this.accepted(), this.confirmed())));
+      const answer = await firstValueFrom(this.api.installImport(installRequest(this.installId(), this.current(), this.accepted(), this.confirmed())));
       await this.store.refresh().catch(() => undefined);
       this.started.set(answer);
     } catch (e) {
@@ -94,6 +107,31 @@ export class RecipeInstallComponent {
       else this.installError.set(error.error?.error?.message ?? $localize`:@@recipe.install.failed:The install could not be started.`);
     } finally {
       this.installing.set(false);
+    }
+  }
+
+  /**
+   * The person gave an address for a model the file only names: the plan is made again with it. Only this address goes: the server keeps the plan made again under the same id, with the
+   * ones given before, and answers `400` for a name it no longer waits for. One it did not take stays unresolved, with its reason, and can be given again.
+   */
+  protected async giveAddress(file: string, url: string): Promise<void> {
+    this.planning.set(true);
+    this.problems.update((p) => Object.fromEntries(Object.entries(p).filter(([name]) => name !== file)));
+    try {
+      const answer = await firstValueFrom(this.api.planImport(this.installId(), { [file]: url }));
+      const skipped = Object.fromEntries(answer.skipped.map((s) => [s.item, s.reason]));
+      this.remade.set(answer.install);
+      if (!(file in skipped)) this.given.update((g) => ({ ...g, [file]: url }));
+      this.problems.update((p) => ({ ...p, ...skipped }));
+    } catch (e) {
+      const error = e as HttpErrorResponse;
+      if (error.status === 404) this.expired.set(true);
+      else {
+        const why = error.error?.error?.message ?? $localize`:@@recipe.address.failed:The plan could not be made again with that address.`;
+        this.problems.update((p) => ({ ...p, [file]: why }));
+      }
+    } finally {
+      this.planning.set(false);
     }
   }
 
@@ -111,7 +149,7 @@ export class RecipeInstallComponent {
     let entry = entryOfTerms(licence);
     if (!entry) {
       try {
-        entry = entryOfLicence((await firstValueFrom(this.api.getCatalog())).entries, this.plan(), licenceId) ?? null;
+        entry = entryOfLicence((await firstValueFrom(this.api.getCatalog())).entries, this.current(), licenceId) ?? null;
       } catch {
         this.failed.set($localize`:@@recipe.install.catalogFailed:The catalog could not be read, so the licence cannot be shown.`);
         return;
@@ -125,7 +163,7 @@ export class RecipeInstallComponent {
     if (agreed === licenceId) this.accepted.update((s) => new Set(s).add(licenceId));
   }
 
-  protected takeBack(licenceId: string): void {
+  protected takeBackLicence(licenceId: string): void {
     this.accepted.update((s) => {
       const next = new Set(s);
       next.delete(licenceId);

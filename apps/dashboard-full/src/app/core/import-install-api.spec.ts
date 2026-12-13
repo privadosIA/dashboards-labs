@@ -28,6 +28,36 @@ describe('ApiService: installing what an opened file needs', () => {
     req.flush({ downloads: [], skipped: [] }, { status: 202, statusText: 'Accepted' });
   });
 
+  it('makes the plan again with the addresses given, quietly, with no file and no query', () => {
+    let answer: unknown;
+    api.planImport('plan-1', { 'ltx.safetensors': 'https://huggingface.co/acme/ltx/blob/main/ltx.safetensors' }).subscribe((a) => (answer = a));
+    const req = http.expectOne('/api/import/plan');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ install_id: 'plan-1', urls: { 'ltx.safetensors': 'https://huggingface.co/acme/ltx/blob/main/ltx.safetensors' } });
+    expect(req.request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+    req.flush({ install: { install: [], disk_bytes: 0, fits: true }, install_id: 'plan-1', skipped: [{ item: 'x', reason: 'no' }] });
+    expect((answer as { skipped: unknown[] }).skipped).toHaveLength(1);
+  });
+
+  it('carries urls in the install only when it is given them', () => {
+    api.installImport({ install_id: 'plan-1', accept_licences: [], confirm_urls: ['https://huggingface.co/a/b/resolve/main/c'], urls: { c: 'https://huggingface.co/a/b/blob/main/c' } }).subscribe();
+    const req = http.expectOne('/api/import/install');
+    expect(req.request.body.urls).toEqual({ c: 'https://huggingface.co/a/b/blob/main/c' });
+    req.flush({ downloads: [], skipped: [] }, { status: 202, statusText: 'Accepted' });
+  });
+
+  it('gives the file name in the query when the file is dropped by name, and not otherwise', () => {
+    const file = new File([new Uint8Array(4)], 'x.safetensors');
+    api.dropImportFile('plan-1', file, 'ltx.safetensors').subscribe();
+    const named = http.expectOne((r) => r.url === '/api/import/drop');
+    expect(named.request.params.get('name')).toBe('ltx.safetensors');
+    named.flush({ name: 'ltx.safetensors', sha256: 'ab', unverified: true });
+    api.dropImportFile('plan-1', file).subscribe();
+    const plain = http.expectOne((r) => r.url === '/api/import/drop');
+    expect(plain.request.params.has('name')).toBe(false);
+    plain.flush({ name: 'a', sha256: 'b' });
+  });
+
   it('drops a file as an octet-stream body with the plan in the query, and answers the progress and the result', () => {
     const file = new File([new Uint8Array(4)], 'lora.safetensors');
     const events: unknown[] = [];

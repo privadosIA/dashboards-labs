@@ -13,7 +13,7 @@
 // (a model already on disk, as with MOCK_LICENCES=pending, is still `licence`).
 //   song      Veritmo, a song (MP3/WAV/FLAC/Ogg)        model3d   Veritmo, a GLB                  graphic   Veritmo, a graphic (a WebP picture)
 //   piece     a piece chopped from a song: `again` is refused, chop the song again
-//   install, installfull, installbad, installok   a picture whose answer carries a plan to get what it needs (see `import-install.mjs`)
+//   install, installfull, installbad, installok, named   a picture whose answer carries a plan to get what it needs (see `import-install.mjs`)
 // A ComfyUI workflow saved as `.json` is read by its content (see `workflowCase`): the API format (or `{"prompt": graph}`) answers like `comfyui`; the editor format (nodes and
 // links, subgraphs too) cannot be made again but, when it names models with an address (`properties.models`), answers `kind: workflow` with `refused`, `models` and the plan
 // to download them (see `workflowPlan` in `import-install.mjs`) and is 422 when it names none; any other JSON is 415, a graph over 4 MiB is 422.
@@ -158,6 +158,12 @@ function plan(kase, state) {
     case 'installbad':
     case 'installok':
       return { source: 'veritmo', kind: 'picture', recipe: RECIPE('picture', 'wan2.2_5b'), parameters: PARAMETERS, models: [{ ...PRESENT }, { file: 'wan2.2_5b.gguf', role: 'model', state: 'missing', catalog_id: 'wan5b', name: 'Wan 2.2 5B' }], differs: false };
+    case 'named':
+      // an API-format ComfyUI workflow: its models are named by file only, so the plan can only ask for an address or the file
+      return {
+        source: 'comfyui', kind: 'picture', parameters: PARAMETERS, differs: false,
+        models: [{ file: 'ltx-2.3-22b-distilled-fp8.safetensors', role: 'checkpoint', state: 'unknown' }, { file: 'ltx-2.3-22b-distilled-lora-384-1.1.safetensors', role: 'lora', state: 'unknown' }],
+      };
     case 'lowlevel':
       return { source: 'veritmo', kind: 'picture', parameters: PARAMETERS, models: [], differs: false, noRecipe: true };
     default:

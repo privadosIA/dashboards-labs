@@ -60,6 +60,7 @@ import {
   FileDropEvent,
   ImportInstallRequest,
   ImportInstallResponse,
+  ImportPlanResponse,
   MotionPresetOption,
   OwnSongRequest,
   OwnVideoRequest,
@@ -1077,11 +1078,19 @@ export class ApiService {
     return this.http.post<ImportInstallResponse>(`${this.base}/import/install`, body, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
   }
 
-  /** Gives the plan a model nobody can download: the file is the body. The caller explains a 422 (not the file the recipe recorded) and a 404. */
-  dropImportFile(installId: string, file: File): Observable<FileDropEvent> {
+  /** Makes the plan again with the addresses the person gives for the models the file only names (`urls`: file name to address). It downloads nothing. The caller explains a 400 and a 404. */
+  planImport(installId: string, urls: Record<string, string>): Observable<ImportPlanResponse> {
+    return this.http.post<ImportPlanResponse>(`${this.base}/import/plan`, { install_id: installId, urls }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /**
+   * Gives the plan a model nobody can download: the file is the body. `name` is the file name of the item when the recipe recorded no hash, so there is nothing to compare and the server
+   * checks that it is a whole model file. The caller explains a 422 (not the file the recipe recorded, or not a whole model file) and a 404.
+   */
+  dropImportFile(installId: string, file: File, name?: string): Observable<FileDropEvent> {
     return this.http
       .post<DropResponse>(`${this.base}/import/drop`, file, {
-        params: { install_id: installId },
+        params: name ? { install_id: installId, name } : { install_id: installId },
         headers: new HttpHeaders({ 'Content-Type': 'application/octet-stream' }),
         reportProgress: true,
         observe: 'events',

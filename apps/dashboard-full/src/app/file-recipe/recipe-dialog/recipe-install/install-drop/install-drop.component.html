@@ -10,6 +10,44 @@
       </div>
       <p class="entry__why" data-testid="install-unresolved-reason">{{ entry.reason }}</p>
       @if (entry.action === 'drop') {
+        <form class="address" novalidate (submit)="$event.preventDefault(); useAddress(entry.file)" [attr.data-testid]="'install-address-' + entry.file">
+          <mat-form-field class="address__field">
+            <mat-label i18n="@@recipe.address.label">Where is it?</mat-label>
+            <input
+              matInput
+              type="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://huggingface.co/…"
+              [value]="drafts()[entry.file] ?? ''"
+              (input)="typed(entry.file, $event)"
+              data-testid="install-address-input"
+            />
+          </mat-form-field>
+          <button mat-stroked-button type="submit" class="mo-compact" [disabled]="planning() || !(drafts()[entry.file] ?? '').trim()" data-testid="install-address-use">
+            <mat-icon>link</mat-icon>
+            <ng-container i18n="@@recipe.address.use">Use this address</ng-container>
+          </button>
+        </form>
+        <p class="entry__why" data-testid="install-address-hosts" i18n="@@recipe.address.hosts">
+          Veritmo follows an address on {{ hosts }} and on the hosts you added in Settings. You still read the licence and confirm the address before anything is downloaded.
+        </p>
+        @if (notAddress().has(entry.file)) {
+          <p class="entry__error" role="alert" data-testid="install-address-invalid">
+            <mat-icon aria-hidden="true">error</mat-icon>
+            <ng-container i18n="@@recipe.address.invalid">The address has to start with http:// or https://</ng-container>
+          </p>
+        } @else if (problems()[entry.file]; as why) {
+          <p class="entry__error" role="alert" data-testid="install-address-problem">
+            <mat-icon aria-hidden="true">error</mat-icon>
+            {{ why }}
+          </p>
+        }
+        @if (!entry.sha256) {
+          <p class="entry__why" data-testid="install-drop-nohash" i18n="@@recipe.drop.noHash">
+            The file recorded no hash for this model, so none can be compared: only a whole .safetensors or .gguf file is accepted, and it is not checked against anything else.
+          </p>
+        }
         <div
           class="zone"
           [class.zone--over]="over() === entry.file"

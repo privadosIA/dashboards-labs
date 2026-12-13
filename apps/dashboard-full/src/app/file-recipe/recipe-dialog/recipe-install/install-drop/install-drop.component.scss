@@ -58,3 +58,14 @@
   color: var(--lab-danger);
   font-size: var(--lab-fs-meta);
 }
+
+.address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--lab-space-3);
+}
+
+.address__field {
+  flex: 1 1 16rem;
+}

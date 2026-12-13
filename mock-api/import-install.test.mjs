@@ -131,6 +131,154 @@ test('the drop takes the file the plan waits for and no other', async () => {
   assert.ok(!after.install.unresolved.some((u) => u.action === 'drop'));
 });
 
+const CHECKPOINT = 'ltx-2.3-22b-distilled-fp8.safetensors';
+const LORA = 'ltx-2.3-22b-distilled-lora-384-1.1.safetensors';
+/** A whole safetensors with one tensor of 4 bytes. */
+const safetensors = (tensorBytes = 4) => {
+  const header = Buffer.from(JSON.stringify({ w: { dtype: 'F32', shape: [1], data_offsets: [0, 4] } }));
+  const length = Buffer.alloc(8);
+  length.writeBigUInt64LE(BigInt(header.length));
+  return Buffer.concat([length, header, Buffer.alloc(tensorBytes)]);
+};
+/** The calls of the plan, on a mock of their own: a plan that was installed or dropped stays installed for the mock that saw it. */
+const kit = (m) => {
+  const post = (path, init) => fetch(`${m.base}${path}`, init).then(async (r) => ({ status: r.status, body: await r.json() }));
+  const send = (path, data, type = 'application/octet-stream') => post(path, { method: 'POST', headers: { 'content-type': type }, body: data });
+  return {
+    json: m.json,
+    open: (head, marker = '') => send('/api/import/file', Buffer.concat([head, Buffer.from(marker ? `VERITMO-MOCK:${marker}` : '')])),
+    plan: (id, urls) => m.json('POST', '/api/import/plan', { install_id: id, urls }),
+    install: (body) => m.json('POST', '/api/import/install', body),
+    drop: (id, data) => send(`/api/import/drop?install_id=${id}`, data),
+    dropNamed: (id, name, data) => send(`/api/import/drop?install_id=${id}&name=${encodeURIComponent(name)}`, data),
+  };
+};
+const fresh = async (run) => {
+  const m = await startMock();
+  try {
+    await run(kit(m));
+  } finally {
+    await m.stop();
+  }
+};
+
+test('the named case lists two models that carry no address and no hash', () => fresh(async ({ open, plan, install, drop, dropNamed, json }) => {
+  const { body } = await open(PNG, 'named');
+  assert.equal(body.source, 'comfyui');
+  assert.deepEqual(body.install.install, []);
+  assert.deepEqual(body.install.unresolved.map((u) => [u.file, u.action, u.sha256]), [[CHECKPOINT, 'drop', undefined], [LORA, 'drop', undefined]]);
+}));
+
+test('an address for a model the file only names makes the plan again with it outside the catalog, and downloads nothing', () => fresh(async ({ open, plan, install, drop, dropNamed, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  const blob = `https://huggingface.co/Lightricks/LTX-2.3/blob/main/${CHECKPOINT}`;
+  const { status, body } = await plan(file.install_id, { [CHECKPOINT]: blob });
+  assert.equal(status, 200);
+  assert.equal(body.install_id, file.install_id);
+  assert.deepEqual(body.skipped, []);
+  const item = body.install.install.find((i) => i.name === CHECKPOINT);
+  assert.equal(item.outside, true);
+  assert.equal(item.host, 'huggingface.co');
+  assert.equal(item.files[0].url, `https://huggingface.co/Lightricks/LTX-2.3/resolve/main/${CHECKPOINT}`, 'a blob page is the file');
+  assert.equal(item.hash_from_host, true);
+  assert.equal(item.unverified, undefined);
+  assert.equal(item.licence, 'hf:Lightricks/LTX-2.3');
+  assert.ok(body.install.licences.some((l) => l.id === 'hf:Lightricks/LTX-2.3' && l.items.includes(CHECKPOINT) && l.terms.name));
+  assert.deepEqual(body.install.unresolved.map((u) => u.file), [LORA]);
+  assert.equal((await json('GET', '/api/downloads')).body.downloads.some((d) => d.name === CHECKPOINT), false);
+
+  // a second address is added to the first (the plan is kept under the same id); a host that is not a Hugging Face one has no hash to check against and no licence page to read
+  const both = await plan(file.install_id, { [LORA]: 'https://civitai.com/api/download/models/1' });
+  assert.equal(both.status, 200);
+  assert.deepEqual(both.body.skipped, []);
+  assert.deepEqual(both.body.install.install.map((i) => i.name), [CHECKPOINT, LORA]);
+  const lora = both.body.install.install[1];
+  assert.deepEqual([lora.host, lora.unverified, lora.hash_from_host, lora.licence], ['civitai.com', true, undefined, 'outside:civitai.com']);
+  assert.deepEqual(both.body.install.unresolved, []);
+  // a name that was already given an address is not waited for any more
+  assert.equal((await plan(file.install_id, { [CHECKPOINT]: blob })).status, 400);
+}));
+
+test('a host that is not allowed stays unresolved and is told in skipped; an added host, a subdomain and hf.co are allowed', () => fresh(async ({ open, plan, install, drop, dropNamed, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  const refused = await plan(file.install_id, { [LORA]: 'https://files.example.net/lora.safetensors' });
+  assert.equal(refused.status, 200);
+  assert.equal(refused.body.install.install.length, 0);
+  assert.deepEqual(refused.body.install.unresolved.map((u) => u.file), [CHECKPOINT, LORA]);
+  assert.equal(refused.body.skipped[0].item, LORA);
+  assert.match(refused.body.skipped[0].reason, /files\.example\.net/);
+
+  assert.equal((await json('PUT', '/api/settings', { import_hosts: ['example.net'] })).status, 200);
+  try {
+    const added = await plan(file.install_id, { [LORA]: 'https://files.example.net/lora.safetensors' });
+    assert.deepEqual(added.body.skipped, []);
+    assert.equal(added.body.install.install[0].licence, 'outside:files.example.net');
+    assert.equal(added.body.install.install[0].unverified, true);
+  } finally {
+    await json('PUT', '/api/settings', { import_hosts: [] });
+  }
+  const { body: another } = await open(PNG, 'named');
+  const sub = await plan(another.install_id, { [CHECKPOINT]: `https://cdn.huggingface.co/acme/x/resolve/main/${CHECKPOINT}`, [LORA]: `https://hf.co/acme/y/blob/main/${LORA}` });
+  assert.deepEqual(sub.body.skipped, []);
+  assert.equal(sub.body.install.install.find((i) => i.name === LORA).files[0].url, `https://hf.co/acme/y/resolve/main/${LORA}`);
+}));
+
+test('the plan refuses a name it does not wait for, an address that is not http(s), an unknown plan and a body with no plan', () => fresh(async ({ open, plan, install, drop, dropNamed, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  assert.equal((await plan(file.install_id, { 'other.safetensors': 'https://huggingface.co/a/b/resolve/main/o.safetensors' })).status, 400);
+  assert.equal((await plan(file.install_id, { [LORA]: 'ftp://huggingface.co/a/b/l.safetensors' })).status, 400);
+  assert.equal((await plan(file.install_id, { [LORA]: 'models/lora.safetensors' })).status, 400);
+  assert.equal((await plan(file.install_id, [LORA])).status, 400);
+  assert.equal((await plan('plan-999', {})).status, 404);
+  assert.equal((await json('POST', '/api/import/plan', {})).status, 400);
+  const { body: withHash } = await open(PNG, 'install');
+  assert.equal((await plan(withHash.install_id, { 'old-style.ckpt': 'https://huggingface.co/a/b/resolve/main/old-style.ckpt' })).status, 400, 'an entry that is refused (action none) cannot be given an address');
+}));
+
+test('the install takes the same addresses and follows one only when it is confirmed, typed or converted', () => fresh(async ({ open, plan, install, drop, dropNamed, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  const typed = `https://huggingface.co/Lightricks/LTX-2.3/blob/main/${CHECKPOINT}`;
+  const converted = `https://huggingface.co/Lightricks/LTX-2.3/resolve/main/${CHECKPOINT}`;
+  const none = await install({ install_id: file.install_id, urls: { [CHECKPOINT]: typed } });
+  assert.equal(none.status, 202);
+  assert.deepEqual(none.body.downloads, []);
+  assert.ok(none.body.skipped.some((s) => s.item === CHECKPOINT && /licence|confirmed/.test(s.reason)));
+
+  // the plan remembers the address (as the server does): the install needs no urls again, and giving a name that is already resolved is a 400
+  assert.equal((await install({ install_id: file.install_id, urls: { [CHECKPOINT]: typed } })).status, 400);
+  const ok = await install({ install_id: file.install_id, accept_licences: ['hf:Lightricks/LTX-2.3'], confirm_urls: [converted] });
+  assert.deepEqual(ok.body.downloads.map((d) => d.item), [CHECKPOINT]);
+  assert.equal((await install({ install_id: file.install_id, urls: { nope: 'https://huggingface.co/a/b' } })).status, 400);
+  const after = (await open(PNG, 'named')).body;
+  assert.deepEqual(after.install.unresolved.map((u) => u.file), [LORA], 'what was downloaded is no longer waited for');
+}));
+
+test('a file given by name is taken when it is a whole safetensors or gguf, and the answer says no hash was compared', () => fresh(async ({ open, plan, install, drop, dropNamed, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  const ok = await dropNamed(file.install_id, CHECKPOINT, safetensors());
+  assert.equal(ok.status, 200);
+  assert.deepEqual([ok.body.name, ok.body.unverified], [CHECKPOINT, true]);
+  assert.match(ok.body.sha256, /^[0-9a-f]{64}$/);
+  const after = (await open(PNG, 'named')).body;
+  assert.deepEqual(after.install.unresolved.map((u) => u.file), [LORA]);
+
+  const gguf = Buffer.concat([Buffer.from('GGUF'), Buffer.from([3, 0, 0, 0]), Buffer.alloc(16)]);
+  assert.equal((await dropNamed(after.install_id, LORA.replace('.safetensors', '.gguf'), gguf)).status, 422, 'the plan does not wait for that name');
+}));
+
+test('a file given by name is refused when it is cut, is not a model, has another name or the recipe recorded a hash', () => fresh(async ({ open, plan, install, drop, dropNamed, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  const whole = safetensors();
+  assert.equal((await dropNamed(file.install_id, CHECKPOINT, whole.subarray(0, whole.length - 2))).status, 422, 'cut: a tensor ends beyond the file');
+  assert.equal((await dropNamed(file.install_id, CHECKPOINT, Buffer.from('not a model at all'))).status, 422);
+  assert.equal((await dropNamed(file.install_id, 'other.safetensors', whole)).status, 422);
+  const { body: hashed } = await open(PNG, 'install');
+  const refused = await dropNamed(hashed.install_id, 'private-style.safetensors', whole);
+  assert.equal(refused.status, 422);
+  assert.match(refused.body.error.message, /without name/);
+  assert.equal((await drop(hashed.install_id, Buffer.from(DROP_CONTENT))).status, 200, 'without name nothing changes');
+}));
+
 test('a plan expires: with MOCK_INSTALL_TTL=1 it is gone at once', async () => {
   const short = await startMock({ env: { MOCK_INSTALL_TTL: '1' } });
   try {

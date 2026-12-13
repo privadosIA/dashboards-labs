@@ -4342,6 +4342,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/import/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Makes the plan of an opened file again with the addresses the person gives for the models it only names
+         * @description A ComfyUI workflow saved in API format names its models by file name only. Each file in `install.unresolved` with `action: drop` can be given an address in `urls`
+         *     (`{"<file name>": "<address>"}`); the plan is made again and those files come back in `install.install` as files outside the catalog: `outside`, `host`, `licence`
+         *     (`hf:<owner/repo>` for Hugging Face, `outside:<host>` otherwise) with its `licences` and terms, `token` when the model is gated, `unverified` unless the host publishes a hash
+         *     (`hash_from_host`, Hugging Face). The page of a Hugging Face file (`/blob/`) is turned into the address of the file (`/resolve/`). The name and the folder are the recipe's (a LoRA
+         *     goes to `models/loras`). A host that is not allowed (huggingface.co, hf.co, civitai.com, github.com and `import_hosts` of the settings) or a pickle format stays unresolved and is
+         *     listed in `skipped` with its reason. The same `install_id` goes on to `POST /api/import/install` and `POST /api/import/drop`. Nothing is downloaded.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        install_id: string;
+                        urls: {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description The plan made again. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            install: components["schemas"]["InstallPlan"];
+                            install_id: string;
+                            skipped: {
+                                item: string;
+                                reason: string;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/import/install": {
         parameters: {
             query?: never;
@@ -4371,6 +4434,10 @@ export interface paths {
                         install_id: string;
                         accept_licences?: string[];
                         confirm_urls?: string[];
+                        /** @description Addresses for files the plan could not resolve, by file name (see `POST /api/import/plan`). Each is also followed only when it is in `confirm_urls`; one that cannot be followed is in `skipped`. `400` for a name the plan is not waiting for or an address that is not http(s). */
+                        urls?: {
+                            [key: string]: string;
+                        };
                         client?: string;
                     };
                 };
@@ -4418,12 +4485,16 @@ export interface paths {
          * Gives the plan of an opened file a model it asked for
          * @description A model that is not in the catalog and has no address is listed in `install.unresolved` with `action: drop`. Any file whose SHA-256 is the one the recipe recorded is accepted
          *     under the name the recipe gave it (a LoRA goes to `models/loras`, the rest to `models/`). The file is the body or the `file` part of a form; one that matches nothing the plan is
-         *     waiting for is refused, so this puts nothing else in the models folder.
+         *     waiting for is refused, so this puts nothing else in the models folder. When the recipe recorded no hash, give `name` (the file name of the item): it is accepted only for
+         *     a name the plan waits for and only when it is a whole `.safetensors` (JSON header, every tensor inside the file) or `.gguf` (magic and version) file; there is no hash to compare,
+         *     so the answer carries `unverified: true`. A name whose hash the recipe did record is refused with `422`.
          */
         post: {
             parameters: {
                 query: {
                     install_id: string;
+                    /** @description The file name of an unresolved item that has no recorded hash. */
+                    name?: string;
                 };
                 header?: never;
                 path?: never;
@@ -4444,6 +4515,8 @@ export interface paths {
                         "application/json": {
                             name?: string;
                             sha256?: string;
+                            /** @description True when the file was given by name: no hash was compared. */
+                            unverified?: boolean;
                         };
                     };
                 };

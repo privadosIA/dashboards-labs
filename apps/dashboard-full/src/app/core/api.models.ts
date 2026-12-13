@@ -938,7 +938,7 @@ export interface SettingsResponse {
   model3d?: Model3dSettings;
   /** How much each file made from now on carries; an older server sends no block (it is `full`). */
   metadata?: MetadataSetting;
-  /** The hosts the person added that the models of an opened file may be downloaded from, besides huggingface.co, civitai.com and github.com. An older server sends none. */
+  /** The hosts the person added that the models of an opened file may be downloaded from, besides huggingface.co, hf.co, civitai.com and github.com. An older server sends none. */
   import_hosts?: string[];
 }
 
@@ -1070,7 +1070,16 @@ export interface ImportInstallRequest {
   install_id: string;
   accept_licences: string[];
   confirm_urls: string[];
+  /** The addresses the person gave for the models the file only names, by file name; absent when none was given. */
+  urls?: Record<string, string>;
   client?: string;
+}
+
+/** The answer of `POST /api/import/plan`: the plan made again (the same `install_id`) with the addresses given, and what the server did not accept. */
+export interface ImportPlanResponse {
+  install: ImportInstallPlan;
+  install_id: string;
+  skipped: { item: string; reason: string }[];
 }
 
 export interface ImportInstallResponse {
@@ -1082,6 +1091,8 @@ export interface ImportInstallResponse {
 export interface DropResponse {
   name?: string;
   sha256?: string;
+  /** The file was given by name: no hash was compared. */
+  unverified?: boolean;
 }
 
 /** What goes up while a file is dropped on the plan, and the answer. */

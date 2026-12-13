@@ -36,10 +36,11 @@ function mount(hosts: string[] | null = []) {
 describe('ImportHostsCardComponent', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('lists the three hosts that are always allowed and says there are none added', () => {
+  it('lists the four hosts that are always allowed and says there are none added', () => {
     const { q } = mount();
     expect(q('import-hosts-fixed')?.textContent).toContain('huggingface.co');
     expect(q('import-hosts-fixed')?.textContent).toContain('civitai.com');
+    expect(q('import-hosts-fixed')?.textContent).toContain('hf.co');
     expect(q('import-hosts-fixed')?.textContent).toContain('github.com');
     expect(q('import-hosts-none')).not.toBeNull();
   });

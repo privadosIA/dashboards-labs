@@ -1,5 +1,5 @@
 import { CatalogEntry, ImportInstallItem, ImportInstallPlan } from '../../../core/api.models';
-import { canInstall, entryOfLicence, entryOfTerms, installRequest, itemKey, needsConfirm, urlsOf, verdictView } from './install-plan';
+import { canInstall, entryOfLicence, entryOfTerms, installRequest, isHttpAddress, itemKey, needsConfirm, urlsOf, verdictView } from './install-plan';
 
 const model = (over: Partial<ImportInstallItem> = {}): ImportInstallItem => ({ kind: 'model', action: 'install', id: 'wan5b', name: 'Wan 2.2 5B', size: 100, ...over });
 const outside = model({ id: '', name: 'detail.safetensors', outside: true, host: 'models.example.org', files: [{ name: 'detail.safetensors', url: 'https://models.example.org/detail.safetensors' }] });
@@ -28,6 +28,19 @@ describe('the install plan', () => {
     const body = installRequest('p1', plan(), new Set(['h3-lic', 'not-in-the-plan']), new Set([itemKey(outside), itemKey(model())]));
     expect(body.accept_licences).toEqual(['h3-lic']);
     expect(body.confirm_urls).toEqual(['https://models.example.org/detail.safetensors']);
+  });
+
+  it('confirms the address of the plan (the file, not the page the person typed) and sends no urls: the server keeps the addresses given', () => {
+    const named = model({ id: '', name: 'ltx.safetensors', outside: true, host: 'huggingface.co', files: [{ name: 'ltx.safetensors', url: 'https://huggingface.co/acme/ltx/resolve/main/ltx.safetensors' }] });
+    const body = installRequest('p1', plan({ install: [named] }), new Set(), new Set([itemKey(named)]));
+    expect(body.confirm_urls).toEqual(['https://huggingface.co/acme/ltx/resolve/main/ltx.safetensors']);
+    expect('urls' in body).toBe(false);
+  });
+
+  it('tells an address the server can follow from what is not one', () => {
+    expect(isHttpAddress('https://huggingface.co/acme/ltx/blob/main/ltx.safetensors')).toBe(true);
+    expect(isHttpAddress('  http://nas.lan/models/ltx.safetensors ')).toBe(true);
+    for (const bad of ['', 'models/ltx.safetensors', 'huggingface.co/acme/ltx', 'ftp://nas.lan/ltx.safetensors', 'file:///home/me/ltx.safetensors', 'https://']) expect(isHttpAddress(bad)).toBe(false);
   });
 
   it('is installable when there is something to install and the disk is enough or unknown', () => {

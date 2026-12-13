@@ -13,7 +13,8 @@ export const needsConfirm = (item: ImportInstallItem): boolean => !!item.outside
 /** The Install button has something to do and the disk is enough. A plan with no `fits` (an older server) is not blocked. */
 export const canInstall = (plan: ImportInstallPlan): boolean => plan.install.length > 0 && plan.fits !== false;
 
-/** What goes to `POST /api/import/install`: only the licences the person ticked (and the plan asks for), and only the addresses of the items they confirmed. Nothing is pre-filled. */
+/** What goes to `POST /api/import/install`: only the licences the person ticked (and the plan asks for), and only the addresses of the items they confirmed, as the plan lists them (a Hugging Face
+ *  page the person typed is the file's address there). No `urls`: the server keeps the plan made again with the addresses given, under the same id. Nothing is pre-filled. */
 export function installRequest(installId: string, plan: ImportInstallPlan, accepted: ReadonlySet<string>, confirmed: ReadonlySet<string>): ImportInstallRequest {
   const asked = new Set((plan.licences ?? []).map((l) => l.id));
   return {
@@ -22,6 +23,16 @@ export function installRequest(installId: string, plan: ImportInstallPlan, accep
     confirm_urls: plan.install.filter((i) => confirmed.has(itemKey(i))).flatMap(urlsOf),
     client: APP_CLIENT,
   };
+}
+
+/** What the person typed is something the server can follow: an `http:` or `https:` address with a host. Anything else is told before sending; the rest (the host, the format) is the server's to judge. */
+export function isHttpAddress(text: string): boolean {
+  try {
+    const url = new URL(text.trim());
+    return (url.protocol === 'https:' || url.protocol === 'http:') && !!url.hostname;
+  } catch {
+    return false;
+  }
 }
 
 /** What the person reads of a licence of the plan: the terms the plan carries, put in the shape the licence dialog takes (named after what needs it). Null from a server that sends none. */

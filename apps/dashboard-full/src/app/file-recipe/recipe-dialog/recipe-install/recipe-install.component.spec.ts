@@ -7,7 +7,7 @@ import { TicketService } from '@lab/server-connection';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 
-import { DownloadRecord, ImportInstallPlan } from '../../../core/api.models';
+import { DownloadRecord, ImportInstallItem, ImportInstallPlan, ImportInstallUnresolved } from '../../../core/api.models';
 import { ModelsStore } from '../../../core/models.store';
 import { RecipeInstallComponent } from './recipe-install.component';
 
@@ -302,5 +302,144 @@ describe('RecipeInstallComponent: what the person decides', () => {
       m.fixture.detectChanges();
       expect(m.component['accepted']().size).toBe(0);
     });
+  });
+});
+
+
+describe('RecipeInstallComponent: an address for a model the file only names', () => {
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  const CHECKPOINT = 'ltx-2.3-22b-distilled-fp8.safetensors';
+  const LORA = 'ltx-2.3-22b-distilled-lora-384-1.1.safetensors';
+  const unresolved: ImportInstallUnresolved[] = [CHECKPOINT, LORA].map((file) => ({ file, role: file === LORA ? 'lora' : 'checkpoint', reason: 'the file records no address', action: 'drop' }));
+  const own: Partial<ImportInstallPlan> = { install: [], licences: [], tokens: [], unresolved, disk_bytes: 0 };
+  const blob = (file: string) => `https://huggingface.co/Lightricks/LTX-2.3/blob/main/${file}`;
+  const resolve = (file: string) => `https://huggingface.co/Lightricks/LTX-2.3/resolve/main/${file}`;
+  const outside = (file: string): ImportInstallItem => ({
+    kind: 'model', action: 'install', id: '', name: file, size: 600e6, outside: true, host: 'huggingface.co', hash_from_host: true, licence: 'hf:Lightricks/LTX-2.3', files: [{ name: file, url: resolve(file) }],
+  });
+  /** The plan the server answers when these files got an address. */
+  const answered = (files: string[], skipped: { item: string; reason: string }[] = []) => ({
+    install: {
+      install: files.map(outside),
+      licences: files.length ? [{ id: 'hf:Lightricks/LTX-2.3', items: files, terms: { id: 'hf:Lightricks/LTX-2.3', name: 'Other (custom terms)', commercial: 'unknown' } }] : [],
+      tokens: [],
+      unresolved: unresolved.filter((u) => !files.includes(u.file)),
+      disk_bytes: 600e6 * files.length,
+      free_bytes: 100e9,
+      fits: true,
+    },
+    install_id: 'plan-1',
+    skipped,
+  });
+  const ticks = async (m: ReturnType<typeof mount>) => {
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    m.fixture.detectChanges();
+  };
+  /** Types the address in the field of the model and presses its button, the way the person does. */
+  const give = async (m: ReturnType<typeof mount>, file: string, url: string) => {
+    const form = m.q(`install-address-${file}`) as HTMLElement;
+    const input = form.querySelector('input') as HTMLInputElement;
+    input.value = url;
+    input.dispatchEvent(new Event('input'));
+    m.fixture.detectChanges();
+    (form.querySelector('[data-testid="install-address-use"]') as HTMLButtonElement).click();
+    await Promise.resolve();
+  };
+
+  it('asks for the plan again with the address and shows the model outside the catalog, unconfirmed, with its licence', async () => {
+    const m = mount(own);
+    expect(m.q('install-outside')).toBeNull();
+    await give(m, CHECKPOINT, blob(CHECKPOINT));
+    const req = m.http.expectOne('/api/import/plan');
+    expect(req.request.body).toEqual({ install_id: 'plan-1', urls: { [CHECKPOINT]: blob(CHECKPOINT) } });
+    req.flush(answered([CHECKPOINT]));
+    await ticks(m);
+    expect(m.q(`install-outside-${CHECKPOINT}`)?.textContent).toContain('huggingface.co');
+    expect(m.q(`install-outside-${CHECKPOINT}`)?.textContent).toContain(resolve(CHECKPOINT));
+    expect(m.q('install-given')?.textContent).toContain(blob(CHECKPOINT));
+    expect(m.component['confirmed']().size).toBe(0);
+    expect(m.q('install-licence-hf:Lightricks/LTX-2.3')?.textContent).toContain(CHECKPOINT);
+    expect(m.q(`install-address-${CHECKPOINT}`)).toBeNull();
+    expect(m.q(`install-address-${LORA}`)).not.toBeNull();
+  });
+
+  it('sends only the new address with the next one: the server keeps the ones given before in the plan', async () => {
+    const m = mount(own);
+    await give(m, CHECKPOINT, blob(CHECKPOINT));
+    m.http.expectOne('/api/import/plan').flush(answered([CHECKPOINT]));
+    await ticks(m);
+    await give(m, LORA, blob(LORA));
+    const req = m.http.expectOne('/api/import/plan');
+    expect(req.request.body).toEqual({ install_id: 'plan-1', urls: { [LORA]: blob(LORA) } });
+    req.flush(answered([CHECKPOINT, LORA]));
+    await ticks(m);
+    expect(m.q('install-unresolved-block')).toBeNull();
+    expect(m.el.querySelectorAll('[data-testid="install-given"]')).toHaveLength(2);
+  });
+
+  it('keeps a model the server did not take unresolved, with its reason under it, and does not send that address again', async () => {
+    const m = mount(own);
+    await give(m, CHECKPOINT, 'https://files.example.net/ltx.safetensors');
+    m.http.expectOne('/api/import/plan').flush(answered([], [{ item: CHECKPOINT, reason: 'files.example.net is not a host files are downloaded from' }]));
+    await ticks(m);
+    expect(m.q(`install-unresolved-${CHECKPOINT}`)?.querySelector('[data-testid="install-address-problem"]')?.textContent).toContain('files.example.net');
+    expect(m.q('install-outside')).toBeNull();
+    await give(m, LORA, blob(LORA));
+    const req = m.http.expectOne('/api/import/plan');
+    expect(req.request.body.urls).toEqual({ [LORA]: blob(LORA) });
+    req.flush(answered([LORA]));
+    await ticks(m);
+    expect(m.q(`install-unresolved-${CHECKPOINT}`)?.querySelector('[data-testid="install-address-problem"]'), 'the reason stays until it is tried again').not.toBeNull();
+  });
+
+  it('says what a 400 says under the model, and that the plan expired on a 404 with the way to open the file again', async () => {
+    const m = mount(own);
+    await give(m, CHECKPOINT, blob(CHECKPOINT));
+    m.http.expectOne('/api/import/plan').flush({ error: { message: 'urls: the plan is not waiting for it' } }, { status: 400, statusText: 'x' });
+    await ticks(m);
+    expect(m.q(`install-unresolved-${CHECKPOINT}`)?.querySelector('[data-testid="install-address-problem"]')?.textContent).toContain('the plan is not waiting for it');
+    expect(m.q('install-outside')).toBeNull();
+    await give(m, CHECKPOINT, blob(CHECKPOINT));
+    m.http.expectOne('/api/import/plan').flush({}, { status: 404, statusText: 'x' });
+    await ticks(m);
+    expect(m.q('install-expired')).not.toBeNull();
+  });
+
+  it('installs with the address of the plan, not the page typed, in confirm_urls, and with no urls', async () => {
+    const m = mount(own);
+    await give(m, CHECKPOINT, blob(CHECKPOINT));
+    m.http.expectOne('/api/import/plan').flush(answered([CHECKPOINT]));
+    await ticks(m);
+    (m.q('install-confirm')?.querySelector('input') as HTMLInputElement).click();
+    m.fixture.detectChanges();
+    (m.q('install-go') as HTMLButtonElement).click();
+    await Promise.resolve();
+    const req = m.http.expectOne('/api/import/install');
+    expect(req.request.body).toEqual({ install_id: 'plan-1', accept_licences: [], confirm_urls: [resolve(CHECKPOINT)], client: 'dashboard-full' });
+    req.flush({ downloads: [], skipped: [] }, { status: 202, statusText: 'x' });
+    await ticks(m);
+  });
+
+  it('has no way to take an address back: the server cannot forget it', async () => {
+    const m = mount(own);
+    await give(m, CHECKPOINT, blob(CHECKPOINT));
+    m.http.expectOne('/api/import/plan').flush(answered([CHECKPOINT]));
+    await ticks(m);
+    expect(m.q('install-given')).not.toBeNull();
+    expect(m.q('install-given-takeback')).toBeNull();
+  });
+
+  it('forgets the addresses and the plan made again when the file is read again', async () => {
+    const m = mount(own);
+    await give(m, CHECKPOINT, blob(CHECKPOINT));
+    m.http.expectOne('/api/import/plan').flush(answered([CHECKPOINT]));
+    await ticks(m);
+    m.fixture.componentRef.setInput('installId', 'plan-2');
+    m.fixture.detectChanges();
+    await ticks(m);
+    expect(m.q('install-outside')).toBeNull();
+    expect(m.q(`install-address-${CHECKPOINT}`)).not.toBeNull();
+    expect(m.component['given']()).toEqual({});
   });
 });
