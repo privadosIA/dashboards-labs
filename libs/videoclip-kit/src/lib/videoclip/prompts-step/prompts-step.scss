@@ -34,3 +34,53 @@
   display: block;
   padding: var(--lab-space-2) var(--lab-space-3);
 }
+
+.writers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--lab-space-3);
+}
+
+.lbl {
+  display: grid;
+  gap: var(--lab-space-1);
+}
+
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--lab-control-h, 2.5rem);
+  padding: var(--lab-space-2);
+  border: 1px solid var(--lab-control-line, var(--lab-line));
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+  color: var(--lab-ink);
+  font: inherit;
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+// A piece ticked to be written again is marked as a whole: the accent line and a light tint of it over the whole card, not only the box.
+.piece {
+  &--selected {
+    border-color: var(--lab-accent);
+    background: color-mix(in srgb, var(--lab-accent) 9%, var(--lab-surface));
+  }
+}
+
+// The box is at the right end of the title row, after the text.
+.pick {
+  margin-left: auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--lab-accent);
+  cursor: pointer;
+}

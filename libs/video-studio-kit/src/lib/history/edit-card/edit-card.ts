@@ -5,9 +5,11 @@ import { LanguageService } from '../../core/language';
 import { textsFor } from '../../core/texts';
 import { VIDEO_TOOLS } from '../../edit-tools/registry';
 import type { VideoEdit } from '../../video-edit/model';
+import { SaveLinkDirective } from '@lab/server-connection';
 
 /** The body of the history card of a video edit: its tool, settings, progress or error, and what it made. */
 @Component({
+  imports: [SaveLinkDirective],
   selector: 'app-edit-card',
   templateUrl: './edit-card.html',
   styleUrl: './edit-card.scss',

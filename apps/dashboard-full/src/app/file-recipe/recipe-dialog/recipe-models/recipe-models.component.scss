@@ -1,11 +1,11 @@
-// The models a file names: one list with a hairline between rows. Each row says, from left to right, how it stands (an icon), what it is (the file, its role
+// The models a file names: cards, two to a row. Each one says, from left to right, how it stands (an icon), what it is (the file, its role
 // and its state, and under them what to do about it) and the one action that can be taken.
 .models {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--lab-space-2);
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--lab-line);
-  border-radius: var(--lab-radius-panel);
   list-style: none;
 }
 
@@ -13,12 +13,10 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
-  gap: var(--lab-space-3);
-  padding: var(--lab-space-3) var(--lab-space-4);
-
-  & + & {
-    border-top: 1px solid var(--lab-line);
-  }
+  gap: var(--lab-space-2) var(--lab-space-3);
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
 
   @media (max-width: 600px) {
     grid-template-columns: auto minmax(0, 1fr);
@@ -39,23 +37,6 @@
 .model__file {
   font-size: var(--lab-fs-body);
   overflow-wrap: anywhere;
-}
-
-.model__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--lab-space-2);
-  font-size: var(--lab-fs-meta);
-}
-
-// What the file is for: a label, not a sentence.
-.model__role {
-  padding: 0 var(--lab-space-2);
-  border: 1px solid var(--lab-line);
-  border-radius: var(--lab-radius);
-  background: var(--lab-surface-high);
-  color: var(--lab-ink-dim);
 }
 
 .model__state {

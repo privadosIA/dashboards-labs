@@ -66,8 +66,12 @@
   }
 
   @if (current().unresolved?.length) {
-    <div class="decide" data-testid="install-unresolved-block">
-      <h4 i18n="@@recipe.install.unresolved">What cannot be downloaded</h4>
+    <details class="decide mo-acc" open data-testid="install-unresolved-block">
+      <summary>
+        <mat-icon class="mo-acc__chevron" aria-hidden="true">chevron_right</mat-icon>
+        <h4 i18n="@@recipe.install.unresolved">What cannot be downloaded</h4>
+        <span class="mo-tag" data-testid="install-unresolved-count">{{ current().unresolved?.length }}</span>
+      </summary>
       <app-install-drop
         [installId]="installId()"
         [entries]="current().unresolved ?? []"
@@ -77,7 +81,7 @@
         (given)="reread.emit()"
         (expired)="expired.set(true)"
       />
-    </div>
+    </details>
   }
 
   @if (current().tokens?.length) {

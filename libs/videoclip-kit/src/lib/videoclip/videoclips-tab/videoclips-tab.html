@@ -7,6 +7,8 @@
     <button type="button" class="vc-btn vc-btn--small vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="clips-make" [disabled]="store.working() !== null" (click)="make()">{{ t.makeAnother }}</button>
   </header>
 
+  <lab-song-projects />
+
   @if (store.refusal(); as r) {
     @if (!r.id) {
       <p class="vc-card failure" role="alert" data-testid="clips-refusal">{{ r.text }}</p>

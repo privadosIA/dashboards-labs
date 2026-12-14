@@ -18,7 +18,6 @@
     <div class="vc-card vc-stack" data-testid="treatment-edit">
       <div class="vc-row">
         <h3 class="vc-title">{{ t.treatment.editTitle }}</h3>
-        <span class="vc-badge" [class.vc-badge--ok]="tr.approved" [class.vc-badge--warn]="!tr.approved" data-testid="treatment-state">{{ tr.approved ? t.treatment.approved : t.treatment.notApproved }}</span>
         @if (tr.by) {
           <span class="vc-note">{{ t.treatment.by(tr.by) }}</span>
         }
@@ -46,6 +45,7 @@
       <div class="vc-row">
         <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="treatment-save" [disabled]="!canSave()" (click)="save(false)">{{ t.treatment.save }}</button>
         <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="treatment-approve" [disabled]="!canSave()" (click)="save(true)">{{ t.treatment.saveApprove }}</button>
+        <span class="vc-badge" [class.vc-badge--ok]="tr.approved" [class.vc-badge--warn]="!tr.approved" data-testid="treatment-state">{{ tr.approved ? t.treatment.approved : t.treatment.notApproved }}</span>
       </div>
     </div>
   }

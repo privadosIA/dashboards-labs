@@ -1,0 +1,62 @@
+<section class="projects vc-stack" data-testid="song-projects">
+  <h3 class="vc-title">{{ t.title }}</h3>
+  <p class="vc-note">{{ t.intro }}</p>
+  @if (store.songProjectsRead() && projects().length === 0) {
+    <p class="vc-note" data-testid="song-projects-empty">{{ t.empty }}</p>
+  }
+  <ul class="list" appAutoAnimate>
+    @for (p of projects(); track p.id) {
+      <li class="row vc-card" data-testid="song-project" [attr.data-project]="p.id">
+        <div class="row__who">
+          <strong class="row__id">{{ p.id }}</strong>
+          <span class="row__tags">
+            <span class="vc-tag" data-testid="song-project-tag">{{ t.tag }}</span>
+            <span class="vc-tag" data-testid="song-project-scenes">{{ t.scenes(p.sceneCount) }}</span>
+            @if (p.client) {
+              <span class="vc-tag" data-testid="song-project-client">{{ p.client }}</span>
+            }
+          </span>
+        </div>
+        <div class="row__actions">
+          <button type="button" class="vc-btn vc-btn--icon transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="song-project-render" [matTooltip]="t.openRender" [attr.aria-label]="t.openRender" (click)="store.openInRender(p.id)">
+            <mat-icon aria-hidden="true">movie</mat-icon>
+          </button>
+          @if (link(p); as to) {
+            <a class="vc-btn vc-btn--icon transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="song-project-open" [matTooltip]="t.openProject" [attr.aria-label]="t.openProject" [routerLink]="to">
+              <mat-icon aria-hidden="true">open_in_new</mat-icon>
+            </a>
+          }
+          <button type="button" class="vc-btn vc-btn--icon transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="song-project-delete" [matTooltip]="t.delete" [attr.aria-label]="t.delete" [disabled]="!idle()" [labConfirmDelete]="deleteRequest(p)" (confirmed)="store.deleteSongProject(p.id)">
+            <mat-icon aria-hidden="true">delete</mat-icon>
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+
+  <details class="vc-card vc-acc" data-testid="song-projects-link">
+    <summary>{{ t.linkTitle }}</summary>
+    <div class="vc-stack link">
+      <p class="vc-note">{{ t.linkNote }}</p>
+      @if (candidates().length === 0) {
+        <p class="vc-note" data-testid="song-projects-link-none">{{ t.linkNone }}</p>
+      } @else {
+        <div class="vc-row">
+          <label class="lbl">
+            <span class="vc-note">{{ t.linkChoose }}</span>
+            <select class="field" data-testid="song-projects-candidate" [disabled]="!idle()" (change)="chosen.set($any($event.target).value)">
+              <option value="" [selected]="chosen() === ''"></option>
+              @for (c of candidates(); track c.id) {
+                <option [value]="c.id" [selected]="chosen() === c.id">{{ c.id }} · {{ t.scenes(c.sceneCount) }}</option>
+              }
+            </select>
+          </label>
+          <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="song-projects-link-go" [disabled]="!idle() || chosen() === ''" (click)="linkChosen()">
+            <mat-icon aria-hidden="true">link</mat-icon>
+            {{ t.linkButton }}
+          </button>
+        </div>
+      }
+    </div>
+  </details>
+</section>

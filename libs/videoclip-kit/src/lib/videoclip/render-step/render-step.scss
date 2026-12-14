@@ -25,3 +25,61 @@
   color: var(--lab-danger);
   white-space: pre-line;
 }
+
+.gpus {
+  display: grid;
+  gap: var(--lab-space-1);
+}
+
+.lbl {
+  display: grid;
+  gap: var(--lab-space-1);
+}
+
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--lab-control-h, 2.5rem);
+  padding: var(--lab-space-2);
+  border: 1px solid var(--lab-control-line, var(--lab-line));
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+  color: var(--lab-ink);
+  font: inherit;
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.lyrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--lab-space-3);
+  margin-top: var(--lab-space-3);
+}
+
+// The three things to do, in order, and what the project has now (the one line a person reads first).
+.steps {
+  display: grid;
+  gap: var(--lab-space-1);
+  margin: 0;
+  padding-inline-start: var(--lab-space-5);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.now {
+  margin: 0;
+  font-weight: var(--lab-fw-control);
+}
+
+.advanced {
+  margin-top: var(--lab-space-3);
+}

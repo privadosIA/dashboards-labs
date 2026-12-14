@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
 import { AutoAnimateDirective } from '@lab/motion-ui';
 
 import { LanguageService } from '../../core/language';
@@ -18,7 +20,7 @@ export function pictureProblem(file: { type: string; size: number }): 'notAPictu
 /** The third step: a picture for each character, drawn or the person's own, and the approval of all of them. */
 @Component({
   selector: 'lab-cast-step',
-  imports: [AutoAnimateDirective],
+  imports: [AutoAnimateDirective, MatIconModule, MatTooltip],
   templateUrl: './cast-step.html',
   styleUrl: './cast-step.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,6 +84,24 @@ export class CastStep {
 
   protected drawing(name: string): boolean {
     return this.store.busy() === `draw:${name}`;
+  }
+
+  /** Saves the picture of a member as a file: its name is the song's and the member's, and its extension the one of the picture (the person's own may be a JPEG or a WebP). */
+  protected async download(name: string): Promise<void> {
+    const src = this.picture(name);
+    if (!src) return;
+    let extension = 'png';
+    try {
+      const type = (await (await fetch(src)).blob()).type;
+      extension = type === 'image/jpeg' ? 'jpg' : type === 'image/webp' ? 'webp' : 'png';
+    } catch {
+      // The type could not be read: the name keeps the usual one.
+    }
+    const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const link = document.createElement('a');
+    link.href = src;
+    link.download = `${[this.store.song()?.track, name].filter(Boolean).map((p) => slug(p as string)).join('-')}.${extension}`;
+    link.click();
   }
 
   protected picture(name: string): string {

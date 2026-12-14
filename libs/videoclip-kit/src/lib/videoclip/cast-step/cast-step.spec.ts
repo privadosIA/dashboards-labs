@@ -68,9 +68,37 @@ describe('CastStep', () => {
     const first = (q(el, 'cast-picture') as HTMLImageElement).src;
     expect(first).toContain('Evan');
     expect(q(el, 'cast-source')?.textContent).toContain('Drawn by the server');
+    // What drew it is a rounded frame under the description, with all its text (no fold inside a card).
+    const drawn = q(el, 'cast-drawn') as HTMLElement;
+    expect(drawn.classList.contains('vc-tag')).toBe(true);
+    expect(drawn.closest('details')).toBeNull();
     (all(el, 'cast-draw')[0]).click();
     await settle(fixture);
     expect((q(el, 'cast-picture') as HTMLImageElement).src).not.toBe(first);
+  });
+
+  it('lets the picture of a member be downloaded as a file named after the song and the member, with the extension of the picture', async () => {
+    const { el, fixture } = await open(withTreatment);
+    expect(q(el, 'cast-download')).toBeNull();
+    (all(el, 'cast-draw')[0]).click();
+    await settle(fixture);
+    const real = globalThis.fetch;
+    globalThis.fetch = (() => Promise.resolve({ blob: () => Promise.resolve(new Blob(['x'], { type: 'image/webp' })) })) as unknown as typeof fetch;
+    const made: HTMLAnchorElement[] = [];
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      made.push(this);
+    };
+    try {
+      q(el, 'cast-download')?.click();
+      await new Promise((ok) => setTimeout(ok, 20));
+    } finally {
+      globalThis.fetch = real;
+      HTMLAnchorElement.prototype.click = click;
+    }
+    expect(made.length).toBe(1);
+    expect(made[0].download).toBe('t-evan.webp');
+    expect(made[0].href).toBe((q(el, 'cast-picture') as HTMLImageElement).src);
   });
 
   it('uses the persons own picture, and refuses a file that is not a picture before sending anything', async () => {

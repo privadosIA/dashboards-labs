@@ -9,6 +9,11 @@
   gap: var(--lab-space-3);
 }
 
+// A block that folds keeps the gap between its title and what it holds.
+details.recipe__block[open] > summary {
+  margin-bottom: var(--lab-space-3);
+}
+
 // A child that draws nothing (the notes of a clean file) would still take its place in the grid and double the gap around it.
 .recipe > :empty {
   display: none;

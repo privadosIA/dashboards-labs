@@ -5,12 +5,10 @@
       <mat-icon class="model__icon" aria-hidden="true">{{ view(m.state).icon }}</mat-icon>
       <div class="model__body">
         <span class="model__file mo-data">{{ m.file }}</span>
-        <div class="model__meta">
-          @if (m.role) {
-            <span class="model__role">{{ m.role }}</span>
-          }
-          <span class="model__state" data-testid="model-state">{{ view(m.state).text }}</span>
-        </div>
+        @if (m.role) {
+          <span class="mo-tag" data-testid="model-role">{{ m.role }}</span>
+        }
+        <span class="model__state" data-testid="model-state">{{ view(m.state).text }}</span>
         @if (below) {
           <p class="model__note" data-testid="model-below" i18n="@@recipe.models.below">Its licence and its address are decided under “What it needs”.</p>
         } @else {

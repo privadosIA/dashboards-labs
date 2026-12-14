@@ -11,7 +11,7 @@ import { MusicIssue, MusicManifestEntry } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { openConfirm } from '../../shared/confirm/open-confirm';
 import { AudioPlayerComponent } from '../../shared/audio-player/audio-player.component';
-import { SaveLinkDirective } from '../../shared/save-link/save-link.directive';
+import { SaveLinkDirective } from '@lab/server-connection';
 import { EXTEND_MAX_SECONDS, EXTEND_MIN_SECONDS, EXTEND_OVERLAP_SECONDS, MusicStore } from '../music.store';
 import { STEMS, clock, showsLyricsDiffer, taskLabel } from '../music-options';
 import { RepaintDialogComponent, RepaintDialogData } from '../wave/repaint-dialog.component';

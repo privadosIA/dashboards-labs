@@ -2,7 +2,7 @@
     <video controls playsinline preload="auto" [src]="source()"></video>
   </div>
   <div class="actions">
-    <a [href]="download()" download>{{ t.history.download }}</a>
+    <a appSaveLink [href]="download()" download>{{ t.history.download }}</a>
     <button type="button" (click)="close('remove')">{{ t.history.remove }}</button>
     <button type="button" class="close" (click)="close()">{{ t.viewer.close }}</button>
   </div>

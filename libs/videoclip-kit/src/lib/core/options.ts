@@ -10,6 +10,10 @@ export interface VideoclipOptions {
   memory?: boolean;
   /** The router commands of a music-motion piece (`id => ['/pieces', id]`): after **Use these clips** a link leads back to that piece. Without it there is none. */
   pieceLink?: (pieceId: string) => readonly string[];
+  /** The router commands of a project (`id => ['/projects', id, 'editor']`): the list of the projects made from a song links to each. Without it there is no link. */
+  projectLink?: (projectId: string) => readonly string[];
+  /** The router commands of a run (`id => ['/runs', id]`): pressing **Run** leads to it, and a link to it stays while it goes. Without it the run is followed in the step. */
+  runLink?: (runId: string) => readonly string[];
   /** Where the dashboard downloads models (a router path, `/models`): a missing editing model then offers a link there. */
   modelsLink?: string;
 }

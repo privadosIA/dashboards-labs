@@ -2,7 +2,7 @@ import { dump, load } from 'js-yaml';
 import { Observable, defer, interval, map, of, take, takeWhile, throwError } from 'rxjs';
 
 import type { SongRef } from '../song/song-ref';
-import type { SongVideoclip, VideoclipCounts, VideoclipsPage, VideoclipsQuery, CacheFreed, CacheFreedAll, CastMember, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, HearOptions, HeardWords, PieceAudio, Clip, Direction, DrawOptions, Estimate, PiecePrompts, PlannedPiece, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, Scene, Shot, SongPiece, Treatment } from './model';
+import type { SongVideoclip, WriterOption, AnimationEngine, Gpu, SongProject, LyricsResult, LyricsFrom, PieceLyrics, VideoclipCounts, VideoclipsPage, VideoclipsQuery, CacheFreed, CacheFreedAll, CastMember, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, HearOptions, HeardWords, PieceAudio, Clip, Direction, DrawOptions, Estimate, ImageModel, PiecePrompts, PlannedPiece, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, Scene, Shot, SongPiece, Treatment } from './model';
 import { applyChopEdit } from './chop-edit';
 import { applyLineEdit } from './chop-lines';
 import { VideoclipFailed, type PromptsEdit, type TreatmentEdit, type VideoclipPort, type Writer } from './port';
@@ -57,11 +57,19 @@ const IN_MEMORY_MODELS: CastModel[] = [
   { id: 'qwen-image-edit-q4', name: 'Qwen-Image-Edit Q4', available: false, reason: 'the model is not installed', noAdult: false },
 ];
 
+/** The installed models that draw, as a dry run says them: the first fits and is the default, the second does not fit the card. */
+const IMAGE_MODELS: readonly ImageModel[] = [
+  { id: 'krea-2-turbo', name: 'Krea 2 turbo', description: 'A fast model that draws in few steps.', current: false, isDefault: true, fits: true, steps: 8, secondsPerPicture: 7, measured: true, vramMb: 7400, minRamGb: 16, license: 'Apache-2.0', commercial: 'yes' },
+  { id: 'flux-dev-q8', name: 'FLUX.1 dev Q8', current: false, isDefault: false, fits: false, reason: 'needs 14 GB of video memory and the card has 8', steps: 28, secondsPerPicture: 41, measured: false, vramMb: 14000, license: 'FLUX.1 dev', commercial: 'conditions', commercialNote: 'The licence of FLUX.1 dev limits commercial use.' },
+];
+
 export class InMemoryVideoclip implements VideoclipPort {
   private readonly states = new Map<string, State>();
   private cache = new Map<string, number>();
   private readonly projects = new Map<string, string>();
   private readonly rendered = new Set<string>();
+  /** The song each project was made from. */
+  private readonly madeFrom = new Map<string, SongRef>();
   private runs = 0;
   private readonly runProject = new Map<string, string>();
 
@@ -256,6 +264,22 @@ export class InMemoryVideoclip implements VideoclipPort {
     return of(IN_MEMORY_MODELS);
   }
 
+  animationEngines(): Observable<readonly AnimationEngine[]> {
+    return of<readonly AnimationEngine[]>([
+      { id: 'ltx-2.3', name: 'LTX 2.3', available: true, clipSeconds: 4.1, secondsFrom: 202, secondsTo: 202, audio: true, completed: true },
+      { id: 'minimax-h3', name: 'MiniMax H3', available: true, clipSeconds: 4.7, secondsFrom: 131, secondsTo: 347, audio: true, completed: true },
+      { id: 'wan', name: 'Wan', available: true, clipSeconds: 6.1, secondsFrom: 69, secondsTo: 2427, audio: false, completed: false },
+    ]);
+  }
+
+  writers(): Observable<readonly WriterOption[]> {
+    return of<readonly WriterOption[]>([
+      { provider: 'ollama', name: 'Ollama', model: 'qwen3:8b', remote: false, consented: false, sizeBytes: 5_200_000_000, fits: true, isDefault: true },
+      { provider: 'ollama', name: 'Ollama', model: 'qwen3:32b', remote: false, consented: false, sizeBytes: 20_000_000_000, fits: false, slowOnCpu: true, isDefault: false },
+      { provider: 'openai-compat', name: 'OpenAI', model: 'gpt-large', remote: true, consented: false, isDefault: false },
+    ]);
+  }
+
   uploadReference(song: SongRef, member: string, file: Blob): Observable<Direction> {
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return refused('the picture must be a png, jpeg or webp');
     if (file.size > 10 * 1024 * 1024) return throwError(() => new VideoclipFailed('tooBig', 413, 'the picture is over 10 MB'));
@@ -324,6 +348,24 @@ export class InMemoryVideoclip implements VideoclipPort {
     });
   }
 
+  writePromptsOf(song: SongRef, pieces: readonly number[], _writer: Writer): Observable<Direction> {
+    return defer(() => {
+      const s = this.need(song);
+      const t = s.treatment;
+      if (!t?.approved) return refused('the treatment is not approved yet: approve it before the prompts are written');
+      const chop = s.chop as Chop;
+      const bad = pieces.find((n) => !chop.pieces.some((p) => p.n === n));
+      if (bad !== undefined) return refused(`piece ${bad} is not a piece of the chop (it has ${chop.pieces.length})`);
+      s.prompts = chop.pieces.map((p, i) => {
+        const before = s.prompts[i];
+        if (before && !pieces.includes(p.n)) return before;
+        const m = t.cast[i % 3 === 0 ? 0 : 1] ?? t.cast[0];
+        return { ...(before ?? {}), n: p.n, imagePrompt: `${m.name} runs through a neon-lit street again, piece ${p.n}. Style: ${t.look.palette}.`, videoPrompt: `${m.name} moves through the rain, the camera follows in a slow tracking shot.`, camera: before?.camera ?? 'slow tracking shot', cast: before?.cast ?? [m.name], singerOnCamera: before?.singerOnCamera ?? false, continuityNote: before?.continuityNote ?? '', by: 'director' };
+      });
+      return of(this.direction(s));
+    });
+  }
+
   rewritePrompts(song: SongRef, piece: number, instruction: string, _writer: Writer): Observable<Direction> {
     return defer(() => {
       const s = this.need(song);
@@ -385,12 +427,19 @@ export class InMemoryVideoclip implements VideoclipPort {
           }
         });
       }
-      const plan: ProjectPlan = { ...(dryRun || !choices.id ? {} : { id: choices.id }), yaml: choices.yaml, pieces, warnings: [...restarts, ...(continuity === 'continuous' && engine === 'ideogram' ? ['the chained frames are not refreshed: only Kontext and Qwen-Image-Edit refresh them with the reference'] : []), ...(s.prompts.length ? [] : ['the treatment is not approved: the pieces were made from the fallback'])], shots };
+      if (choices.imageModel) {
+        const wanted = IMAGE_MODELS.find((m) => m.id === choices.imageModel);
+        if (!wanted) return refused(`image_model "${choices.imageModel}" is not in the catalog of installed models that draw`);
+        if (!wanted.fits) return refused(`image_model "${wanted.id}" does not fit this machine: ${wanted.reason ?? ''}`);
+      }
+      const imageModels = IMAGE_MODELS.map((m) => ({ ...m, current: choices.imageModel ? m.id === choices.imageModel : m.isDefault }));
+      const plan: ProjectPlan = { ...(dryRun || !choices.id ? {} : { id: choices.id }), imageModels, yaml: choices.yaml, pieces, warnings: [...restarts, ...(continuity === 'continuous' && engine === 'ideogram' ? ['the chained frames are not refreshed: only Kontext and Qwen-Image-Edit refresh them with the reference'] : []), ...(s.prompts.length ? [] : ['the treatment is not approved: the pieces were made from the fallback'])], shots };
       if (!dryRun) {
         const id = choices.id ?? 'project';
         this.cache.set(id, 480_000_000);
         const retouch = continuity !== 'look' && engine === 'ideogram' ? { defaults: { retouch: { model_set: { ideogram: true, edit: true } } } } : {};
         this.projects.set(id, dump({ project: id, ...retouch, scenes: this.scenesOf(plan, continuity) }));
+        this.madeFrom.set(id, song);
       }
       return of(plan);
     });
@@ -494,7 +543,18 @@ export class InMemoryVideoclip implements VideoclipPort {
     });
   }
 
-  startRun(project: string): Observable<string> {
+  gpus(): Observable<readonly Gpu[]> {
+    return of<readonly Gpu[]>([
+      { index: 0, name: 'NVIDIA GeForce RTX 4070', totalVramMb: 12282, freeVramMb: 11640, speedFactor: 1.34 },
+      { index: 1, name: 'NVIDIA GeForce RTX 5060 Ti', totalVramMb: 16311, freeVramMb: 15898, speedFactor: 0.96 },
+    ]);
+  }
+
+  freeAssistantMemory(): Observable<readonly string[]> {
+    return of<readonly string[]>(['qwen3:8b']);
+  }
+
+  startRun(project: string, _gpu?: string): Observable<string> {
     return defer(() => {
       const missing = this.known(project);
       if (missing) return missing;
@@ -589,6 +649,62 @@ export class InMemoryVideoclip implements VideoclipPort {
         const at = list.findIndex((p) => p.id === id);
         if (at >= 0) list.splice(at, 1);
       }
+      return of(undefined);
+    });
+  }
+
+  deleteChop(song: SongRef): Observable<void> {
+    return defer(() => {
+      this.states.delete(`${song.project}/${song.track}/${song.variant}`);
+      return of(undefined);
+    });
+  }
+
+  projectsOfSong(song: SongRef): Observable<readonly SongProject[]> {
+    return defer(() =>
+      of(
+        [...this.madeFrom]
+          .filter(([id, from]) => this.projects.has(id) && from.project === song.project && from.track === song.track && from.variant === song.variant)
+          .map(([id]): SongProject => ({ id, name: id, sceneCount: ((load(this.projects.get(id) as string) as { scenes?: unknown[] } | null)?.scenes ?? []).length, client: 'dashboard-full' })),
+      ),
+    );
+  }
+
+  candidateProjects(): Observable<readonly SongProject[]> {
+    return defer(() => of([...this.projects.keys()].filter((id) => !this.madeFrom.has(id)).map((id): SongProject => ({ id, name: id, sceneCount: 0 }))));
+  }
+
+  linkProject(project: string, song: SongRef): Observable<void> {
+    return defer(() => {
+      const missing = this.known(project);
+      if (missing) return missing;
+      this.madeFrom.set(project, song);
+      return of(undefined);
+    });
+  }
+
+  setLyrics(project: string, lyrics: PieceLyrics, pieces: Readonly<Record<number, PieceLyrics>> = {}, from: LyricsFrom = 'chop'): Observable<LyricsResult> {
+    return defer(() => {
+      const missing = this.known(project);
+      if (missing) return missing;
+      const song = this.madeFrom.get(project);
+      if (!song) return refused(`the project ${project} does not come from a chop: it has no song_source`);
+      // From the chop the song must have it; from the project the pieces are the project's own (here, the chop that made it) and the words heard.
+      const chop = this.state(song).chop;
+      if (!chop && from === 'chop') return refused('the chop of the song is not there any more (send `project`)');
+      if (!chop) return of<LyricsResult>({ lyricsFile: lyrics !== 'none', pieces: [{ n: 1, lyrics }], warnings: [] });
+      const bad = Object.keys(pieces).map(Number).find((n) => !chop.pieces.some((p) => p.n === n));
+      if (bad !== undefined) return refused(`the chop has no piece ${bad}`);
+      const shown = chop.pieces.map((p) => ({ n: p.n, lyrics: pieces[p.n] ?? (p.outro ? 'none' : lyrics) }));
+      return of<LyricsResult>({ lyricsFile: shown.some((p) => p.lyrics !== 'none'), pieces: shown, warnings: [] });
+    });
+  }
+
+  deleteProject(id: string): Observable<void> {
+    return defer(() => {
+      this.madeFrom.delete(id);
+      this.projects.delete(id);
+      this.rendered.delete(id);
       return of(undefined);
     });
   }

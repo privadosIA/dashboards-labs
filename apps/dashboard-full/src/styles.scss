@@ -290,6 +290,51 @@ a:not([class*='mat-mdc']):not([mat-list-item]):not([mat-button]):not(.lab-plain-
   font-variant-numeric: tabular-nums;
 }
 
+// A block of a window that folds (a native <details>): an arrow before its title says it can be opened and turns down when it is; if it holds a count, it follows the title.
+.mo-acc > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--lab-space-2);
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus);
+    outline-offset: 2px;
+  }
+
+  h3,
+  h4 {
+    margin: 0;
+  }
+}
+
+.mo-acc__chevron {
+  color: var(--lab-ink-dim);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mo-acc[open] > summary .mo-acc__chevron {
+  transform: rotate(90deg);
+}
+
+// What a thing is (a checkpoint, a lora…): a label in a rounded frame like the cards, under the text it describes.
+.mo-tag {
+  display: inline-block;
+  justify-self: start;
+  max-width: 100%;
+  padding: var(--lab-space-1) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
 // Material Symbols (self-hosted via @fontsource); MatIconRegistry's
 // default font-set class is pointed here in the app config.
 .material-symbols-outlined {

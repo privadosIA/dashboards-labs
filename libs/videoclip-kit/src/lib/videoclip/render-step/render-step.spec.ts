@@ -3,7 +3,7 @@ import { answerConfirm, confirmIsOpen } from '@lab/confirm-ui/testing';
 import { provideRouter } from '@angular/router';
 import { BusyService } from '@lab/busy-ui';
 import { provideLabForms } from '@lab/forms-kit';
-import { firstValueFrom, of, throwError } from 'rxjs';
+import { firstValueFrom, map, of, throwError } from 'rxjs';
 
 import { InMemoryVideoclip } from '../../port/in-memory.adapter';
 import { VideoclipFailed } from '../../port/port';
@@ -45,11 +45,11 @@ async function prepare(port: InMemoryVideoclip) {
   await firstValueFrom(port.project(SONG, { id: 'my-clip', yaml: 'x', continuity: 'cast' }, false));
 }
 
-async function open(tweak: (port: InMemoryVideoclip) => void = () => undefined, pieceLink = false) {
+async function open(tweak: (port: InMemoryVideoclip) => void = () => undefined, pieceLink = false, runLink = false, keepClosed = false) {
   const port = new InMemoryVideoclip();
   await prepare(port);
   tweak(port);
-  TestBed.configureTestingModule({ providers: [provideRouter([]), provideLabForms(), provideVideoclip({ lang: 'en', memory: true, ...(pieceLink ? { pieceLink: (id: string) => ['/pieces', id] } : {}) }), { provide: VIDEOCLIP, useValue: port }] });
+  TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'runs/:id', children: [] }]), provideLabForms(), provideVideoclip({ lang: 'en', memory: true, ...(pieceLink ? { pieceLink: (id: string) => ['/pieces', id] } : {}), ...(runLink ? { runLink: (id: string) => ['/runs', id] } : {}) }), { provide: VIDEOCLIP, useValue: port }] });
   const fixture = TestBed.createComponent(VideoclipPage);
   for (const [k, v] of Object.entries({ project: SONG.project, track: SONG.track, variant: '0' })) fixture.componentRef.setInput(k, v);
   await settle(fixture);
@@ -59,6 +59,11 @@ async function open(tweak: (port: InMemoryVideoclip) => void = () => undefined, 
   await type(fixture, el, 'my-clip');
   q(el, 'render-open')?.click();
   await settle(fixture);
+  // The chains of scenes start closed; the tests of what a chained scene shows open them first.
+  if (!keepClosed) {
+    q(el, 'scenes-open-all')?.click();
+    await settle(fixture);
+  }
   return { fixture, el, port };
 }
 
@@ -329,6 +334,265 @@ describe('RenderStep with key frames', () => {
     await settle(fixture);
     const lines = all(el, 'scenes-refused').flatMap((u) => [...u.querySelectorAll('li')]);
     expect(lines.some((l) => /end_from/.test(l.textContent ?? ''))).toBe(true);
+  });
+
+  it('lets the run use the card the person chooses, or all of them, and says what each one has', async () => {
+    const sent: (string | undefined)[] = [];
+    const { el, fixture } = await open((p) => {
+      const start = p.startRun.bind(p);
+      p.startRun = (project, gpu) => {
+        sent.push(gpu);
+        return start(project, gpu);
+      };
+    });
+    const select = q(el, 'render-gpu') as HTMLSelectElement;
+    const labels = [...select.options].map((o) => o.textContent?.trim() ?? '');
+    expect(labels[0]).toContain('Automatic');
+    expect(labels[1]).toContain('All 2 cards');
+    expect(labels.join(' | ')).toContain('RTX 4070 · 12 GB (11.4 GB free)');
+    q(el, 'render-run')?.click();
+    await until(fixture, () => sent.length > 0);
+    expect(sent[0]).toBeUndefined();
+    TestBed.resetTestingModule();
+    const again = await open((p) => {
+      const start = p.startRun.bind(p);
+      p.startRun = (project, gpu) => {
+        sent.push(gpu);
+        return start(project, gpu);
+      };
+    });
+    const choose = (value: string) => {
+      const s = q(again.el, 'render-gpu') as HTMLSelectElement;
+      s.value = value;
+      s.dispatchEvent(new Event('change'));
+    };
+    choose('all');
+    await settle(again.fixture);
+    q(again.el, 'render-run')?.click();
+    await until(again.fixture, () => sent.length > 1);
+    expect(sent.at(-1)).toBe('0,1');
+  });
+
+  it('goes to the run when it is launched, if the host says where it is, and keeps a link to it', async () => {
+    const { el, fixture } = await open(() => undefined, false, true);
+    q(el, 'render-run')?.click();
+    await until(fixture, () => q(el, 'render-open-run') !== null);
+    expect(q(el, 'render-open-run')?.getAttribute('href')).toMatch(/\/runs\/run-\d+$/);
+  });
+
+  it('asks the assistant to let go of its models and says which', async () => {
+    const { el, fixture } = await open();
+    q(el, 'render-free-assistant')?.click();
+    await settle(fixture);
+    expect(q(el, 'render-assistant-freed')?.textContent).toContain('Freed: qwen3:8b');
+  });
+
+  it('shows the scenes that go on from another folded under the one that has a picture, opens each chain from its arrow or all together, and the run block comes before the scenes', async () => {
+    const { el, fixture } = await open(() => undefined, false, false, true);
+    const heads = all(el, 'scene');
+    expect(heads.every((s) => s.querySelector('[data-testid="scene-goes-on"]') === null)).toBe(true);
+    const fold = heads.map((s) => s.querySelector('[data-testid="scene-fold"]')).find((f) => f) as HTMLElement;
+    expect(fold.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('[data-testid="scene-kids"]')?.textContent).toMatch(/\d+ scenes? go(es)? on from it/);
+    const before = all(el, 'scene').length;
+    fold.click();
+    await settle(fixture);
+    expect(all(el, 'scene').length).toBeGreaterThan(before);
+    expect(fold.getAttribute('aria-expanded')).toBe('true');
+    q(el, 'scenes-close-all')?.click();
+    await settle(fixture);
+    expect(all(el, 'scene').length).toBe(before);
+    // Time, the clips in a piece and the cache come first; the scenes, which are many, last.
+    const run = q(el, 'render-run')!;
+    const scenes = q(el, 'scenes-view')!;
+    expect(run.compareDocumentPosition(scenes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('puts the lyrics on a videoclip that exists: the general mode and the pieces that differ, and says what the next run does', async () => {
+    const sent: { lyrics: string; pieces: Record<number, string> | undefined }[] = [];
+    const { el, fixture } = await open((p) => {
+      const set = p.setLyrics.bind(p);
+      p.setLyrics = (project, lyrics, pieces) => {
+        sent.push({ lyrics, pieces: pieces as Record<number, string> | undefined });
+        return set(project, lyrics, pieces);
+      };
+    });
+    const mode = q(el, 'render-lyrics-mode') as HTMLSelectElement;
+    mode.value = 'subtitle';
+    mode.dispatchEvent(new Event('change'));
+    const first = el.querySelector('[data-testid="render-lyrics-piece"][data-piece="1"]') as HTMLSelectElement;
+    first.value = 'karaoke';
+    first.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    q(el, 'render-lyrics-apply')?.click();
+    await settle(fixture);
+    expect(sent).toEqual([{ lyrics: 'subtitle', pieces: { 1: 'karaoke' } }]);
+    expect(q(el, 'render-lyrics-done')?.textContent).toContain('not in the video until you launch it');
+    // The project has no lyrics, so there is nothing to take away: «No lyrics» with no piece named leaves the button off.
+    mode.value = 'none';
+    mode.dispatchEvent(new Event('change'));
+    first.value = '';
+    first.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    expect((q(el, 'render-lyrics-apply') as HTMLButtonElement).disabled).toBe(true);
+    expect(q(el, 'render-lyrics-now')?.textContent).toContain('has no lyrics');
+  });
+
+  it('shows the refusal of the server when the project does not come from a chop', async () => {
+    const { el, fixture } = await open((p) => {
+      p.setLyrics = () => throwError(() => new VideoclipFailed('refused', 422, 'the project my-clip has no song_source'));
+    });
+    q(el, 'render-lyrics-apply')?.click();
+    await settle(fixture);
+    expect(q(el, 'render-lyrics-failure')?.textContent).toContain('no song_source');
+    expect(q(el, 'render-lyrics-done')).toBeNull();
+  });
+
+  it('says in the lyrics card that the song has no chop when the words are asked from it, and works the source out from the cut: the project when the cut has no words or is gone, the cut when it has them', async () => {
+    const sent: (string | undefined)[] = [];
+    const { el, fixture, port } = await open((p) => {
+      const set = p.setLyrics.bind(p);
+      p.setLyrics = (project, lyrics, pieces, from) => {
+        sent.push(from);
+        return set(project, lyrics, pieces, from);
+      };
+    });
+    const from = () => (q(el, 'render-lyrics-from') as HTMLSelectElement).value;
+    // The cut has its lines: the words come from it.
+    expect(from()).toBe('chop');
+    q(el, 'render-lyrics-apply')?.click();
+    await settle(fixture);
+    expect(sent.at(-1)).toBe('chop');
+    // The song is started from zero: no cut, so the project's own pieces are the way, and nothing is said about the chop.
+    await firstValueFrom(port.deleteChop(SONG));
+    fixture.debugElement.injector.get(VideoclipStore).reload();
+    await settle(fixture);
+    await wait(50);
+    await settle(fixture);
+    expect(from()).toBe('project');
+    expect(q(el, 'render-lyrics-nochop')).toBeNull();
+    q(el, 'render-lyrics-apply')?.click();
+    await settle(fixture);
+    expect(sent.at(-1)).toBe('project');
+    // Asking the cut anyway says it is not there.
+    const select = q(el, 'render-lyrics-from') as HTMLSelectElement;
+    select.value = 'chop';
+    select.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    expect(q(el, 'render-lyrics-nochop')?.textContent).toContain('no chop now');
+  });
+
+  it('says the cut has no words when no piece has a line, and does not say the lyrics were taken away when karaoke was asked and none was drawn', async () => {
+    const { el, fixture } = await open((p) => {
+      p.setLyrics = () => of({ lyricsFile: false, pieces: [{ n: 1, lyrics: 'none' }], warnings: [] });
+      // A cut whose pieces have no lines: the words of the song were not heard.
+      const load = p.load.bind(p);
+      p.load = (song) => load(song).pipe(map((clip) => ({ ...clip, chop: clip.chop && { ...clip.chop, pieces: clip.chop.pieces.map((x) => ({ ...x, lines: [] })) } })));
+    });
+    expect(q(el, 'render-lyrics-nowords')?.textContent).toContain('may not have been heard');
+    const mode = q(el, 'render-lyrics-mode') as HTMLSelectElement;
+    mode.value = 'karaoke';
+    mode.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    q(el, 'render-lyrics-apply')?.click();
+    await settle(fixture);
+    expect(q(el, 'render-lyrics-done')?.textContent).toContain('no piece of this cut has lines');
+    expect(q(el, 'render-lyrics-done')?.textContent).not.toContain('no subtitles now');
+  });
+
+  it('hears the words of the song from the lyrics card, without cutting it again, and says so', async () => {
+    const heard: unknown[] = [];
+    const { el, fixture } = await open((p) => {
+      p.hearWords = (song) => {
+        heard.push(song);
+        return of({ piece: 'piece-1', source: 'heard' as const });
+      };
+    });
+    expect(q(el, 'render-lyrics-heard')).toBeNull();
+    q(el, 'render-lyrics-hear')?.click();
+    await settle(fixture);
+    expect(heard.length).toBe(1);
+    expect(q(el, 'render-lyrics-heard')?.textContent).toContain('The words were heard');
+  });
+
+  it('says the project has lyrics when its config has the subtitles block, and then «No lyrics» takes them away', async () => {
+    const sent: string[] = [];
+    const { el, fixture } = await open((p) => {
+      const scenes = p.scenes.bind(p);
+      p.scenes = (project) => scenes(project).pipe(map((r) => ({ ...r, yaml: `${r.yaml}\nsubtitles:\n  file: sources/lyrics.ass\n` })));
+      const set = p.setLyrics.bind(p);
+      p.setLyrics = (project, lyrics, pieces, from) => {
+        sent.push(lyrics);
+        return set(project, lyrics, pieces, from);
+      };
+    });
+    expect(q(el, 'render-lyrics-now')?.textContent).toContain('has lyrics');
+    const mode = q(el, 'render-lyrics-mode') as HTMLSelectElement;
+    // It starts on Karaoke: what the person comes to do is put lyrics, not take them away.
+    expect(mode.value).toBe('karaoke');
+    mode.value = 'none';
+    mode.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    const apply = q(el, 'render-lyrics-apply') as HTMLButtonElement;
+    expect(apply.disabled).toBe(false);
+    expect(apply.textContent).toContain('Take the lyrics away');
+    apply.click();
+    await settle(fixture);
+    expect(sent).toEqual(['none']);
+  });
+
+  it('hears the words first, once, when the server says none were heard, and then puts the lyrics', async () => {
+    const calls: string[] = [];
+    const { el, fixture } = await open((p) => {
+      let heard = false;
+      p.hearWords = () => {
+        calls.push('hear');
+        heard = true;
+        return of({ piece: 'piece-1', made: true });
+      };
+      p.setLyrics = (_project, lyrics) => {
+        calls.push(`lyrics:${lyrics}`);
+        return heard ? of({ lyricsFile: true, pieces: [{ n: 1, lyrics: 'karaoke' as const }], warnings: [] }) : throwError(() => new VideoclipFailed('refused', 422, 'no words were heard in the song lluvia/t/0: hear them first'));
+      };
+    });
+    const from = q(el, 'render-lyrics-from') as HTMLSelectElement;
+    from.value = 'project';
+    from.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    q(el, 'render-lyrics-apply')?.click();
+    await settle(fixture);
+    await wait(30);
+    await settle(fixture);
+    expect(calls).toEqual(['lyrics:karaoke', 'hear', 'lyrics:karaoke']);
+    expect(q(el, 'render-lyrics-done')?.textContent).toContain('not in the video until you launch it');
+    expect(q(el, 'render-lyrics-failure')).toBeNull();
+  });
+
+  it('tells a person who does not know how it works what to do, in three steps, keeps the technical options in Advanced, and offers to launch right after applying', async () => {
+    let started = 0;
+    const { el, fixture } = await open((p) => {
+      const start = p.startRun.bind(p);
+      p.startRun = (project, gpu) => {
+        started++;
+        return start(project, gpu);
+      };
+    });
+    const steps = [...(q(el, 'render-lyrics-steps')?.querySelectorAll('li') ?? [])].map((li) => li.textContent?.trim() ?? '');
+    expect(steps.length).toBe(3);
+    expect(steps[1]).toContain('Apply the lyrics');
+    expect(steps[2]).toContain('Launch the project');
+    // The source of the words, a mode for one piece and hearing the words are inside Advanced, closed.
+    const advanced = q(el, 'render-lyrics-advanced') as HTMLDetailsElement;
+    expect(advanced.open).toBe(false);
+    for (const id of ['render-lyrics-from', 'render-lyrics-hear']) expect(advanced.contains(q(el, id))).toBe(true);
+    // The options say what each one looks like.
+    expect([...(q(el, 'render-lyrics-mode') as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('line by line'), expect.stringContaining('light up')]));
+    expect(q(el, 'render-lyrics-launch')).toBeNull();
+    q(el, 'render-lyrics-apply')?.click();
+    await settle(fixture);
+    q(el, 'render-lyrics-launch')?.click();
+    await settle(fixture);
+    expect(started).toBe(1);
   });
 });
 

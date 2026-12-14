@@ -46,7 +46,7 @@
               <div class="actions">
                 @if (g.state === 'done') {
                   <button type="button" (click)="open.emit(g)">{{ t.history.open }}</button>
-                  <a [href]="tickets.withTicket(g.videoUrl ?? '')" download>{{ t.history.download }}</a>
+                  <a appSaveLink [href]="tickets.withTicket(g.videoUrl ?? '')" download>{{ t.history.download }}</a>
                 }
                 <button type="button" (click)="repeat.emit(g)">{{ t.history.repeat }}</button>
                 <button type="button" (click)="remove.emit(g)">{{ t.history.remove }}</button>

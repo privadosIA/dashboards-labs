@@ -44,7 +44,7 @@
 <div class="actions">
   @if (e.state === 'done' && e.result) {
     <button type="button" (click)="open.emit(e)">{{ t.history.open }}</button>
-    <a [href]="tickets.withTicket(e.result.video)" download>{{ t.history.download }}</a>
+    <a appSaveLink [href]="tickets.withTicket(e.result.video)" download>{{ t.history.download }}</a>
   }
   <button type="button" (click)="remove.emit(e)">{{ t.history.remove }}</button>
 </div>

@@ -3,8 +3,14 @@
   gap: var(--lab-space-5);
 
   h3 {
-    margin: 0 0 var(--lab-space-2);
+    margin: 0;
     font-size: var(--lab-fs-section);
+  }
+
+  // What is under a title that folds starts a little below it.
+  details > ul,
+  details > p {
+    margin-top: var(--lab-space-2);
   }
 
   ul {

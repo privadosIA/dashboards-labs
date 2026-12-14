@@ -1,0 +1,53 @@
+{
+  "version": "1.0",
+  "id": "project-models",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "animationEngine",
+      "type": "select",
+      "label": "Motor de animación (el que hace los clips)",
+      "defaultValue": "ltx-2.3",
+      "options": [
+        {
+          "value": "ltx-2.3",
+          "label": "LTX 2.3"
+        }
+      ]
+    },
+    {
+      "key": "imageModel",
+      "type": "select",
+      "label": "Modelo de imagen (el que dibuja las imágenes)",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "key": "retouchEngine",
+      "type": "select",
+      "label": "Motor de retoque (el modelo que redibuja el reparto)",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": "Automático"
+        },
+        {
+          "value": "ideogram",
+          "label": "Ideogram 4.6"
+        },
+        {
+          "value": "kontext",
+          "label": "Kontext o Qwen"
+        }
+      ]
+    }
+  ]
+}

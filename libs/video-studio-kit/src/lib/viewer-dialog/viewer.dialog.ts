@@ -8,6 +8,7 @@ import { textsFor } from '../core/texts';
 import type { Generation } from '../video/model';
 import { cssRatio } from '../shared/format';
 import { InputsList } from '../shared/inputs-list/inputs-list';
+import { SaveLinkDirective } from '@lab/server-connection';
 
 export type ViewerAction = 'repeat' | 'remove';
 
@@ -15,7 +16,7 @@ export type ViewerAction = 'repeat' | 'remove';
   selector: 'app-viewer-dialog',
   templateUrl: './viewer.dialog.html',
   styleUrl: './viewer.dialog.scss',
-  imports: [InputsList],
+  imports: [InputsList, SaveLinkDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ViewerDialog {

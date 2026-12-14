@@ -54,7 +54,7 @@
         <pre class="recipe__text mo-data">{{ r.parameters }}</pre>
       </section>
     }
-    @if (r.models.length) {
+    @if (modelsShown().length || pending()) {
       <section class="recipe__block" data-testid="recipe-models-block">
         <div class="recipe__head">
           <h3 i18n="@@recipe.models">Models it was made with</h3>
@@ -65,15 +65,20 @@
             </button>
           }
         </div>
-        <app-recipe-models [models]="r.models" [listed]="listed()" (leave)="close()" />
+        @if (modelsShown().length) {
+          <app-recipe-models [models]="modelsShown()" [listed]="listed()" (leave)="close()" />
+        }
       </section>
     }
     @if (r.install; as plan) {
       @if (r.install_id; as installId) {
-        <section class="recipe__block" data-testid="recipe-install-block">
-          <h3 i18n="@@recipe.install.title">What it needs</h3>
+        <details class="recipe__block mo-acc" open data-testid="recipe-install-block">
+          <summary>
+            <mat-icon class="mo-acc__chevron" aria-hidden="true">chevron_right</mat-icon>
+            <h3 i18n="@@recipe.install.title">What it needs</h3>
+          </summary>
           <app-recipe-install [installId]="installId" [plan]="plan" (leave)="close()" (reread)="read()" />
-        </section>
+        </details>
       }
     }
     @if (r.sources?.length) {

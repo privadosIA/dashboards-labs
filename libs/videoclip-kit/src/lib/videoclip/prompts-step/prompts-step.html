@@ -4,18 +4,56 @@
     <p class="vc-note" data-testid="prompts-needs-approved">{{ t.prompts.needsApproved }}</p>
   }
 
-  <div class="vc-card vc-stack">
+  <div class="vc-card vc-stack" data-testid="prompts-writers">
     <h3 class="vc-title">{{ t.prompts.writer }}</h3>
-    <dynamic-form [schema]="writerSchema" [(model)]="writer" [showDefaultActions]="false" />
+    <div class="writers">
+      <label class="lbl">
+        <span class="vc-note">{{ t.prompts.writerProvider }}</span>
+        <select class="field" data-testid="prompts-writer-provider" [disabled]="!idle()" (change)="chooseProvider($any($event.target).value)">
+          <option value="" [selected]="provider() === ''">{{ t.prompts.writerAuto }}</option>
+          @for (p of providers(); track p.id) {
+            <option [value]="p.id" [selected]="provider() === p.id">{{ p.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="lbl">
+        <span class="vc-note">{{ t.prompts.writerModel }}</span>
+        <select class="field" data-testid="prompts-writer-model" [disabled]="!idle() || provider() === ''" (change)="chooseModel($any($event.target).value)">
+          @for (o of modelsOfProvider(); track o.model) {
+            <option [value]="o.model" [disabled]="!usable(o)" [selected]="modelNow() === o.model" data-testid="prompts-writer-option">{{ writerLabel(o) }}</option>
+          }
+        </select>
+      </label>
+    </div>
     <p class="vc-note">{{ t.prompts.writerHint }}</p>
     <div class="vc-row">
       <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-write" [disabled]="!approved() || !idle()" (click)="writeAll(false)">
+        <mat-icon aria-hidden="true">auto_awesome</mat-icon>
         {{ writing() ? t.prompts.writing : t.prompts.writeAll }}
       </button>
       @if (someMissing()) {
-        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-write-missing" [disabled]="!approved() || !idle()" (click)="writeAll(true)">{{ t.prompts.writeMissing }}</button>
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-write-missing" [disabled]="!approved() || !idle()" (click)="writeAll(true)">
+          <mat-icon aria-hidden="true">playlist_add</mat-icon>
+          {{ t.prompts.writeMissing }}
+        </button>
       }
     </div>
+    @if (prompts().length) {
+      <div class="vc-row" data-testid="prompts-select-bar">
+        @if (reviewPieces().length) {
+          <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-select-review" [matTooltip]="t.prompts.selectReviewTip" [disabled]="!idle()" (click)="selectReview()"><mat-icon aria-hidden="true">rule</mat-icon>{{ t.prompts.selectReview(reviewPieces().length) }}</button>
+        }
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-select-all" [matTooltip]="t.prompts.selectAllTip" [disabled]="!idle()" (click)="selectAll()"><mat-icon aria-hidden="true">select_all</mat-icon>{{ t.prompts.selectAll }}</button>
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-select-none" [matTooltip]="t.prompts.selectNoneTip" [disabled]="!idle() || selectedList().length === 0" (click)="selectNone()"><mat-icon aria-hidden="true">deselect</mat-icon>{{ t.prompts.selectNone }}</button>
+        <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="prompts-write-selected" [matTooltip]="t.prompts.writeSelectedTip" [disabled]="!approved() || !idle() || selectedList().length === 0" (click)="writeSelected()">
+          <mat-icon aria-hidden="true">edit_note</mat-icon>
+          {{ t.prompts.writeSelected(selectedList().length) }}
+        </button>
+      </div>
+      @if (selectedList().length === 0) {
+        <p class="vc-note">{{ t.prompts.selectedNone }}</p>
+      }
+    }
   </div>
 
   @if (fallback() > 0) {
@@ -27,7 +65,6 @@
   @if (suggestion()) {
     <p class="vc-note" data-testid="prompts-suggestion">{{ suggestion() }}</p>
   }
-
   @if (store.failure()?.kind === 'unavailable') {
     <p class="vc-note" data-testid="prompts-kept">{{ t.prompts.rewriteKept }}</p>
   }
@@ -37,9 +74,12 @@
   }
   <ol class="list" appAutoAnimate>
     @for (p of prompts(); track p.n) {
-      <li class="vc-card vc-stack" data-testid="prompts-piece" [attr.data-piece]="p.n">
+      <li class="piece vc-card vc-stack transition-colors duration-200 ease-lab" [class.piece--selected]="selected().has(p.n)" data-testid="prompts-piece" [attr.data-piece]="p.n">
         <div class="vc-row">
           <h3 class="vc-title">{{ t.prompts.piece(p.n) }}</h3>
+          @if (reviewPieces().includes(p.n)) {
+            <span class="vc-badge vc-badge--warn" data-testid="prompts-needs-look">{{ t.prompts.needsLook }}</span>
+          }
           <span class="vc-badge" [class.vc-badge--warn]="p.by === 'fallback'" data-testid="prompts-by">{{ t.prompts.by(p.by) }}</span>
           @if (p.cast.length) {
             <span class="vc-badge">{{ p.cast.join(', ') }}</span>
@@ -47,9 +87,13 @@
           @if (p.singerOnCamera) {
             <span class="vc-badge">{{ t.prompts.singerOn }}</span>
           }
+          <input type="checkbox" class="pick" data-testid="prompts-pick" [checked]="selected().has(p.n)" [disabled]="!idle()" [attr.aria-label]="t.prompts.select(p.n)" (change)="toggle(p.n)" />
         </div>
         @if (p.note) {
           <p class="vc-note">{{ p.note }}</p>
+        }
+        @if (p.review?.length) {
+          <p class="vc-note" data-testid="prompts-faults">{{ t.prompts.faults }} {{ p.review!.join(' · ') }}</p>
         }
         @if (open()?.n === p.n && open()?.mode === 'edit') {
           <dynamic-form [schema]="editSchema" [(model)]="edit" [showDefaultActions]="false" (statusChange)="editValid.set($event === 'VALID')" />

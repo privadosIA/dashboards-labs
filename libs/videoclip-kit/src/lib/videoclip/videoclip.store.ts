@@ -4,7 +4,7 @@ import { Observable, throwError, type Subscription } from 'rxjs';
 
 import { LanguageService } from '../core/language';
 import { textsFor, type StepId } from '../core/texts';
-import type { CastMember, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, Clip, Direction, DrawOptions, HearSeparate, PieceAudio, ProjectChoices, ProjectPlan } from '../port/model';
+import type { CastMember, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, Clip, Direction, DrawOptions, HearSeparate, PieceAudio, ProjectChoices, ProjectPlan, WriterOption, AnimationEngine, SongProject } from '../port/model';
 import { VideoclipFailed, type PromptsEdit, type TreatmentEdit, type Writer } from '../port/port';
 import { VIDEOCLIP } from '../port/tokens';
 import type { SongRef } from '../song/song-ref';
@@ -70,10 +70,13 @@ export class VideoclipStore {
 
   /** Reads the song's videoclip from the server and opens the first step with something left to do. */
   open(song: SongRef): void {
-    this.song.set(song);
+    // A new object each time, so whatever watches the song (the list of its projects) reads again, also when it is the same song opened anew.
+    this.song.set({ ...song });
     this.clearHistory();
     this.wordsPiece.set(null);
     this.heard.set(null);
+    this.songProjects.set([]);
+    this.songProjectsRead.set(false);
     this.load(true);
   }
 
@@ -118,7 +121,7 @@ export class VideoclipStore {
     const b = this.texts.busy;
     if (name.startsWith('draw:')) return b.draw(name.slice(5));
     if (name.startsWith('rewrite:')) return b.rewrite(Number(name.slice(8)));
-    const named: Record<string, string> = { piece: b.piece, chop: b.chop, hear: b.hear, 'chop-edit': b.edit, treatment: b.treatment, prompts: b.prompts, project: b.project, approve: b.approve };
+    const named: Record<string, string> = { piece: b.piece, chop: b.chop, hear: b.hear, 'chop-edit': b.edit, treatment: b.treatment, prompts: b.prompts, project: b.project, approve: b.approve, 'delete-project': b.deleteProject, 'start-over': b.startOver, 'link-project': b.linkProject };
     return named[name] ?? b.chop;
   }
 
@@ -240,6 +243,94 @@ export class VideoclipStore {
       },
       error: () => this.pictureLoaded.delete(member),
     });
+  }
+
+  /** The projects made from the chop of this song, as the server lists them; empty until read. */
+  readonly songProjects = signal<readonly SongProject[]>([]);
+  readonly songProjectsRead = signal(false);
+  /** The video projects that no song lists yet, to be linked to this one; empty until read. */
+  readonly candidateProjects = signal<readonly SongProject[]>([]);
+
+  /** Reads the projects that could be linked to this song. */
+  loadCandidateProjects(): void {
+    this.port.candidateProjects().subscribe((all) => this.candidateProjects.set(all));
+  }
+
+  /** Links a project made before to this song: it says it in its config and the song lists it. */
+  linkProject(id: string): void {
+    const song = this.song();
+    if (!song || this.busy() !== null) return;
+    this.busy.set('link-project');
+    this.blocking(this.texts.busy.linkProject, this.port.linkProject(id, song)).subscribe({
+      next: () => undefined,
+      error: (e: unknown) => {
+        this.failure.set(e instanceof VideoclipFailed ? e : new VideoclipFailed('unreachable', 0, String(e)));
+        this.busy.set(null);
+      },
+      complete: () => {
+        this.busy.set(null);
+        this.loadSongProjects();
+        this.loadCandidateProjects();
+      },
+    });
+  }
+
+  /** A project the Render step is to open (the list of projects of the song asked for it): the step takes it and clears it. */
+  readonly renderTarget = signal('');
+
+  /** Reads the projects made from this song again. */
+  loadSongProjects(): void {
+    const song = this.song();
+    if (!song) return;
+    this.port.projectsOfSong(song).subscribe((all) => {
+      this.songProjects.set(all);
+      this.songProjectsRead.set(true);
+    });
+  }
+
+  /** Opens a project of the song in the Render step. */
+  openInRender(id: string): void {
+    this.renderTarget.set(id);
+    this.step.set('render');
+  }
+
+  /** Deletes a project of the song's list (the caller asked first); the song, its chop and its direction stay. */
+  deleteSongProject(id: string): void {
+    if (this.busy() !== null) return;
+    this.busy.set('delete-project');
+    this.blocking(this.texts.busy.deleteProject, this.port.deleteProject(id)).subscribe({
+      next: () => undefined,
+      error: (e: unknown) => {
+        this.failure.set(e instanceof VideoclipFailed ? e : new VideoclipFailed('unreachable', 0, String(e)));
+        this.busy.set(null);
+      },
+      complete: () => {
+        if (this.made()?.id === id) this.made.set(null);
+        this.busy.set(null);
+        this.loadSongProjects();
+      },
+    });
+  }
+
+  /** The animation engines and what a clip of each takes; empty until read. */
+  readonly animationEngines = signal<readonly AnimationEngine[]>([]);
+  private enginesRead = false;
+
+  loadAnimationEngines(): void {
+    if (this.enginesRead) return;
+    this.enginesRead = true;
+    this.port.animationEngines().subscribe((all) => this.animationEngines.set(all));
+  }
+
+  /** What the prompts can be written with (provider and model, from the server's catalog); empty until read. */
+  readonly writerCatalog = signal<readonly WriterOption[]>([]);
+  private writerCatalogRead = false;
+
+  /** Reads what the prompts can be written with, once, so the combos have their providers and models from the start. */
+  loadWriterCatalog(): void {
+    if (this.writerCatalogRead) return;
+    this.writerCatalogRead = true;
+    this.port.writers().subscribe((all) => this.writerCatalog.set(all));
   }
 
   /** Reads the models the cards can draw with, once. */
@@ -675,6 +766,12 @@ export class VideoclipStore {
     if (song) this.run('prompts', this.port.writePrompts(song, onlyMissing, writer), (d) => this.direct(d));
   }
 
+  /** Writes exactly these pieces again (the ones the person ticked). */
+  writePromptsOf(pieces: readonly number[], writer: Writer): void {
+    const song = this.song();
+    if (song && pieces.length) this.run('prompts', this.port.writePromptsOf(song, pieces, writer), (d) => this.direct(d));
+  }
+
   editPrompts(piece: number, edit: PromptsEdit): void {
     const song = this.song();
     if (song) this.run('prompts', this.port.editPrompts(song, piece, edit), (d) => this.direct(d));
@@ -685,15 +782,67 @@ export class VideoclipStore {
     if (song) this.run(`rewrite:${piece}`, this.port.rewritePrompts(song, piece, instruction, writer), (d) => this.direct(d));
   }
 
-  /** What the project would be: a dry run, nothing is made. It does not touch `busy` or the failure: the project step shows its own answer. */
-  dryRun(choices: ProjectChoices): Observable<ProjectPlan> {
+  /**
+   * What the project would be: a dry run, nothing is made. It does not touch `busy` or the failure: the project step shows its own answer. With a `scope` it is a **blocking job** of that part of the screen
+   * (the server takes long and the person must see that it is working); stopping the wait ends it with a `BusyAbandoned`, and the step says so.
+   */
+  dryRun(choices: ProjectChoices, scope?: BusyScopeRef | null): Observable<ProjectPlan> {
     const song = this.song();
-    return song ? this.port.project(song, choices, true) : throwError(() => new VideoclipFailed('notFound', 404, 'no song'));
+    if (!song) return throwError(() => new VideoclipFailed('notFound', 404, 'no song'));
+    const call = this.port.project(song, choices, true);
+    if (!scope) return call;
+    return this.busyService.run({ label: this.texts.busy.check, scope, cancel: { kind: 'abort' }, onAbandon: 'error', abortOnDestroy: true }, call);
+  }
+
+  /** Leaves the song as if it had never been chopped (the caller asked first): the server drops the chop, the treatment, the prompts and the cast, and the page opens the song again from the first step. */
+  startOver(): void {
+    const song = this.song();
+    if (!song || this.busy() !== null) return;
+    this.busy.set('start-over');
+    this.blocking(this.texts.busy.startOver, this.port.deleteChop(song)).subscribe({
+      next: () => undefined,
+      error: (e: unknown) => {
+        this.failure.set(e instanceof VideoclipFailed ? e : new VideoclipFailed('unreachable', 0, String(e)));
+        this.busy.set(null);
+      },
+      complete: () => {
+        this.made.set(null);
+        this.castWasApproved.set(false);
+        this.songLostNote.set(null);
+        this.stopped.set(false);
+        this.busy.set(null);
+        this.open(song);
+      },
+    });
+  }
+
+  /** Deletes the project made in this visit (the caller asked first). The song, its chop and its direction stay: the page goes back to the Project step to make another. */
+  deleteMadeProject(): void {
+    const made = this.made();
+    if (!made || this.busy() !== null) return;
+    this.busy.set('delete-project');
+    this.blocking(this.texts.busy.deleteProject, this.port.deleteProject(made.id)).subscribe({
+      next: () => undefined,
+      error: (e: unknown) => {
+        this.failure.set(e instanceof VideoclipFailed ? e : new VideoclipFailed('unreachable', 0, String(e)));
+        this.busy.set(null);
+      },
+      complete: () => {
+        this.made.set(null);
+        this.failure.set(null);
+        if (this.step() === 'render') this.step.set('project');
+        this.busy.set(null);
+        this.loadSongProjects();
+      },
+    });
   }
 
   makeProject(choices: ProjectChoices): void {
     const song = this.song();
     if (!song || !choices.id) return;
-    this.run('project', this.port.project(song, choices, false), (plan) => this.made.set({ id: choices.id as string, plan }));
+    this.run('project', this.port.project(song, choices, false), (plan) => {
+      this.made.set({ id: choices.id as string, plan });
+      this.loadSongProjects();
+    });
   }
 }

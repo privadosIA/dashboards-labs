@@ -9,6 +9,8 @@ export const MAX_SAVED_BYTES = 300 * 1024 * 1024;
  * click fetches the file and saves it from memory. When the server does not allow it (CORS), the network fails or the file is too big to keep in memory, the link opens
  * in a new tab, which is what the browser would have done. A link to the same origin, or without `download`, is left to the browser.
  *
+ * The address has to carry what the server asks (`TicketService.withTicket`): the click reads it without headers. It lives in this library so every dashboard and kit saves a file the same way.
+ *
  * ```html
  * <a appSaveLink [href]="url" [attr.download]="name">Download</a>
  * ```

@@ -1,7 +1,7 @@
 import type { Observable } from 'rxjs';
 
 import type { SongRef } from '../song/song-ref';
-import type { CacheFreed, CacheFreedAll, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, Clip, Direction, DrawOptions, Estimate, HearOptions, HeardWords, PieceAudio, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, SongPiece, SongVideoclip, Treatment, VideoclipCounts, VideoclipsPage, VideoclipsQuery } from './model';
+import type { AnimationEngine, Gpu, LyricsFrom, LyricsResult, PieceLyrics, SongProject, CacheFreed, CacheFreedAll, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, Clip, Direction, DrawOptions, Estimate, HearOptions, HeardWords, PieceAudio, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, SongPiece, SongVideoclip, Treatment, VideoclipCounts, VideoclipsPage, VideoclipsQuery, WriterOption } from './model';
 
 /**
  * Why a call was refused: the server said no (`refused`, 422, its words in `message`), the thing is not there, it is busy, or the file is too big or the wrong type. `songLost` is a piece that
@@ -79,6 +79,10 @@ export interface VideoclipPort {
   drawReference(song: SongRef, member: string, options?: DrawOptions): Observable<Direction>;
   /** The models that can draw a member from a text (`text_to_image`), the ones that cannot be used now included, marked. An empty list when the server does not say. */
   castModels(): Observable<CastModel[]>;
+  /** The animation engines the project can use, with what a clip of each takes on this machine. Empty when the server does not say. */
+  animationEngines(): Observable<readonly AnimationEngine[]>;
+  /** What the prompts can be written with, from the start: the models installed in the built-in Ollama (with their size and whether they fit) and the text model saved for each other provider. Empty when the server does not say. */
+  writers(): Observable<readonly WriterOption[]>;
   uploadReference(song: SongRef, member: string, file: Blob): Observable<Direction>;
   /** The address of a member's picture, different after each change so it is never cached. */
   referenceUrl(song: SongRef, member: string, version: number): string;
@@ -87,6 +91,8 @@ export interface VideoclipPort {
   approveCast(song: SongRef): Observable<Direction>;
   /** The director writes every piece (or only the ones that have none). */
   writePrompts(song: SongRef, onlyMissing: boolean, writer: Writer): Observable<Direction>;
+  /** The director writes exactly these pieces again (numbered from 1), even one with no faults or one the person wrote; the rest stay as they are. A number that is not a piece of the chop is refused before the model is asked. */
+  writePromptsOf(song: SongRef, pieces: readonly number[], writer: Writer): Observable<Direction>;
   editPrompts(song: SongRef, piece: number, edit: PromptsEdit): Observable<Direction>;
   rewritePrompts(song: SongRef, piece: number, instruction: string, writer: Writer): Observable<Direction>;
   /** What the project would be (a dry run: nothing is made), or the project itself with an `id`. */
@@ -97,7 +103,11 @@ export interface VideoclipPort {
   saveScenes(project: string, yaml: string): Observable<void>;
   estimate(project: string, yaml: string): Observable<Estimate>;
   /** Launches a run of the project and answers its id. */
-  startRun(project: string): Observable<string>;
+  startRun(project: string, gpu?: string): Observable<string>;
+  /** The graphics cards of the machine, so a run can be given one, several or all. Empty when the server does not say. */
+  gpus(): Observable<readonly Gpu[]>;
+  /** Asks the assistant (Ollama) to let go of the models it keeps loaded after its last use, and answers their names. They take RAM and video memory a run needs. */
+  freeAssistantMemory(): Observable<readonly string[]>;
   /** The run as it goes: its state and the scenes it is in, until it ends. */
   watchRun(runId: string): Observable<RunProgress>;
   /** The address of a file of the project (the video, a picture of its sources), good for a `<video>` or an `<img>`. */
@@ -114,6 +124,18 @@ export interface VideoclipPort {
   makeVideoclip(song: SongRef): Observable<SongVideoclip>;
   /** Deletes a piece for good with its video; a piece being drawn is cancelled first (`busy` when the run did not stop in time). A piece that is already gone is not an error. */
   deleteVideoclip(id: string): Observable<void>;
+  /** Leaves the song as if it had never been chopped (`DELETE …/chop`): the pieces, the hand edits, the treatment, the prompts and the cast with its pictures go. The song, its words, the pieces of Music in motion and the projects already made stay. A song with no chop is not an error. */
+  deleteChop(song: SongRef): Observable<void>;
+  /** The projects made from the chop of this song (`GET /api/projects?song_project=…`), newest first as the server lists them. Empty when the server does not say. */
+  projectsOfSong(song: SongRef): Observable<readonly SongProject[]>;
+  /** The video projects that are not made from any song, so one can be linked to this one (the projects made before the server kept the song). Empty when the server does not say. */
+  candidateProjects(): Observable<readonly SongProject[]>;
+  /** Says in the project that it was made from this song (`song_source` of its config), so the song lists it. */
+  linkProject(project: string, song: SongRef): Observable<void>;
+  /** Puts, changes or takes away the lyrics of a videoclip that exists (`POST /api/projects/{id}/lyrics`): `lyrics` is what the pieces not named show and `pieces` what the others do, by number. Nothing else of the project changes, so the next run only draws the words again. */
+  setLyrics(project: string, lyrics: PieceLyrics, pieces?: Readonly<Record<number, PieceLyrics>>, from?: LyricsFrom): Observable<LyricsResult>;
+  /** Deletes a project made from the chop, with everything it made (`DELETE /api/projects/{id}`). The song, its chop and its direction are not touched. A project that is already gone is not an error. */
+  deleteProject(id: string): Observable<void>;
   /** Puts the clips of the project in the track of a piece (`replace` clears its other items first). */
   useClips(piece: string, project: string, replace: boolean): Observable<void>;
   /** What the project's cache takes, or null before it was measured. */

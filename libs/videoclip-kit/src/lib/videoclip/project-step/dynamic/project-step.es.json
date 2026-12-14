@@ -49,34 +49,6 @@
       }
     },
     {
-      "key": "retouchEngine",
-      "type": "select",
-      "label": "Motor de retoque (el modelo que redibuja el reparto)",
-      "defaultValue": "",
-      "options": [
-        {
-          "value": "",
-          "label": "Automático"
-        },
-        {
-          "value": "ideogram",
-          "label": "Ideogram 4.6"
-        },
-        {
-          "value": "kontext",
-          "label": "Kontext o Qwen"
-        }
-      ],
-      "logic": {
-        "showWhen": {
-          "field": "continuity",
-          "operator": "neq",
-          "value": "look"
-        },
-        "resetOnHide": true
-      }
-    },
-    {
       "key": "lyrics",
       "type": "select",
       "label": "Letra en el vídeo",

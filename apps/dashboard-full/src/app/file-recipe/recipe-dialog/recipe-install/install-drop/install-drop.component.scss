@@ -1,5 +1,6 @@
 .entries {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
   gap: var(--lab-space-2);
   margin: 0;
   padding: 0;
@@ -15,13 +16,23 @@
 }
 
 .entry__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: var(--lab-space-2);
 }
 
-.entry__role,
+// The file and, under it, what it is.
+.entry__file {
+  overflow-wrap: anywhere;
+}
+
+.entry__id {
+  display: grid;
+  gap: var(--lab-space-1);
+  min-width: 0;
+}
+
 .entry__why,
 .entry__none {
   margin: 0;

@@ -16,13 +16,47 @@
   @if (!store.opened()) {
     <p class="vc-note" data-testid="render-needs-project">{{ t.render.needsProject }}</p>
   } @else {
-    <lab-scenes-view />
-
     <div class="vc-card vc-stack">
       <h3 class="vc-title">{{ t.render.estimateTitle }}</h3>
+      @if (gpus().length) {
+        <div class="gpus" data-testid="render-gpus">
+          <label class="lbl">
+            <span class="vc-note">{{ t.render.gpuLabel }}</span>
+            <select class="field" data-testid="render-gpu" [disabled]="!idle()" (change)="chooseGpu($any($event.target).value)">
+              <option value="" [selected]="gpuChoice() === ''">{{ t.render.gpuAuto }}</option>
+              @if (gpus().length > 1) {
+                <option value="all" [selected]="gpuChoice() === 'all'">{{ t.render.gpuAll(gpus().length) }}</option>
+              }
+              @for (g of gpus(); track g.index) {
+                <option [value]="g.index" [selected]="gpuChoice() === '' + g.index">{{ gpuOption(g.index) }}</option>
+              }
+            </select>
+          </label>
+          <p class="vc-note">{{ t.render.gpuHint }}</p>
+        </div>
+      }
       <div class="vc-row">
-        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-estimate" [disabled]="!idle()" (click)="store.askEstimate()">{{ t.render.estimate }}</button>
-        <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-run" [disabled]="!idle()" (click)="store.start()">{{ store.running() ? t.render.running : t.render.run }}</button>
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-estimate" [disabled]="!idle()" (click)="store.askEstimate()">
+          <mat-icon aria-hidden="true">timer</mat-icon>
+          {{ t.render.estimate }}
+        </button>
+        <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-free-assistant" [matTooltip]="t.render.freeAssistantTip" [disabled]="!idle()" (click)="store.freeAssistant()">
+          <mat-icon aria-hidden="true">memory</mat-icon>
+          {{ t.render.freeAssistant }}
+        </button>
+        <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-run" [disabled]="!idle()" (click)="start()">
+          <mat-icon aria-hidden="true">play_arrow</mat-icon>
+          {{ store.running() ? t.render.running : t.render.run }}
+        </button>
+        @if (runLink(); as link) {
+          <a class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-open-run" [routerLink]="link">
+            <mat-icon aria-hidden="true">open_in_new</mat-icon>
+            {{ t.render.openRun }}
+          </a>
+        }
+        @if (store.assistantFreed(); as freed) {
+          <span class="vc-note" role="status" data-testid="render-assistant-freed">{{ freed.length ? t.render.assistantFreed(freed.join(', ')) : t.render.assistantNothing }}</span>
+        }
       </div>
       @if (store.estimate(); as e) {
         <p class="vc-note" data-testid="render-estimated">{{ t.render.estimateOf(duration(e.seconds), e.source) }}</p>
@@ -44,9 +78,102 @@
         <h3 class="vc-title">{{ t.render.video }}</h3>
         <video class="video" controls [src]="url" data-testid="render-video"></video>
         <div class="vc-row">
-          <a class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" [href]="url" download data-testid="render-download">{{ t.render.download }}</a>
+          <a appSaveLink class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" [href]="url" download data-testid="render-download">{{ t.render.download }}</a>
         </div>
       }
+    </div>
+
+    <div class="vc-card vc-stack" data-testid="render-lyrics">
+      <h3 class="vc-title">{{ t.render.lyrics.title }}</h3>
+      <p class="vc-note">{{ t.render.lyrics.note }}</p>
+      <ol class="steps" data-testid="render-lyrics-steps">
+        <li>{{ t.render.lyrics.step1 }}</li>
+        <li>{{ t.render.lyrics.step2 }}</li>
+        <li>{{ t.render.lyrics.step3 }}</li>
+      </ol>
+      <p class="now" data-testid="render-lyrics-now">{{ hasLyrics() ? t.render.lyrics.nowHas : t.render.lyrics.nowNone }}</p>
+      @if (noWords() && lyricsFrom() === 'project') {
+        <p class="vc-note" role="status" data-testid="render-lyrics-nowords">{{ t.render.lyrics.noWords }}</p>
+      }
+      <label class="lbl">
+        <span class="vc-note">{{ t.render.lyrics.mode }}</span>
+        <select class="field" data-testid="render-lyrics-mode" [disabled]="!idle()" (change)="chooseLyrics($any($event.target).value)">
+          <option value="none" [selected]="lyricsMode() === 'none'">{{ t.render.lyrics.none }}</option>
+          <option value="subtitle" [selected]="lyricsMode() === 'subtitle'">{{ t.render.lyrics.subtitle }}</option>
+          <option value="karaoke" [selected]="lyricsMode() === 'karaoke'">{{ t.render.lyrics.karaoke }}</option>
+        </select>
+      </label>
+      <div class="vc-row">
+        <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-lyrics-apply" [disabled]="!idle() || (lyricsMode() === 'none' && !hasLyrics() && !hasPieceLyrics())" (click)="applyLyrics()">
+          <mat-icon aria-hidden="true">{{ lyricsMode() === 'none' && hasLyrics() ? 'subtitles_off' : 'subtitles' }}</mat-icon>
+          {{ lyricsMode() === 'none' && hasLyrics() ? t.render.lyrics.takeAway : t.render.lyrics.apply }}
+        </button>
+        @if (store.lyrics(); as done) {
+          <span class="vc-note" role="status" data-testid="render-lyrics-done">{{ done.lyricsFile ? t.render.lyrics.done : nothingShown() ? t.render.lyrics.nothingShown : t.render.lyrics.removed }}</span>
+          @if (done.lyricsFile) {
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-lyrics-launch" [disabled]="!idle()" (click)="start()">
+              <mat-icon aria-hidden="true">play_arrow</mat-icon>
+              {{ t.render.lyrics.launchNow }}
+            </button>
+          }
+        }
+      </div>
+      @if (store.lyricsFailure(); as f) {
+        <p class="refusal" role="alert" data-testid="render-lyrics-failure">{{ t.failed }} {{ f.message }}</p>
+      }
+      @if (store.lyrics(); as done) {
+        @if (done.warnings.length) {
+          <div class="vc-stack" data-testid="render-lyrics-warnings">
+            <p class="vc-note">{{ t.render.lyrics.warningsIntro }}</p>
+            @for (w of done.warnings; track $index) {
+              <p class="vc-note" data-testid="render-lyrics-warning">{{ w }}</p>
+            }
+          </div>
+        }
+      }
+
+      <details class="vc-card vc-acc" data-testid="render-lyrics-advanced">
+        <summary>{{ t.render.lyrics.advanced }}</summary>
+        <div class="vc-stack advanced">
+          <label class="lbl">
+            <span class="vc-note">{{ t.render.lyrics.from }}</span>
+            <select class="field" data-testid="render-lyrics-from" [disabled]="!idle()" (change)="chooseLyricsFrom($any($event.target).value)">
+              <option value="project" [selected]="lyricsFrom() === 'project'">{{ t.render.lyrics.fromProject }}</option>
+              <option value="chop" [selected]="lyricsFrom() === 'chop'">{{ t.render.lyrics.fromChop }}</option>
+            </select>
+          </label>
+          @if (!chopPieces().length && lyricsFrom() === 'chop') {
+            <p class="refusal" role="status" data-testid="render-lyrics-nochop">{{ t.render.lyrics.noChop }}</p>
+          }
+          @if (chopPieces().length) {
+            <div class="vc-stack" data-testid="render-lyrics-pieces">
+              <span class="vc-note">{{ t.render.lyrics.perPiece }}</span>
+              <div class="lyrics-grid">
+                @for (p of chopPieces(); track p.n) {
+                  <label class="lbl">
+                    <span class="vc-note">{{ t.project.piece(p.n) }}</span>
+                    <select class="field" data-testid="render-lyrics-piece" [attr.data-piece]="p.n" [disabled]="!idle()" (change)="choosePieceLyrics(p.n, $any($event.target).value)">
+                      <option value="" [selected]="lyricsPieces()[p.n] === undefined">{{ t.render.lyrics.asRest }}</option>
+                      <option value="none" [selected]="lyricsPieces()[p.n] === 'none'">{{ t.render.lyrics.none }}</option>
+                      <option value="subtitle" [selected]="lyricsPieces()[p.n] === 'subtitle'">{{ t.render.lyrics.subtitle }}</option>
+                      <option value="karaoke" [selected]="lyricsPieces()[p.n] === 'karaoke'">{{ t.render.lyrics.karaoke }}</option>
+                    </select>
+                  </label>
+                }
+              </div>
+            </div>
+          }
+          <div class="vc-row">
+            <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-lyrics-hear" [matTooltip]="t.render.lyrics.hearTip" [disabled]="!idle()" (click)="hearWords()">
+              <mat-icon aria-hidden="true">hearing</mat-icon>
+              {{ t.render.lyrics.hear }}
+            </button>
+            @if (store.wordsHeard()) {
+              <span class="vc-note" role="status" data-testid="render-lyrics-heard">{{ t.render.lyrics.heard }}</span>
+            }
+          </div>
+        </div>
+      </details>
     </div>
 
     <div class="vc-card vc-stack">
@@ -102,5 +229,7 @@
         }
       }
     </div>
+
+    <lab-scenes-view />
   }
 </section>

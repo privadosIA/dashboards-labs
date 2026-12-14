@@ -12,6 +12,7 @@ import { isFinished, type Generation, type VideoModel } from '../video/model';
 import { EditCard } from './edit-card/edit-card';
 import { VIDEO_HISTORY } from './history.port';
 import type { HistoryItem } from './merge';
+import { SaveLinkDirective } from '@lab/server-connection';
 
 /** What the kind chips choose: the generations, the video edits, or both. */
 type KindChoice = 'all' | 'generation' | 'video_edit';
@@ -24,7 +25,7 @@ type KindChoice = 'all' | 'generation' | 'video_edit';
   selector: 'app-history',
   templateUrl: './history.html',
   styleUrl: './history.scss',
-  imports: [EditCard, InputsList, PagedList],
+  imports: [EditCard, InputsList, PagedList, SaveLinkDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class History implements OnInit {

@@ -11,7 +11,7 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ProjectMenuComponent } from '../../shared/project-menu/project-menu.component';
 import { PanelComponent } from '../../shared/panel/panel.component';
-import { SaveLinkDirective } from '../../shared/save-link/save-link.directive';
+import { SaveLinkDirective } from '@lab/server-connection';
 import { EntryFormComponent } from '../entry-form/entry-form.component';
 import { Models3dProjectStore, type ModelsManifestLine } from '../models3d-project.store';
 import type { ModelEntry } from '../../core/api.models';

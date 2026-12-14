@@ -1,7 +1,8 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { answerConfirm } from '@lab/confirm-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
-import { firstValueFrom, map, throwError } from 'rxjs';
+import { NEVER, firstValueFrom, map, throwError } from 'rxjs';
 
 import { InMemoryVideoclip } from '../../port/in-memory.adapter';
 import type { ChopPiece } from '../../port/model';
@@ -10,7 +11,7 @@ import { VIDEOCLIP } from '../../port/tokens';
 import { provideVideoclip } from '../../provide-videoclip';
 import { VideoclipPage } from '../videoclip.page';
 import { VideoclipStore } from '../videoclip.store';
-import { DEFAULT_BASE, ProjectStep, choiceOf, choicesOf, completedByServer, startingRow } from './project-step';
+import { DEFAULT_BASE, ProjectStep, choiceOf, choicesOf, completedByServer, setYamlPath, startingRow, unsetYamlPath } from './project-step';
 
 const SONG = { project: 'lluvia', track: 't', variant: 0 };
 const q = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
@@ -255,10 +256,13 @@ describe('ProjectStep', () => {
     const { el } = await open(chopped, (p) => {
       const plan = p.project.bind(p);
       p.project = (song, choices, dryRun) =>
-        plan(song, choices, dryRun).pipe(map((r) => ({ ...r, warnings: ['output.file was not set: out/lluvia.mp4', 'the treatment is not approved: the pieces were made from the fallback'] })));
+        plan(song, choices, dryRun).pipe(map((r) => ({ ...r, warnings: ['output.file was not set: out/lluvia.mp4', 'defaults.animate.llm was not set: models/video/gemma.gguf', 'the treatment is not approved: the pieces were made from the fallback'] })));
     });
-    expect(q(el, 'project-completed')?.querySelector('h3')?.textContent).toContain('Completed by the server');
-    expect(all(el, 'project-completed-field').map((f) => f.textContent?.trim())).toEqual(['output.file: out/lluvia.mp4']);
+    expect(q(el, 'project-completed')?.querySelector('summary')?.textContent).toContain('Completed by the server');
+    expect((q(el, 'project-completed') as HTMLDetailsElement).open).toBe(false);
+    // `output.file` is the project's own name and is not listed; the files it will use are, to be read.
+    expect(all(el, 'project-completed-field').map((f) => f.textContent?.trim())).toEqual(['defaults.animate.llm: models/video/gemma.gguf']);
+    expect(q(el, 'project-completed')?.querySelector('input')).toBeNull();
     expect(q(el, 'project-warnings')?.textContent).toContain('the treatment is not approved');
     expect(q(el, 'project-warnings')?.textContent).not.toContain('output.file');
     TestBed.resetTestingModule();
@@ -275,7 +279,7 @@ describe('ProjectStep', () => {
     const port = new InMemoryVideoclip();
     await chopped(port);
     const plan = port.project.bind(port);
-    port.project = (song, choices, dryRun) => plan(song, choices, dryRun).pipe(map((r) => ({ ...r, warnings: ['output.file was not set: x'] })));
+    port.project = (song, choices, dryRun) => plan(song, choices, dryRun).pipe(map((r) => ({ ...r, warnings: ['defaults.animate.llm was not set: x'] })));
     TestBed.configureTestingModule({ providers: [provideLabForms(), provideVideoclip({ lang: 'es', memory: true }), { provide: VIDEOCLIP, useValue: port }] });
     const fixture = TestBed.createComponent(VideoclipPage);
     for (const [k, v] of Object.entries({ project: SONG.project, track: SONG.track, variant: '0' })) fixture.componentRef.setInput(k, v);
@@ -321,5 +325,165 @@ describe('ProjectStep', () => {
     await checked(fixture);
     expect(q(el, 'project-yaml-empty')?.textContent).toContain('The base project cannot be empty.');
     expect((q(el, 'project-make') as HTMLButtonElement).disabled).toBe(true);
+  });
+  it('veils what the check fills in while the server takes long, leaves the name free, and Stop waiting says so and lets the next change check again', async () => {
+    let slow = true;
+    const { el, fixture } = await open(chopped, (p) => {
+      const plan = p.project.bind(p);
+      p.project = (song, choices, dryRun) => (dryRun && slow ? NEVER : plan(song, choices, dryRun));
+    });
+    await wait(400);
+    await settle(fixture);
+    const veil = q(el, 'busy-veil');
+    expect(veil?.textContent).toContain('Checking the project with the server…');
+    expect(q(el, 'project-checking')).not.toBeNull();
+    // The form with the name is outside the veiled part.
+    expect(el.querySelector('input[type="text"]')?.closest('lab-busy-scope')).toBeNull();
+    (veil!.querySelector('[data-testid="busy-cancel"]') as HTMLElement).click();
+    await settle(fixture);
+    expect(q(el, 'project-stopped')?.textContent).toContain('You stopped waiting for the check');
+    await wait(300);
+    await settle(fixture);
+    expect(q(el, 'busy-veil')).toBeNull();
+    slow = false;
+    const id = el.querySelector('input[type="text"]') as HTMLInputElement;
+    id.value = 'my-clip';
+    id.dispatchEvent(new Event('input'));
+    await checked(fixture);
+    expect(q(el, 'project-ok')).not.toBeNull();
+  });
+
+  it('deletes the project it made, after asking, and goes back to make another from the same song', async () => {
+    const { el, fixture, store, port } = await open(chopped);
+    const id = el.querySelector('input[type="text"]') as HTMLInputElement;
+    id.value = 'my-clip';
+    id.dispatchEvent(new Event('input'));
+    await checked(fixture);
+    q(el, 'project-make')?.click();
+    await settle(fixture);
+    expect(store.made()?.id).toBe('my-clip');
+    const deleted: string[] = [];
+    const remove = port.deleteProject.bind(port);
+    port.deleteProject = (project) => {
+      deleted.push(project);
+      return remove(project);
+    };
+    q(el, 'project-delete')?.click();
+    await answerConfirm('no');
+    await settle(fixture);
+    expect(deleted).toEqual([]);
+    expect(store.made()?.id).toBe('my-clip');
+    q(el, 'project-delete')?.click();
+    await answerConfirm('yes');
+    await wait(50);
+    await settle(fixture);
+    expect(deleted).toEqual(['my-clip']);
+    expect(store.made()).toBeNull();
+    expect(q(el, 'project-made')).toBeNull();
+    expect(q(el, 'project-make')).not.toBeNull();
+  });
+
+  it('offers the installed models that draw, says what choosing one means, cannot choose one that does not fit and sends the one chosen', async () => {
+    const { el, fixture, port } = await open(chopped);
+    const select = () => Array.from(el.querySelectorAll('mat-select')).find((m) => (m.closest('mat-form-field')?.textContent ?? '').includes('Image model')) as HTMLElement;
+    expect(select()).toBeTruthy();
+    expect(q(el, 'project-image-model-info')?.textContent).toContain('It draws with 8 steps.');
+    expect(q(el, 'project-image-model-info')?.textContent).toContain('measured on this model');
+    select().click();
+    await settle(fixture);
+    const options = Array.from(document.querySelectorAll('mat-option'));
+    const krea = options.find((o) => o.textContent?.includes('Krea 2 turbo')) as HTMLElement;
+    const flux = options.find((o) => o.textContent?.includes('FLUX.1 dev Q8')) as HTMLElement;
+    expect(krea.textContent).toContain('7 s per picture');
+    expect(krea.textContent).toContain('8 steps');
+    expect(flux.textContent).toContain('does not fit');
+    expect(flux.getAttribute('aria-disabled')).toBe('true');
+    const seen: (string | undefined)[] = [];
+    const plan = port.project.bind(port);
+    port.project = (song, choices, dryRun) => {
+      seen.push(choices.imageModel);
+      return plan(song, choices, dryRun);
+    };
+    krea.click();
+    await checked(fixture);
+    expect(seen.at(-1)).toBe('krea-2-turbo');
+  });
+
+  it('writes a value of the base project at its dotted path and takes it out again, keeping the rest', () => {
+    const base = 'project: videoclip\ndefaults:\n  resolution: 768x416\n  animate:\n    engine: ltx-2.3\n';
+    const set = setYamlPath(base, 'defaults.animate.llm', 'models/video/mine.gguf');
+    expect(set).toContain('llm: models/video/mine.gguf');
+    expect(set).toContain('engine: ltx-2.3');
+    expect(set).toContain('resolution: 768x416');
+    expect(setYamlPath('', 'output.file', 'out/x.mp4')).toContain('file: out/x.mp4');
+    const back = unsetYamlPath(set, 'defaults.animate.llm');
+    expect(back).not.toContain('llm');
+    expect(back).toContain('engine: ltx-2.3');
+    expect(unsetYamlPath(setYamlPath('project: p\n', 'output.file', 'a'), 'output.file')).not.toContain('output');
+    expect(() => setYamlPath('- a\n- b\n', 'output.file', 'x')).toThrow();
+    // A number stays a number (`song_source.variant` is an integer for the server).
+    const song = setYamlPath(setYamlPath('project: p\n', 'song_source.track', 'pista_1'), 'song_source.variant', 0);
+    expect(song).toContain('variant: 0');
+    expect(song).not.toContain("'0'");
+  });
+
+  it('chooses the animation engine in a combo with what a clip takes on this machine, writes it in the base project and checks again', async () => {
+    const { el, fixture, port } = await open(chopped);
+    const select = () => Array.from(el.querySelectorAll('mat-select')).find((m) => (m.closest('mat-form-field')?.textContent ?? '').includes('Animation engine')) as HTMLElement;
+    expect(select()).toBeTruthy();
+    expect(q(el, 'project-engine-info')?.textContent).toContain('about 3 min');
+    expect(q(el, 'project-engine-info')?.textContent).toContain('makes its own sound');
+    const seen: string[] = [];
+    const plan = port.project.bind(port);
+    port.project = (song, choices, dryRun) => {
+      seen.push(choices.yaml);
+      return plan(song, choices, dryRun);
+    };
+    select().click();
+    await settle(fixture);
+    const options = Array.from(document.querySelectorAll('mat-option'));
+    const minimax = options.find((o) => o.textContent?.includes('MiniMax H3')) as HTMLElement;
+    const wan = options.find((o) => o.textContent?.includes('Wan')) as HTMLElement;
+    expect(minimax.textContent).toContain('2 min to 6 min per clip');
+    expect(minimax.textContent).toContain('with sound');
+    // Wan is not completed by the server: its files are written in Advanced, so it cannot be chosen from here.
+    expect(wan.textContent).toContain('written in Advanced');
+    expect(wan.getAttribute('aria-disabled')).toBe('true');
+    minimax.click();
+    await checked(fixture);
+    expect(seen.at(-1)).toContain('engine: minimax-h3');
+    expect((q(el, 'project-yaml') as HTMLTextAreaElement).value).toContain('engine: minimax-h3');
+    expect(q(el, 'project-engine-info')?.textContent).toContain('(draft)');
+    // A base written by hand moves the combo with it.
+    const yaml = q(el, 'project-yaml') as HTMLTextAreaElement;
+    yaml.value = yaml.value.replace('minimax-h3', 'ltx-2.3');
+    yaml.dispatchEvent(new Event('input'));
+    await checked(fixture);
+    expect(q(el, 'project-engine-info')?.textContent).toContain('about 3 min');
+  });
+
+  it('puts the answer of the check right after the button, in the same row', async () => {
+    const { el } = await open(chopped);
+    const make = q(el, 'project-make')!;
+    expect(make.parentElement?.contains(q(el, 'project-ok'))).toBe(true);
+    TestBed.resetTestingModule();
+    const refused = await open(chopped, (p) => {
+      p.project = () => throwError(() => new VideoclipFailed('refused', 422, 'defaults.resolution: not a size'));
+    });
+    expect(q(refused.el, 'project-make')?.parentElement?.contains(q(refused.el, 'project-refused'))).toBe(true);
+  });
+
+  it('says what the project costs in time with the models chosen, and what each model would make it cost, and puts what the server completed above Advanced', async () => {
+    const { el } = await open(chopped, (p) => {
+      const plan = p.project.bind(p);
+      p.project = (song, choices, dryRun) => plan(song, choices, dryRun).pipe(map((r) => ({ ...r, warnings: ['defaults.animate.llm was not set: models/video/gemma.gguf'] })));
+    });
+    const line = q(el, 'project-time')?.textContent ?? '';
+    expect(line).toMatch(/About .* for the \d+ pictures and .* for the \d+ clips/);
+    expect(q(el, 'project-image-model-info')?.textContent).toMatch(/The \d+ pictures of this project take about/);
+    expect(q(el, 'project-engine-info')?.textContent).toMatch(/The \d+ clips of this project take about/);
+    const completed = q(el, 'project-completed')!;
+    const advanced = q(el, 'project-advanced')!;
+    expect(completed.compareDocumentPosition(advanced) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

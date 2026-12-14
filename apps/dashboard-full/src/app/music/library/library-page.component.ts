@@ -21,7 +21,7 @@ import { ApiService } from '../../core/api.service';
 import { openConfirm } from '../../shared/confirm/open-confirm';
 import { AudioPlayerComponent } from '../../shared/audio-player/audio-player.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
-import { SaveLinkDirective } from '../../shared/save-link/save-link.directive';
+import { SaveLinkDirective } from '@lab/server-connection';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { clock } from '../music-options';
 import { LibrarySort, LibraryStore, VIEW_ALL, VIEW_FAVORITES, VIEW_RATED } from './library.store';

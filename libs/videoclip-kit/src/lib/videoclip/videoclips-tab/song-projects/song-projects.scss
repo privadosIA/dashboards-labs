@@ -1,0 +1,66 @@
+@use '../../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.list {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lab-space-3);
+}
+
+.row__who {
+  display: grid;
+  gap: var(--lab-space-1);
+  min-width: 0;
+}
+
+.row__id {
+  overflow-wrap: anywhere;
+}
+
+.row__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lab-space-2);
+}
+
+.row__actions {
+  display: flex;
+  gap: var(--lab-space-2);
+}
+
+.lbl {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: var(--lab-space-1);
+}
+
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--lab-control-h, 2.5rem);
+  padding: var(--lab-space-2);
+  border: 1px solid var(--lab-control-line, var(--lab-line));
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+  color: var(--lab-ink);
+  font: inherit;
+}
+
+.link {
+  margin-top: var(--lab-space-3);
+}

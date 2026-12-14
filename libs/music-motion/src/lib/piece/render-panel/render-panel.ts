@@ -9,9 +9,11 @@ import { textsFor } from '../../core/texts';
 import { failureText } from '../../shared/failure-text';
 import { formatBytes, formatWait } from '../../shared/format';
 import { Notifier } from '../../shared/notifier';
+import { SaveLinkDirective } from '@lab/server-connection';
 
 /** The forecast before the drawing, the button, the progress, and the video or the error at the end. */
 @Component({
+  imports: [SaveLinkDirective],
   selector: 'app-render-panel',
   templateUrl: './render-panel.html',
   styleUrl: './render-panel.scss',

@@ -60,3 +60,13 @@
     outline-offset: 2px;
   }
 }
+
+.completed summary {
+  cursor: pointer;
+}
+
+// The refusal of the check goes right under the button, as wide as the row, so it reads as the answer to it.
+.verdict-wide {
+  flex: 1 1 100%;
+  margin: 0;
+}

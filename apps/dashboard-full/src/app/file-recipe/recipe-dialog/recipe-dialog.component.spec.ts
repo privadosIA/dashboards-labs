@@ -229,6 +229,28 @@ describe('RecipeDialogComponent: the models and the notes', () => {
     expect(q('recipe-reread')).toBeNull();
   });
 
+  it('does not list a model twice: one that waits under «What cannot be downloaded» is a card there and not in the models', () => {
+    const plan = { install: [], disk_bytes: 0, fits: true, unresolved: [{ file: 'ltx.safetensors', role: 'checkpoint', reason: 'it is not in the catalog', action: 'drop' }] };
+    const { fixture, http, q } = mount(png());
+    http.expectOne('/api/import/file').flush({
+      ...veritmoPicture,
+      install_id: 'plan-1',
+      install: plan,
+      models: [
+        { file: 'ltx.safetensors', state: 'unknown', role: 'checkpoint' },
+        { file: 'wan.gguf', state: 'missing', catalog_id: 'wan5b' },
+      ],
+    });
+    fixture.detectChanges();
+    expect(q('recipe-models')?.textContent).toContain('wan.gguf');
+    expect(q('recipe-models')?.textContent).not.toContain('ltx.safetensors');
+    const group = q('install-unresolved-block') as HTMLDetailsElement;
+    expect(group.tagName).toBe('DETAILS');
+    expect(group.open).toBe(true);
+    expect(group.textContent).toContain('ltx.safetensors');
+    expect(q('install-unresolved-count')?.textContent?.trim()).toBe('1');
+  });
+
   it('shows what differs of a ComfyUI file', () => {
     const { fixture, http, q } = mount(png());
     http.expectOne('/api/import/file').flush({ source: 'comfyui', kind: 'picture', models: [], differs: true, report: ['one'], inputs: [{ role: 'init_image' }] });

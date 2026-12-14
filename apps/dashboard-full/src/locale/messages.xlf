@@ -6590,175 +6590,175 @@
         <source>What it needs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.html</context>
-          <context context-type="linenumber">74,75</context>
+          <context context-type="linenumber">78,80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.sources" datatype="html">
         <source>What it was made on</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.html</context>
-          <context context-type="linenumber">81,85</context>
+          <context context-type="linenumber">86,90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.kind.picture" datatype="html">
         <source>a picture</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.kind.clip" datatype="html">
         <source>a clip</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.kind.video" datatype="html">
         <source>a video</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.kind.song" datatype="html">
         <source>a song</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.kind.model3d" datatype="html">
         <source>a 3D model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.kind.graphic" datatype="html">
         <source>a graphic</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.kind.piece" datatype="html">
         <source>a piece chopped from a song</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">80</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.kind.workflow" datatype="html">
         <source>a workflow</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">82</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.error.tooBig" datatype="html">
         <source>This file is bigger than 512 MB, the most Veritmo opens.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">122</context>
+          <context context-type="linenumber">126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.error.413" datatype="html">
         <source>This file is bigger than 512 MB, the most Veritmo opens.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">174</context>
+          <context context-type="linenumber">178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.error.415" datatype="html">
         <source>Veritmo cannot read this kind of file: open a picture, a video, a song or a 3D model that Veritmo made.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">176</context>
+          <context context-type="linenumber">180</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.error.422why" datatype="html">
         <source>This file carries no recipe: <x id="reason" equiv-text="why"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">179</context>
+          <context context-type="linenumber">183</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.error.422" datatype="html">
         <source>This file carries no recipe: it was not made by Veritmo or ComfyUI, or its owner chose not to write it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">180</context>
+          <context context-type="linenumber">184</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.error.network" datatype="html">
         <source>The server could not be reached, so the file was not read.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">182</context>
+          <context context-type="linenumber">186</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.error.other" datatype="html">
         <source>The file could not be read.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-dialog.component.ts</context>
-          <context context-type="linenumber">184</context>
+          <context context-type="linenumber">188</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.address.label" datatype="html">
         <source>Where is it?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/install-drop/install-drop.component.html</context>
-          <context context-type="linenumber">15,19</context>
+          <context context-type="linenumber">17,21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.address.use" datatype="html">
         <source>Use this address</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/install-drop/install-drop.component.html</context>
-          <context context-type="linenumber">29,32</context>
+          <context context-type="linenumber">31,34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.address.hosts" datatype="html">
         <source> Veritmo follows an address on <x id="INTERPOLATION" equiv-text="{{ hosts }}"/> and on the hosts you added in Settings. You still read the licence and confirm the address before anything is downloaded. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/install-drop/install-drop.component.html</context>
-          <context context-type="linenumber">33,35</context>
+          <context context-type="linenumber">35,37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.address.invalid" datatype="html">
         <source>The address has to start with http:// or https://</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/install-drop/install-drop.component.html</context>
-          <context context-type="linenumber">38,41</context>
+          <context context-type="linenumber">40,43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.drop.noHash" datatype="html">
         <source> The file recorded no hash for this model, so none can be compared: only a whole .safetensors or .gguf file is accepted, and it is not checked against anything else. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/install-drop/install-drop.component.html</context>
-          <context context-type="linenumber">48,53</context>
+          <context context-type="linenumber">50,55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.dropzone.hint" datatype="html">
         <source>Drop the file here, or</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/install-drop/install-drop.component.html</context>
-          <context context-type="linenumber">64,65</context>
+          <context context-type="linenumber">66,67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.dropzone.choose" datatype="html">
         <source>Choose it</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/install-drop/install-drop.component.html</context>
-          <context context-type="linenumber">68,72</context>
+          <context context-type="linenumber">70,74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.drop.none" datatype="html">
         <source>Nothing can be done about this one from here.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/install-drop/install-drop.component.html</context>
-          <context context-type="linenumber">79,84</context>
+          <context context-type="linenumber">81,86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.drop.expired" datatype="html">
@@ -7115,77 +7115,77 @@
         <source>What cannot be downloaded</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">70,73</context>
+          <context context-type="linenumber">72,73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.tokens" datatype="html">
         <source>Download keys</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">85,87</context>
+          <context context-type="linenumber">89,91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.tokenFor" datatype="html">
         <source>Something needs your <x id="INTERPOLATION" equiv-text="{{ token }}"/> key and none is set.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">90,91</context>
+          <context context-type="linenumber">94,95</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.tokenGated" datatype="html">
         <source>A model that Hugging Face gates needs the key of an account that agreed to its terms.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">92,97</context>
+          <context context-type="linenumber">96,101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.setKeys" datatype="html">
         <source>Set the keys</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">99,105</context>
+          <context context-type="linenumber">103,109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.expired" datatype="html">
         <source>This plan has expired (a plan lasts an hour). Open the file again to get a new one.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">106,107</context>
+          <context context-type="linenumber">110,111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.reopen" datatype="html">
         <source>Open the file again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">109,113</context>
+          <context context-type="linenumber">113,117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.started" datatype="html">
         <source>Installing</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">114,115</context>
+          <context context-type="linenumber">118,119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.someFailed" datatype="html">
         <source>Something did not install. The file was not read again; try again or read it again yourself.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">117,122</context>
+          <context context-type="linenumber">121,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.go" datatype="html">
         <source>Install</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">127,130</context>
+          <context context-type="linenumber">131,134</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.goWhy" datatype="html">
         <source>There is not enough room on the disk.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-install/recipe-install.component.html</context>
-          <context context-type="linenumber">130,135</context>
+          <context context-type="linenumber">134,139</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.install.failed" datatype="html">
@@ -7220,56 +7220,56 @@
         <source>Its licence and its address are decided under “What it needs”.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-models/recipe-models.component.html</context>
-          <context context-type="linenumber">15,19</context>
+          <context context-type="linenumber">13,17</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.models.missingNoEntry" datatype="html">
         <source>The catalog has it but did not say which entry.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-models/recipe-models.component.html</context>
-          <context context-type="linenumber">20,24</context>
+          <context context-type="linenumber">18,22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.models.unknown" datatype="html">
         <source>The file only names it: put it in the models folder yourself.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-models/recipe-models.component.html</context>
-          <context context-type="linenumber">24,28</context>
+          <context context-type="linenumber">22,26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.models.accepted" datatype="html">
         <source>Licence accepted. Read the file again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-models/recipe-models.component.html</context>
-          <context context-type="linenumber">28,30</context>
+          <context context-type="linenumber">26,28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.models.started" datatype="html">
         <source>Download started. When it ends, read the file again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-models/recipe-models.component.html</context>
-          <context context-type="linenumber">30,35</context>
+          <context context-type="linenumber">28,33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.models.noEntry" datatype="html">
         <source> The catalog has no model with the licence “<x id="INTERPOLATION" equiv-text="{{ m.licence }}"/>”: accept it from the models page when you install the model. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-models/recipe-models.component.html</context>
-          <context context-type="linenumber">37,39</context>
+          <context context-type="linenumber">35,37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.models.install" datatype="html">
         <source>Install <x id="INTERPOLATION" equiv-text="{{ m.name || m.catalog_id }}"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-models/recipe-models.component.html</context>
-          <context context-type="linenumber">48,49</context>
+          <context context-type="linenumber">46,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.models.accept" datatype="html">
         <source>Accept the licence</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-models/recipe-models.component.html</context>
-          <context context-type="linenumber">56,61</context>
+          <context context-type="linenumber">54,59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.state.present" datatype="html">
@@ -7332,21 +7332,21 @@
         <source>What will differ</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-notes/recipe-notes.component.html</context>
-          <context context-type="linenumber">15,18</context>
+          <context context-type="linenumber">17,18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.notes.inputs" datatype="html">
         <source>Pictures you have to give</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-notes/recipe-notes.component.html</context>
-          <context context-type="linenumber">25,26</context>
+          <context context-type="linenumber">31,34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.notes.inputsHint" datatype="html">
         <source>The file was made from these pictures and does not carry them. Without them the result differs; add them in the project that is made.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-notes/recipe-notes.component.html</context>
-          <context context-type="linenumber">26,29</context>
+          <context context-type="linenumber">34,37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipe.sources.song" datatype="html">

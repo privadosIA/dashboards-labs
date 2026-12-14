@@ -72,7 +72,7 @@ export const appConfig: ApplicationConfig = {
     provideVectorStudio({ lang: activeLang(), client: 'dashboard-full' }),
     provideMotionEdit({ lang: activeLang(), client: 'dashboard-full', videoclipBase: '/videoclip' }),
     // The videoclip of a song (chop, treatment, cast, prompts, project, render); its clips go into a piece of Motion Edit
-    provideVideoclip({ lang: activeLang(), client: 'dashboard-full', modelsLink: '/models' }),
+    provideVideoclip({ lang: activeLang(), client: 'dashboard-full', modelsLink: '/models', runLink: (id) => ['/runs', id], projectLink: (id) => ['/projects', id, 'editor'] }),
     // The Dataset section: the server's import (preview and creation) and the studio's own provider, at the start, as the other sections'.
     provideDatasetImport({ lang: activeLang(), mode: 'video' }),
     provideDatasetStudio({ lang: activeLang(), client: 'dashboard-full' }),

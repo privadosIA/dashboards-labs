@@ -10,11 +10,12 @@ import { formatClock } from '../../shared/format';
 import { GENERATORS, GENERATOR_LABELS } from '../../song/generators';
 import { isFinished, type Song } from '../../song/model';
 import { parseTags } from '../../song/style';
+import { SaveLinkDirective } from '@lab/server-connection';
 
 /** One song of the history: what it is, where it is, and what can be done with it. It decides nothing: the panel listens. */
 @Component({
   selector: 'app-song-card',
-  imports: [ConfirmDelete, RouterLink],
+  imports: [ConfirmDelete, RouterLink, SaveLinkDirective],
   templateUrl: './song-card.html',
   styleUrl: './song-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

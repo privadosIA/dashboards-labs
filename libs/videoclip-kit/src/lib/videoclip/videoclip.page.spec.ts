@@ -1,7 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { answerConfirm } from '@lab/confirm-ui/testing';
 import { provideLabForms } from '@lab/forms-kit';
-import { throwError } from 'rxjs';
+import { firstValueFrom, throwError } from 'rxjs';
 
 import { InMemoryVideoclip } from '../port/in-memory.adapter';
 import { VideoclipFailed } from '../port/port';
@@ -52,7 +52,7 @@ describe('VideoclipPage', () => {
     expect(q(el, 'step-chop')?.getAttribute('aria-disabled')).toBeNull();
     const treatment = q(el, 'step-treatment')!;
     expect(treatment.getAttribute('aria-disabled')).toBe('true');
-    expect(treatment.closest('li')?.getAttribute('data-hint')).toContain('Chop the song first.');
+    expect(treatment.getAttribute('aria-label')).toContain('Chop the song first.');
     expect(treatment.getAttribute('title')).toBeNull();
     expect(treatment.getAttribute('aria-label')).toContain('Treatment.');
     treatment.click();
@@ -64,8 +64,8 @@ describe('VideoclipPage', () => {
 
   it('says in the host language what each colour means', async () => {
     const { el } = await open({ lang: 'es' });
-    expect(q(el, 'step-chop')?.closest('li')?.getAttribute('data-hint')).toBe('Aún sin terminar.');
-    expect(q(el, 'step-treatment')?.closest('li')?.getAttribute('data-hint')).toContain('Corta primero la canción.');
+    expect(q(el, 'step-chop')?.getAttribute('aria-label')).toContain('Aún sin terminar.');
+    expect(q(el, 'step-treatment')?.getAttribute('aria-label')).toContain('Corta primero la canción.');
   });
 
   it('a finished step stays pressable and the project is finished once it is made', async () => {
@@ -73,7 +73,7 @@ describe('VideoclipPage', () => {
     await new Promise<void>((ok) => port.chop(SONG, {}).subscribe(() => ok()));
     const { el, fixture } = await open({ port });
     expect(q(el, 'step-chop')?.dataset['state']).toBe('done');
-    expect(q(el, 'step-chop')?.closest('li')?.getAttribute('data-hint')).toBe('Finished.');
+    expect(q(el, 'step-chop')?.getAttribute('aria-label')).toContain('Finished.');
     q(el, 'step-chop')?.click();
     await settle(fixture);
     expect(q(el, 'step-chop')?.getAttribute('aria-current')).toBe('step');
@@ -164,5 +164,53 @@ describe('VideoclipPage', () => {
     await settle(fixture);
     expect(el.querySelectorAll('[data-testid="cast-row"]').length).toBe(2);
     expect((q(el, 'treatment-approve') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('starts the videoclip from zero after asking: the chop, the treatment and the prompts go and the page opens the song again', async () => {
+    const port = new InMemoryVideoclip();
+    await firstValueFrom(port.chop(SONG, {}));
+    await firstValueFrom(port.writeTreatment(SONG, '', {}));
+    const { el, fixture, store } = await open({ port });
+    expect(store.chop()).not.toBeNull();
+    const button = el.querySelector('[data-testid="videoclip-start-over"]') as HTMLButtonElement;
+    button.click();
+    await answerConfirm('no');
+    await fixture.whenStable();
+    expect(store.chop()).not.toBeNull();
+    button.click();
+    await answerConfirm('yes');
+    await new Promise((ok) => setTimeout(ok, 50));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(store.chop()).toBeNull();
+    expect(store.treatment()).toBeNull();
+    expect(store.step()).toBe('chop');
+    expect(el.querySelector('[data-testid="videoclip-start-over"]')).toBeNull();
+  });
+
+  it('has Previous and Next under the step: Next waits (disabled) while the step after is locked, and both move between the steps', async () => {
+    const { el, fixture, store } = await open();
+    expect(q(el, 'videoclip-previous')).toBeNull();
+    expect((q(el, 'videoclip-next') as HTMLButtonElement).disabled).toBe(true);
+    expect(q(el, 'videoclip-next')?.textContent).toContain('Next: Treatment');
+
+    const port = new InMemoryVideoclip();
+    await firstValueFrom(port.chop(SONG, {}));
+    TestBed.resetTestingModule();
+    const again = await open({ port });
+    expect(again.store.step()).toBe('treatment');
+    expect(q(again.el, 'videoclip-previous')?.textContent).toContain('Previous: Chop');
+    expect((q(again.el, 'videoclip-next') as HTMLButtonElement).disabled).toBe(true);
+    q(again.el, 'videoclip-previous')?.click();
+    await settle(again.fixture);
+    expect(again.store.step()).toBe('chop');
+    expect(q(again.el, 'videoclip-previous')).toBeNull();
+    expect((q(again.el, 'videoclip-next') as HTMLButtonElement).disabled).toBe(false);
+    q(again.el, 'videoclip-next')?.click();
+    await settle(again.fixture);
+    expect(again.store.step()).toBe('treatment');
+    expect(store).toBeDefined();
+    expect(fixture).toBeDefined();
   });
 });

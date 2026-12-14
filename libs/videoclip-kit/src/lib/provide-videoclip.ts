@@ -21,7 +21,7 @@ export function provideVideoclip(options: VideoclipOptions): EnvironmentProvider
         const tickets = inject(TicketService);
         // The run's events come over an event stream, which cannot carry a header: the address takes the ticket.
         // The sound of a piece is played by an `<audio>`, which cannot carry a header either.
-        return new ServerVideoclip(inject(ApiClient), { openEvents: (url) => new EventSource(tickets.withTicket(url)) as unknown as EventsLike, withTicket: (url) => tickets.withTicket(url) });
+        return new ServerVideoclip(inject(ApiClient), { openEvents: (url) => new EventSource(tickets.withTicket(url)) as unknown as EventsLike, withTicket: (url) => tickets.withTicket(url), ...(options.client ? { client: options.client } : {}) });
       },
     },
   ]);

@@ -90,3 +90,11 @@
 textarea.field {
   resize: vertical;
 }
+
+// The buttons of a card are icons, all in one line.
+.card__actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+}

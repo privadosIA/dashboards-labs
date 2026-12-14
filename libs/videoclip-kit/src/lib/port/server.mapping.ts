@@ -1,4 +1,4 @@
-import type { ChopOptions, ChopWay, Estimate, ProjectScenes, RunProgress, RunState, Scene, SceneProgress, CacheFreed, CacheFreedAll, CastMember, Chop, ChopPiece, ChopSilence, Direction, PiecePrompts, PlannedPiece, ProjectChoices, ProjectPlan, Shot, Treatment } from './model';
+import type { ChopOptions, ChopWay, Estimate, ProjectScenes, RunProgress, RunState, Scene, SceneProgress, CacheFreed, CacheFreedAll, CastMember, Chop, ChopPiece, ChopSilence, Direction, ImageModel, PiecePrompts, PlannedPiece, ProjectChoices, ProjectPlan, Shot, Treatment, WriterOption } from './model';
 
 /** The server's words for what the videoclip answers. The contract describes these answers in prose, so they are typed here, field by field, as the screens use them. */
 export interface RawLine {
@@ -63,6 +63,7 @@ export interface RawPrompt {
   continuity_note?: string;
   by?: string;
   note?: string;
+  review?: unknown;
 }
 export interface RawDirection {
   folder?: string;
@@ -70,6 +71,40 @@ export interface RawDirection {
   fallback?: number;
   review?: number;
   suggestion?: string;
+  review_pieces?: number[];
+  options?: RawWriterOption[];
+  default?: RawWriterOption;
+}
+export interface RawWriterOption {
+  provider: string;
+  name: string;
+  model: string;
+  remote?: boolean;
+  consented?: boolean;
+  size_bytes?: number;
+  fits?: boolean;
+  default?: boolean;
+}
+export interface RawImageModel {
+  id: string;
+  name: string;
+  description?: string;
+  current?: boolean;
+  default?: boolean;
+  fits?: boolean;
+  reason?: string;
+  vram_mb?: number;
+  min_ram_gb?: number;
+  size_bytes?: number;
+  steps?: number;
+  seconds_per_picture?: number;
+  measured?: boolean;
+  quality?: string | number;
+  commercial?: string | boolean;
+  license?: string;
+  commercial_note?: string;
+  no_adult?: boolean;
+  adult?: boolean;
 }
 export interface RawPlanned {
   n: number;
@@ -91,6 +126,7 @@ export interface RawProject {
   pieces?: RawPlanned[];
   warnings?: string[];
   shots?: { scene: string; piece: number; start: number; end: number; singer?: boolean }[];
+  image_models?: RawImageModel[];
 }
 
 /** The most common length of the pieces of a chop cut every so many seconds (the server keeps no `every_seconds`), to half a second: the last piece and the outro are the ones that are shorter. Needs three pieces. */
@@ -183,15 +219,52 @@ const toPrompts = (raw: RawPrompt, n: number): PiecePrompts => ({
   continuityNote: raw.continuity_note ?? '',
   by: raw.by ?? '',
   ...(raw.note ? { note: raw.note } : {}),
+  ...(Array.isArray(raw.review) && raw.review.some((r) => typeof r === 'string' && r) ? { review: raw.review.filter((r): r is string => typeof r === 'string' && r !== '') } : {}),
 });
 
 /** What the director wrote: the treatment (if any) and the prompts of the pieces, numbered from 1 in the order the server keeps them. */
+const toWriterOption = (o: RawWriterOption): WriterOption => ({
+  provider: o.provider,
+  name: o.name,
+  model: o.model,
+  remote: o.remote === true,
+  consented: o.consented === true,
+  ...(o.size_bytes !== undefined ? { sizeBytes: o.size_bytes } : {}),
+  ...(o.fits !== undefined ? { fits: o.fits } : {}),
+  isDefault: o.default === true,
+});
+
+const toImageModel = (m: RawImageModel): ImageModel => ({
+  id: m.id,
+  name: m.name || m.id,
+  ...(m.description ? { description: m.description } : {}),
+  current: m.current === true,
+  isDefault: m.default === true,
+  fits: m.fits !== false,
+  ...(m.reason ? { reason: m.reason } : {}),
+  ...(m.vram_mb !== undefined ? { vramMb: m.vram_mb } : {}),
+  ...(m.min_ram_gb !== undefined ? { minRamGb: m.min_ram_gb } : {}),
+  ...(m.size_bytes !== undefined ? { sizeBytes: m.size_bytes } : {}),
+  ...(m.steps !== undefined ? { steps: m.steps } : {}),
+  ...(m.seconds_per_picture !== undefined ? { secondsPerPicture: m.seconds_per_picture } : {}),
+  ...(m.measured !== undefined ? { measured: m.measured } : {}),
+  ...(m.quality !== undefined && m.quality !== '' ? { quality: String(m.quality) } : {}),
+  ...(m.commercial !== undefined ? { commercial: m.commercial === true ? 'yes' : m.commercial === false ? 'no' : m.commercial } : {}),
+  ...(m.license ? { license: m.license } : {}),
+  ...(m.commercial_note ? { commercialNote: m.commercial_note } : {}),
+  ...(m.no_adult !== undefined ? { noAdult: m.no_adult } : {}),
+  ...(m.adult !== undefined ? { adult: m.adult } : {}),
+});
+
 export const toDirection = (raw: RawDirection | null | undefined): Direction => ({
   treatment: raw?.direction?.treatment ? toTreatment(raw.direction.treatment) : null,
   prompts: (raw?.direction?.pieces ?? []).map((p, i) => toPrompts(p, i + 1)),
   ...(raw?.fallback ? { fallback: raw.fallback } : {}),
   ...(raw?.review ? { review: raw.review } : {}),
   ...(raw?.suggestion ? { suggestion: raw.suggestion } : {}),
+  ...(raw?.review_pieces?.length ? { reviewPieces: raw.review_pieces } : {}),
+  ...(raw?.options?.length ? { writers: raw.options.map(toWriterOption) } : {}),
+  ...(raw?.default ? { defaultWriter: toWriterOption(raw.default) } : {}),
 });
 
 export const toPlan = (raw: RawProject): ProjectPlan => ({
@@ -213,6 +286,7 @@ export const toPlan = (raw: RawProject): ProjectPlan => ({
   })),
   warnings: raw.warnings ?? [],
   shots: (raw.shots ?? []).map((s): Shot => ({ scene: s.scene, piece: s.piece, start: s.start, end: s.end, singer: s.singer === true })),
+  ...(raw.image_models?.length ? { imageModels: raw.image_models.map(toImageModel) } : {}),
 });
 
 /** The body of `chop/project`, in the server's words. */
@@ -236,6 +310,7 @@ export function projectBody(choices: ProjectChoices, dryRun: boolean): Record<st
     ...(choices.continuity ? { continuity: choices.continuity } : {}),
     ...(choices.chainClips ? { chain_clips: choices.chainClips } : {}),
     ...(choices.retouchEngine ? { retouch_engine: choices.retouchEngine } : {}),
+    ...(choices.imageModel ? { image_model: choices.imageModel } : {}),
     ...(choices.provider ? { provider: choices.provider } : {}),
     ...(choices.model ? { model: choices.model } : {}),
     ...(Object.keys(pieces).length ? { pieces } : {}),

@@ -1,15 +1,18 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
 import { AutoAnimateDirective } from '@lab/motion-ui';
 
 import { formatBytes, formatDuration } from '../../core/format';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { LanguageService } from '../../core/language';
 import { VIDEOCLIP_OPTIONS } from '../../core/options';
 import { textsFor } from '../../core/texts';
 import { withOptions } from '../../core/with-options';
+import type { LyricsFrom, PieceLyrics } from '../../port/model';
 import { VideoclipStore } from '../videoclip.store';
 import enPiece from './dynamic/render-piece.en.json';
 import esPiece from './dynamic/render-piece.es.json';
@@ -17,6 +20,7 @@ import enProject from './dynamic/render-project.en.json';
 import esProject from './dynamic/render-project.es.json';
 import { RenderStore } from './render.store';
 import { ScenesView } from './scenes-view/scenes-view';
+import { SaveLinkDirective } from '@lab/server-connection';
 
 type FormModel = Record<string, unknown>;
 type Asking = 'all' | 'unused' | 'every' | null;
@@ -24,7 +28,7 @@ type Asking = 'all' | 'unused' | 'every' | null;
 /** The last step: the scenes of the project, its estimate, the run with its progress, the video, the clips in a piece and the cache. */
 @Component({
   selector: 'lab-render-step',
-  imports: [DynamicFormComponent, AutoAnimateDirective, RouterLink, ScenesView],
+  imports: [DynamicFormComponent, AutoAnimateDirective, RouterLink, ScenesView, MatIconModule, MatTooltip, SaveLinkDirective],
   providers: [RenderStore],
   templateUrl: './render-step.html',
   styleUrl: './render-step.scss',
@@ -46,12 +50,47 @@ export class RenderStep {
   protected readonly choice = signal<FormModel>({ piece: '', replace: false });
   protected readonly choiceValid = signal(false);
   protected readonly asking = signal<Asking>(null);
+  private readonly runLinkOf = inject(VIDEOCLIP_OPTIONS, { optional: true })?.runLink;
+  private readonly router = inject(Router, { optional: true });
+  /** Where the run that goes (or went) is, if the host says so. */
+  protected readonly runLink = computed(() => {
+    const run = this.store.run();
+    return this.runLinkOf && run ? [...this.runLinkOf(run.id)] : null;
+  });
   private readonly pieceLinkOf = inject(VIDEOCLIP_OPTIONS, { optional: true })?.pieceLink;
   /** Where the piece the clips went into is, if the host says so. */
   protected readonly pieceLink = computed(() => (this.pieceLinkOf && this.store.usedIn() ? [...this.pieceLinkOf(this.store.usedIn())] : null));
 
   protected readonly projectSchema = this.baseProject;
   protected readonly pieceSchema = computed(() => withOptions(this.basePiece, 'piece', this.store.pieces().map((p) => ({ value: p.id, label: p.title }))));
+  /** The cards chosen for the run: empty is the server's choice (the one with the most free memory), `all` is every card, and a number is that one. */
+  protected readonly gpuChoice = signal('');
+  protected readonly gpus = this.store.gpus;
+  /** What goes in `gpu` of the run: the indexes of the cards joined by commas, or nothing. */
+  protected readonly gpuValue = computed(() => {
+    const choice = this.gpuChoice();
+    if (choice === 'all') return this.gpus().length > 1 ? this.gpus().map((g) => g.index).join(',') : undefined;
+    return choice === '' ? undefined : choice;
+  });
+  /** What the pieces not named show on the video, and what each piece named shows instead (empty: as the rest). */
+  protected readonly lyricsMode = signal<PieceLyrics>('karaoke');
+  /** The project has lyrics now (its config has the `subtitles` block the server writes), so the person sees what pressing the button will do: change them, or take them away. */
+  protected readonly hasLyrics = computed(() => /^subtitles:/m.test(this.store.opened()?.yaml ?? ''));
+  protected readonly lyricsPieces = signal<Readonly<Record<number, PieceLyrics>>>({});
+  /** Some piece was named to show words, though the general mode shows none. */
+  protected readonly hasPieceLyrics = computed(() => Object.values(this.lyricsPieces()).some((m) => m !== 'none'));
+  protected readonly chopPieces = computed(() => this.clip.chop()?.pieces ?? []);
+  /** Where the words come from, as the person chose it (empty: it is worked out). */
+  private readonly lyricsFromChosen = signal<LyricsFrom | ''>('');
+  /** From the project's own pieces unless the cut has the words (then its lines, with the ones corrected by hand, are used): a cut with no words or no cut at all cannot give them. */
+  protected readonly lyricsFrom = computed<LyricsFrom>(() => this.lyricsFromChosen() || (this.chopPieces().length > 0 && !this.noWords() ? 'chop' : 'project'));
+  /** The cut has no words at all (the song's words were not heard): there is nothing to draw, whatever is asked. */
+  protected readonly noWords = computed(() => this.chopPieces().length > 0 && this.chopPieces().every((p) => p.lines.length === 0));
+  /** Something was asked to show and the server says no piece shows words: told as it is, not as if the person had taken the words away. */
+  protected readonly nothingShown = computed(() => {
+    const done = this.store.lyrics();
+    return done !== null && !done.lyricsFile && (this.lyricsMode() !== 'none' || Object.values(this.lyricsPieces()).some((m) => m !== 'none'));
+  });
   protected readonly idle = computed(() => this.store.busy() === null && !this.store.running());
   protected readonly name = computed(() => String(this.form()['project'] ?? '').trim());
   protected readonly sceneLines = computed(() => this.store.run()?.scenes ?? []);
@@ -64,10 +103,21 @@ export class RenderStep {
   });
 
   constructor() {
+    this.store.loadGpus();
     // The project made in this visit opens by itself; any other is named by the person.
     effect(() => {
       const made = this.clip.made();
       if (made) untracked(() => this.open(made.id));
+    });
+    // A project of the song's list asked to be opened here.
+    effect(() => {
+      const target = this.clip.renderTarget();
+      if (target) {
+        untracked(() => {
+          this.open(target);
+          this.clip.renderTarget.set('');
+        });
+      }
     });
     // A piece is chosen when there is only one.
     effect(() => {
@@ -75,6 +125,48 @@ export class RenderStep {
       if (pieces.length === 1) untracked(() => this.choice.update((c) => ({ ...c, piece: pieces[0].id })));
     });
     inject(DestroyRef).onDestroy(() => this.store.close());
+  }
+
+  /** Launches the run on the cards chosen and goes to it, where its progress, its cards and its memory are followed. */
+  protected start(): void {
+    this.store.start(this.gpuValue(), (id) => {
+      const link = this.runLinkOf?.(id);
+      if (link && this.router) void this.router.navigate([...link]);
+    });
+  }
+
+  /** The cards as a combo says them: the name, its memory and how much of it is free. */
+  protected gpuOption(index: number): string {
+    const g = this.gpus().find((x) => x.index === index);
+    return g ? this.t.render.gpuOption(g) : String(index);
+  }
+
+  protected hearWords(): void {
+    if (this.idle()) this.store.hearWords();
+  }
+
+  protected chooseLyricsFrom(value: string): void {
+    this.lyricsFromChosen.set(value as LyricsFrom);
+  }
+
+  protected chooseLyrics(value: string): void {
+    this.lyricsMode.set(value as PieceLyrics);
+  }
+
+  protected choosePieceLyrics(n: number, value: string): void {
+    this.lyricsPieces.update((all) => {
+      const { [n]: _gone, ...rest } = all;
+      return value === '' ? rest : { ...rest, [n]: value as PieceLyrics };
+    });
+  }
+
+  /** Puts the lyrics chosen on the project that exists: its scenes and its cache stay, and the next run draws only the words again. */
+  protected applyLyrics(): void {
+    if (this.idle()) this.store.setLyrics(this.lyricsMode(), this.lyricsPieces(), this.lyricsFrom());
+  }
+
+  protected chooseGpu(value: string): void {
+    this.gpuChoice.set(value);
   }
 
   protected open(project: string = this.name()): void {

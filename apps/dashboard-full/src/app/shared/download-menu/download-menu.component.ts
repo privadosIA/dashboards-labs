@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 
-import { SaveLinkDirective } from '../save-link/save-link.directive';
+import { SaveLinkDirective } from '@lab/server-connection';
 import { stripUrl } from '../strip-url';
 
 /**

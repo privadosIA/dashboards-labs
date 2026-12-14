@@ -98,6 +98,12 @@ export interface paths {
                     managed?: components["parameters"]["ManagedInclude"];
                     /** @description Comma-separated list of clients (client names, `embedded` or `unknown`): only the items of those clients appear. A name that is not valid is a 400. */
                     client?: components["parameters"]["ClientFilter"];
+                    /** @description Keeps only the projects made from a song of this music project (the videoclips of a chopped song; see `song` of the answer). */
+                    song_project?: string;
+                    /** @description Keeps only the projects made from this track. */
+                    song_track?: string;
+                    /** @description Keeps only the projects made from this variant of the song (0 or more; a value that is not a number is a `400`). The three `song_*` parameters narrow the list one by one: send all three for one song. */
+                    song_variant?: number;
                     /** @description A page of at most this many items (1 to 500). Without it, and without `offset`, `sort` and `q`, the list answers all its items as it always did. `offset` alone uses a limit of 100. The answer carries `X-Total-Count` and `Link`. */
                     limit?: components["parameters"]["ListLimit"];
                     /** @description How many items to skip (0 or more). Beyond the end the answer is an empty list with the total. */
@@ -3173,7 +3179,38 @@ export interface paths {
                 422: components["responses"]["Unprocessable"];
             };
         };
-        delete?: never;
+        /**
+         * Leaves a song as if it had never been chopped
+         * @description Deletes the whole folder of the chop (`out/chop/<track>_v<N>/`): the pieces, the cuts and the lines corrected by hand, the treatment, the prompts of every piece and the cast with its approved pictures. Chopping again starts from nothing (without `keep_edits` there is nothing to keep, and no prompt carries over). The song itself (its audio, its lyrics, its variants), the music-motion pieces and the video projects already made from the cut are not touched: a project keeps what it copied. `404` when the song has not been chopped (so a second call says there is nothing left); `409` while the song is being chopped, while the director writes its treatment or prompts, or while the project has an active or queued run; `422` for a song or a variant that does not exist. Afterwards `GET .../chop/direction` is a `404`, as in a song that was never chopped.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                    track: string;
+                    variant: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The chop is gone. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3330,7 +3367,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description `{folder, direction: {treatment: {logline, look, arc, cast: [{name, description, singer?}], sets?, by, approved, note?, provider?, model?}, pieces: [{from_sample, to_sample, image_prompt, video_prompt, camera, shot_size, set, energy, cast, singer_on_camera, continuity_note, by, note?, review?, provider?, model?}]}, written, pieces, review?, fallback?, suggestion?}`: what is written and how many of the `pieces` of the chop have prompts. `image_prompt` ends with the style of the treatment, put there once by Veritmo. `review` lists the faults the checks found (shared tail, the same camera or shot size three times in a row, the same continuity note, the singer on camera without being in the piece, a cast member or a lens size never used, chorus and verse with the same energy) that the model did not put right when asked again; the treatment lists 3 to 8 `sets` (a place and a situation each, from the lyrics and the idea) and each piece is in one of them (`set`): over a song of 8 pieces or more no set holds more than 40 % and none is left out. Two pieces are the same picture when their own words (without the style, the cast and the common words) overlap by 70 %, or they do the same thing in the same set; the model is asked again once, told which pictures are taken, and, if it repeats, its own prompt is kept and marked in `review`. The fallback (`by: fallback`) is only for an answer that was refused, empty or unreadable: it names the cast member (the singer for a sung piece), the set and shot size the variety plan expects, and what the arc says of the section, in English, and never the lyrics or the music prompt of the song. The first piece opens the video. A piece is one continuous shot: Veritmo takes out of its video prompt the clauses that ask for cuts (`rapid cuts`, `jump cut`) and the ones that contradict the camera (`no camera shake` with a handheld drift, `static frame` with a zoom), and a video prompt that is another piece's with the subject changed is asked again like a repeated picture. `prompts.md` shows the set of each piece. `provider` and `model` say what wrote each piece. In the answer, `review` and `fallback` count those pieces and `suggestion` (when more than two pieces end in `review` or the fallback) says to route the assistant task to a larger model. A GET made while the director writes also carries `working: {task, seconds, done, of, seconds_left?, where?, notice?, tokens_per_second?}` (`done` of `of` pieces written; `seconds_left` is estimated from the time the pieces done took, absent until the first batch is done) and the answers of the writing calls carry `placement` (the body of `GET /api/assist/placement`): where the model ran (`GPU`, `GPU and CPU`, `CPU`), its speed in tokens per second and, when it ran where it was not meant to, a `notice` with the button "reload on the GPUs" (`POST /api/assist/placement/reload`). */
+                /** @description `{folder, direction: {treatment: {logline, look, arc, cast: [{name, description, singer?}], sets?, by, approved, note?, provider?, model?}, pieces: [{from_sample, to_sample, image_prompt, video_prompt, camera, shot_size, set, energy, cast, singer_on_camera, continuity_note, by, note?, review?, provider?, model?}]}, written, pieces, review?, fallback?, review_pieces?, suggestion?, options?, default?}`: what is written and how many of the `pieces` of the chop have prompts. `image_prompt` ends with the style of the treatment, put there once by Veritmo. `review` lists the faults the checks found (shared tail, the same camera or shot size three times in a row, the same continuity note, the singer on camera without being in the piece, a cast member or a lens size never used, chorus and verse with the same energy) that the model did not put right when asked again; the treatment lists 3 to 8 `sets` (a place and a situation each, from the lyrics and the idea) and each piece is in one of them (`set`): over a song of 8 pieces or more no set holds more than 40 % and none is left out. Two pieces are the same picture when their own words (without the style, the cast and the common words) overlap by 70 %, or they do the same thing in the same set; the model is asked again once, told which pictures are taken, and, if it repeats, its own prompt is kept and marked in `review`. The fallback (`by: fallback`) is only for an answer that was refused, empty or unreadable: it names the cast member (the singer for a sung piece), the set and shot size the variety plan expects, and what the arc says of the section, in English, and never the lyrics or the music prompt of the song. The first piece opens the video. A piece is one continuous shot: Veritmo takes out of its video prompt the clauses that ask for cuts (`rapid cuts`, `jump cut`) and the ones that contradict the camera (`no camera shake` with a handheld drift, `static frame` with a zoom), and a video prompt that is another piece's with the subject changed is asked again like a repeated picture. `prompts.md` shows the set of each piece. `provider` and `model` say what wrote each piece. In the answer, `review` and `fallback` count those pieces and `review_pieces` are the numbers of the pieces that need another look (the faults of each are in its `review`; a piece the person wrote is never in it), and `only_review: true` in the request that writes the prompts (`POST …/chop/prompts`) writes again just those, leaving the rest and the person's own as they are (with `only_missing` too it also writes the pieces with no prompts; with nothing to write the model is not asked). The person can also choose: `pieces: [3, 5, 7]` writes exactly those pieces (again), even one with no faults or one they wrote themselves, and `only_missing` and `only_review` are not looked at; a number that is not a piece of the chop is a `422` before the model is asked. The previous pieces are told to the model as context, as in any batch. `suggestion` (when more than two pieces end in `review` or the fallback) says the model that wrote them is too small, and `options` lists what this server has to write them again with, so nobody has to know a model by heart: `[{provider, name, model, remote, consented?, size_bytes?, fits?}]`, the models installed in Ollama that are larger than the one that wrote the faulty pieces (up to four: the ones that fit the memory free now first, the largest first) and every provider saved in the settings that has a text model. `default` (with them) is the model a request that names none writes with, the one the assistant task is routed to now (an option carries `default: true` when it is that one); it is not in `options` when it is smaller than the one that wrote. To use one, send its `provider` and `model` as they are in the request that writes the prompts (`chop/prompts`, `chop/prompts/{n}/rewrite`); a `remote` option sends the song's words and the prompts to that address and is refused until the person agreed to it (`consented`), in the routing settings. With no option the suggestion says so and what to install or add. A GET made while the director writes also carries `working: {task, seconds, done, of, seconds_left?, where?, notice?, tokens_per_second?}` (`done` of `of` pieces written; `seconds_left` is estimated from the time the pieces done took, absent until the first batch is done) and the answers of the writing calls carry `placement` (the body of `GET /api/assist/placement`): where the model ran (`GPU`, `GPU and CPU`, `CPU`), its speed in tokens per second and, when it ran where it was not meant to, a `notice` with the button "reload on the GPUs" (`POST /api/assist/placement/reload`). */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -3842,7 +3879,9 @@ export interface paths {
         put?: never;
         /**
          * Makes the video project of a chopped song, one piece at a time
-         * @description Makes a video project from the chop of the song (chop it first; the prompts of the director are used when the pieces have them; a piece that shows a picture or a page and has none is asked of the director when the treatment is approved (`provider` and `model` choose the model), and only when there is no approved treatment is it made from the treatment's look with a warning). A piece of a new chop that kept its lines and moved its cuts so that it overlaps more than half of a piece of the chop before keeps that piece's prompts. A piece that needs more than one clip of the engine is ONE shot: the clips after the first go on from the one before (`depends_on`, the scene format) and only the first starts from the piece's picture. `yaml` is the project it is made like (output, defaults with the models, the resolution and the animation engine, look); its scenes, soundtrack and subtitles are replaced: the song is the soundtrack, the output has the chop's frame rate and every piece is one scene (or a few) of exactly the piece's frames. A `generated` piece (the default) is a picture from its image prompt animated from its video prompt: how many frames each clip is asked for comes from the grid and the frame rate of the project's animation engine (Wan, LTX-2.3, MiniMax-H3, AnimateDiff... or the `max_clip_seconds` given), a clip is only trimmed, never looped, and a piece longer than one clip is made of several that add up to its frames. A `picture` is the picture with a slow camera move, a `clip` a clip of the sources of the song's project (from `clip_start`, which must be long enough) and a `motion` a page of typography with the piece's lines (and only those: a motion piece with no lines writes no words of its own and no section name, at most the title of the song on the first or the last, and one that shows its lines has lyrics `none` unless it asks). The `outro` piece of a chop that kept its silent end is `black` unless it asks for another kind and never has lyrics. The lyrics are drawn over the finished video, per piece `none`, `subtitle` or `karaoke` (the project gets an ASS file in its sources and a `subtitles` block); a karaoke piece with lines the model did not sing as written is a subtitle, and says so in `warnings`. The pieces are cut exactly at their boundaries unless a `crossfade` is asked for (and then `warnings` says the cuts move). With `dry_run` nothing is made and the project that would be is answered. The `yaml` only has to name what it wants to change: an empty `output.file` of a video project is completed with `out/<id>.mp4` and the model files of its animation engine that it leaves empty (`defaults.animate`: `diffusion_model`, `llm`, `vae`, `audio_vae`, `connectors` for LTX-2.3; the first four for MiniMax-H3; Wan and AnimateDiff are not completed) with the ones installed on the machine; what the `yaml` writes itself always wins. Each thing completed is one line of `warnings`, `<field> was not set: <value>` (for example `defaults.animate.vae was not set: models/video/...`). An engine that is not installed and whose files the `yaml` does not name is a `422` that names the engine. An id that already exists is a `409`, answered before anything else.
+         * @description Makes a video project from the chop of the song (chop it first; the prompts of the director are used when the pieces have them; a piece that shows a picture or a page and has none is asked of the director when the treatment is approved (`provider` and `model` choose the model), and only when there is no approved treatment is it made from the treatment's look with a warning). A piece of a new chop that kept its lines and moved its cuts so that it overlaps more than half of a piece of the chop before keeps that piece's prompts. A piece that needs more than one clip of the engine is ONE shot: the clips after the first go on from the one before (`depends_on`, the scene format) and only the first starts from the piece's picture. `yaml` is the project it is made like (output, defaults with the models, the resolution and the animation engine, look); its scenes, soundtrack and subtitles are replaced: the song is the soundtrack, the output has the chop's frame rate and every piece is one scene (or a few) of exactly the piece's frames. A `generated` piece (the default) is a picture from its image prompt animated from its video prompt: how many frames each clip is asked for comes from the grid and the frame rate of the project's animation engine (Wan, LTX-2.3, MiniMax-H3, AnimateDiff... or the `max_clip_seconds` given), a clip is only trimmed, never looped, and a piece longer than one clip is made of several that add up to its frames. A `picture` is the picture with a slow camera move, a `clip` a clip of the sources of the song's project (from `clip_start`, which must be long enough) and a `motion` a page of typography with the piece's lines (and only those: a motion piece with no lines writes no words of its own and no section name, at most the title of the song on the first or the last, and one that shows its lines has lyrics `none` unless it asks). The `outro` piece of a chop that kept its silent end is `black` unless it asks for another kind and never has lyrics. The lyrics are drawn over the finished video, per piece `none`, `subtitle` or `karaoke` (the project gets an ASS file in its sources and a `subtitles` block); a karaoke piece with lines the model did not sing as written is a subtitle, and says so in `warnings`. The pieces are cut exactly at their boundaries unless a `crossfade` is asked for (and then `warnings` says the cuts move). With `dry_run` nothing is made and the project that would be is answered.
+         *      What the server completes in the base (the files of the animation engine, `output.file`, and the image model with its sampler and steps when it names none) is told in `warnings`, and none of it is locked: whatever the base writes is kept, and the project can be changed afterwards with `PUT /api/projects/{id}/config`. `image_models` says what else there is for the pictures, so the person sees what they have and what choosing it means on this machine: `[{id, name, description?, styles?, value, current?, default?, fits, reason?, vram_mb?, min_ram_gb?, size_bytes?, steps?, seconds_per_picture?, measured?, quality?, commercial?, license?, commercial_note?, no_adult?, adult?}]`, the installed models that draw, each with whether it fits the card and the RAM (`reason` when not), what it needs, the steps it would draw with, the seconds a picture takes at the video's resolution (`measured` says whether the figure was measured on this model or is a rule of thumb) and what its licence allows. `current` marks the one the project has and `default` the one the server picks when the base names none. To draw with another, send its `id` as `image_model`.
+         *     The `yaml` only has to name what it wants to change: an empty `output.file` of a video project is completed with `out/<id>.mp4` and the model files of its animation engine that it leaves empty (`defaults.animate`: `diffusion_model`, `llm`, `vae`, `audio_vae`, `connectors` for LTX-2.3; the first four for MiniMax-H3; Wan and AnimateDiff are not completed) with the ones installed on the machine; what the `yaml` writes itself always wins. Each thing completed is one line of `warnings`, `<field> was not set: <value>` (for example `defaults.animate.vae was not set: models/video/...`). An engine that is not installed and whose files the `yaml` does not name is a `422` that names the engine. An id that already exists is a `409`, answered before anything else.
          */
         post: {
             parameters: {
@@ -3895,6 +3934,10 @@ export interface paths {
                          */
                         colour_grade?: boolean;
                         dry_run?: boolean;
+                        /** @description The dashboard that makes the project, stored as `client:` in its `scenes.yaml` and shown in the listings like the one of `POST /api/projects` (absent: the `client:` the base names, else `embedded`). A name that is not valid is a `422` and nothing is made. The project also keeps the song it was made from (`song` of `GET /api/projects`). */
+                        client?: string;
+                        /** @description The id of the image model the pictures are drawn with: one of `image_models` of the answer (an installed model of the catalog that draws, under a licence already accepted and that fits the machine). It replaces the one the base names and brings its own steps; empty keeps what the base names, or the best installed that fits when it names none (`warnings` says which). `422` with the reason for an id that is not in the catalog, is not installed, is an editing model, has a licence not accepted yet or does not fit. */
+                        image_model?: string;
                         /** @description Which model writes the prompts of the pieces that have none (empty: the one the assistant task is routed to). */
                         provider?: string;
                         /** @description The model, for `provider`. */
@@ -3921,7 +3964,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description A dry run: `{yaml, pieces: [{n, kind, lyrics, scenes, frames?, parts?, seconds, singer?, cast?, continues?, ends_on?, chain_clips?, outro?}], warnings?, lyrics_file, shots?, lipsync_scenes?}`. */
+                /** @description A dry run: `{yaml, pieces: [{n, kind, lyrics, scenes, frames?, parts?, seconds, singer?, cast?, continues?, ends_on?, chain_clips?, outro?}], warnings?, image_models?, lyrics_file, shots?, lipsync_scenes?}`. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -3934,6 +3977,82 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/lyrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Puts, changes or takes away the lyrics of a videoclip that exists
+         * @description The video project of a chopped song (made with `POST /api/projects/{id}/songs/{track}/{variant}/chop/project`, which says the song it comes from in `song` of `GET /api/projects/{id}`) draws its words over the joined video from a subtitles file. This writes that file (`sources/lyrics.ass`) and the `subtitles` block of the project again, with the same rules `chop/project` uses for `lyrics` (the mode of the pieces that choose none, and `pieces` for the ones that do; a page of typography that shows its own lines and the silent end show none unless named; a karaoke piece with lines the model did not sing as written is a subtitle and `warnings` says so), and changes nothing else: the scenes and the cache are as they were, so the next run only draws the words again over the clips already made. With `none` (or no piece showing words) the block and the file go. What was chosen per piece when the project was made is not kept: send `pieces` again for the ones that must differ. The definition it replaces is kept as a version (`reason: lyrics`). `404` for a project that does not exist, `409` while the project has an active or queued run, `422` for a project with no `song_source` (it does not come from a chop), a chop that is not there any more or has other pieces than the project (send `from: project`), no words heard with `from: project`, a `from` that is not valid, a `lyrics` or a piece mode that is not `none`, `subtitle` or `karaoke`, or a piece the chop does not have; `400` for a key of `pieces` that is not a number.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description What the pieces that are not named in `pieces` show.
+                         * @enum {string}
+                         */
+                        lyrics: "none" | "subtitle" | "karaoke";
+                        /** @description What each piece shows, by its number (from 1). */
+                        pieces?: {
+                            [key: string]: "none" | "subtitle" | "karaoke";
+                        };
+                        /**
+                         * @description Where the pieces and their words come from. `chop` (the default): the lines of the song's chop, which must have the project's pieces (`422` when the song was chopped again since: the message says to send `project`). `project`: the pieces of the project itself, each where its scenes fall in the song (the scenes follow one another from the start of the song, as the chop's pieces did), and the words heard in the song (`POST /api/music-motion/pieces/{id}/transcribe`; `422` when none were heard), spread over the pieces by the time each word starts. It needs no chop and no same pieces, so a video made from a chop that heard no words (cuts by bars) gets its words later, over the clips already made. With a crossfade the times are the song's, as in `chop/project`.
+                         * @default chop
+                         * @enum {string}
+                         */
+                        from?: "chop" | "project";
+                    };
+                };
+            };
+            responses: {
+                /** @description Done. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Whether the project has subtitles now (some piece shows words). */
+                            lyrics_file: boolean;
+                            pieces: {
+                                n: number;
+                                /** @enum {string} */
+                                lyrics: "none" | "subtitle" | "karaoke";
+                            }[];
+                            warnings?: string[];
+                        };
+                    };
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
@@ -19275,6 +19394,13 @@ export interface components {
              * @enum {string}
              */
             kind?: "generation" | "image_edit" | "video_edit" | "model_generation" | "music_motion";
+            /** @description The song the project was made from (`POST /api/projects/{id}/songs/{track}/{variant}/chop/project` writes it as `song_source:` in its `scenes.yaml`); absent for any other project, and for a videoclip made before the server kept it. */
+            song?: {
+                /** @description The music project. */
+                project: string;
+                track: string;
+                variant: number;
+            };
             /**
              * Format: int64
              * @description What the project's cache (`cache/` and `tmp/`) takes on disk, as measured when a run ended, a storage was cleaned or the cache was cleaned; absent before the first measure. `veritmo cache clean` and `POST /api/cache/clean` give it back.

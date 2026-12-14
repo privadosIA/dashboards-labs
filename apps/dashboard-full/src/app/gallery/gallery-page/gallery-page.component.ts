@@ -1,6 +1,6 @@
 import { DownloadMenuComponent } from '../../shared/download-menu/download-menu.component';
 import { LabWindowService } from '@lab/window-ui';
-import { SaveLinkDirective } from '../../shared/save-link/save-link.directive';
+import { SaveLinkDirective } from '@lab/server-connection';
 import { ShareMenuComponent } from '../../shared/share-menu/share-menu.component';
 import { stripUrl } from '../../shared/strip-url';
 import { AutoAnimateDirective } from '@lab/motion-ui';

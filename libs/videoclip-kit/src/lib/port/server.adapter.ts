@@ -1,8 +1,9 @@
 import { ApiError, type ApiClient } from '@lab/api-client';
-import { Observable, catchError, concatMap, defer, first, from, map, of, switchMap, throwError, timer } from 'rxjs';
+import { Observable, catchError, concatMap, defer, first, forkJoin, from, map, of, switchMap, throwError, timer } from 'rxjs';
 
+import { setYamlPath } from '../core/base-yaml';
 import type { SongRef } from '../song/song-ref';
-import { finished, type CacheFreed, type CacheFreedAll, type CastModel, type Chop, type ChopEdit, type ChopLineEdit, type ChopOptions, type ChopPiece, type PieceAudio, type HearOptions, type HeardWords, type Clip, type Direction, type DrawOptions, type Estimate, type ProjectChoices, type ProjectPlan, type ProjectScenes, type SongVideoclip, type VideoclipCounts, type VideoclipState, type VideoclipsPage, type VideoclipsQuery, type RunProgress, type SceneProgress, type SongPiece } from './model';
+import { finished, type CacheFreed, type CacheFreedAll, type CastModel, type Chop, type ChopEdit, type ChopLineEdit, type ChopOptions, type ChopPiece, type PieceAudio, type HearOptions, type HeardWords, type Clip, type Direction, type DrawOptions, type Estimate, type ProjectChoices, type ProjectPlan, type ProjectScenes, type SongVideoclip, type WriterOption, type AnimationEngine, type Gpu, type SongProject, type LyricsResult, type LyricsFrom, type PieceLyrics, type VideoclipCounts, type VideoclipState, type VideoclipsPage, type VideoclipsQuery, type RunProgress, type SceneProgress, type SongPiece } from './model';
 import { VideoclipFailed, type PromptsEdit, type TreatmentEdit, type VideoclipPort, type Writer } from './port';
 import { projectBody, sceneProgress, toChop, toDirection, toEstimate, toFreed, toFreedAll, toPlan, toRun, toScenes, type RawDirection, type RawManifest, type RawProject } from './server.mapping';
 
@@ -12,6 +13,10 @@ export type VideoclipApi = Pick<ApiClient, 'get' | 'getPage' | 'post' | 'put' | 
 const MAX_PICTURE = 10 * 1024 * 1024;
 const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const BASE = '/api/projects/{id}/songs/{track}/{variant}/chop';
+/** How the engines are called on a screen. */
+const ENGINE_NAMES: Record<string, string> = { 'ltx-2.3': 'LTX 2.3', 'minimax-h3': 'MiniMax H3', wan: 'Wan', animatediff: 'AnimateDiff' };
+/** The engines whose model files the server fills in when the base names none (the contract of `chop/project`): with Wan and AnimateDiff the files are written in the base project. */
+const COMPLETED_ENGINES = ['ltx-2.3', 'minimax-h3'];
 const PIECES = '/api/music-motion/pieces';
 /** How many pieces of a song are read to find the one whose words were heard. */
 const PIECES_READ = 5;
@@ -88,6 +93,8 @@ export interface ServerVideoclipOptions {
   pollMs?: number;
   /** Gives an address of a sound or a picture its ticket when the server is reached with a token (an `<audio>` cannot send the header); without it the address is used as it is. */
   withTicket?: (url: string) => string;
+  /** The name this dashboard gives itself (`client`): the project made from a chop carries it as its label. */
+  client?: string;
 }
 
 /** The videoclip through the server (`…/songs/{track}/{variant}/chop/*`). The chop, the treatment and the cast live in the song's project: dashboards on the same song share them. */
@@ -239,6 +246,61 @@ export class ServerVideoclip implements VideoclipPort {
     );
   }
 
+  /** The animation engines, from the generation options: each engine joins its tiers (draft, medium, high…), with the fastest and slowest estimate. Blender is not an engine of a videoclip. */
+  animationEngines(): Observable<readonly AnimationEngine[]> {
+    type Tier = { engine: string; available?: boolean; clip_seconds?: number; estimate?: number | null; audio?: boolean };
+    return this.loose<{ video?: Tier[] }>('get', '/api/generation/options').pipe(
+      map((o) => {
+        const byEngine = new Map<string, Tier[]>();
+        for (const t of o.video ?? []) if (t.engine && t.engine !== 'blender') byEngine.set(t.engine, [...(byEngine.get(t.engine) ?? []), t]);
+        return [...byEngine].map(([id, tiers]): AnimationEngine => {
+          const times = tiers.flatMap((t) => (typeof t.estimate === 'number' ? [t.estimate] : []));
+          return {
+            id,
+            name: ENGINE_NAMES[id] ?? id,
+            available: tiers.some((t) => t.available !== false),
+            clipSeconds: Math.max(...tiers.map((t) => t.clip_seconds ?? 0)),
+            ...(times.length ? { secondsFrom: Math.min(...times), secondsTo: Math.max(...times) } : {}),
+            audio: tiers.some((t) => t.audio === true),
+            completed: COMPLETED_ENGINES.includes(id),
+          };
+        });
+      }),
+      catchError(() => of<readonly AnimationEngine[]>([])),
+    );
+  }
+
+  /** The providers the person can write with: every model installed in the built-in Ollama (smallest first, with its size, whether it fits and whether it would be slow on the CPU) and the text model saved for each other provider. */
+  writers(): Observable<readonly WriterOption[]> {
+    type Provider = { id: string; name: string; type: string; text_model?: string; builtin?: boolean; remote?: boolean; blocked?: boolean };
+    type Installed = { default?: string; models?: { name: string; size_bytes?: number; fits?: boolean; slow_on_cpu?: boolean }[] };
+    const providers$ = this.loose<{ providers?: Provider[] }>('get', '/api/providers').pipe(catchError(() => of<{ providers?: Provider[] }>({})));
+    const installed$ = this.loose<Installed>('get', '/api/assist/models').pipe(catchError(() => of<Installed>({})));
+    return forkJoin([providers$, installed$]).pipe(
+      map(([p, i]) =>
+        (p.providers ?? [])
+          .filter((x) => x.blocked !== true)
+          .flatMap((x): WriterOption[] =>
+            x.builtin
+              ? (i.models ?? []).map((m): WriterOption => ({
+                  provider: x.id,
+                  name: x.name,
+                  model: m.name,
+                  remote: false,
+                  consented: false,
+                  ...(m.size_bytes !== undefined ? { sizeBytes: m.size_bytes } : {}),
+                  ...(m.fits !== undefined ? { fits: m.fits } : {}),
+                  ...(m.slow_on_cpu ? { slowOnCpu: true } : {}),
+                  isDefault: m.name === i.default,
+                }))
+              : x.text_model
+                ? [{ provider: x.id, name: x.name, model: x.text_model, remote: x.remote === true, consented: false, isDefault: false }]
+                : [],
+          ),
+      ),
+    );
+  }
+
   uploadReference(song: SongRef, member: string, file: Blob): Observable<Direction> {
     if (!PICTURE_TYPES.includes(file.type)) return throwError(() => new VideoclipFailed('refused', 0, 'the picture must be a png, jpeg or webp'));
     if (file.size > MAX_PICTURE) return throwError(() => new VideoclipFailed('tooBig', 0, 'the picture is over 10 MB'));
@@ -284,12 +346,17 @@ export class ServerVideoclip implements VideoclipPort {
     return this.call('put', `${BASE}/prompts/{n}`, song, { body, path: { n: piece } }).pipe(map((raw) => toDirection(raw as RawDirection)));
   }
 
+  writePromptsOf(song: SongRef, pieces: readonly number[], writer: Writer): Observable<Direction> {
+    return this.direction('/prompts', song, { pieces: [...pieces], ...(writer.provider ? { provider: writer.provider } : {}), ...(writer.model ? { model: writer.model } : {}) });
+  }
+
   rewritePrompts(song: SongRef, piece: number, instruction: string, writer: Writer): Observable<Direction> {
     return this.direction('/prompts/{n}/rewrite', song, { ...(instruction.trim() ? { instruction: instruction.trim() } : {}), ...(writer.provider ? { provider: writer.provider } : {}), ...(writer.model ? { model: writer.model } : {}) }, { path: { n: piece } });
   }
 
   project(song: SongRef, choices: ProjectChoices, dryRun: boolean): Observable<ProjectPlan> {
-    return this.call('post', `${BASE}/project`, song, { body: projectBody(choices, dryRun) }).pipe(map((raw) => toPlan(raw as RawProject)));
+    const body = { ...projectBody(choices, dryRun), ...(this.options.client ? { client: this.options.client } : {}) };
+    return this.call('post', `${BASE}/project`, song, { body }).pipe(map((raw) => toPlan(raw as RawProject)));
   }
 
   scenes(project: string): Observable<ProjectScenes> {
@@ -304,8 +371,20 @@ export class ServerVideoclip implements VideoclipPort {
     return this.loose<Parameters<typeof toEstimate>[0]>('post', '/api/estimate', { body: { yaml, project } }).pipe(map(toEstimate));
   }
 
-  startRun(project: string): Observable<string> {
-    return this.loose<{ run: { id: string } }>('post', '/api/projects/{id}/runs', { path: { id: project }, body: {} }).pipe(map((r) => r.run.id));
+  startRun(project: string, gpu?: string): Observable<string> {
+    return this.loose<{ run: { id: string } }>('post', '/api/projects/{id}/runs', { path: { id: project }, body: gpu ? { gpu } : {} }).pipe(map((r) => r.run.id));
+  }
+
+  gpus(): Observable<readonly Gpu[]> {
+    type Card = { index: number; name: string; total_vram_mb?: number; free_vram_mb?: number; speed_factor?: number };
+    return this.loose<{ gpus?: Card[] }>('get', '/api/environment').pipe(
+      map((e) => (e.gpus ?? []).map((g): Gpu => ({ index: g.index, name: g.name, totalVramMb: g.total_vram_mb ?? 0, freeVramMb: g.free_vram_mb ?? 0, ...(g.speed_factor !== undefined ? { speedFactor: g.speed_factor } : {}) }))),
+      catchError(() => of<readonly Gpu[]>([])),
+    );
+  }
+
+  freeAssistantMemory(): Observable<readonly string[]> {
+    return this.loose<{ unloaded?: string[] }>('post', '/api/environment/ollama/unload', { body: {} }).pipe(map((r) => r.unloaded ?? []));
   }
 
   watchRun(runId: string): Observable<RunProgress> {
@@ -342,8 +421,10 @@ export class ServerVideoclip implements VideoclipPort {
     });
   }
 
+  /** The address of a file of the project, with the ticket the server asks of what cannot send headers (`<video>`, `<img>`, a download). */
   fileUrl(project: string, path: string): string {
-    return this.api.urlOf(`/api/projects/${encodeURIComponent(project)}/artifacts/${path.split('/').map(encodeURIComponent).join('/')}`);
+    const url = this.api.urlOf(`/api/projects/${encodeURIComponent(project)}/artifacts/${path.split('/').map(encodeURIComponent).join('/')}`);
+    return this.options.withTicket ? this.options.withTicket(url) : url;
   }
 
   addressOf(path: string): string {
@@ -374,6 +455,60 @@ export class ServerVideoclip implements VideoclipPort {
 
   deleteVideoclip(id: string): Observable<void> {
     return (this.api.delete as unknown as Loose).call(this.api, `${PIECES}/{id}`, { path: { id } }).pipe(
+      map(() => undefined),
+      catchError((e) => (e instanceof ApiError && e.status === 404 ? of(undefined) : throwError(() => failure(e)))),
+    );
+  }
+
+  deleteChop(song: SongRef): Observable<void> {
+    return (this.api.delete as unknown as Loose).call(this.api, BASE, { path: { id: song.project, track: song.track, variant: song.variant } }).pipe(
+      map(() => undefined),
+      catchError((e) => (e instanceof ApiError && e.status === 404 ? of(undefined) : throwError(() => failure(e)))),
+    );
+  }
+
+  projectsOfSong(song: SongRef): Observable<readonly SongProject[]> {
+    type Row = { id: string; name?: string; scene_count?: number; client?: string };
+    return this.loose<Row[] | { projects?: Row[] }>('get', '/api/projects', { query: { managed: 'all', song_project: song.project, song_track: song.track, song_variant: song.variant } }).pipe(
+      map((r) => (Array.isArray(r) ? r : (r.projects ?? [])).map((p): SongProject => ({ id: p.id, name: p.name || p.id, sceneCount: p.scene_count ?? 0, ...(p.client ? { client: p.client } : {}) }))),
+      catchError(() => of<readonly SongProject[]>([])),
+    );
+  }
+
+  candidateProjects(): Observable<readonly SongProject[]> {
+    type Row = { id: string; name?: string; mode?: string; scene_count?: number; client?: string; song?: unknown };
+    return this.loose<Row[] | { projects?: Row[] }>('get', '/api/projects', { query: { managed: 'all' } }).pipe(
+      map((r) =>
+        (Array.isArray(r) ? r : (r.projects ?? []))
+          .filter((p) => p.mode === 'video' && !p.song && !p.id.startsWith('api-'))
+          .map((p): SongProject => ({ id: p.id, name: p.name || p.id, sceneCount: p.scene_count ?? 0, ...(p.client ? { client: p.client } : {}) })),
+      ),
+      catchError(() => of<readonly SongProject[]>([])),
+    );
+  }
+
+  /** The config of the project is read, `song_source` is written in it and it is saved: the server then lists it under that song. */
+  linkProject(project: string, song: SongRef): Observable<void> {
+    return this.scenes(project).pipe(
+      concatMap((read) => {
+        let yaml = read.yaml;
+        yaml = setYamlPath(yaml, 'song_source.project', song.project);
+        yaml = setYamlPath(yaml, 'song_source.track', song.track);
+        yaml = setYamlPath(yaml, 'song_source.variant', song.variant);
+        return this.saveScenes(project, yaml);
+      }),
+    );
+  }
+
+  setLyrics(project: string, lyrics: PieceLyrics, pieces?: Readonly<Record<number, PieceLyrics>>, from?: LyricsFrom): Observable<LyricsResult> {
+    type Raw = { lyrics_file?: boolean; pieces?: { n: number; lyrics: PieceLyrics }[]; warnings?: string[] };
+    return this.loose<Raw>('post', '/api/projects/{id}/lyrics', { path: { id: project }, body: { lyrics, ...(pieces && Object.keys(pieces).length ? { pieces } : {}), ...(from ? { from } : {}) } }).pipe(
+      map((r): LyricsResult => ({ lyricsFile: r.lyrics_file === true, pieces: r.pieces ?? [], warnings: r.warnings ?? [] })),
+    );
+  }
+
+  deleteProject(id: string): Observable<void> {
+    return (this.api.delete as unknown as Loose).call(this.api, '/api/projects/{id}', { path: { id } }).pipe(
       map(() => undefined),
       catchError((e) => (e instanceof ApiError && e.status === 404 ? of(undefined) : throwError(() => failure(e)))),
     );

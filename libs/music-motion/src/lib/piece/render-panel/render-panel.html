@@ -30,7 +30,7 @@
   @if (video(); as src) {
     <video controls preload="metadata" [src]="src" [attr.aria-label]="t.video" data-testid="video"></video>
     <p class="note">{{ size() }}</p>
-    <a class="download" [href]="src" download data-testid="download">{{ t.download }}</a>
+    <a appSaveLink class="download" [href]="src" download data-testid="download">{{ t.download }}</a>
   }
 
   <button type="button" class="draw" data-testid="draw" [disabled]="busy() || working()" (click)="draw()">

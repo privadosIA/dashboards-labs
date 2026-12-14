@@ -10,6 +10,7 @@ import { VideoclipFailed } from '../../port/port';
 import { VIDEOCLIP } from '../../port/tokens';
 import { provideVideoclip } from '../../provide-videoclip';
 import { VideoclipPage } from '../videoclip.page';
+import { VideoclipStore } from '../videoclip.store';
 
 const SONG = { project: 'lluvia', track: 'lluvia-1', variant: 0 };
 const q = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
@@ -244,5 +245,112 @@ describe('the videoclips of the song', () => {
       await settle(fixture);
       expect(asked.at(-1)).toMatchObject({ offset: 0 });
     });
+  });
+
+  it('lists the projects made from the song with a tag, opens one in Render and deletes one after asking', async () => {
+    const port = new InMemoryVideoclip();
+    await firstValueFrom(port.chop(SONG, {}));
+    await firstValueFrom(port.writeTreatment(SONG, '', {}));
+    await firstValueFrom(port.project(SONG, { id: 'my-clip', yaml: 'x' }, false));
+    TestBed.resetTestingModule();
+    const { fixture, el } = await open({ port });
+    const rows = qa(el, 'song-project');
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('my-clip');
+    expect(q(rows[0], 'song-project-tag')?.textContent).toContain('Project');
+    expect(q(rows[0], 'song-project-scenes')?.textContent).toMatch(/\d+ scenes?/);
+    // Delete asks first, and the song stays.
+    q(rows[0], 'song-project-delete')!.click();
+    await answerConfirm('no');
+    await settle(fixture);
+    expect(qa(el, 'song-project').length).toBe(1);
+    q(qa(el, 'song-project')[0], 'song-project-delete')!.click();
+    await answerConfirm('yes');
+    await settle(fixture);
+    expect(qa(el, 'song-project').length).toBe(0);
+    expect(q(el, 'song-projects-empty')?.textContent).toContain('No project has been made');
+  });
+
+  it('opens a project of the list in the Render step, which is in the other tab', async () => {
+    const port = new InMemoryVideoclip();
+    await firstValueFrom(port.chop(SONG, {}));
+    await firstValueFrom(port.writeTreatment(SONG, '', {}));
+    await firstValueFrom(port.project(SONG, { id: 'my-clip', yaml: 'x' }, false));
+    TestBed.resetTestingModule();
+    const { fixture, el } = await open({ port });
+    q(qa(el, 'song-project')[0], 'song-project-render')!.click();
+    await settle(fixture);
+    await wait(50);
+    await settle(fixture);
+    expect(q(el, 'tab-generation')?.getAttribute('aria-selected')).toBe('true');
+    expect(q(el, 'render-step')).not.toBeNull();
+    expect((el.querySelector('[data-testid="render-step"] input[type="text"]') as HTMLInputElement).value).toBe('my-clip');
+  });
+
+  it('links a video project that was made before the song was kept, and lists it', async () => {
+    const port = new InMemoryVideoclip();
+    const other = { project: 'lluvia', track: 'otra', variant: 0 };
+    await firstValueFrom(port.chop(other, {}));
+    await firstValueFrom(port.writeTreatment(other, '', {}));
+    await firstValueFrom(port.project(other, { id: 'old-clip', yaml: 'x' }, false));
+    // A project made before the server kept the song has none: it is taken out of what the memory remembers.
+    (port as unknown as { madeFrom: Map<string, unknown> }).madeFrom.delete('old-clip');
+    TestBed.resetTestingModule();
+    const { fixture, el } = await open({ port });
+    expect(qa(el, 'song-project').length).toBe(0);
+    const select = q(el, 'song-projects-candidate') as HTMLSelectElement;
+    expect([...select.options].map((o) => o.value)).toContain('old-clip');
+    expect((q(el, 'song-projects-link-go') as HTMLButtonElement).disabled).toBe(true);
+    select.value = 'old-clip';
+    select.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    q(el, 'song-projects-link-go')!.click();
+    await settle(fixture);
+    await wait(50);
+    await settle(fixture);
+    expect(qa(el, 'song-project').map((r) => r.dataset['project'])).toEqual(['old-clip']);
+  });
+
+  it('keeps listing the projects of the song after it is started from zero (the chop goes, the projects stay)', async () => {
+    const port = new InMemoryVideoclip();
+    await firstValueFrom(port.chop(SONG, {}));
+    await firstValueFrom(port.writeTreatment(SONG, '', {}));
+    await firstValueFrom(port.project(SONG, { id: 'my-clip', yaml: 'x' }, false));
+    TestBed.resetTestingModule();
+    const { fixture, el } = await open({ port });
+    expect(qa(el, 'song-project').length).toBe(1);
+    fixture.debugElement.injector.get(VideoclipStore).startOver();
+    await settle(fixture);
+    await wait(50);
+    await settle(fixture);
+    expect(qa(el, 'song-project').map((r) => r.dataset['project'])).toEqual(['my-clip']);
+  });
+
+  it('shows a shortcut to the projects already made when the song has its chop and no treatment, and opens one in Render', async () => {
+    const port = new InMemoryVideoclip();
+    await firstValueFrom(port.chop(SONG, {}));
+    await firstValueFrom(port.writeTreatment(SONG, '', {}));
+    await firstValueFrom(port.project(SONG, { id: 'my-clip', yaml: 'x' }, false));
+    TestBed.resetTestingModule();
+    const { fixture, el } = await open({ port, tab: false });
+    // With the treatment written there is no shortcut: the steps lead on.
+    expect(q(el, 'videoclip-shortcut')).toBeNull();
+    fixture.debugElement.injector.get(VideoclipStore).startOver();
+    await settle(fixture);
+    await wait(50);
+    await settle(fixture);
+    // The chop is gone; cut again: the song has a chop and no treatment.
+    await firstValueFrom(port.chop(SONG, {}));
+    fixture.debugElement.injector.get(VideoclipStore).reload();
+    await settle(fixture);
+    await wait(50);
+    await settle(fixture);
+    const open_ = q(el, 'videoclip-shortcut-open')!;
+    expect(open_.textContent).toContain('Open my-clip in Render');
+    open_.click();
+    await settle(fixture);
+    await wait(50);
+    await settle(fixture);
+    expect(q(el, 'render-step')).not.toBeNull();
   });
 });

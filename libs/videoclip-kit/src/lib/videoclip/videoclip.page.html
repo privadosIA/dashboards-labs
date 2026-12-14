@@ -23,6 +23,23 @@
     }
   </div>
 
+  @if (store.chop()) {
+    <div class="videoclip__tools">
+      <button
+        type="button"
+        class="vc-btn videoclip__reset transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        data-testid="videoclip-start-over"
+        [matTooltip]="t.startOver.tip"
+        [disabled]="store.busy() !== null"
+        [labConfirmDelete]="startOverRequest"
+        (confirmed)="store.startOver()"
+      >
+        <mat-icon aria-hidden="true">restart_alt</mat-icon>
+        {{ t.startOver.button }}
+      </button>
+    </div>
+  }
+
   <div role="tabpanel" id="videoclip-panel-generation" aria-labelledby="videoclip-tab-generation" [hidden]="tab() !== 'generation'" data-testid="panel-generation">
     @switch (store.status()) {
       @case ('loading') {
@@ -40,10 +57,24 @@
         </div>
       }
       @default {
-        <nav [attr.aria-label]="t.stepsLabel">
+        @if (shortcut().length) {
+          <div class="vc-card vc-stack" data-testid="videoclip-shortcut">
+            <p class="vc-note">{{ t.shortcut.note }}</p>
+            <div class="vc-row">
+              @for (p of shortcut(); track p.id) {
+                <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="videoclip-shortcut-open" [attr.data-project]="p.id" (click)="store.openInRender(p.id)">
+                  <mat-icon aria-hidden="true">movie</mat-icon>
+                  {{ t.shortcut.open(p.id) }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <nav #stepsNav [attr.aria-label]="t.stepsLabel">
           <ol class="videoclip__steps">
             @for (s of steps(); track s.id) {
-              <li class="videoclip__step" [attr.data-hint]="hint(s.id)">
+              <li class="videoclip__step">
                 <button
                   type="button"
                   class="vc-btn step transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
@@ -110,6 +141,35 @@
             <lab-render-step />
           }
         }
+
+        <nav #pagerNav class="videoclip__pager" [attr.aria-label]="t.pager.label" data-testid="videoclip-pager">
+          @if (previous(); as p) {
+            <button
+              type="button"
+              class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+              data-testid="videoclip-previous"
+              [attr.aria-label]="t.pager.previousStep(t.steps[p.id])"
+              (click)="move(p.id)"
+            >
+              <mat-icon aria-hidden="true">arrow_back</mat-icon>
+              {{ t.pager.previous }}: {{ t.steps[p.id] }}
+            </button>
+          }
+          @if (next(); as n) {
+            <button
+              type="button"
+              class="vc-btn vc-btn--primary videoclip__next transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+              data-testid="videoclip-next"
+              [disabled]="!n.enabled"
+              [attr.title]="hint(n.id)"
+              [attr.aria-label]="t.pager.nextStep(t.steps[n.id])"
+              (click)="move(n.id)"
+            >
+              {{ t.pager.next }}: {{ t.steps[n.id] }}
+              <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+            </button>
+          }
+        </nav>
       }
     }
   </div>

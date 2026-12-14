@@ -53,6 +53,10 @@ export class RecipeDialogComponent {
   /** Some model the file names is not installed or waits for its licence: after installing it, the file can be read again. */
   /** The files of the plan that come from outside the catalog: their licence and address are decided in the plan, not on the models card. */
   protected readonly listed = computed(() => (this.recipe()?.install?.install ?? []).filter((i) => i.outside).map((i) => i.name));
+  /** The files that wait under «What cannot be downloaded», where each has its card (the file, its role, why it cannot and where to drop it): they are not listed twice among the models. */
+  private readonly unresolvedFiles = computed(() => (this.recipe()?.install_id ? (this.recipe()?.install?.unresolved ?? []).map((u) => u.file) : []));
+  /** The models the file names that are not already a card of «What cannot be downloaded». */
+  protected readonly modelsShown = computed(() => (this.recipe()?.models ?? []).filter((m) => !this.unresolvedFiles().includes(m.file)));
   protected readonly pending = computed(() => (this.recipe()?.models ?? []).some((m) => m.state !== 'present'));
 
   /** A picture is shown as itself and a song is played; the rest has an icon. Both keep an object URL for as long as the file is open. */

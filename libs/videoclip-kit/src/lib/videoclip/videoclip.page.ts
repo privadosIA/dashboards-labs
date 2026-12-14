@@ -1,9 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
+import { ConfirmDelete, type ConfirmRequest } from '@lab/confirm-ui';
 import { AutoAnimateDirective } from '@lab/motion-ui';
 
 import { LanguageService } from '../core/language';
+import { revealTop, revealWhenSettled } from '../core/reveal';
 import { textsFor, type StepId } from '../core/texts';
 import { CastStep } from './cast-step/cast-step';
 import { ChopStep } from './chop-step/chop-step';
@@ -23,7 +27,7 @@ export type PageTab = 'generation' | 'videoclips';
  */
 @Component({
   selector: 'lab-videoclip-page',
-  imports: [CastStep, ChopStep, ProjectStep, PromptsStep, RenderStep, TreatmentStep, SongLost, VideoclipsTab, AutoAnimateDirective],
+  imports: [CastStep, ChopStep, ProjectStep, PromptsStep, RenderStep, TreatmentStep, SongLost, VideoclipsTab, AutoAnimateDirective, ConfirmDelete, MatIconModule, MatTooltip],
   providers: [VideoclipStore],
   templateUrl: './videoclip.page.html',
   styleUrl: './videoclip.page.scss',
@@ -52,10 +56,47 @@ export class VideoclipPage {
     const song = this.store.song();
     return song ? this.t.song(song.project, song.track, song.variant) : '';
   });
+  /** What the question before starting from zero says: what goes with the chop and, apart, what stays. */
+  protected readonly startOverRequest: ConfirmRequest = {
+    question: this.t.startOver.question,
+    confirmLabel: this.t.startOver.confirm,
+    lost: this.t.startOver.lost,
+    kept: this.t.startOver.kept,
+  };
+  /** The projects already made from this song when its chop is there and nothing after it is (the song was started from zero, or its treatment was never written): they can be opened in Render and have their lyrics changed without going through the steps again. */
+  protected readonly shortcut = computed(() => (this.store.chop() && !this.store.treatment() ? this.store.songProjects() : []));
   /** What the open step waits for, if it cannot be done yet. */
   protected readonly need = computed(() => this.steps().find((s) => s.id === this.step())?.need ?? null);
 
+  /** The steps and the buttons under the open one: the page goes down to the buttons when a job ends, and up to the steps when the person moves to another step. */
+  private readonly stepsNav = viewChild<ElementRef<HTMLElement>>('stepsNav');
+  private readonly pagerNav = viewChild<ElementRef<HTMLElement>>('pagerNav');
+
+  /** The step before the open one, and the one after it: the buttons under the step go to them. The next one may be locked (it then says what it waits for). */
+  protected readonly previous = computed(() => this.steps()[this.steps().findIndex((s) => s.id === this.step()) - 1] ?? null);
+  protected readonly next = computed(() => {
+    const at = this.steps().findIndex((s) => s.id === this.step());
+    return at >= 0 ? (this.steps()[at + 1] ?? null) : null;
+  });
+
   constructor() {
+    // The projects made from the song are read when the page opens on it: the shortcut under the steps needs them, whatever tab is open.
+    effect(() => {
+      this.store.song();
+      untracked(() => this.store.loadSongProjects());
+    });
+    // The list of the projects of the song asked for one to be opened in Render: that step is in the other tab.
+    effect(() => {
+      if (this.store.renderTarget()) untracked(() => this.showTab('generation'));
+    });
+    // The screen is long: when a job ends (the chop, the treatment, the prompts, the project…) the page goes down to the buttons under the step, so what to do next is in sight.
+    let wasBusy = false;
+    effect(() => {
+      const busy = this.store.busy() !== null;
+      const ended = wasBusy && !busy;
+      wasBusy = busy;
+      if (ended) untracked(() => revealWhenSettled(() => this.pagerNav()?.nativeElement));
+    });
     // The address decides the tab (a link to `?tab=videoclips` opens the list); with no router the tab is only a signal.
     effect(() => {
       const asked = this.queryTab()?.get('tab');
@@ -91,6 +132,12 @@ export class VideoclipPage {
     const tab = this.tabs[(next + this.tabs.length) % this.tabs.length];
     this.showTab(tab);
     queueMicrotask(() => document.getElementById(`videoclip-tab-${tab}`)?.focus());
+  }
+
+  /** The buttons under the step: moves to another step and shows it from its top. */
+  protected move(id: StepId): void {
+    this.go(id);
+    queueMicrotask(() => revealTop(this.stepsNav()?.nativeElement));
   }
 
   /** A step that is locked does not open: its tooltip says what it waits for. */

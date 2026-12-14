@@ -9,11 +9,12 @@ import { MOTION_EDIT_BASE } from '../../../core/options';
 import { textsFor } from '../../../core/texts';
 import { datasetFileName, saveText } from '../../../editor/actions/save-text';
 import { FlowStore } from '../../flow.store';
+import { SaveLinkDirective } from '@lab/server-connection';
 
 /** The last card: the video, Export dataset, Open the piece, New flow from this one (same plan, new run) and the earlier attempts. */
 @Component({
   selector: 'app-done-card',
-  imports: [RouterLink],
+  imports: [RouterLink, SaveLinkDirective],
   templateUrl: './done-card.html',
   styleUrl: './done-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -48,6 +48,61 @@ export class ScenesView {
   /** The failure's lines, one per scene, as the server wrote them. */
   protected readonly lines = computed(() => (this.store.failure()?.status === 422 ? this.store.failure()!.message.split('\n').filter((l) => l.trim()) : []));
 
+  /** The scenes by their id, to follow a scene that goes on from another up to the one that has a picture of its own. */
+  private readonly byId = computed(() => new Map(this.store.scenes().map((s) => [s.id, s])));
+  /** The scene a chain starts at: the one with a picture of its own that the given scene goes on from, through the ones between. */
+  private rootOf(s: Scene): string {
+    const seen = new Set<string>();
+    let at = s;
+    while (at.dependsOn && !seen.has(at.id)) {
+      seen.add(at.id);
+      const up = this.byId().get(at.dependsOn);
+      if (!up) break;
+      at = up;
+    }
+    return at.id;
+  }
+
+  /** How many scenes go on from each scene that starts a chain, directly or through the others. */
+  private readonly kidsOfRoot = computed(() => {
+    const counts = new Map<string, number>();
+    for (const s of this.store.scenes()) if (s.dependsOn) counts.set(this.rootOf(s), (counts.get(this.rootOf(s)) ?? 0) + 1);
+    return counts;
+  });
+  /** The chains that are open; they start closed, so a long project reads as its list of main scenes. */
+  private readonly openChains = signal<ReadonlySet<string>>(new Set());
+
+  protected kids(s: Scene): number {
+    return s.dependsOn ? 0 : (this.kidsOfRoot().get(s.id) ?? 0);
+  }
+
+  protected isOpen(id: string): boolean {
+    return this.openChains().has(id);
+  }
+
+  /** A scene that goes on from another is not drawn while its chain is closed. */
+  protected hidden(s: Scene): boolean {
+    return !!s.dependsOn && !this.openChains().has(this.rootOf(s));
+  }
+
+  protected toggle(id: string): void {
+    this.openChains.update((all) => {
+      const next = new Set(all);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  protected openAll(): void {
+    this.openChains.set(new Set(this.kidsOfRoot().keys()));
+  }
+
+  protected closeAll(): void {
+    this.openChains.set(new Set());
+  }
+
+  protected readonly anyKids = computed(() => this.kidsOfRoot().size > 0);
+
   /** Only a project that retouches with Ideogram 4.6, and only a scene that redraws a picture (a chained scene has none), can add pictures. */
   protected canAddPictures(s: Scene): boolean {
     return this.store.opened()?.ideogram === true && !!s.retouch && !s.dependsOn;

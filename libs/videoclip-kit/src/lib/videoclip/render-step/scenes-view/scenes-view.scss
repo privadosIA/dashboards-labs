@@ -51,3 +51,34 @@
   align-items: center;
   gap: var(--lab-space-2);
 }
+
+// The arrow before a scene that others go on from: it points right when its chain is closed and down when it is open.
+.fold {
+  display: inline-grid;
+  place-items: center;
+  width: var(--lab-space-5);
+  height: var(--lab-space-5);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &::before {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    border-top: 2px solid var(--lab-ink-dim);
+    border-right: 2px solid var(--lab-ink-dim);
+    transform: rotate(45deg);
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  &--open::before {
+    transform: rotate(135deg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus);
+    outline-offset: 2px;
+  }
+}

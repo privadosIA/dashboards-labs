@@ -46,7 +46,7 @@
     }
     <button type="button" data-testid="song-load" (click)="load.emit(song())">{{ t.songs.load }}</button>
     @if (state().phase === 'done') {
-      <a class="button" [href]="audio()" download data-testid="song-download">{{ t.songs.download }}</a>
+      <a appSaveLink class="button" [href]="audio()" download data-testid="song-download">{{ t.songs.download }}</a>
     }
     @if (videoclip(); as link) {
       <a class="button" [routerLink]="link" data-testid="song-videoclip">{{ t.songs.videoclip }}</a>

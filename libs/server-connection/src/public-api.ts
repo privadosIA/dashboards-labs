@@ -7,3 +7,4 @@ export { ConnectionDialogService } from './lib/connection-dialog.service';
 export { ConnectionButton } from './lib/connection-button/connection-button';
 export { unauthorizedInterceptor } from './lib/unauthorized.interceptor';
 export { DialogDrag } from './lib/dialog-drag';
+export { SaveLinkDirective, MAX_SAVED_BYTES } from './lib/save-link.directive';

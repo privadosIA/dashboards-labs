@@ -7,6 +7,7 @@ import { VIDEOCLIP_OPTIONS } from '../../core/options';
 import { textsFor } from '../../core/texts';
 import type { SongVideoclip } from '../../port/model';
 import { VIDEOCLIP } from '../../port/tokens';
+import { SongProjects } from './song-projects/song-projects';
 import { VideoRow } from './video-row/video-row';
 import { VideoclipsStore, type VideoclipsSort } from './videoclips.store';
 
@@ -16,7 +17,7 @@ import { VideoclipsStore, type VideoclipsSort } from './videoclips.store';
  */
 @Component({
   selector: 'lab-videoclips-tab',
-  imports: [PagedList, VideoRow, AutoAnimateDirective],
+  imports: [PagedList, VideoRow, SongProjects, AutoAnimateDirective],
   providers: [VideoclipsStore],
   templateUrl: './videoclips-tab.html',
   styleUrl: './videoclips-tab.scss',

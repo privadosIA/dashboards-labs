@@ -49,34 +49,6 @@
       }
     },
     {
-      "key": "retouchEngine",
-      "type": "select",
-      "label": "Retouch engine (the model that redraws the cast)",
-      "defaultValue": "",
-      "options": [
-        {
-          "value": "",
-          "label": "Automatic"
-        },
-        {
-          "value": "ideogram",
-          "label": "Ideogram 4.6"
-        },
-        {
-          "value": "kontext",
-          "label": "Kontext or Qwen"
-        }
-      ],
-      "logic": {
-        "showWhen": {
-          "field": "continuity",
-          "operator": "neq",
-          "value": "look"
-        },
-        "resetOnHide": true
-      }
-    },
-    {
       "key": "lyrics",
       "type": "select",
       "label": "Lyrics on the video",

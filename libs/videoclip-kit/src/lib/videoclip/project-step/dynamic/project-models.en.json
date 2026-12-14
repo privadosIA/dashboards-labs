@@ -1,0 +1,53 @@
+{
+  "version": "1.0",
+  "id": "project-models",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "animationEngine",
+      "type": "select",
+      "label": "Animation engine (what makes the clips)",
+      "defaultValue": "ltx-2.3",
+      "options": [
+        {
+          "value": "ltx-2.3",
+          "label": "LTX 2.3"
+        }
+      ]
+    },
+    {
+      "key": "imageModel",
+      "type": "select",
+      "label": "Image model (what draws the pictures)",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "key": "retouchEngine",
+      "type": "select",
+      "label": "Retouch engine (the model that redraws the cast)",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": "Automatic"
+        },
+        {
+          "value": "ideogram",
+          "label": "Ideogram 4.6"
+        },
+        {
+          "value": "kontext",
+          "label": "Kontext or Qwen"
+        }
+      ]
+    }
+  ]
+}

@@ -168,6 +168,8 @@ export interface Treatment {
 export interface PiecePrompts {
   /** The number of the piece in the chop, from 1. */
   n: number;
+  /** The faults the checks found in this piece, in the server's words (absent when it has none). */
+  review?: readonly string[];
   imagePrompt: string;
   videoPrompt: string;
   camera: string;
@@ -180,9 +182,31 @@ export interface PiecePrompts {
   note?: string;
 }
 
+/** A model the prompts can be written again with, as the server offers it when pieces came out faulty: a model of Ollama larger than the one that wrote them, or a provider saved in the settings. */
+export interface WriterOption {
+  provider: string;
+  name: string;
+  model: string;
+  /** It sends the song's words and the prompts to another address: refused until the person agreed to it in the routing settings. */
+  remote: boolean;
+  consented: boolean;
+  sizeBytes?: number;
+  /** Whether it fits the memory free now (absent: the server does not say). */
+  fits?: boolean;
+  /** On the CPU a model this big writes about twenty times slower than on the GPUs (the server says it of the models of 10 GiB or more when the assistant runs on the CPU). */
+  slowOnCpu?: boolean;
+  /** The one a request that names none writes with. */
+  isDefault: boolean;
+}
+
 export interface Direction {
   treatment: Treatment | null;
   prompts: readonly PiecePrompts[];
+  /** What the server has to write the faulty pieces again with, and the model that writes when none is named (only in the answer of a call that wrote). */
+  /** The numbers of the pieces that need another look (a piece the person wrote is never in it). */
+  reviewPieces?: readonly number[];
+  writers?: readonly WriterOption[];
+  defaultWriter?: WriterOption;
   /** How many pieces were written by the fallback, the number the checks flagged, and the server's advice. */
   fallback?: number;
   review?: number;
@@ -211,9 +235,90 @@ export interface PieceChoice {
 /** The model that redraws the cast's references: the server's default (empty), Ideogram 4.6, or the best of Kontext and Qwen. */
 export type RetouchEngine = '' | 'ideogram' | 'kontext';
 
+/** An installed model that draws pictures, as the project says it: whether it fits this machine, what it needs and what it costs per picture, and what its licence allows. */
+export interface ImageModel {
+  id: string;
+  name: string;
+  description?: string;
+  /** The one the project has now. */
+  current: boolean;
+  /** The one the server picks when the base names none. */
+  isDefault: boolean;
+  /** It fits the card and the RAM of this machine; `reason` says why not. */
+  fits: boolean;
+  reason?: string;
+  vramMb?: number;
+  minRamGb?: number;
+  sizeBytes?: number;
+  /** The steps it draws with. */
+  steps?: number;
+  /** What a picture takes at the video's resolution, and whether the figure was measured on this model (otherwise it is a rule of thumb). */
+  secondsPerPicture?: number;
+  measured?: boolean;
+  quality?: string;
+  /** Whether the licence allows commercial use, as the server says it: `yes`, `no` or `conditions` (read the note). */
+  commercial?: string;
+  license?: string;
+  commercialNote?: string;
+  noAdult?: boolean;
+  adult?: boolean;
+}
+
+/** Where the pieces of the lyrics and their words come from: the song's chop (its lines, with the ones corrected by hand; it must have the project's pieces) or the project itself (each piece where its scenes fall in the song) with the words heard in the song. */
+export type LyricsFrom = 'chop' | 'project';
+
+/** What the lyrics of a videoclip that exists are after they were put, changed or taken away. */
+export interface LyricsResult {
+  /** Some piece shows words now: the project has its subtitles. */
+  lyricsFile: boolean;
+  /** What each piece shows, by its number (from 1). */
+  pieces: readonly { n: number; lyrics: PieceLyrics }[];
+  warnings: readonly string[];
+}
+
+/** A project made from the chop of a song (a finished or running videoclip), as the project list says it. */
+export interface SongProject {
+  id: string;
+  name: string;
+  sceneCount: number;
+  /** The dashboard that made it (its `client` label). */
+  client?: string;
+}
+
+/** A graphics card of the machine, as the environment report says it. */
+export interface Gpu {
+  /** The CUDA index a run is asked to use (`gpu: "0,1"`). */
+  index: number;
+  name: string;
+  totalVramMb: number;
+  freeVramMb: number;
+  /** How fast it is next to the others in what it made lately (more is faster); absent when it has made nothing yet. */
+  speedFactor?: number;
+}
+
+/** An animation engine the project can make its clips with, as the server's generation options say it (its tiers, joined). */
+export interface AnimationEngine {
+  /** What `defaults.animate.engine` of the base project says: `ltx-2.3`, `minimax-h3`, `wan`, `animatediff`. */
+  id: string;
+  name: string;
+  /** Some tier of it can be used now. */
+  available: boolean;
+  /** How long a clip is, in seconds (the longest tier). */
+  clipSeconds: number;
+  /** What a clip takes to make, from the fastest tier to the slowest (the server's estimate for this machine; absent when it has none). */
+  secondsFrom?: number;
+  secondsTo?: number;
+  /** It makes its own sound. */
+  audio: boolean;
+  /** The server fills in the model files of this engine when the base names none; with the others the files are written in the base project. */
+  completed: boolean;
+}
+
 export interface ProjectChoices {
   /** The new project; not needed for a dry run. */
   id?: string;
+  /** The model the pictures are drawn with: one of the plan's `imageModels`. Empty or absent keeps what the base names, or the best installed that fits when it names none. */
+  imageModel?: string;
   yaml: string;
   lyrics?: PieceLyrics;
   crossfade?: number;
@@ -264,6 +369,8 @@ export interface ProjectPlan {
   pieces: readonly PlannedPiece[];
   warnings: readonly string[];
   shots: readonly Shot[];
+  /** The installed models that draw, with what choosing each one means on this machine (the dry run says it). */
+  imageModels?: readonly ImageModel[];
 }
 
 export interface CacheFreed {

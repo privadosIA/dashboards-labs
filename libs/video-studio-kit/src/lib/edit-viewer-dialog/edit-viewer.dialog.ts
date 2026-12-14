@@ -6,11 +6,13 @@ import { LanguageService } from '../core/language';
 import { textsFor } from '../core/texts';
 import { VIDEO_TOOLS } from '../edit-tools/registry';
 import type { VideoEdit } from '../video-edit/model';
+import { SaveLinkDirective } from '@lab/server-connection';
 
 export type EditViewerAction = 'remove';
 
 /** Plays what a video edit made, with its download and its removal. */
 @Component({
+  imports: [SaveLinkDirective],
   selector: 'app-edit-viewer-dialog',
   templateUrl: './edit-viewer.dialog.html',
   styleUrl: './edit-viewer.dialog.scss',

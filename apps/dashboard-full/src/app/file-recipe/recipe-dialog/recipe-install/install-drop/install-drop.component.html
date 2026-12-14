@@ -3,10 +3,12 @@
     <li class="entry" [attr.data-testid]="'install-unresolved-' + entry.file" [attr.data-action]="entry.action">
       <div class="entry__head">
         <mat-icon aria-hidden="true">{{ entry.action === 'drop' ? 'upload_file' : 'block' }}</mat-icon>
-        <span class="entry__file mo-data">{{ entry.file }}</span>
-        @if (entry.role) {
-          <span class="entry__role">{{ entry.role }}</span>
-        }
+        <div class="entry__id">
+          <span class="entry__file mo-data">{{ entry.file }}</span>
+          @if (entry.role) {
+            <span class="mo-tag" data-testid="install-unresolved-role">{{ entry.role }}</span>
+          }
+        </div>
       </div>
       <p class="entry__why" data-testid="install-unresolved-reason">{{ entry.reason }}</p>
       @if (entry.action === 'drop') {
