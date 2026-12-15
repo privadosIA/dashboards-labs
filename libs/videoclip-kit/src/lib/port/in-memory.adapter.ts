@@ -1,8 +1,9 @@
 import { dump, load } from 'js-yaml';
 import { Observable, defer, interval, map, of, take, takeWhile, throwError } from 'rxjs';
 
+import { textsFor } from '../core/texts';
 import type { SongRef } from '../song/song-ref';
-import type { SongVideoclip, WriterOption, AnimationEngine, Gpu, SongProject, LyricsResult, LyricsFrom, PieceLyrics, VideoclipCounts, VideoclipsPage, VideoclipsQuery, CacheFreed, CacheFreedAll, CastMember, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, HearOptions, HeardWords, PieceAudio, Clip, Direction, DrawOptions, Estimate, ImageModel, PiecePrompts, PlannedPiece, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, Scene, Shot, SongPiece, Treatment } from './model';
+import type { SongVideoclip, WriterOption, AnimationEngine, Gpu, GpuPlan, GpuPlanChoice, SongProject, LyricsResult, LyricsFrom, PieceLyrics, VideoclipCounts, VideoclipsPage, VideoclipsQuery, CacheFreed, CacheFreedAll, CastMember, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, HearOptions, HeardWords, PieceAudio, Clip, Direction, DrawOptions, Estimate, ImageModel, PiecePrompts, PlannedPiece, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, Scene, Shot, SongPiece, Treatment } from './model';
 import { applyChopEdit } from './chop-edit';
 import { applyLineEdit } from './chop-lines';
 import { VideoclipFailed, type PromptsEdit, type TreatmentEdit, type VideoclipPort, type Writer } from './port';
@@ -195,14 +196,18 @@ export class InMemoryVideoclip implements VideoclipPort {
   writeTreatment(song: SongRef, idea: string, writer: Writer): Observable<Direction> {
     return defer(() => {
       const s = this.need(song);
+      // An idea that carries the sentence "no people" (in either language) is followed: nobody is listed, as a director that follows it would.
+      const noPeople = [textsFor('en'), textsFor('es')].some((t) => idea.includes(t.treatment.noCastGuard));
       s.treatment = {
         logline: idea.trim() ? `A video that follows your idea: ${idea.trim()}` : 'A lonely runner crosses a city in the rain.',
         look: { palette: 'electric blue, neon pink, silver', lens: '35 mm anamorphic', era: '1980s retro future', grain: 'film grain' },
         arc: 'Verses: alone in the rain. Choruses: the crowd of lights joins.',
-        cast: [
-          { name: 'Evan', description: 'A tall young man with short dark hair and a silver jacket', singer: true, reference: null, referenceSource: null, referenceModel: null, referencePrompt: null },
-          { name: 'Mara', description: 'A woman with a red coat', singer: false, reference: null, referenceSource: null, referenceModel: null, referencePrompt: null },
-        ],
+        cast: noPeople
+          ? []
+          : [
+              { name: 'Evan', description: 'A tall young man with short dark hair and a silver jacket', singer: true, reference: null, referenceSource: null, referenceModel: null, referencePrompt: null },
+              { name: 'Mara', description: 'A woman with a red coat', singer: false, reference: null, referenceSource: null, referenceModel: null, referencePrompt: null },
+            ],
         castApproved: false,
         by: 'director',
         approved: false,
@@ -437,8 +442,11 @@ export class InMemoryVideoclip implements VideoclipPort {
       if (!dryRun) {
         const id = choices.id ?? 'project';
         this.cache.set(id, 480_000_000);
-        const retouch = continuity !== 'look' && engine === 'ideogram' ? { defaults: { retouch: { model_set: { ideogram: true, edit: true } } } } : {};
-        this.projects.set(id, dump({ project: id, ...retouch, scenes: this.scenesOf(plan, continuity) }));
+        const retouch = continuity !== 'look' && engine === 'ideogram' ? { retouch: { model_set: { diffusion_model: 'models/ideogram_4.6-Q4_K_M.gguf', ideogram: true, edit: true } } } : {};
+        const drawn = imageModels.find((m) => m.current)?.id ?? 'krea-2-turbo';
+        const defaults = { model_set: { diffusion_model: `models/${drawn}.safetensors` }, animate: { engine: 'ltx-2.3' }, ...retouch };
+        const subtitles = (choices.lyrics ?? 'none') !== 'none' || pieces.some((p) => p.lyrics !== 'none') ? { subtitles: { file: 'lyrics.ass' } } : {};
+        this.projects.set(id, dump({ project: id, defaults, ...subtitles, scenes: this.scenesOf(plan, continuity) }));
         this.madeFrom.set(id, song);
       }
       return of(plan);
@@ -491,7 +499,11 @@ export class InMemoryVideoclip implements VideoclipPort {
       const missing = this.known(project);
       if (missing) return missing;
       const yaml = this.projects.get(project) as string;
-      const doc = (load(yaml) ?? {}) as { scenes?: Record<string, unknown>[]; defaults?: { retouch?: { model_set?: { ideogram?: unknown } } } };
+      const doc = (load(yaml) ?? {}) as {
+        scenes?: Record<string, unknown>[];
+        defaults?: { model_set?: { diffusion_model?: unknown }; animate?: { engine?: unknown }; retouch?: { model_set?: { ideogram?: unknown; diffusion_model?: unknown } } };
+        subtitles?: { file?: unknown };
+      };
       const scenes: Scene[] = (doc.scenes ?? []).map((x) => ({
         id: String(x['id']),
         prompt: String(x['prompt'] ?? ''),
@@ -500,7 +512,21 @@ export class InMemoryVideoclip implements VideoclipPort {
         ...(Array.isArray(x['retouch_refs']) && x['retouch_refs'].length ? { retouchRefs: (x['retouch_refs'] as unknown[]).map(String) } : {}),
         ...(x['end_from'] ? { endFrom: String(x['end_from']) } : {}),
       }));
-      return of({ yaml, scenes, ...(doc.defaults?.retouch?.model_set?.ideogram === true ? { ideogram: true } : {}) });
+      const named = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+      const imageModel = named(doc.defaults?.model_set?.diffusion_model);
+      const animationEngine = named(doc.defaults?.animate?.engine);
+      const retouchModel = named(doc.defaults?.retouch?.model_set?.diffusion_model);
+      const animated = (doc.scenes ?? []).filter((x) => x['animate'] === true).length;
+      return of({
+        yaml,
+        scenes,
+        ...(imageModel ? { imageModel } : {}),
+        ...(animationEngine ? { animationEngine } : {}),
+        ...(retouchModel ? { retouchModel } : {}),
+        ...(animated > 0 ? { animated } : {}),
+        ...(named(doc.subtitles?.file) ? { lyricsIn: true } : {}),
+        ...(doc.defaults?.retouch?.model_set?.ideogram === true ? { ideogram: true } : {}),
+      });
     });
   }
 
@@ -554,13 +580,37 @@ export class InMemoryVideoclip implements VideoclipPort {
     return of<readonly string[]>(['qwen3:8b']);
   }
 
-  startRun(project: string, _gpu?: string): Observable<string> {
+  startRun(project: string, _gpu?: string, _plan?: GpuPlanChoice): Observable<string> {
     return defer(() => {
       const missing = this.known(project);
       if (missing) return missing;
       const id = `run-${++this.runs}`;
       this.runProject.set(id, project);
       return of(id);
+    });
+  }
+
+  /** The owner's two cards: with Automatic the 5060 Ti animates and the 4070 draws; a mode asked gives that mode. A project named `busy-card` has its second card held by another run. */
+  gpuPlan(project: string, plan: GpuPlanChoice = ''): Observable<GpuPlan | null> {
+    return defer(() => {
+      if (this.known(project)) return of<GpuPlan | null>(null);
+      const busy = project === 'busy-card';
+      const mode = plan === '' ? 'phase' : plan;
+      const single = mode === 'single' || busy;
+      const cardStates = [
+        { index: 0, totalVramMb: 12282, freeVramMb: 11640, speedFactor: 1.34, busy: false },
+        { index: 1, totalVramMb: 16311, freeVramMb: 15898, speedFactor: 0.96, busy },
+      ];
+      const cards = single ? ['0'] : ['1', '0'];
+      return of<GpuPlan | null>({
+        mode: single ? 'single' : mode,
+        cards,
+        animate: mode === 'phase' && !single ? ['1'] : [],
+        reason: busy ? 'Card 1 is held by another run, so this one uses card 0 alone.' : mode === 'phase' ? 'The RAM lets one video at a time run, so the videos go to the fastest card and the other one draws the pictures.' : `You asked for ${mode}.`,
+        warnings: mode === 'scene' && !busy ? ['Two videos at once may not fit the RAM: the second card can wait for the first.'] : [],
+        gpu: single ? '0' : '1,0',
+        cardStates,
+      });
     });
   }
 

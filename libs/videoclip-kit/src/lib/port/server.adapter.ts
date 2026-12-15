@@ -3,7 +3,7 @@ import { Observable, catchError, concatMap, defer, first, forkJoin, from, map, o
 
 import { setYamlPath } from '../core/base-yaml';
 import type { SongRef } from '../song/song-ref';
-import { finished, type CacheFreed, type CacheFreedAll, type CastModel, type Chop, type ChopEdit, type ChopLineEdit, type ChopOptions, type ChopPiece, type PieceAudio, type HearOptions, type HeardWords, type Clip, type Direction, type DrawOptions, type Estimate, type ProjectChoices, type ProjectPlan, type ProjectScenes, type SongVideoclip, type WriterOption, type AnimationEngine, type Gpu, type SongProject, type LyricsResult, type LyricsFrom, type PieceLyrics, type VideoclipCounts, type VideoclipState, type VideoclipsPage, type VideoclipsQuery, type RunProgress, type SceneProgress, type SongPiece } from './model';
+import { finished, type CacheFreed, type CacheFreedAll, type CastModel, type Chop, type ChopEdit, type ChopLineEdit, type ChopOptions, type ChopPiece, type PieceAudio, type HearOptions, type HeardWords, type Clip, type Direction, type DrawOptions, type Estimate, type ProjectChoices, type ProjectPlan, type ProjectScenes, type SongVideoclip, type WriterOption, type AnimationEngine, type Gpu, type GpuPlan, type GpuPlanChoice, type GpuPlanMode, type SongProject, type LyricsResult, type LyricsFrom, type PieceLyrics, type VideoclipCounts, type VideoclipState, type VideoclipsPage, type VideoclipsQuery, type RunProgress, type SceneProgress, type SongPiece } from './model';
 import { VideoclipFailed, type PromptsEdit, type TreatmentEdit, type VideoclipPort, type Writer } from './port';
 import { projectBody, sceneProgress, toChop, toDirection, toEstimate, toFreed, toFreedAll, toPlan, toRun, toScenes, type RawDirection, type RawManifest, type RawProject } from './server.mapping';
 
@@ -371,8 +371,31 @@ export class ServerVideoclip implements VideoclipPort {
     return this.loose<Parameters<typeof toEstimate>[0]>('post', '/api/estimate', { body: { yaml, project } }).pipe(map(toEstimate));
   }
 
-  startRun(project: string, gpu?: string): Observable<string> {
-    return this.loose<{ run: { id: string } }>('post', '/api/projects/{id}/runs', { path: { id: project }, body: gpu ? { gpu } : {} }).pipe(map((r) => r.run.id));
+  startRun(project: string, gpu?: string, plan?: GpuPlanChoice): Observable<string> {
+    const body = { ...(gpu ? { gpu } : {}), ...(plan ? { gpu_plan: plan } : {}) };
+    return this.loose<{ run: { id: string } }>('post', '/api/projects/{id}/runs', { path: { id: project }, body }).pipe(map((r) => r.run.id));
+  }
+
+  gpuPlan(project: string, plan?: GpuPlanChoice): Observable<GpuPlan | null> {
+    type Card = { index?: number; total_vram_mb?: number; free_vram_mb?: number; speed_factor?: number; busy?: boolean };
+    type Raw = { gpu?: string; plan?: { mode?: string; cards?: string[]; animate?: string[]; reason?: string; warnings?: string[] }; cards?: Card[] };
+    const modes: readonly GpuPlanMode[] = ['single', 'scene', 'phase', 'none'];
+    return this.loose<Raw>('get', '/api/projects/{id}/gpu-plan', { path: { id: project }, ...(plan ? { query: { gpu_plan: plan } } : {}) }).pipe(
+      map((raw): GpuPlan | null => {
+        const p = raw.plan;
+        if (!p || !modes.includes(p.mode as GpuPlanMode)) return null;
+        return {
+          mode: p.mode as GpuPlanMode,
+          cards: (p.cards ?? []).map(String),
+          animate: (p.animate ?? []).map(String),
+          reason: p.reason ?? '',
+          warnings: p.warnings ?? [],
+          gpu: raw.gpu ?? '',
+          cardStates: (raw.cards ?? []).map((c) => ({ index: c.index ?? 0, totalVramMb: c.total_vram_mb ?? 0, freeVramMb: c.free_vram_mb ?? 0, busy: c.busy === true, ...(c.speed_factor !== undefined ? { speedFactor: c.speed_factor } : {}) })),
+        };
+      }),
+      catchError(() => of<GpuPlan | null>(null)),
+    );
   }
 
   gpus(): Observable<readonly Gpu[]> {

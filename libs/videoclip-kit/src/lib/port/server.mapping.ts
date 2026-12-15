@@ -329,7 +329,7 @@ export const toFreedAll = (raw: { freed_bytes: number; projects: { id: string; f
 type RawScene = Record<string, unknown>;
 
 /** The scenes of `GET /api/projects/{id}/config` (`parsed.scenes[]` is prose in the contract): the fields the view uses, read with a guard. */
-export function toScenes(raw: { yaml?: unknown; parsed?: { scenes?: unknown; defaults?: unknown } } | null): ProjectScenes {
+export function toScenes(raw: { yaml?: unknown; parsed?: { scenes?: unknown; defaults?: unknown; subtitles?: unknown } } | null): ProjectScenes {
   const list = Array.isArray(raw?.parsed?.scenes) ? (raw?.parsed?.scenes as unknown[]) : [];
   const scenes: Scene[] = list
     .filter((x): x is RawScene => !!x && typeof x === 'object' && typeof (x as RawScene)['id'] === 'string')
@@ -341,8 +341,25 @@ export function toScenes(raw: { yaml?: unknown; parsed?: { scenes?: unknown; def
       ...(Array.isArray(x['retouch_refs']) && x['retouch_refs'].some((r) => typeof r === 'string') ? { retouchRefs: (x['retouch_refs'] as unknown[]).filter((r): r is string => typeof r === 'string' && r !== '') } : {}),
       ...(typeof x['end_from'] === 'string' && x['end_from'] ? { endFrom: x['end_from'] } : {}),
     }));
-  const defaults = raw?.parsed?.defaults as { retouch?: { model_set?: { ideogram?: unknown } } } | undefined;
-  return { yaml: typeof raw?.yaml === 'string' ? raw.yaml : '', scenes, ...(defaults?.retouch?.model_set?.ideogram === true ? { ideogram: true } : {}) };
+  const defaults = raw?.parsed?.defaults as
+    | { model_set?: { diffusion_model?: unknown }; animate?: { engine?: unknown }; retouch?: { model_set?: { ideogram?: unknown; diffusion_model?: unknown } } }
+    | undefined;
+  const named = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+  const imageModel = named(defaults?.model_set?.diffusion_model);
+  const animationEngine = named(defaults?.animate?.engine);
+  const retouchModel = named(defaults?.retouch?.model_set?.diffusion_model);
+  const animated = list.filter((x) => !!x && typeof x === 'object' && (x as RawScene)['animate'] === true).length;
+  const subtitles = raw?.parsed?.subtitles as { file?: unknown } | undefined;
+  return {
+    yaml: typeof raw?.yaml === 'string' ? raw.yaml : '',
+    scenes,
+    ...(imageModel ? { imageModel } : {}),
+    ...(animationEngine ? { animationEngine } : {}),
+    ...(retouchModel ? { retouchModel } : {}),
+    ...(animated > 0 ? { animated } : {}),
+    ...(named(subtitles?.file) ? { lyricsIn: true } : {}),
+    ...(defaults?.retouch?.model_set?.ideogram === true ? { ideogram: true } : {}),
+  };
 }
 
 export const toEstimate = (raw: { seconds: number; source: Estimate['source']; cached_phases?: number }): Estimate => ({ seconds: raw.seconds, source: raw.source, cachedPhases: raw.cached_phases ?? 0 });

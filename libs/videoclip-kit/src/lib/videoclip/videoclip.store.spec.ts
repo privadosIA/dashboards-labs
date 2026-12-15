@@ -467,3 +467,24 @@ describe('the jobs of the videoclip that block the page', () => {
     watch.mockRestore();
   });
 });
+
+describe('what the store keeps for the Render step', () => {
+  it('keeps the choices the project was made with, so the launch summary can say them', async () => {
+    const { store } = await ready();
+    store.makeProject({ id: 'clip', yaml: 'y', continuity: 'look', lyrics: 'none', imageModel: 'krea-2-turbo' });
+    await vi.waitFor(() => expect(store.made()?.id).toBe('clip'));
+    expect(store.made()?.choices).toMatchObject({ id: 'clip', continuity: 'look', imageModel: 'krea-2-turbo' });
+  });
+
+  it('goes to a step on a piece, and the step takes that piece once', async () => {
+    const { store } = await ready();
+    expect(store.takeFocus()).toBeNull();
+    store.goToPiece('prompts', 7);
+    expect(store.step()).toBe('prompts');
+    expect(store.takeFocus()).toBe(7);
+    expect(store.takeFocus()).toBeNull();
+    store.goToPiece('chop', null);
+    expect(store.step()).toBe('chop');
+    expect(store.takeFocus()).toBeNull();
+  });
+});

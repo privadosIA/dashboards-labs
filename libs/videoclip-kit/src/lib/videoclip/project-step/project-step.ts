@@ -124,6 +124,11 @@ export class ProjectStep {
 
   protected readonly pieces = computed(() => this.store.chop()?.pieces ?? []);
   protected readonly castApproved = computed(() => this.store.treatment()?.castApproved === true);
+  /** There is a treatment and it names no characters: the continuities that keep a face have nothing to keep. */
+  protected readonly treatmentHasNoCast = computed(() => {
+    const t = this.store.treatment();
+    return t !== null && t.cast.length === 0;
+  });
   protected readonly top = signal<FormModel>({ id: '', continuity: 'look', lyrics: 'none', crossfade: 0 });
   /** The models the project is made with: what draws the pictures and what makes the clips. Empty is what the base or the server decides. */
   protected readonly models = signal<FormModel>({ imageModel: '', animationEngine: engineOfYaml(DEFAULT_BASE), retouchEngine: '' });

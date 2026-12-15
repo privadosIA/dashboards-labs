@@ -1,0 +1,88 @@
+<dialog
+  #dialog
+  class="modal"
+  data-testid="launch-summary"
+  aria-labelledby="launch-title"
+  (close)="closedNow()"
+  (pointerdown)="press($event)"
+  (click)="release($event)"
+>
+  <div class="box">
+    <h2 id="launch-title" class="title">{{ t.title }}</h2>
+    <p class="note">{{ t.intro }}</p>
+
+    <section class="part" data-testid="launch-made">
+      <h3 class="part__title">{{ t.madeTitle }}</h3>
+      <p data-testid="launch-scenes">{{ scenes() }}</p>
+    </section>
+
+    <section class="part" data-testid="launch-how">
+      <h3 class="part__title">{{ t.howTitle }}</h3>
+      @if (image(); as line) {
+        <p data-testid="launch-image-model">{{ line }}</p>
+      }
+      @if (animation(); as line) {
+        <p data-testid="launch-animation">{{ line }}</p>
+      }
+      @if (retouch(); as line) {
+        <p data-testid="launch-retouch">{{ line }}</p>
+      }
+      <p data-testid="launch-continuity">{{ continuity() }}</p>
+      <p data-testid="launch-lyrics">{{ facts().lyricsIn ? t.lyricsIn : t.lyricsOut }}</p>
+    </section>
+
+    @if (cardLine() || sharingLine()) {
+      <section class="part" data-testid="launch-where">
+        <h3 class="part__title">{{ t.whereTitle }}</h3>
+        @if (cardLine(); as line) {
+          <p data-testid="launch-cards">{{ line }}</p>
+        }
+        @if (sharingLine(); as line) {
+          <p data-testid="launch-sharing">{{ line }}</p>
+        }
+        @if (busyLine(); as line) {
+          <p data-testid="launch-busy">{{ line }}</p>
+        }
+      </section>
+    }
+
+    <section class="part" data-testid="launch-time">
+      <h3 class="part__title">{{ t.timeTitle }}</h3>
+      @switch (facts().estimate.state) {
+        @case ('pending') {
+          <p data-testid="launch-estimate" role="status">{{ t.calculating }}</p>
+        }
+        @case ('ready') {
+          <p data-testid="launch-estimate">{{ time() }}</p>
+          @if (cached(); as line) {
+            <p class="note" data-testid="launch-cached">{{ line }}</p>
+          }
+        }
+        @default {
+          <p data-testid="launch-estimate">{{ t.noEstimate }}</p>
+        }
+      }
+    </section>
+
+    <section class="part" data-testid="launch-checks">
+      <h3 class="part__title">{{ t.checkTitle }}</h3>
+      @if (checks().length === 0) {
+        <p data-testid="launch-nothing">{{ t.nothing }}</p>
+      } @else {
+        <ul class="faults">
+          @for (c of checks(); track $index) {
+            <li class="fault" data-testid="launch-check" [attr.data-kind]="c.kind">
+              <span class="fault__text">{{ c.text }}</span>
+              <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="launch-goto" (click)="go(c)">{{ t.goTo }}</button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <div class="actions">
+      <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="launch-cancel" (click)="cancel()">{{ t.cancel }}</button>
+      <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="launch-run" autofocus (click)="run()">{{ t.run }}</button>
+    </div>
+  </div>
+</dialog>

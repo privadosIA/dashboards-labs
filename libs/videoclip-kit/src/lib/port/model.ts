@@ -292,8 +292,40 @@ export interface Gpu {
   name: string;
   totalVramMb: number;
   freeVramMb: number;
-  /** How fast it is next to the others in what it made lately (more is faster); absent when it has made nothing yet. */
+  /** How many times slower than the reference card (an RTX 5060 Ti) it has been in its runs: below 1 is faster. Absent when it has made too little yet. */
   speedFactor?: number;
+}
+
+/** How the cards share the work of a run, as a person asks it (`gpu_plan`): empty is Automatic and the server decides. */
+export type GpuPlanChoice = '' | 'scene' | 'phase' | 'single';
+
+/** What the server says it would do with the cards: one card, whole scenes on each, pictures and videos apart, or nothing to plan. */
+export type GpuPlanMode = 'single' | 'scene' | 'phase' | 'none';
+
+/** A card as the plan sees it: what it has now and whether another run holds it. */
+export interface GpuPlanCard {
+  index: number;
+  totalVramMb: number;
+  freeVramMb: number;
+  /** As `Gpu.speedFactor`. */
+  speedFactor?: number;
+  /** Another run holds it (or waits for it), so the plan leaves it out. */
+  busy: boolean;
+}
+
+/** Where a run launched now would put its work among the cards, from `GET /api/projects/{id}/gpu-plan`. Nothing starts to make it. */
+export interface GpuPlan {
+  mode: GpuPlanMode;
+  /** The cards the plan uses, by index. */
+  cards: readonly string[];
+  /** In the `phase` mode, the cards that take the videos; the others only draw pictures. */
+  animate: readonly string[];
+  /** The server's reason, in one sentence. */
+  reason: string;
+  warnings: readonly string[];
+  /** The `gpu` a run would get, e.g. `1,0`; empty when no card is pinned. */
+  gpu: string;
+  cardStates: readonly GpuPlanCard[];
 }
 
 /** An animation engine the project can make its clips with, as the server's generation options say it (its tiers, joined). */
@@ -403,6 +435,16 @@ export interface Scene {
 export interface ProjectScenes {
   yaml: string;
   scenes: readonly Scene[];
+  /** The model the pictures are drawn with (`defaults.model_set.diffusion_model`, as the project names it); absent when it names none. */
+  imageModel?: string;
+  /** The engine that animates (`defaults.animate.engine`); absent when the project names none. */
+  animationEngine?: string;
+  /** The model that redraws the cast (`defaults.retouch.model_set.diffusion_model`); absent when the project does not retouch. */
+  retouchModel?: string;
+  /** How many scenes animate. */
+  animated?: number;
+  /** The lyrics are in the video: the project has a `subtitles` file. */
+  lyricsIn?: boolean;
   /** The project retouches with Ideogram 4.6 (`defaults.retouch.model_set.ideogram`): its scenes may add `retouchRefs`. */
   ideogram?: boolean;
 }

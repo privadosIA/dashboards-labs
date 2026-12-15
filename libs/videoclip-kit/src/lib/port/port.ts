@@ -1,7 +1,7 @@
 import type { Observable } from 'rxjs';
 
 import type { SongRef } from '../song/song-ref';
-import type { AnimationEngine, Gpu, LyricsFrom, LyricsResult, PieceLyrics, SongProject, CacheFreed, CacheFreedAll, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, Clip, Direction, DrawOptions, Estimate, HearOptions, HeardWords, PieceAudio, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, SongPiece, SongVideoclip, Treatment, VideoclipCounts, VideoclipsPage, VideoclipsQuery, WriterOption } from './model';
+import type { AnimationEngine, Gpu, GpuPlan, GpuPlanChoice, LyricsFrom, LyricsResult, PieceLyrics, SongProject, CacheFreed, CacheFreedAll, CastModel, Chop, ChopEdit, ChopLineEdit, ChopOptions, ChopPiece, Clip, Direction, DrawOptions, Estimate, HearOptions, HeardWords, PieceAudio, ProjectChoices, ProjectPlan, ProjectScenes, RunProgress, SongPiece, SongVideoclip, Treatment, VideoclipCounts, VideoclipsPage, VideoclipsQuery, WriterOption } from './model';
 
 /**
  * Why a call was refused: the server said no (`refused`, 422, its words in `message`), the thing is not there, it is busy, or the file is too big or the wrong type. `songLost` is a piece that
@@ -102,8 +102,10 @@ export interface VideoclipPort {
   /** Saves the project's definition; a refusal carries every line of the server's message. */
   saveScenes(project: string, yaml: string): Observable<void>;
   estimate(project: string, yaml: string): Observable<Estimate>;
-  /** Launches a run of the project and answers its id. */
-  startRun(project: string, gpu?: string): Observable<string>;
+  /** Launches a run of the project and answers its id. `plan` is how the cards share the work (nothing: the server decides). */
+  startRun(project: string, gpu?: string, plan?: GpuPlanChoice): Observable<string>;
+  /** Where a run would put its work among the cards, without starting it. `null` when the server cannot say (an older one, or an error). */
+  gpuPlan(project: string, plan?: GpuPlanChoice): Observable<GpuPlan | null>;
   /** The graphics cards of the machine, so a run can be given one, several or all. Empty when the server does not say. */
   gpus(): Observable<readonly Gpu[]>;
   /** Asks the assistant (Ollama) to let go of the models it keeps loaded after its last use, and answers their names. They take RAM and video memory a run needs. */

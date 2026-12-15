@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toDirection, toChop, type RawDirection, type RawManifest, type RawPiece } from './server.mapping';
+import { toDirection, toChop, toScenes, type RawDirection, type RawManifest, type RawPiece } from './server.mapping';
 
 const piece = (over: Partial<RawPiece>): RawPiece => ({ n: 1, start: 0, end: 6, seconds: 6, frames: 150, ...over });
 const chopOf = (pieces: RawPiece[]) => toChop({ seconds: 12, fps: 25, size: '1280x720', pieces } as RawManifest, 'out/chop/x_v1').pieces.map((p) => p.doubtful);
@@ -37,5 +37,38 @@ describe('the model and the text of a drawn member', () => {
 
   it('takes an empty model or text as none (the person\'s own picture has no model)', () => {
     expect(direction([{ name: 'Ana', description: 'd', reference: 'x.png', reference_source: 'own', reference_model: '', reference_prompt: '' }])?.[0]).toMatchObject({ referenceModel: null, referencePrompt: null });
+  });
+});
+
+describe('what a project says of how it is made', () => {
+  const scenes = [
+    { id: 'p001a', prompt: 'x', animate: true },
+    { id: 'p001b', prompt: 'x', animate: true, depends_on: 'p001a' },
+    { id: 'p002a', prompt: 'x', animate: false },
+  ];
+
+  it('reads the image model, the animation engine and the subtitles of a project with no retouch (as the 180 gave one)', () => {
+    const out = toScenes({
+      yaml: 'y',
+      parsed: {
+        defaults: { model_set: { diffusion_model: 'models/intorealismKrea2_v40.safetensors' }, animate: { engine: 'ltx-2.3' } },
+        subtitles: { file: 'lyrics.ass' },
+        scenes,
+      },
+    });
+    expect(out).toMatchObject({ imageModel: 'models/intorealismKrea2_v40.safetensors', animationEngine: 'ltx-2.3', animated: 2, lyricsIn: true });
+    expect(out.retouchModel).toBeUndefined();
+    expect(out.ideogram).toBeUndefined();
+  });
+
+  it('reads the model that retouches, and Ideogram', () => {
+    const out = toScenes({ yaml: 'y', parsed: { defaults: { retouch: { model_set: { diffusion_model: 'models/ideogram_4.6-Q4_K_M.gguf', ideogram: true } } }, scenes } });
+    expect(out.retouchModel).toBe('models/ideogram_4.6-Q4_K_M.gguf');
+    expect(out.ideogram).toBe(true);
+  });
+
+  it('leaves out what a bare project does not say', () => {
+    const out = toScenes({ yaml: 'y', parsed: { scenes: [{ id: 'a', prompt: 'x' }], subtitles: {}, defaults: { animate: { engine: '' } } } });
+    expect(out).toEqual({ yaml: 'y', scenes: [{ id: 'a', prompt: 'x' }] });
   });
 });

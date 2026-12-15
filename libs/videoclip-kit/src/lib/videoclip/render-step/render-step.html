@@ -18,23 +18,42 @@
   } @else {
     <div class="vc-card vc-stack">
       <h3 class="vc-title">{{ t.render.estimateTitle }}</h3>
-      @if (gpus().length) {
-        <div class="gpus" data-testid="render-gpus">
-          <label class="lbl">
-            <span class="vc-note">{{ t.render.gpuLabel }}</span>
-            <select class="field" data-testid="render-gpu" [disabled]="!idle()" (change)="chooseGpu($any($event.target).value)">
-              <option value="" [selected]="gpuChoice() === ''">{{ t.render.gpuAuto }}</option>
-              @if (gpus().length > 1) {
-                <option value="all" [selected]="gpuChoice() === 'all'">{{ t.render.gpuAll(gpus().length) }}</option>
-              }
-              @for (g of gpus(); track g.index) {
-                <option [value]="g.index" [selected]="gpuChoice() === '' + g.index">{{ gpuOption(g.index) }}</option>
-              }
-            </select>
-          </label>
-          <p class="vc-note">{{ t.render.gpuHint }}</p>
-        </div>
-      }
+      <div class="pickers">
+        @if (gpus().length) {
+          <div class="gpus" data-testid="render-gpus">
+            <label class="lbl">
+              <span class="vc-note">{{ t.render.gpuLabel }}</span>
+              <select class="field" data-testid="render-gpu" [disabled]="!idle()" (change)="chooseGpu($any($event.target).value)">
+                <option value="" [selected]="gpuChoice() === ''">{{ t.render.gpuAuto }}</option>
+                @if (gpus().length > 1) {
+                  <option value="all" [selected]="gpuChoice() === 'all'">{{ t.render.gpuAll(gpus().length) }}</option>
+                }
+                @for (g of gpus(); track g.index) {
+                  <option [value]="g.index" [selected]="gpuChoice() === '' + g.index">{{ gpuOption(g.index) }}</option>
+                }
+              </select>
+            </label>
+            <p class="vc-note">{{ t.render.gpuHint }}</p>
+          </div>
+        }
+        @if (gpus().length !== 1) {
+          <div class="gpus" data-testid="render-plan-choice">
+            <label class="lbl">
+              <span class="vc-note">{{ t.render.gpuPlan.label }}</span>
+              <select class="field" data-testid="render-plan-select" [disabled]="!idle()" (change)="choosePlan($any($event.target).value)">
+                <option value="" [selected]="planChoice() === ''">{{ t.render.gpuPlan.auto }}</option>
+                <option value="scene" [selected]="planChoice() === 'scene'">{{ t.render.gpuPlan.scene }}</option>
+                <option value="phase" [selected]="planChoice() === 'phase'">{{ t.render.gpuPlan.phase }}</option>
+                <option value="single" [selected]="planChoice() === 'single'">{{ t.render.gpuPlan.single }}</option>
+              </select>
+            </label>
+            <p class="vc-note">{{ t.render.gpuPlan.help }}</p>
+          </div>
+        }
+        @if (store.plan(); as plan) {
+          <lab-gpu-plan [plan]="plan" [handPicked]="gpuChoice() !== ''" (refresh)="store.loadPlan()" />
+        }
+      </div>
       <div class="vc-row">
         <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-estimate" [disabled]="!idle()" (click)="store.askEstimate()">
           <mat-icon aria-hidden="true">timer</mat-icon>
@@ -44,7 +63,7 @@
           <mat-icon aria-hidden="true">memory</mat-icon>
           {{ t.render.freeAssistant }}
         </button>
-        <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-run" [disabled]="!idle()" (click)="start()">
+        <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-run" [disabled]="!idle()" (click)="ask()">
           <mat-icon aria-hidden="true">play_arrow</mat-icon>
           {{ store.running() ? t.render.running : t.render.run }}
         </button>
@@ -231,5 +250,8 @@
     </div>
 
     <lab-scenes-view />
+  }
+  @if (launching() && launchSummary(); as facts) {
+    <lab-launch-summary [facts]="facts" (confirmed)="launch()" (cancelled)="launching.set(false)" (goTo)="goTo($event)" />
   }
 </section>

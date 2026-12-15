@@ -267,6 +267,7 @@ function simulate(run) {
 
 // ---------------------------------------------------------------- explicit handlers
 const err = (status, code, message) => [status, { error: { code, message } }];
+const GPU_PLANS = ['auto', 'scene', 'phase', 'single'];
 const noProject = (id) => err(404, 'not_found', `project "${id}" not found`);
 /** The `descriptions` of an import as the contract takes them: plain `.scene.json` names, at most 20 files and 1 MB in all (`400` otherwise). */
 const badDescriptions = (descriptions) => {
@@ -397,8 +398,41 @@ const handlers = {
     return [200, { saved: true, warnings: [], removed_clips: [] }];
   },
 
+  // Where a run would put its work among the cards, without starting it: one card is `single`, several share the work as `phase` (the fastest animates) unless the choice says otherwise.
+  'GET /api/projects/{id}/gpu-plan': ({ params, query }) => {
+    if (!db.projects[params.id]) return noProject(params.id);
+    const asked = query.get('gpu_plan') ?? '';
+    if (asked && !GPU_PLANS.includes(asked)) return err(422, 'validation_failed', `gpu_plan "${asked}" is not auto, scene, phase or single`);
+    const cards = fx.environment().gpus;
+    const fastest = [...cards].sort((a, b) => (a.speed_factor ?? 1) - (b.speed_factor ?? 1));
+    const mode = cards.length < 2 || asked === 'single' ? 'single' : asked === 'scene' ? 'scene' : 'phase';
+    const used = mode === 'single' ? [fastest[0]] : fastest;
+    const reason =
+      mode === 'single'
+        ? cards.length < 2 ? 'The machine has one card: it does everything.' : 'One card only, as asked: the fastest one.'
+        : mode === 'scene'
+          ? 'Whole scenes on each card, as asked.'
+          : `The RAM lets one video run at a time: card ${fastest[0].index} animates and the other draws the pictures.`;
+    return [
+      200,
+      {
+        gpu: used.map((c) => c.index).join(','),
+        gpu_plan: asked || 'auto',
+        plan: {
+          mode,
+          cards: used.map((c) => String(c.index)),
+          animate: mode === 'phase' ? [String(fastest[0].index)] : [],
+          reason,
+          warnings: mode === 'scene' && cards.length > 1 ? ['Two videos at once may not fit the RAM: the second card can wait for the first.'] : [],
+        },
+        cards: cards.map((c) => ({ index: c.index, total_vram_mb: c.total_vram_mb, free_vram_mb: c.free_vram_mb, speed_factor: c.speed_factor, busy: false })),
+      },
+    ];
+  },
+
   'POST /api/projects/{id}/runs': ({ params, body }) => {
     if (!db.projects[params.id]) return noProject(params.id);
+    if (body?.gpu_plan && !GPU_PLANS.includes(body.gpu_plan)) return err(422, 'validation_failed', `gpu_plan "${body.gpu_plan}" is not auto, scene, phase or single`);
     const { error, value: launched } = parse(db.projects[params.id]);
     if (error) return err(422, 'validation_failed', error);
     const modelsIssue = modelsProblem(launched);

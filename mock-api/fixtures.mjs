@@ -100,9 +100,14 @@ export const environment = () => ({
   loras: [asset('detail-tweaker.safetensors', 150 * MB)],
   music: [asset('acestep-v15-turbo-Q8_0.gguf', 3.5 * GB)],
   music_adapters: [],
-  gpus: [
-    { index: 0, name: 'NVIDIA GeForce RTX 4070 (simulada)', free_vram_mb: 11000, total_vram_mb: 12288, speed_factor: 1, speed_samples: 4 },
-  ],
+  // `MOCK_GPUS=2` adds the second card of the owner's machine, so the plan of a run has something to share.
+  gpus:
+    process.env.MOCK_GPUS === '2'
+      ? [
+          { index: 0, name: 'NVIDIA GeForce RTX 4070 (simulada)', free_vram_mb: 11000, total_vram_mb: 12288, speed_factor: 1.34, speed_samples: 4 },
+          { index: 1, name: 'NVIDIA GeForce RTX 5060 Ti (simulada)', free_vram_mb: 15500, total_vram_mb: 16311, speed_factor: 0.96, speed_samples: 4 },
+        ]
+      : [{ index: 0, name: 'NVIDIA GeForce RTX 4070 (simulada)', free_vram_mb: 11000, total_vram_mb: 12288, speed_factor: 1, speed_samples: 4 }],
   tokens: { huggingface: false, civitai: false },
   token_sources: {},
   disk: { free_bytes: 420 * GB, total_bytes: 1000 * GB, warn_below_bytes: 10 * GB, low: false },

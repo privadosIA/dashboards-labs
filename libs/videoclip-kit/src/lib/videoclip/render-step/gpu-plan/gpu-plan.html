@@ -1,0 +1,33 @@
+<section class="plan vc-stack" data-testid="render-plan" [attr.data-mode]="plan().mode">
+  <div class="vc-row head">
+    <h4 class="vc-title">{{ t.title }}</h4>
+    <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="render-plan-refresh" (click)="refresh.emit()">
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      {{ t.refresh }}
+    </button>
+  </div>
+  <p class="vc-note">{{ t.would }} <strong data-testid="render-plan-mode">{{ t.mode[plan().mode] }}</strong></p>
+  @if (plan().reason) {
+    <p class="vc-note" data-testid="render-plan-reason">{{ plan().reason }}</p>
+  }
+  @if (handPicked()) {
+    <p class="vc-note" data-testid="render-plan-override">{{ t.overridden }}</p>
+  }
+  <ul class="cards" appAutoAnimate>
+    @for (r of rows(); track r.index) {
+      <li class="card" data-testid="render-plan-card" [attr.data-card]="r.index" [attr.data-role]="r.role" [attr.data-busy]="r.busy">
+        <mat-icon aria-hidden="true">{{ r.icon }}</mat-icon>
+        <span class="name">{{ r.name }}</span>
+        <span class="vc-badge" [class.vc-badge--ok]="r.role !== 'out'" [class.vc-badge--warn]="r.busy">{{ r.busy ? t.busy : r.action }}</span>
+        <span class="vc-note">{{ r.memory }}@if (r.time) { · {{ r.time }} }</span>
+      </li>
+    }
+  </ul>
+  @if (plan().warnings.length) {
+    <ul class="warnings" appAutoAnimate>
+      @for (w of plan().warnings; track w) {
+        <li class="vc-badge vc-badge--warn" data-testid="render-plan-warning">{{ w }}</li>
+      }
+    </ul>
+  }
+</section>

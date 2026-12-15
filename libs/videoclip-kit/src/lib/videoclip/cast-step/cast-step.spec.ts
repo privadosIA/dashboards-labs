@@ -52,6 +52,16 @@ describe('CastStep', () => {
     expect(q(el, 'step-needs')?.textContent).toContain('Write the treatment first.');
   });
 
+  it('says no pictures are needed when the treatment has no characters, and offers nothing to draw or approve', async () => {
+    const { el } = await open(async (port) => {
+      await firstValueFrom(port.chop(SONG, {}));
+      await firstValueFrom(port.writeTreatment(SONG, 'This video has no people and no recurring characters: show only places, objects, animals and abstract imagery.', {}));
+    });
+    expect(q(el, 'cast-empty')?.textContent).toContain('no pictures to draw or approve');
+    expect(all(el, 'cast-card')).toHaveLength(0);
+    expect(q(el, 'cast-approve')).toBeNull();
+  });
+
   it('has a card per character with no picture, Draw and Use my picture, and cannot approve yet', async () => {
     const { el } = await open(withTreatment);
     expect(all(el, 'cast-card').map((c) => c.dataset['member'])).toEqual(['Evan', 'Mara']);

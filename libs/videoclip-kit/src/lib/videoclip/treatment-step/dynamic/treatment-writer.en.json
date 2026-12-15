@@ -15,6 +15,12 @@
       }
     },
     {
+      "key": "noCast",
+      "type": "checkbox",
+      "label": "No characters (places, objects and animals; no people)",
+      "defaultValue": false
+    },
+    {
       "key": "provider",
       "type": "text",
       "label": "Provider (empty: the routed one)"

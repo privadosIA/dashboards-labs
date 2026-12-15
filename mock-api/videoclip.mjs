@@ -308,11 +308,12 @@ export function videoclipHandlers({ db, save, ts }) {
     return { file, animate, warnings };
   }
 
-  const yamlOf = (id, scenes, retouch, ideogram = false, base = { file: `out/${id}.mp4`, animate: { engine: 'ltx-2.3' } }) => {
+  const yamlOf = (id, scenes, retouch, ideogram = false, base = { file: `out/${id}.mp4`, animate: { engine: 'ltx-2.3' } }, drawn = 'models/krea-2-turbo.safetensors', lyricsIn = false) => {
     const q = (v) => JSON.stringify(v);
-    const lines = [`project: ${id}`, 'output:', '  mode: video', `  file: ${base.file}`, 'defaults:', '  resolution: 768x416', '  animate:', ...Object.entries(base.animate).map(([k, v]) => `    ${k}: ${v}`)];
+    const lines = [`project: ${id}`, 'output:', '  mode: video', `  file: ${base.file}`, 'defaults:', '  resolution: 768x416', '  model_set:', `    diffusion_model: ${drawn}`, '  animate:', ...Object.entries(base.animate).map(([k, v]) => `    ${k}: ${v}`)];
     if (retouch && ideogram) lines.push('  retouch:', '    model_set:', '      ideogram: true', '      edit: true', '      diffusion_model: models/ideogram_4.6-Q4_K_M.gguf', '      llm: models/Qwen3-VL-8B-Instruct-Q4_K_M.gguf', '      vae: models/flux2-vae.safetensors', '      cfg_scale: 1', '    steps: 12');
     else if (retouch) lines.push('  retouch:', '    steps: 20');
+    if (lyricsIn) lines.push('subtitles:', '  file: lyrics.ass');
     lines.push('scenes:');
     for (const s of scenes) {
       lines.push(`  - id: ${s.id}`, `    prompt: ${q(s.prompt)}`);
@@ -375,7 +376,7 @@ export function videoclipHandlers({ db, save, ts }) {
       });
       shotStart = round(shotStart + p.seconds);
     }
-    const yaml = yamlOf(body.id ?? 'preview', scenes, continuity !== 'look', ideogram, base);
+    const yaml = yamlOf(body.id ?? 'preview', scenes, continuity !== 'look', ideogram, base, body.image_model ? `models/${body.image_model}.safetensors` : undefined, pieces.some((q) => q.lyrics && q.lyrics !== 'none'));
     const answer = { yaml, pieces, ...(warnings.length ? { warnings } : {}), lyrics_file: false, shots };
     if (body.dry_run) return [200, answer];
     if (!body.id || !/^[a-z0-9-]{1,64}$/.test(body.id)) return err(400, 'invalid_request', 'invalid project id');

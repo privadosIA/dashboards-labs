@@ -35,6 +35,14 @@ const type = async (fixture: ComponentFixture<unknown>, el: HTMLElement, text: s
   await settle(fixture);
 };
 
+/** Run asks for the summary first: this presses Run, then Run in the summary, as the person does. */
+async function launch(el: HTMLElement, fixture: ComponentFixture<unknown>) {
+  q(el, 'render-run')?.click();
+  await settle(fixture);
+  q(el, 'launch-run')?.click();
+  await settle(fixture);
+}
+
 /** A song chopped, with its cast approved, and the project `my-clip` made with continuity `cast`. */
 async function prepare(port: InMemoryVideoclip) {
   await firstValueFrom(port.chop(SONG, {}));
@@ -153,7 +161,7 @@ describe('RenderStep', () => {
     q(el, 'render-estimate')?.click();
     await settle(fixture);
     expect(q(el, 'render-estimated')?.textContent).toMatch(/About .+, estimated from the server's table/);
-    q(el, 'render-run')?.click();
+    await launch(el, fixture);
     // A render runs in the background with its own progress: it is not a job that veils the page.
     expect(TestBed.inject(BusyService).running()).toBe(0);
     await until(fixture, () => all(el, 'render-scene').length > 0);
@@ -173,7 +181,7 @@ describe('RenderStep', () => {
     await settle(fixture);
     expect(q(el, 'render-use')).toBeTruthy();
     expect(q(el, 'render-used')).toBeNull();
-    q(el, 'render-run')?.click();
+    await launch(el, fixture);
     await until(fixture, () => q(el, 'render-video') !== null);
     q(el, 'render-use')?.click();
     await settle(fixture);
@@ -182,7 +190,7 @@ describe('RenderStep', () => {
 
   it('leads back to the piece the clips went into, where the host says where pieces are', async () => {
     const { el, fixture } = await open(() => undefined, true);
-    q(el, 'render-run')?.click();
+    await launch(el, fixture);
     await until(fixture, () => q(el, 'render-video') !== null);
     expect(q(el, 'render-open-piece')).toBeNull();
     q(el, 'render-use')?.click();
@@ -336,6 +344,128 @@ describe('RenderStep with key frames', () => {
     expect(lines.some((l) => /end_from/.test(l.textContent ?? ''))).toBe(true);
   });
 
+  describe('the card sharing', () => {
+    const choosePlan = async (el: HTMLElement, fixture: ComponentFixture<unknown>, value: string) => {
+      const s = q(el, 'render-plan-select') as HTMLSelectElement;
+      s.value = value;
+      s.dispatchEvent(new Event('change'));
+      await settle(fixture);
+    };
+
+    it('shows the plan the server would apply: the mode, the reason, and what each card does', async () => {
+      const { el, fixture } = await open();
+      await until(fixture, () => !!q(el, 'render-plan'));
+      expect(q(el, 'render-plan-mode')?.textContent).toBe('Pictures and videos apart');
+      expect(q(el, 'render-plan-reason')?.textContent).toContain('fastest card');
+      const cards = all(el, 'render-plan-card');
+      expect(cards.map((c) => c.getAttribute('data-role'))).toEqual(['draws', 'animates']);
+      expect(cards[1].textContent).toContain('15.5 GB free of 16 GB');
+      expect(cards[0].textContent).toContain('×1.34');
+      expect(q(el, 'render-plan-override')).toBeNull();
+    });
+
+    it('asks again with the mode when it changes, and says what that mode would give', async () => {
+      const asked: string[] = [];
+      const { el, fixture } = await open((p) => {
+        const read = p.gpuPlan.bind(p);
+        p.gpuPlan = (project, plan) => {
+          asked.push(plan ?? '');
+          return read(project, plan);
+        };
+      });
+      await until(fixture, () => asked.length > 0);
+      await choosePlan(el, fixture, 'single');
+      await until(fixture, () => q(el, 'render-plan-mode')?.textContent === 'One card');
+      expect(asked.at(-1)).toBe('single');
+      expect(all(el, 'render-plan-card').map((c) => c.getAttribute('data-role'))).toEqual(['takes', 'out']);
+      q(el, 'render-plan-refresh')?.click();
+      await settle(fixture);
+      expect(asked.length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('sends the mode with the run, and the cards next to it, and nothing when it is Automatic', async () => {
+      const sent: { gpu?: string; plan?: string }[] = [];
+      const tweak = (p: InMemoryVideoclip) => {
+        const start = p.startRun.bind(p);
+        p.startRun = (project, gpu, plan) => {
+          sent.push({ gpu, plan });
+          return start(project, gpu, plan);
+        };
+      };
+      const first = await open(tweak);
+      await launch(first.el, first.fixture);
+      await until(first.fixture, () => sent.length > 0);
+      expect(sent[0]).toEqual({ gpu: undefined, plan: '' });
+      TestBed.resetTestingModule();
+      const second = await open(tweak);
+      await choosePlan(second.el, second.fixture, 'phase');
+      await launch(second.el, second.fixture);
+      await until(second.fixture, () => sent.length > 1);
+      expect(sent[1]).toEqual({ gpu: undefined, plan: 'phase' });
+      TestBed.resetTestingModule();
+      const third = await open(tweak);
+      await choosePlan(third.el, third.fixture, 'scene');
+      const cards = q(third.el, 'render-gpu') as HTMLSelectElement;
+      cards.value = 'all';
+      cards.dispatchEvent(new Event('change'));
+      await settle(third.fixture);
+      expect(q(third.el, 'render-plan-override')).toBeTruthy();
+      await launch(third.el, third.fixture);
+      await until(third.fixture, () => sent.length > 2);
+      expect(sent[2]).toEqual({ gpu: '0,1', plan: 'scene' });
+    });
+
+    it('marks a card another run holds and shows each warning', async () => {
+      const { el, fixture } = await open((p) => {
+        p.gpuPlan = () =>
+          of({
+            mode: 'single' as const,
+            cards: ['0'],
+            animate: [],
+            reason: 'Card 1 is held by another run.',
+            warnings: ['first warning', 'second warning'],
+            gpu: '0',
+            cardStates: [
+              { index: 0, totalVramMb: 12282, freeVramMb: 11000, busy: false },
+              { index: 1, totalVramMb: 16311, freeVramMb: 3000, busy: true },
+            ],
+          });
+      });
+      await until(fixture, () => !!q(el, 'render-plan'));
+      const cards = all(el, 'render-plan-card');
+      expect(cards[1].getAttribute('data-busy')).toBe('true');
+      expect(cards[1].getAttribute('data-role')).toBe('out');
+      expect(cards[1].textContent).toContain('Held by another run');
+      expect(all(el, 'render-plan-warning').map((w) => w.textContent?.trim())).toEqual(['first warning', 'second warning']);
+    });
+
+    it('leaves the plan out when the server cannot say, and still runs', async () => {
+      const { el, fixture } = await open((p) => {
+        p.gpuPlan = () => of(null);
+      });
+      await settle(fixture);
+      expect(q(el, 'render-plan')).toBeNull();
+      expect(q(el, 'render-plan-select')).toBeTruthy();
+      expect((q(el, 'render-run') as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('does not offer the sharing on a machine with one card, and still shows the plan', async () => {
+      const { el, fixture } = await open((p) => {
+        p.gpus = () => of([{ index: 0, name: 'NVIDIA GeForce RTX 4070', totalVramMb: 12282, freeVramMb: 11640 }]);
+      });
+      await until(fixture, () => !!q(el, 'render-plan'));
+      expect(q(el, 'render-plan-select')).toBeNull();
+      expect(q(el, 'render-plan')).toBeTruthy();
+    });
+
+    it('disables the choice while a run goes', async () => {
+      const { el, fixture } = await open();
+      await launch(el, fixture);
+      await settle(fixture);
+      expect((q(el, 'render-plan-select') as HTMLSelectElement).disabled).toBe(true);
+    });
+  });
+
   it('lets the run use the card the person chooses, or all of them, and says what each one has', async () => {
     const sent: (string | undefined)[] = [];
     const { el, fixture } = await open((p) => {
@@ -350,7 +480,7 @@ describe('RenderStep with key frames', () => {
     expect(labels[0]).toContain('Automatic');
     expect(labels[1]).toContain('All 2 cards');
     expect(labels.join(' | ')).toContain('RTX 4070 · 12 GB (11.4 GB free)');
-    q(el, 'render-run')?.click();
+    await launch(el, fixture);
     await until(fixture, () => sent.length > 0);
     expect(sent[0]).toBeUndefined();
     TestBed.resetTestingModule();
@@ -368,14 +498,99 @@ describe('RenderStep with key frames', () => {
     };
     choose('all');
     await settle(again.fixture);
-    q(again.el, 'render-run')?.click();
+    await launch(again.el, again.fixture);
     await until(again.fixture, () => sent.length > 1);
     expect(sent.at(-1)).toBe('0,1');
   });
 
+  describe('the summary before the run', () => {
+    const watchStarts = (port: InMemoryVideoclip) => {
+      const sent: (string | undefined)[] = [];
+      const start = port.startRun.bind(port);
+      port.startRun = (project, gpu, plan) => {
+        sent.push(gpu);
+        return start(project, gpu, plan);
+      };
+      return sent;
+    };
+
+    it('opens when Run is pressed and starts nothing until Run is pressed in it', async () => {
+      let sent: (string | undefined)[] = [];
+      const { el, fixture } = await open((p) => (sent = watchStarts(p)));
+      q(el, 'render-run')?.click();
+      await settle(fixture);
+      expect(q(el, 'launch-summary')).toBeTruthy();
+      await wait(100);
+      await settle(fixture);
+      expect(sent).toEqual([]);
+      expect(q(el, 'render-state')).toBeNull();
+    });
+
+    it('says what the project is, and asks for the estimate itself when the step had none', async () => {
+      const { el, fixture } = await open();
+      expect(q(el, 'render-estimated')).toBeNull();
+      q(el, 'render-run')?.click();
+      await settle(fixture);
+      await until(fixture, () => q(el, 'render-estimated') !== null);
+      expect(q(el, 'launch-scenes')?.textContent).toContain('scenes');
+      // The project was made on the port, not by the Project step of this page: the continuity is read from the scenes, in coarse words.
+      expect(q(el, 'launch-continuity')?.textContent).toBe('Continuity, as the scenes show it: with cast pictures.');
+      expect(q(el, 'launch-estimate')?.textContent).toMatch(/About .+, estimated from the server's table/);
+    });
+
+    it('Cancel closes it and starts no run, and the step is as it was', async () => {
+      const { el, fixture } = await open();
+      q(el, 'render-run')?.click();
+      await settle(fixture);
+      q(el, 'launch-cancel')?.click();
+      await settle(fixture);
+      expect(q(el, 'launch-summary')).toBeNull();
+      await wait(100);
+      expect(q(el, 'render-state')).toBeNull();
+      expect((q(el, 'render-run') as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('Run in it starts exactly one run, with the cards chosen', async () => {
+      let sent: (string | undefined)[] = [];
+      const { el, fixture } = await open((p) => (sent = watchStarts(p)));
+      const select = q(el, 'render-gpu') as HTMLSelectElement;
+      select.value = 'all';
+      select.dispatchEvent(new Event('change'));
+      await settle(fixture);
+      q(el, 'render-run')?.click();
+      await settle(fixture);
+      expect(q(el, 'launch-cards')?.textContent).toContain('Cards chosen by you');
+      expect(sent).toEqual([]);
+      q(el, 'launch-run')?.click();
+      await until(fixture, () => sent.length > 0);
+      await settle(fixture);
+      expect(sent).toEqual(['0,1']);
+      expect(q(el, 'launch-summary')).toBeNull();
+    });
+
+    it('goes to the Prompts step on the first piece that needs a look, without starting a run', async () => {
+      let sent: (string | undefined)[] = [];
+      const { el, fixture } = await open((p) => (sent = watchStarts(p)));
+      const store = fixture.debugElement.injector.get(VideoclipStore);
+      store.clip.update((c) => ({ ...c, direction: { ...c.direction, reviewPieces: [2], review: 1 } }));
+      await settle(fixture);
+      q(el, 'render-run')?.click();
+      await settle(fixture);
+      const row = all(el, 'launch-check').find((r) => r.dataset['kind'] === 'review');
+      expect(row?.textContent).toContain('Piece 2 needs a look in Prompts');
+      (row?.querySelector('[data-testid="launch-goto"]') as HTMLElement).click();
+      await settle(fixture);
+      expect(store.step()).toBe('prompts');
+      expect(q(el, 'launch-summary')).toBeNull();
+      // The Prompts step took the piece when it was drawn.
+      expect(store.focusPiece()).toBeNull();
+      expect(sent).toEqual([]);
+    });
+  });
+
   it('goes to the run when it is launched, if the host says where it is, and keeps a link to it', async () => {
     const { el, fixture } = await open(() => undefined, false, true);
-    q(el, 'render-run')?.click();
+    await launch(el, fixture);
     await until(fixture, () => q(el, 'render-open-run') !== null);
     expect(q(el, 'render-open-run')?.getAttribute('href')).toMatch(/\/runs\/run-\d+$/);
   });

@@ -6,6 +6,9 @@
 
   <div class="vc-card vc-stack">
     <dynamic-form [schema]="writerSchema" [(model)]="writer" [showDefaultActions]="false" />
+    @if (noCast()) {
+      <p class="vc-note" data-testid="treatment-no-cast-guard">{{ t.treatment.noCastHint }} “{{ t.treatment.noCastGuard }}”</p>
+    }
     <p class="vc-note">{{ t.treatment.writerHint }}</p>
     <div class="vc-row">
       <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="treatment-write" [disabled]="!hasChop() || writing()" (click)="write()">

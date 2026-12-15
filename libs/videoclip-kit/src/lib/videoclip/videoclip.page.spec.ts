@@ -149,6 +149,117 @@ describe('VideoclipPage', () => {
     expect(q(el, 'step-prompts')?.dataset['state']).toBe('todo');
   });
 
+  describe('a treatment with no characters', () => {
+    const EN_GUARD = 'This video has no people and no recurring characters: show only places, objects, animals and abstract imagery.';
+    const chopped = async () => {
+      const port = new InMemoryVideoclip();
+      await new Promise<void>((ok) => port.chop(SONG, {}).subscribe(() => ok()));
+      return port;
+    };
+    /** Records the idea each writing was given. */
+    const ideas = (port: InMemoryVideoclip, as?: (idea: string) => string) => {
+      const sent: string[] = [];
+      const write = port.writeTreatment.bind(port);
+      port.writeTreatment = (song, idea, writer) => {
+        sent.push(idea);
+        return write(song, as ? as(idea) : idea, writer);
+      };
+      return sent;
+    };
+    const idea = async (el: HTMLElement, fixture: ComponentFixture<unknown>, text: string) => {
+      const area = el.querySelector('textarea') as HTMLTextAreaElement;
+      area.value = text;
+      area.dispatchEvent(new Event('input'));
+      await settle(fixture);
+    };
+    const switchOn = async (el: HTMLElement, fixture: ComponentFixture<unknown>, on: boolean) => {
+      const box = el.querySelector('[data-testid="treatment-step"] input[type="checkbox"]') as HTMLInputElement;
+      if (box.checked !== on) box.click();
+      await settle(fixture);
+    };
+
+    it('sends the idea followed by the sentence, shows the sentence first, and lists nobody', async () => {
+      const port = await chopped();
+      const sent = ideas(port);
+      const { el, fixture } = await open({ port });
+      await idea(el, fixture, 'melting clocks in a desert');
+      expect(q(el, 'treatment-no-cast-guard')).toBeNull();
+      await switchOn(el, fixture, true);
+      expect(q(el, 'treatment-no-cast-guard')?.textContent).toContain(EN_GUARD);
+      q(el, 'treatment-write')?.click();
+      await settle(fixture);
+      expect(sent).toEqual([`melting clocks in a desert\n\n${EN_GUARD}`]);
+      expect(el.querySelectorAll('[data-testid="cast-row"]').length).toBe(0);
+      expect(el.textContent).toContain('No characters. The video shows no recurring face.');
+    });
+
+    it('sends the sentence alone for an empty idea, and nothing extra with the switch off', async () => {
+      const port = await chopped();
+      const sent = ideas(port);
+      const { el, fixture } = await open({ port });
+      await switchOn(el, fixture, true);
+      q(el, 'treatment-write')?.click();
+      await settle(fixture);
+      await switchOn(el, fixture, false);
+      await idea(el, fixture, 'a runner');
+      q(el, 'treatment-write')?.click();
+      await settle(fixture);
+      expect(sent).toEqual([EN_GUARD, 'a runner']);
+    });
+
+    it('speaks the page language in the sentence', async () => {
+      const port = await chopped();
+      const sent = ideas(port);
+      const { el, fixture } = await open({ port, lang: 'es' });
+      await switchOn(el, fixture, true);
+      q(el, 'treatment-write')?.click();
+      await settle(fixture);
+      expect(sent[0]).toContain('no tiene personas ni personajes recurrentes');
+    });
+
+    it('does not show the characters the director listed anyway, gives them back when the switch goes off, and takes them away again when it goes on', async () => {
+      const port = await chopped();
+      ideas(port, () => 'plain idea');
+      const { el, fixture, store } = await open({ port });
+      await switchOn(el, fixture, true);
+      q(el, 'treatment-write')?.click();
+      await settle(fixture);
+      expect(store.treatment()?.cast.length).toBe(2);
+      expect(el.querySelectorAll('[data-testid="cast-row"]').length).toBe(0);
+      await switchOn(el, fixture, false);
+      expect(el.querySelectorAll('[data-testid="cast-row"]').length).toBe(2);
+      await switchOn(el, fixture, true);
+      expect(el.querySelectorAll('[data-testid="cast-row"]').length).toBe(0);
+    });
+
+    it('saves and approves the treatment with no cast, though the director listed one', async () => {
+      const port = await chopped();
+      ideas(port, () => 'plain idea');
+      const { el, fixture, store } = await open({ port });
+      await switchOn(el, fixture, true);
+      q(el, 'treatment-write')?.click();
+      await settle(fixture);
+      expect(store.treatment()?.cast.length).toBe(2);
+      q(el, 'treatment-approve')?.click();
+      await settle(fixture);
+      expect(store.treatment()?.approved).toBe(true);
+      expect(store.treatment()?.cast).toEqual([]);
+    });
+
+    it('starts on when the stored treatment has no cast, and off when it has one', async () => {
+      const port = await chopped();
+      await firstValueFrom(port.writeTreatment(SONG, EN_GUARD, {}));
+      const withNone = await open({ port });
+      await withNone.fixture.whenStable();
+      expect((withNone.el.querySelector('[data-testid="treatment-step"] input[type="checkbox"]') as HTMLInputElement | null)?.checked).toBe(true);
+      TestBed.resetTestingModule();
+      const full = await chopped();
+      await firstValueFrom(full.writeTreatment(SONG, 'a runner', {}));
+      const withCast = await open({ port: full });
+      expect((withCast.el.querySelector('[data-testid="treatment-step"] input[type="checkbox"]') as HTMLInputElement | null)?.checked).toBe(false);
+    });
+  });
+
   it('adds and removes a character, and will not save a character without a name', async () => {
     const port = new InMemoryVideoclip();
     await new Promise<void>((ok) => port.chop(SONG, {}).subscribe(() => ok()));

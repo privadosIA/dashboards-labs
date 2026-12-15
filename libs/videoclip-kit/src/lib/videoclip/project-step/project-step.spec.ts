@@ -196,9 +196,25 @@ describe('ProjectStep', () => {
     expect(radio('continuous').disabled).toBe(true);
     expect(radio('keyframes').disabled).toBe(true);
     expect(q(el, 'project-needs-cast')).toBeTruthy();
+    expect(q(el, 'project-no-cast')).toBeNull();
     q(el, 'project-go-cast')?.click();
     await settle(fixture);
     expect(store.step()).toBe('cast');
+  });
+
+  it('with no characters, says why the continuities that keep a face are off and draws every picture from its prompt', async () => {
+    const { el, fixture } = await open(async (port) => {
+      await firstValueFrom(port.chop(SONG, {}));
+      await firstValueFrom(port.writeTreatment(SONG, 'This video has no people and no recurring characters: show only places, objects, animals and abstract imagery.', {}));
+    });
+    await settle(fixture);
+    const radio = (v: string) => el.querySelector(`input[type="radio"][value="${v}"]`) as HTMLInputElement;
+    expect(radio('look').disabled).toBe(false);
+    expect(radio('look').checked).toBe(true);
+    expect(['cast', 'continuous', 'keyframes'].map((v) => radio(v).disabled)).toEqual([true, true, true]);
+    expect(q(el, 'project-no-cast')?.textContent).toContain('no characters');
+    expect(q(el, 'project-needs-cast')).toBeNull();
+    expect(q(el, 'project-go-cast')).toBeNull();
   });
 
   it('with the cast approved, continuous shows who each piece redraws and what it goes on from', async () => {

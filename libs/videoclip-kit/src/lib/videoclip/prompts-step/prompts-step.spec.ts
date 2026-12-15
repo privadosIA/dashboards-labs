@@ -1,6 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideLabForms } from '@lab/forms-kit';
 import { firstValueFrom, map, throwError } from 'rxjs';
+import { vi } from 'vitest';
 
 import { InMemoryVideoclip } from '../../port/in-memory.adapter';
 import { VideoclipFailed } from '../../port/port';
@@ -57,6 +58,21 @@ describe('PromptsStep', () => {
     expect(all(el, 'prompts-piece')).toHaveLength(store.chop()?.pieces.length ?? -1);
     expect(all(el, 'prompts-by')[0].textContent).toContain('Written by director');
     expect(q(el, 'step-prompts')?.dataset['state']).toBe('done');
+  });
+
+  it('opens on the piece it was sent to, once: the launch summary goes to the first piece that needs a look', async () => {
+    const scroll = vi.fn();
+    (Element.prototype as unknown as { scrollIntoView: unknown }).scrollIntoView = scroll;
+    const { el, fixture, store } = await open(true);
+    q(el, 'prompts-write')?.click();
+    await settle(fixture);
+    store.go('chop');
+    await settle(fixture);
+    store.goToPiece('prompts', 2);
+    await settle(fixture);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect((scroll.mock.contexts[0] as HTMLElement).dataset['piece']).toBe('2');
+    expect(store.focusPiece()).toBeNull();
   });
 
   it('edits the prompts of one piece, and the others are not touched', async () => {

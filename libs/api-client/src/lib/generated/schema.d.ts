@@ -5573,8 +5573,13 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description One index or several separated by commas, e.g. "0,1". */
+                        /** @description One index or several separated by commas, e.g. "0,1". Without it, a video or images project is planned over the cards no other run holds (see `gpu_plan` and `GET /api/projects/{id}/gpu-plan`). */
                         gpu?: string;
+                        /**
+                         * @description How the cards share the work of a video run. `auto` decides from the cards and the models: whole scenes on every card when each can animate, or the pictures on the cards that cannot animate and the videos on the ones that can (`phase`). `scene` gives whole scenes to each card, `phase` splits pictures and videos, `single` uses the fastest card. Empty is `auto` when no GPU is named and `scene` over the named ones otherwise. The plan and its reason are written in a `warn` event of the run (scene `_global`, "gpu plan (...)").
+                         * @enum {string}
+                         */
+                        gpu_plan?: "auto" | "scene" | "phase" | "single";
                         keep_tmp?: boolean;
                         force?: boolean;
                         /** @description Id of a scene (or of a track in music mode). */
@@ -5980,6 +5985,75 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/gpu-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where a run would put its work among the cards, without starting it
+         * @description What a run launched now with no GPU named would get: the cards it would use (`gpu`, as the `gpu` field of a run), the mode (`single`, `scene`, `phase` or `none`),
+         *     which cards take the videos in the `phase` mode (`plan.animate`; the others only draw pictures) and the reason in one sentence. A card another run holds or waits
+         *     for is left out (`cards[].busy`). It only reads: no run starts and no card is used.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The choice a run would ask for; empty is `auto`. */
+                    gpu_plan?: "auto" | "scene" | "phase" | "single";
+                };
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The plan. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The `gpu` value a run would get, e.g. "1,0"; empty when no card is pinned. */
+                            gpu?: string;
+                            gpu_plan?: string;
+                            plan?: {
+                                /** @enum {string} */
+                                mode?: "single" | "scene" | "phase" | "none";
+                                cards?: string[];
+                                animate?: string[];
+                                reason?: string;
+                                warnings?: string[];
+                            };
+                            cards?: {
+                                index?: number;
+                                total_vram_mb?: number;
+                                free_vram_mb?: number;
+                                speed_factor?: number;
+                                busy?: boolean;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["Unprocessable"];
             };
         };
         put?: never;

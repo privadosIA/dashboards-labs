@@ -61,7 +61,9 @@ export class VideoclipStore {
   private readonly castDrafts = signal<Readonly<Record<string, { text?: string; model?: string }>>>({});
 
   /** The project made from the chop in this visit: its name and what it holds. The Render step works on it. */
-  readonly made = signal<{ id: string; plan: ProjectPlan } | null>(null);
+  readonly made = signal<{ id: string; plan: ProjectPlan; choices?: ProjectChoices } | null>(null);
+  /** The piece a step should show when it opens, set by whoever sent the person there (the launch summary); the step takes it once. */
+  readonly focusPiece = signal<number | null>(null);
 
   readonly steps = computed(() => stepsOf(this.clip(), this.made() !== null));
   readonly chop = computed(() => this.clip().chop);
@@ -114,6 +116,19 @@ export class VideoclipStore {
 
   go(step: StepId): void {
     this.step.set(step);
+  }
+
+  /** Goes to a step on one of its pieces: the step reads `takeFocus()` when it opens. */
+  goToPiece(step: StepId, piece: number | null): void {
+    this.focusPiece.set(piece);
+    this.step.set(step);
+  }
+
+  /** The piece to show, once: reading it clears it. */
+  takeFocus(): number | null {
+    const piece = this.focusPiece();
+    if (piece !== null) this.focusPiece.set(null);
+    return piece;
   }
 
   /** The sentence the veil says for a job, by the name it is `busy` under. */
@@ -841,7 +856,7 @@ export class VideoclipStore {
     const song = this.song();
     if (!song || !choices.id) return;
     this.run('project', this.port.project(song, choices, false), (plan) => {
-      this.made.set({ id: choices.id as string, plan });
+      this.made.set({ id: choices.id as string, plan, choices });
       this.loadSongProjects();
     });
   }

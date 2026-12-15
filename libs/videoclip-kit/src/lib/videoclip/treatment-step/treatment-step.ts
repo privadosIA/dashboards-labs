@@ -25,6 +25,16 @@ export interface MemberRow {
   model: FormModel;
 }
 
+/**
+ * The idea the director is given: the person's own text, unchanged, or with the sentence that says the video has no people after it (alone when
+ * the idea is empty). The sentence is shown to the person, so nothing is sent that they cannot read.
+ */
+export const ideaFor = (idea: string, noCast: boolean, guard: string): string => {
+  if (!noCast) return idea;
+  const typed = idea.trim();
+  return typed ? `${typed}\n\n${guard}` : guard;
+};
+
 /** The treatment form's values as the server's look. */
 export const lookOf = (m: FormModel): Treatment['look'] => ({
   palette: text(m['palette']).trim(),
@@ -54,6 +64,12 @@ export class TreatmentStep {
   protected readonly editValid = signal(false);
   protected readonly rows = signal<MemberRow[]>([]);
   private nextKey = 1;
+  /** The characters the director listed (or the server holds), kept aside while the person writes for a video with none. */
+  private readonly listed = signal<MemberRow[]>([]);
+  /** The writer's "No characters" checkbox. */
+  protected readonly noCast = computed(() => this.writer()['noCast'] === true);
+  /** The first treatment seen decides the checkbox once: a stored one with no cast starts it on. After that the person's choice wins. */
+  private seeded = false;
 
   protected readonly treatment = this.store.treatment;
   protected readonly hasChop = computed(() => this.store.chop() !== null);
@@ -76,15 +92,27 @@ export class TreatmentStep {
           return;
         }
         this.edit.set({ logline: t.logline, palette: t.look.palette, lens: t.look.lens ?? '', era: t.look.era ?? '', grain: t.look.grain ?? '', arc: t.arc });
-        this.rows.set(t.cast.map((m) => ({ key: this.nextKey++, model: { name: m.name, description: m.description, singer: m.singer } })));
+        const listed = t.cast.map((m) => ({ key: this.nextKey++, model: { name: m.name, description: m.description, singer: m.singer } }));
+        this.listed.set(listed);
+        if (!this.seeded) {
+          this.seeded = true;
+          if (t.cast.length === 0) this.writer.update((w) => ({ ...w, noCast: true }));
+        }
+        // With "No characters" on, what the director listed is not the draft: the person saves the treatment as it is shown, with none.
+        this.rows.set(this.noCast() ? [] : listed);
       });
+    });
+    // Turning the checkbox on empties the draft of the cast; turning it off puts back the characters that were listed.
+    effect(() => {
+      const on = this.noCast();
+      untracked(() => this.rows.set(on ? [] : this.listed()));
     });
   }
 
   protected write(): void {
     if (!this.hasChop() || this.writing()) return;
     const w = this.writer();
-    this.store.writeTreatment(text(w['idea']), { provider: text(w['provider']).trim(), model: text(w['model']).trim() });
+    this.store.writeTreatment(ideaFor(text(w['idea']), this.noCast(), this.t.treatment.noCastGuard), { provider: text(w['provider']).trim(), model: text(w['model']).trim() });
   }
 
   protected save(approve: boolean): void {

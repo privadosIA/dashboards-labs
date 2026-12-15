@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { DynamicFormComponent } from '@core/dynamic-forms';
@@ -46,8 +46,15 @@ export class PromptsStep {
 
   protected readonly writer = signal<FormModel>({});
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   constructor() {
     this.store.loadWriterCatalog();
+    // Sent here to see a piece (the launch summary does): it is shown once, when the step is drawn.
+    afterNextRender(() => {
+      const piece = this.store.takeFocus();
+      if (piece !== null) this.host.nativeElement.querySelector(`[data-piece="${piece}"]`)?.scrollIntoView?.({ block: 'center' });
+    });
   }
   protected readonly edit = signal<FormModel>({});
   protected readonly rewrite = signal<FormModel>({});

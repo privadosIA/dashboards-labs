@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DynamicFormComponent } from '@core/dynamic-forms';
 import { pickSchema } from '@lab/forms-kit';
 import { AutoAnimateDirective } from '@lab/motion-ui';
@@ -88,6 +88,11 @@ export class ChopStep {
   protected readonly filledFromChop = signal(false);
 
   constructor() {
+    // Sent here to see a piece (the launch summary does): it is shown once, when the step is drawn.
+    afterNextRender(() => {
+      const piece = this.store.takeFocus();
+      if (piece !== null) this.host.nativeElement.querySelector(`[data-piece="${piece}"]`)?.scrollIntoView?.({ block: 'center' });
+    });
     // Once the cuts are by hand, a new chop would replace them: the choice to keep them is ticked for the person (who can untick it).
     effect(() => {
       const edited = this.chop()?.edited === true || this.chop()?.linesEdited === true;

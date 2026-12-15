@@ -15,6 +15,12 @@
       }
     },
     {
+      "key": "noCast",
+      "type": "checkbox",
+      "label": "Sin personajes (lugares, objetos y animales; sin personas)",
+      "defaultValue": false
+    },
+    {
       "key": "provider",
       "type": "text",
       "label": "Proveedor (vacío: el configurado)"

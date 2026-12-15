@@ -2952,7 +2952,8 @@ paths:
             schema:
               type: object
               properties:
-                gpu: { type: string, description: 'One index or several separated by commas, e.g. "0,1".' }
+                gpu: { type: string, description: 'One index or several separated by commas, e.g. "0,1". Without it, a video or images project is planned over the cards no other run holds (see `gpu_plan` and `GET /api/projects/{id}/gpu-plan`).' }
+                gpu_plan: { type: string, enum: [auto, scene, phase, single], description: 'How the cards share the work of a video run. `auto` decides from the cards and the models: whole scenes on every card when each can animate, or the pictures on the cards that cannot animate and the videos on the ones that can (`phase`). `scene` gives whole scenes to each card, `phase` splits pictures and videos, `single` uses the fastest card. Empty is `auto` when no GPU is named and `scene` over the named ones otherwise. The plan and its reason are written in a `warn` event of the run (scene `_global`, "gpu plan (...)").' }
                 keep_tmp: { type: boolean }
                 force: { type: boolean }
                 only: { type: string, description: Id of a scene (or of a track in music mode). }
@@ -3153,6 +3154,48 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /api/projects/{id}/gpu-plan:
+    get:
+      tags: [Runs]
+      summary: Where a run would put its work among the cards, without starting it
+      description: |
+        What a run launched now with no GPU named would get: the cards it would use (`gpu`, as the `gpu` field of a run), the mode (`single`, `scene`, `phase` or `none`),
+        which cards take the videos in the `phase` mode (`plan.animate`; the others only draw pictures) and the reason in one sentence. A card another run holds or waits
+        for is left out (`cards[].busy`). It only reads: no run starts and no card is used.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectId" }
+        - { name: gpu_plan, in: query, required: false, schema: { type: string, enum: [auto, scene, phase, single] }, description: The choice a run would ask for; empty is `auto`. }
+      responses:
+        "200":
+          description: The plan.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  gpu: { type: string, description: 'The `gpu` value a run would get, e.g. "1,0"; empty when no card is pinned.' }
+                  gpu_plan: { type: string }
+                  plan:
+                    type: object
+                    properties:
+                      mode: { type: string, enum: [single, scene, phase, none] }
+                      cards: { type: array, items: { type: string } }
+                      animate: { type: array, items: { type: string } }
+                      reason: { type: string }
+                      warnings: { type: array, items: { type: string } }
+                  cards:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        index: { type: integer }
+                        total_vram_mb: { type: integer }
+                        free_vram_mb: { type: integer }
+                        speed_factor: { type: number }
+                        busy: { type: boolean }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
   /api/estimate:
     post:
       tags: [Runs]

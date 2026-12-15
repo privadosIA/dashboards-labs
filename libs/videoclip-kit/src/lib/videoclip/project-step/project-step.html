@@ -6,7 +6,9 @@
     <div class="vc-card vc-stack">
       <h3 class="vc-title">{{ t.project.continuityTitle }}</h3>
       <dynamic-form [schema]="topSchema()" [(model)]="top" [showDefaultActions]="false" (statusChange)="topValid.set($event === 'VALID')" />
-      @if (!castApproved()) {
+      @if (!castApproved() && treatmentHasNoCast()) {
+        <p class="vc-note" data-testid="project-no-cast">{{ t.project.continuityNoCast }}</p>
+      } @else if (!castApproved()) {
         <div class="vc-row">
           <p class="vc-note" data-testid="project-needs-cast">{{ t.project.continuityNeedsCast }}</p>
           <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="project-go-cast" (click)="store.go('cast')">{{ t.project.goToCast }}</button>

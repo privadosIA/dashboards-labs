@@ -101,6 +101,21 @@ describe('the Chop step: adjusting a piece and hearing the words again', () => {
     expect(q(el, 'adjust-title')?.textContent).toContain('Adjust piece 3');
   });
 
+  it('opens on the piece it was sent to, once: the launch summary goes to the first doubtful piece', async () => {
+    const scroll = vi.fn();
+    (Element.prototype as unknown as { scrollIntoView: unknown }).scrollIntoView = scroll;
+    const { el, store, settle, click } = await open([3]);
+    store.goToPiece('chop', 3);
+    await settle();
+    await click('step-treatment');
+    store.goToPiece('chop', 3);
+    await settle();
+    expect(scroll).toHaveBeenCalled();
+    expect(scroll.mock.contexts.every((c: unknown) => (c as HTMLElement).dataset['piece'] === '3')).toBe(true);
+    expect(store.focusPiece()).toBeNull();
+    expect(el.querySelector('[data-testid="chop-piece"][data-piece="3"]')).toBeTruthy();
+  });
+
   it('shows the lines with what the server heard of each and says it moves cuts, not words', async () => {
     const { el, settle } = await open([3]);
     q(el, 'chop-doubtful')?.click();

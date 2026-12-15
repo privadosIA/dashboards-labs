@@ -50,7 +50,7 @@
       }
       <ol class="pieces" appAutoAnimate>
         @for (p of c.pieces; track p.n) {
-          <li class="piece" [class.piece--outro]="p.outro" [attr.data-testid]="p.outro ? 'chop-outro' : 'chop-piece'">
+          <li class="piece" [class.piece--outro]="p.outro" [attr.data-testid]="p.outro ? 'chop-outro' : 'chop-piece'" [attr.data-piece]="p.n">
             <span class="piece__name">{{ p.outro ? t.chop.outro : t.chop.piece(p.n) }}</span>
             <span class="vc-note">{{ t.chop.span(format(p.start), format(p.end)) }}</span>
             @if (p.outro) {

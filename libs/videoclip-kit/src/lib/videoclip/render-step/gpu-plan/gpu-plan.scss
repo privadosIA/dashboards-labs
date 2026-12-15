@@ -1,0 +1,42 @@
+@use '../../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.head {
+  justify-content: space-between;
+}
+
+.cards,
+.warnings {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2) var(--lab-space-3);
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+
+  &[data-role='out'] {
+    color: var(--lab-ink-dim);
+  }
+}
+
+.name {
+  font-weight: var(--lab-fw-title);
+}
+
+.warnings .vc-badge {
+  white-space: normal;
+}

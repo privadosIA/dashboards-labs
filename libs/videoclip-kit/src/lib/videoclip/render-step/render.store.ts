@@ -1,8 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { BusyService } from '@lab/busy-ui';
 import type { Observable, Subscription } from 'rxjs';
+import { tap } from 'rxjs';
 
-import { finished, type CacheFreed, type CacheFreedAll, type Estimate, type Gpu, type LyricsResult, type LyricsFrom, type PieceLyrics, type ProjectScenes, type RunProgress, type SongPiece } from '../../port/model';
+import { finished, type CacheFreed, type CacheFreedAll, type Estimate, type Gpu, type GpuPlan, type GpuPlanChoice, type LyricsResult, type LyricsFrom, type PieceLyrics, type ProjectScenes, type RunProgress, type SongPiece } from '../../port/model';
 import { VideoclipFailed } from '../../port/port';
 import { LanguageService } from '../../core/language';
 import { textsFor } from '../../core/texts';
@@ -24,6 +25,8 @@ export class RenderStore {
   readonly busy = signal<string | null>(null);
   readonly failure = signal<VideoclipFailed | null>(null);
   readonly estimate = signal<Estimate | null>(null);
+  /** The server's words when it refused the estimate (the project does not validate), or null. */
+  readonly estimateRefused = signal<string | null>(null);
   readonly run = signal<RunProgress | null>(null);
   readonly pieces = signal<readonly SongPiece[]>([]);
   readonly clipsUsed = signal(false);
@@ -42,6 +45,11 @@ export class RenderStore {
   /** The graphics cards of the machine, read once; empty when the server does not say. */
   readonly gpus = signal<readonly Gpu[]>([]);
   private gpusRead = false;
+  /** How the cards share the work of a run, as the person chose it (empty: Automatic, the server decides). */
+  readonly planChoice = signal<GpuPlanChoice>('');
+  /** What the server says a run would get with that choice; null when it does not say (an older server, or an error): the run is never blocked by it. */
+  readonly plan = signal<GpuPlan | null>(null);
+  private planAsked = 0;
   /** The models the assistant let go of the last time it was asked to (null: not asked yet). */
   readonly assistantFreed = signal<readonly string[] | null>(null);
 
@@ -88,6 +96,7 @@ export class RenderStore {
     this.project.set(project);
     this.opened.set(null);
     this.estimate.set(null);
+    this.estimateRefused.set(null);
     this.run.set(null);
     this.clipsUsed.set(false);
     this.freed.set(null);
@@ -96,9 +105,11 @@ export class RenderStore {
     this.lyrics.set(null);
     this.lyricsFailure.set(null);
     this.wordsHeard.set(null);
+    this.plan.set(null);
     this.go('open', this.port.scenes(project), (scenes) => {
       this.opened.set(scenes);
       this.measure();
+      this.loadPlan();
       const song = this.clip.song();
       if (song) this.port.piecesOf(song).subscribe({ next: (p) => this.pieces.set(p), error: () => this.pieces.set([]) });
     });
@@ -119,7 +130,9 @@ export class RenderStore {
 
   askEstimate(): void {
     const yaml = this.opened()?.yaml;
-    if (yaml !== undefined) this.go('estimate', this.port.estimate(this.project(), yaml), (e) => this.estimate.set(e));
+    if (yaml === undefined) return;
+    this.estimateRefused.set(null);
+    this.go('estimate', this.port.estimate(this.project(), yaml).pipe(tap({ error: (e: unknown) => this.estimateRefused.set(failedWith(e).message) })), (e) => this.estimate.set(e));
   }
 
   /** Puts, changes or takes away the lyrics of the project; the scenes and the cache stay, and the next run only draws the words again. */
@@ -186,21 +199,45 @@ export class RenderStore {
     this.port.gpus().subscribe((all) => this.gpus.set(all));
   }
 
+  /** Chooses how the cards share the work, and asks the server what that would give. */
+  choosePlan(choice: GpuPlanChoice): void {
+    this.planChoice.set(choice);
+    this.loadPlan();
+  }
+
+  /** Reads what a run would get now. A late answer for another project or another choice is dropped, and a failure leaves no plan and no message. */
+  loadPlan(): void {
+    const project = this.project();
+    if (!project) return;
+    const asked = ++this.planAsked;
+    this.port.gpuPlan(project, this.planChoice()).subscribe({
+      next: (plan) => {
+        if (asked === this.planAsked) this.plan.set(plan);
+      },
+      error: () => {
+        if (asked === this.planAsked) this.plan.set(null);
+      },
+    });
+  }
+
   /** Asks the assistant to let go of the models it keeps in memory, which a run needs for itself. */
   freeAssistant(): void {
     this.go('assistant', this.port.freeAssistantMemory(), (names) => this.assistantFreed.set(names));
   }
 
-  /** Launches the run on the cards named (`0,1`), or on the one the server picks when none is. */
+  /** Launches the run on the cards named (`0,1`), or on the ones the server picks when none is, sharing the work as chosen. */
   start(gpu?: string, then?: (runId: string) => void): void {
-    this.go('run', this.port.startRun(this.project(), gpu), (id) => {
+    this.go('run', this.port.startRun(this.project(), gpu, this.planChoice()), (id) => {
       this.run.set({ id, state: 'queued', scenes: [] });
       then?.(id);
       this.watching?.unsubscribe();
       this.watching = this.port.watchRun(id).subscribe({
         next: (r) => this.run.set(r),
         error: (e: unknown) => this.failure.set(failedWith(e)),
-        complete: () => this.measure(),
+        complete: () => {
+          this.measure();
+          this.loadPlan();
+        },
       });
     });
   }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { DynamicFormComponent } from '@core/dynamic-forms';
@@ -12,12 +12,15 @@ import { LanguageService } from '../../core/language';
 import { VIDEOCLIP_OPTIONS } from '../../core/options';
 import { textsFor } from '../../core/texts';
 import { withOptions } from '../../core/with-options';
-import type { LyricsFrom, PieceLyrics } from '../../port/model';
+import type { GpuPlanChoice, LyricsFrom, PieceLyrics } from '../../port/model';
 import { VideoclipStore } from '../videoclip.store';
 import enPiece from './dynamic/render-piece.en.json';
 import esPiece from './dynamic/render-piece.es.json';
 import enProject from './dynamic/render-project.en.json';
 import esProject from './dynamic/render-project.es.json';
+import { GpuPlanView } from './gpu-plan/gpu-plan';
+import { launchFacts } from './launch-summary/launch-facts';
+import { LaunchSummary, type GoTo } from './launch-summary/launch-summary';
 import { RenderStore } from './render.store';
 import { ScenesView } from './scenes-view/scenes-view';
 import { SaveLinkDirective } from '@lab/server-connection';
@@ -28,7 +31,7 @@ type Asking = 'all' | 'unused' | 'every' | null;
 /** The last step: the scenes of the project, its estimate, the run with its progress, the video, the clips in a piece and the cache. */
 @Component({
   selector: 'lab-render-step',
-  imports: [DynamicFormComponent, AutoAnimateDirective, RouterLink, ScenesView, MatIconModule, MatTooltip, SaveLinkDirective],
+  imports: [DynamicFormComponent, AutoAnimateDirective, RouterLink, ScenesView, GpuPlanView, LaunchSummary, MatIconModule, MatTooltip, SaveLinkDirective],
   providers: [RenderStore],
   templateUrl: './render-step.html',
   styleUrl: './render-step.scss',
@@ -50,6 +53,9 @@ export class RenderStep {
   protected readonly choice = signal<FormModel>({ piece: '', replace: false });
   protected readonly choiceValid = signal(false);
   protected readonly asking = signal<Asking>(null);
+  /** The summary of the run is open: the run starts only from it. */
+  protected readonly launching = signal(false);
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly runLinkOf = inject(VIDEOCLIP_OPTIONS, { optional: true })?.runLink;
   private readonly router = inject(Router, { optional: true });
   /** Where the run that goes (or went) is, if the host says so. */
@@ -66,6 +72,8 @@ export class RenderStep {
   /** The cards chosen for the run: empty is the server's choice (the one with the most free memory), `all` is every card, and a number is that one. */
   protected readonly gpuChoice = signal('');
   protected readonly gpus = this.store.gpus;
+  /** How the cards share the work of the run (empty: Automatic), and the plan the server says that gives. */
+  protected readonly planChoice = this.store.planChoice;
   /** What goes in `gpu` of the run: the indexes of the cards joined by commas, or nothing. */
   protected readonly gpuValue = computed(() => {
     const choice = this.gpuChoice();
@@ -127,6 +135,49 @@ export class RenderStep {
     inject(DestroyRef).onDestroy(() => this.store.close());
   }
 
+  /** What the summary says: read from the project and the steps before this one, never asked of the server (but the estimate, which is asked once if the step has none). */
+  protected readonly launchSummary = computed(() => {
+    const opened = this.store.opened();
+    if (!opened) return null;
+    return launchFacts({
+      project: this.store.project(),
+      opened,
+      made: this.clip.made(),
+      gpuChoice: this.gpuChoice(),
+      gpuValue: this.gpuValue(),
+      plan: this.store.plan(),
+      estimate: this.store.estimate(),
+      estimating: this.store.busy() === 'estimate',
+      estimateRefused: this.store.estimateRefused(),
+      chop: this.clip.chop(),
+      direction: this.clip.direction(),
+    });
+  });
+
+  /** Run was pressed: the summary opens, and nothing starts until it says Run. */
+  protected ask(): void {
+    if (!this.idle() || !this.launchSummary()) return;
+    this.launching.set(true);
+    if (!this.store.estimate() && this.store.busy() === null) this.store.askEstimate();
+  }
+
+  /** Run in the summary. */
+  protected launch(): void {
+    this.launching.set(false);
+    this.start();
+  }
+
+  /** Goes to where a fault is: a step on its first piece, or the part of this step that has it. */
+  protected goTo(target: GoTo): void {
+    this.launching.set(false);
+    if (target.step !== 'render') {
+      this.clip.goToPiece(target.step, target.piece ?? null);
+      return;
+    }
+    const part = this.host.nativeElement.querySelector('[data-testid="render-plan"], [data-testid="render-estimate"]') as HTMLElement | null;
+    part?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  }
+
   /** Launches the run on the cards chosen and goes to it, where its progress, its cards and its memory are followed. */
   protected start(): void {
     this.store.start(this.gpuValue(), (id) => {
@@ -163,6 +214,10 @@ export class RenderStep {
   /** Puts the lyrics chosen on the project that exists: its scenes and its cache stay, and the next run draws only the words again. */
   protected applyLyrics(): void {
     if (this.idle()) this.store.setLyrics(this.lyricsMode(), this.lyricsPieces(), this.lyricsFrom());
+  }
+
+  protected choosePlan(value: string): void {
+    this.store.choosePlan(value as GpuPlanChoice);
   }
 
   protected chooseGpu(value: string): void {

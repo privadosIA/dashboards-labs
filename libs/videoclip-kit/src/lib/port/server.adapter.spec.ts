@@ -423,6 +423,54 @@ describe('ServerVideoclip', () => {
     expect(calls[1].options).toEqual({ path: { id: 'clip' }, body: {} });
   });
 
+  it('sends the card sharing of a run only when one is chosen, next to the cards', async () => {
+    const { adapter, calls } = stub({ 'post /api/projects/{id}/runs': { run: { id: 'r1' } } });
+    await firstValueFrom(adapter.startRun('clip', undefined, 'phase'));
+    await firstValueFrom(adapter.startRun('clip', '0,1', 'scene'));
+    await firstValueFrom(adapter.startRun('clip', '1', ''));
+    expect(calls.map((c) => c.options)).toEqual([
+      { path: { id: 'clip' }, body: { gpu_plan: 'phase' } },
+      { path: { id: 'clip' }, body: { gpu: '0,1', gpu_plan: 'scene' } },
+      { path: { id: 'clip' }, body: { gpu: '1' } },
+    ]);
+  });
+
+  it('reads the plan of the cards, asking for the mode only when one is chosen', async () => {
+    const answer = {
+      gpu: '1,0',
+      gpu_plan: 'auto',
+      plan: { mode: 'phase', cards: ['1', '0'], animate: ['1'], reason: 'RAM lets one video run', warnings: ['careful'] },
+      cards: [
+        { index: 0, total_vram_mb: 12282, free_vram_mb: 11000, speed_factor: 1.3, busy: false },
+        { index: 1, total_vram_mb: 16311, free_vram_mb: 15000, busy: true },
+      ],
+    };
+    const { adapter, calls } = stub({ 'get /api/projects/{id}/gpu-plan': answer });
+    const plan = await firstValueFrom(adapter.gpuPlan('clip'));
+    expect(calls[0].options).toEqual({ path: { id: 'clip' } });
+    expect(plan).toEqual({
+      mode: 'phase',
+      cards: ['1', '0'],
+      animate: ['1'],
+      reason: 'RAM lets one video run',
+      warnings: ['careful'],
+      gpu: '1,0',
+      cardStates: [
+        { index: 0, totalVramMb: 12282, freeVramMb: 11000, speedFactor: 1.3, busy: false },
+        { index: 1, totalVramMb: 16311, freeVramMb: 15000, busy: true },
+      ],
+    });
+    await firstValueFrom(adapter.gpuPlan('clip', 'single'));
+    expect(calls[1].options).toEqual({ path: { id: 'clip' }, query: { gpu_plan: 'single' } });
+  });
+
+  it('gives no plan when the server has none, errs, or names a mode it does not know', async () => {
+    const { adapter } = stub({ 'get /api/projects/{id}/gpu-plan': new ApiError(404, 'not_found', 'no route') });
+    expect(await firstValueFrom(adapter.gpuPlan('clip'))).toBeNull();
+    const odd = stub({ 'get /api/projects/{id}/gpu-plan': { plan: { mode: 'sideways' } } });
+    expect(await firstValueFrom(odd.adapter.gpuPlan('clip'))).toBeNull();
+  });
+
   it('follows a run: its state by asking, the scenes by its events, until it ends', async () => {
     const closed: string[] = [];
     let source: EventsLike | null = null;

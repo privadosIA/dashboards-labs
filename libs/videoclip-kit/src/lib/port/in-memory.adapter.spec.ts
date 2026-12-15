@@ -1,5 +1,6 @@
 import { firstValueFrom } from 'rxjs';
 
+import { textsFor } from '../core/texts';
 import { InMemoryVideoclip } from './in-memory.adapter';
 
 const SONG = { project: 'lluvia', track: 't', variant: 0 };
@@ -17,6 +18,55 @@ describe('InMemoryVideoclip', () => {
     const a = new InMemoryVideoclip();
     expect((await go(a.load(SONG))).chop).toBeNull();
     await expect(go(a.writeTreatment(SONG, '', {}))).rejects.toMatchObject({ kind: 'notFound' });
+  });
+
+  it('plans the cards of the owner\'s machine, follows the mode asked and leaves a held card out', async () => {
+    const a = new InMemoryVideoclip();
+    await expect(go(a.gpuPlan('nothing'))).resolves.toBeNull();
+    await ready(a);
+    await go(a.project(SONG, { id: 'clip', yaml: 'y', continuity: 'look' }, false));
+    const auto = (await go(a.gpuPlan('clip')))!;
+    expect(auto.mode).toBe('phase');
+    expect(auto.animate).toEqual(['1']);
+    expect(auto.cardStates.map((c) => c.busy)).toEqual([false, false]);
+    const scene = (await go(a.gpuPlan('clip', 'scene')))!;
+    expect(scene.mode).toBe('scene');
+    expect(scene.warnings.length).toBe(1);
+    expect((await go(a.gpuPlan('clip', 'single')))!.mode).toBe('single');
+    await go(a.project(SONG, { id: 'busy-card', yaml: 'y', continuity: 'look' }, false));
+    const held = (await go(a.gpuPlan('busy-card')))!;
+    expect(held.mode).toBe('single');
+    expect(held.cardStates[1].busy).toBe(true);
+  });
+
+  it('says in the project how it is made: the image model, the engine, the retouch model and the lyrics', async () => {
+    const a = new InMemoryVideoclip();
+    await go(a.chop(SONG, {}));
+    await go(a.writeTreatment(SONG, '', {}));
+    await go(a.drawReference(SONG, 'Evan'));
+    await go(a.drawReference(SONG, 'Mara'));
+    await go(a.approveCast(SONG));
+    await go(a.project(SONG, { id: 'plain', yaml: 'y', continuity: 'look', lyrics: 'none' }, false));
+    await go(a.project(SONG, { id: 'cast', yaml: 'y', continuity: 'cast', retouchEngine: 'ideogram', lyrics: 'karaoke' }, false));
+    const plain = await go(a.scenes('plain'));
+    expect(plain.imageModel).toContain('krea-2-turbo');
+    expect(plain.animationEngine).toBe('ltx-2.3');
+    expect(plain.animated).toBeGreaterThan(0);
+    expect(plain.lyricsIn).toBeUndefined();
+    expect(plain.retouchModel).toBeUndefined();
+    const cast = await go(a.scenes('cast'));
+    expect(cast.lyricsIn).toBe(true);
+    expect(cast.retouchModel).toContain('ideogram');
+  });
+
+  it('lists nobody when the idea carries the sentence "no people" in either language, and the usual cast otherwise', async () => {
+    const a = new InMemoryVideoclip();
+    await go(a.chop(SONG, {}));
+    const en = textsFor('en').treatment.noCastGuard;
+    const es = textsFor('es').treatment.noCastGuard;
+    expect((await go(a.writeTreatment(SONG, `melting clocks\n\n${en}`, {}))).treatment?.cast).toEqual([]);
+    expect((await go(a.writeTreatment(SONG, es, {}))).treatment?.cast).toEqual([]);
+    expect((await go(a.writeTreatment(SONG, 'a runner', {}))).treatment?.cast.map((m) => m.name)).toEqual(['Evan', 'Mara']);
   });
 
   it('trims the silent end by default and keeps it as an outro on request', async () => {

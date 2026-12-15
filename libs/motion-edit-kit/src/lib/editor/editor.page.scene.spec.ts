@@ -10,6 +10,7 @@ import { provideMotionEditor } from '@lab/motion-editor';
 import { provideMotionParts } from '@lab/motion-parts';
 import { ANIMATION, InMemoryAnimation } from '@lab/music-motion';
 import { provideServerConnection } from '@lab/server-connection';
+import '@lab/window-ui/testing';
 
 import { stubStorage } from '../../testing/memory-storage';
 import { AUDIO_FACTORY } from './audio';

@@ -1,5 +1,5 @@
 import type { Lang } from './language';
-import type { AnimationEngine, Gpu, ImageModel, WriterOption } from '../port/model';
+import type { AnimationEngine, Gpu, GpuPlanMode, ImageModel, WriterOption } from '../port/model';
 
 /** The steps of the flow, in the order the person walks them. */
 export const STEPS = ['chop', 'treatment', 'cast', 'prompts', 'project', 'render'] as const;
@@ -310,6 +310,8 @@ export interface Texts {
     needsChop: string;
     cast: string;
     castEmpty: string;
+    noCastGuard: string;
+    noCastHint: string;
     addMember: string;
     removeMember: string;
     memberNoun: string;
@@ -418,6 +420,7 @@ export interface Texts {
     yamlRequired: string;
     continuityTitle: string;
     continuityNeedsCast: string;
+    continuityNoCast: string;
     goToCast: string;
     continuityLook: string;
     continuityCast: string;
@@ -497,6 +500,27 @@ export interface Texts {
     gpuAll: (count: number) => string;
     gpuOption: (g: Gpu) => string;
     gpuHint: string;
+    gpuPlan: {
+      label: string;
+      auto: string;
+      scene: string;
+      phase: string;
+      single: string;
+      help: string;
+      title: string;
+      would: string;
+      mode: Record<GpuPlanMode, string>;
+      animates: string;
+      draws: string;
+      takes: string;
+      leftOut: string;
+      busy: string;
+      overridden: string;
+      refresh: string;
+      memory: (freeGb: string, totalGb: string) => string;
+      time: (factor: number) => string;
+      card: (index: number) => string;
+    };
     freeAssistant: string;
     freeAssistantTip: string;
     assistantFreed: (names: string) => string;
@@ -506,6 +530,42 @@ export interface Texts {
     estimate: string;
     estimateOf: (time: string, source: 'history' | 'table' | 'mixed') => string;
     estimateCached: (phases: number) => string;
+    launch: {
+      title: string;
+      intro: string;
+      run: string;
+      cancel: string;
+      madeTitle: string;
+      howTitle: string;
+      whereTitle: string;
+      timeTitle: string;
+      checkTitle: string;
+      scenes: (c: { total: number; own: number; continuing: number; redrawn: number; animated: number }) => string;
+      imageModel: (name: string) => string;
+      animation: (engine: string) => string;
+      retouch: (name: string) => string;
+      continuity: (word: string, read: boolean) => string;
+      continuityWord: Record<'look' | 'cast' | 'continuous' | 'keyframes' | 'cast-pictures', string>;
+      lyricsIn: string;
+      lyricsOut: string;
+      handPicked: (cards: string) => string;
+      allCards: string;
+      sharing: (mode: string, animates: string) => string;
+      busyCards: (names: string) => string;
+      calculating: string;
+      noEstimate: string;
+      nothing: string;
+      goTo: string;
+      check: {
+        doubtful: (n: number, first: number) => string;
+        review: (n: number, first: number) => string;
+        fallback: (n: number, first: number) => string;
+        treatment: string;
+        cast: string;
+        sharing: (message: string) => string;
+        estimate: (message: string) => string;
+      };
+    };
     run: string;
     running: string;
     queued: string;
@@ -845,6 +905,8 @@ const en: Texts = {
     needsChop: 'Chop the song before the director writes its treatment.',
     cast: 'Cast',
     castEmpty: 'No characters. The video shows no recurring face.',
+    noCastGuard: 'This video has no people and no recurring characters: show only places, objects, animals and abstract imagery.',
+    noCastHint: 'The director is also told:',
     addMember: 'Add a character',
     removeMember: 'Remove',
     memberNoun: 'cast member',
@@ -856,7 +918,7 @@ const en: Texts = {
     intro: 'Each character needs a picture so that it keeps its face in every shot. Draw one or use your own, then approve them all.',
     optional: 'Only needed for the continuity Cast or Continuous.',
     needsTreatment: 'Write the treatment first: it names the characters.',
-    noMembers: 'The treatment has no characters.',
+    noMembers: 'The treatment has no characters, so there are no pictures to draw or approve and nothing here is needed.',
     draw: 'Draw',
     drawAgain: 'Draw another',
     drawing: 'Drawing… it can take up to a minute.',
@@ -970,6 +1032,7 @@ const en: Texts = {
     baseHint: 'Output, models, resolution and animation engine, as the YAML of a project. The scenes, the soundtrack and the subtitles are replaced.',
     continuityTitle: 'Continuity',
     continuityNeedsCast: 'Cast, Continuous and Key frames need the cast approved.',
+    continuityNoCast: 'The treatment has no characters, so the continuities that keep a face are off: every picture is drawn from its prompt.',
     goToCast: 'Go to the cast',
     continuityLook: 'Look: every picture is drawn from its prompt',
     continuityCast: 'Cast: the characters keep their face',
@@ -1065,8 +1128,29 @@ const en: Texts = {
     gpuLabel: 'Graphics cards',
     gpuAuto: 'Automatic (the server picks the one with the most free memory)',
     gpuAll: (count) => `All ${count} cards`,
-    gpuOption: (g) => `${g.name} · ${(g.totalVramMb / 1024).toFixed(0)} GB (${(g.freeVramMb / 1024).toFixed(1)} GB free)${g.speedFactor !== undefined ? ` · speed ${g.speedFactor}` : ''}`,
-    gpuHint: 'With several cards the run shares its scenes among them. A model that needs more memory than a card has will not fit on it: the engine of the animation needs about 15 GB at its peak.',
+    gpuOption: (g) => `${g.name} · ${(g.totalVramMb / 1024).toFixed(0)} GB (${(g.freeVramMb / 1024).toFixed(1)} GB free)${g.speedFactor !== undefined ? ` · time ×${g.speedFactor}` : ''}`,
+    gpuHint: 'With several cards the server shares the work among them. The plan below says what it would do and why.',
+    gpuPlan: {
+      label: 'Card sharing',
+      auto: 'Automatic (the server decides)',
+      scene: 'Whole scenes on each card',
+      phase: 'Pictures and videos apart',
+      single: 'One card only',
+      help: 'Automatic is the one to leave. Whole scenes gives each card entire scenes; pictures and videos apart has some cards animate while the others draw; one card uses only the fastest.',
+      title: 'What the server would do',
+      would: 'A run launched now would get this:',
+      mode: { single: 'One card', scene: 'Whole scenes on each card', phase: 'Pictures and videos apart', none: 'Nothing to plan' },
+      animates: 'Animates the videos',
+      draws: 'Draws the pictures',
+      takes: 'Takes whole scenes',
+      leftOut: 'Left out',
+      busy: 'Held by another run',
+      overridden: 'You chose cards by hand: those are the ones the run will use, whatever this plan says.',
+      refresh: 'Read it again',
+      memory: (free, total) => `${free} GB free of ${total} GB`,
+      time: (factor) => `takes ×${factor} the time of the reference card`,
+      card: (index) => `Card ${index}`,
+    },
     freeAssistant: 'Free the assistant',
     freeAssistantTip: 'Asks the assistant (Ollama) to let go of the models it keeps loaded: they take RAM and video memory that the run needs.',
     assistantFreed: (names) => `Freed: ${names}.`,
@@ -1106,6 +1190,42 @@ const en: Texts = {
     estimate: 'Estimate the time',
     estimateOf: (time, source) => `About ${time}, estimated from ${source === 'history' ? "this machine's history" : source === 'table' ? "the server's table" : 'the history and the table'}.`,
     estimateCached: (phases) => (phases === 1 ? '1 phase is already in the cache and adds nothing.' : `${phases} phases are already in the cache and add nothing.`),
+    launch: {
+      title: 'Before you run',
+      intro: 'This is what the run is going to do.',
+      run: 'Run',
+      cancel: 'Cancel',
+      madeTitle: 'What it makes',
+      howTitle: 'How',
+      whereTitle: 'Where',
+      timeTitle: 'How long',
+      checkTitle: 'Is it all right?',
+      scenes: (c) => `${c.total} scenes: ${c.own} drawn from their own prompt, ${c.continuing} going on from another, ${c.redrawn} redrawing a character${c.animated ? `; ${c.animated} animated` : ''}.`,
+      imageModel: (name) => `Pictures drawn with ${name}.`,
+      animation: (engine) => `Animated with ${engine}.`,
+      retouch: (name) => `Characters redrawn with ${name}.`,
+      continuity: (word, read) => (read ? `Continuity, as the scenes show it: ${word}.` : `Continuity: ${word}.`),
+      continuityWord: { look: 'Look', cast: 'Cast', continuous: 'Continuous', keyframes: 'Key frames', 'cast-pictures': 'with cast pictures' },
+      lyricsIn: 'The lyrics are in the video.',
+      lyricsOut: 'The video has no lyrics.',
+      handPicked: (cards) => `Cards chosen by you: ${cards}.`,
+      allCards: 'all of them',
+      sharing: (mode, animates) => (animates ? `Sharing: ${mode}; ${animates} animates.` : `Sharing: ${mode}.`),
+      busyCards: (names) => `Held by another run: ${names}.`,
+      calculating: 'Calculating the time…',
+      noEstimate: 'No estimate: the run can start anyway.',
+      nothing: 'Nothing to check.',
+      goTo: 'Go to it',
+      check: {
+        doubtful: (n, first) => (n === 1 ? `Piece ${first} of the Cut has doubtful words.` : `${n} pieces of the Cut have doubtful words (the first is ${first}).`),
+        review: (n, first) => (n === 1 ? `Piece ${first} needs a look in Prompts.` : `${n} pieces need a look in Prompts (the first is ${first}).`),
+        fallback: (n, first) => (n === 1 ? `Piece ${first} was written by the fallback.` : `${n} pieces were written by the fallback (the first is ${first}).`),
+        treatment: 'The treatment is not approved.',
+        cast: 'The cast is not approved, and the continuity needs it.',
+        sharing: (message) => `Card sharing: ${message}`,
+        estimate: (message) => `The server refused the estimate: ${message}`,
+      },
+    },
     run: 'Run the project',
     running: 'Running…',
     queued: 'Waiting its turn…',
@@ -1445,6 +1565,8 @@ const es: Texts = {
     needsChop: 'Corta la canción antes de que el director escriba su tratamiento.',
     cast: 'Reparto',
     castEmpty: 'Sin personajes. El vídeo no muestra ninguna cara que se repita.',
+    noCastGuard: 'Este vídeo no tiene personas ni personajes recurrentes: muestra solo lugares, objetos, animales e imágenes abstractas.',
+    noCastHint: 'Al director se le dice además:',
     addMember: 'Añadir un personaje',
     removeMember: 'Quitar',
     memberNoun: 'miembro del reparto',
@@ -1456,7 +1578,7 @@ const es: Texts = {
     intro: 'Cada personaje necesita una imagen para conservar su cara en todos los planos. Dibuja una o usa la tuya y luego apruébalas todas.',
     optional: 'Solo hace falta para la continuidad Reparto o Continua.',
     needsTreatment: 'Escribe primero el tratamiento: él nombra a los personajes.',
-    noMembers: 'El tratamiento no tiene personajes.',
+    noMembers: 'El tratamiento no tiene personajes, así que no hay imágenes que dibujar ni aprobar y aquí no hace falta nada.',
     draw: 'Dibujar',
     drawAgain: 'Dibujar otra',
     drawing: 'Dibujando… puede tardar hasta un minuto.',
@@ -1570,6 +1692,7 @@ const es: Texts = {
     baseHint: 'Salida, modelos, resolución y motor de animación, como el YAML de un proyecto. Las escenas, la banda sonora y los subtítulos se sustituyen.',
     continuityTitle: 'Continuidad',
     continuityNeedsCast: 'Reparto, Continua e Imágenes clave necesitan el reparto aprobado.',
+    continuityNoCast: 'El tratamiento no tiene personajes, así que las continuidades que conservan una cara están desactivadas: cada imagen se dibuja desde su prompt.',
     goToCast: 'Ir al reparto',
     continuityLook: 'Aspecto: cada imagen se dibuja desde su prompt',
     continuityCast: 'Reparto: los personajes conservan su cara',
@@ -1665,8 +1788,29 @@ const es: Texts = {
     gpuLabel: 'Tarjetas gráficas',
     gpuAuto: 'Automático (el servidor elige la que tiene más memoria libre)',
     gpuAll: (count) => `Las ${count} tarjetas`,
-    gpuOption: (g) => `${g.name} · ${(g.totalVramMb / 1024).toFixed(0)} GB (${(g.freeVramMb / 1024).toFixed(1)} GB libres)${g.speedFactor !== undefined ? ` · velocidad ${g.speedFactor}` : ''}`,
-    gpuHint: 'Con varias tarjetas la ejecución reparte sus escenas entre ellas. Un modelo que necesita más memoria de la que tiene una tarjeta no cabe en ella: el motor de la animación necesita unos 15 GB en su punto más alto.',
+    gpuOption: (g) => `${g.name} · ${(g.totalVramMb / 1024).toFixed(0)} GB (${(g.freeVramMb / 1024).toFixed(1)} GB libres)${g.speedFactor !== undefined ? ` · tiempo ×${g.speedFactor}` : ''}`,
+    gpuHint: 'Con varias tarjetas el servidor reparte el trabajo entre ellas. El reparto de abajo dice lo que haría y por qué.',
+    gpuPlan: {
+      label: 'Reparto de tarjetas',
+      auto: 'Automático (decide el servidor)',
+      scene: 'Escenas completas en cada tarjeta',
+      phase: 'Imágenes y vídeos por separado',
+      single: 'Una sola tarjeta',
+      help: 'Lo normal es dejarlo en automático. Escenas completas da a cada tarjeta escenas enteras; imágenes y vídeos por separado hace que unas tarjetas animen mientras las otras dibujan; una sola tarjeta usa solo la más rápida.',
+      title: 'Lo que haría el servidor',
+      would: 'Una ejecución lanzada ahora tendría esto:',
+      mode: { single: 'Una tarjeta', scene: 'Escenas completas en cada tarjeta', phase: 'Imágenes y vídeos por separado', none: 'Nada que repartir' },
+      animates: 'Anima los vídeos',
+      draws: 'Dibuja las imágenes',
+      takes: 'Toma escenas completas',
+      leftOut: 'Fuera del reparto',
+      busy: 'La tiene otra ejecución',
+      overridden: 'Has elegido tarjetas a mano: esas son las que usará la ejecución, diga lo que diga este reparto.',
+      refresh: 'Volver a leerlo',
+      memory: (free, total) => `${free} GB libres de ${total} GB`,
+      time: (factor) => `tarda ×${factor} el tiempo de la tarjeta de referencia`,
+      card: (index) => `Tarjeta ${index}`,
+    },
     freeAssistant: 'Liberar el asistente',
     freeAssistantTip: 'Pide al asistente (Ollama) que suelte los modelos que mantiene cargados: ocupan RAM y memoria de vídeo que la ejecución necesita.',
     assistantFreed: (names) => `Liberado: ${names}.`,
@@ -1706,6 +1850,42 @@ const es: Texts = {
     estimate: 'Estimar el tiempo',
     estimateOf: (time, source) => `Unos ${time}, estimado con ${source === 'history' ? 'el historial de esta máquina' : source === 'table' ? 'la tabla del servidor' : 'el historial y la tabla'}.`,
     estimateCached: (phases) => (phases === 1 ? '1 fase ya está en la caché y no suma.' : `${phases} fases ya están en la caché y no suman.`),
+    launch: {
+      title: 'Antes de lanzar',
+      intro: 'Esto es lo que va a hacer el lanzamiento.',
+      run: 'Lanzar',
+      cancel: 'Cancelar',
+      madeTitle: 'Qué hace',
+      howTitle: 'Cómo',
+      whereTitle: 'Dónde',
+      timeTitle: 'Cuánto tarda',
+      checkTitle: '¿Está todo bien?',
+      scenes: (c) => `${c.total} escenas: ${c.own} dibujadas desde su prompt, ${c.continuing} que siguen de otra, ${c.redrawn} que redibujan a un personaje${c.animated ? `; ${c.animated} animadas` : ''}.`,
+      imageModel: (name) => `Imágenes dibujadas con ${name}.`,
+      animation: (engine) => `Animadas con ${engine}.`,
+      retouch: (name) => `Personajes redibujados con ${name}.`,
+      continuity: (word, read) => (read ? `Continuidad, según se ve en las escenas: ${word}.` : `Continuidad: ${word}.`),
+      continuityWord: { look: 'Aspecto', cast: 'Reparto', continuous: 'Continua', keyframes: 'Imágenes clave', 'cast-pictures': 'con imágenes del reparto' },
+      lyricsIn: 'La letra va en el vídeo.',
+      lyricsOut: 'El vídeo no lleva letra.',
+      handPicked: (cards) => `Tarjetas elegidas por ti: ${cards}.`,
+      allCards: 'todas',
+      sharing: (mode, animates) => (animates ? `Reparto: ${mode}; anima ${animates}.` : `Reparto: ${mode}.`),
+      busyCards: (names) => `Ocupadas por otro lanzamiento: ${names}.`,
+      calculating: 'Calculando el tiempo…',
+      noEstimate: 'Sin estimación: el lanzamiento puede empezar igualmente.',
+      nothing: 'Nada que revisar.',
+      goTo: 'Ir a ello',
+      check: {
+        doubtful: (n, first) => (n === 1 ? `La pieza ${first} del Corte tiene palabras dudosas.` : `${n} piezas del Corte tienen palabras dudosas (la primera es la ${first}).`),
+        review: (n, first) => (n === 1 ? `La pieza ${first} pide una mirada en Prompts.` : `${n} piezas piden una mirada en Prompts (la primera es la ${first}).`),
+        fallback: (n, first) => (n === 1 ? `La pieza ${first} la escribió el respaldo.` : `${n} piezas las escribió el respaldo (la primera es la ${first}).`),
+        treatment: 'El tratamiento no está aprobado.',
+        cast: 'El reparto no está aprobado y la continuidad lo necesita.',
+        sharing: (message) => `Reparto de tarjetas: ${message}`,
+        estimate: (message) => `El servidor rechazó la estimación: ${message}`,
+      },
+    },
     run: 'Lanzar el proyecto',
     running: 'En marcha…',
     queued: 'Esperando su turno…',
