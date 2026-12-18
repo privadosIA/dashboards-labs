@@ -39,6 +39,17 @@ describe('LaunchSummary', () => {
     expect(q(el, 'launch-run')?.hasAttribute('autofocus')).toBe(true);
   });
 
+  it('is the shared window: a bar with its title and a maximize button, and the × cancels once', () => {
+    const { el, seen, fixture } = show(FACTS);
+    expect(q(el, 'launch-summary-title')?.textContent).toBe('Before you run');
+    const maximize = q(el, 'launch-summary-maximize') as HTMLButtonElement;
+    maximize.click();
+    fixture.detectChanges();
+    expect(maximize.getAttribute('aria-pressed')).toBe('true');
+    (q(el, 'launch-summary-close') as HTMLButtonElement).click();
+    expect(seen).toEqual({ confirmed: 0, cancelled: 1, goTo: [] });
+  });
+
   it('says how it is made: the counts, the models, the continuity, the lyrics, the sharing, the busy card and the time', () => {
     const { el } = show(FACTS);
     expect(q(el, 'launch-scenes')?.textContent).toBe('24 scenes: 15 drawn from their own prompt, 3 going on from another, 6 redrawing a character; 24 animated.');

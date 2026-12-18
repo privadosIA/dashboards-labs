@@ -15,12 +15,17 @@ export interface ProjectSummary {
   error?: string;
   /** Who made the project: a client name, `embedded` (a normal project) or `unknown`. */
   client?: string;
-  /** Only on a generation API project (listed with `managed=include`) or an animation of the music mode (`managed=all`). */
+  /** Only on a generation API project (listed with `managed=include`), an animation of the music mode (`managed=all`), a project with a story (`story`) or a project made from a song (`videoclip`). */
   kind?: ProjectKind;
+  /** The song the project was made from (the server writes it with the project of a videoclip; absent for any other, and for a videoclip made before the server kept it). */
+  song?: { project: string; track: string; variant: number };
 }
 
-/** What a managed item is: a generation API one, or an animation of the music mode (`music_motion`, only with `managed=all`). */
-export type ProjectKind = 'generation' | 'image_edit' | 'video_edit' | 'model_generation' | 'music_motion';
+/**
+ * What a project row is when it is not an ordinary one: an item of the generation API, an animation of the music mode (`music_motion`, only with `managed=all`), or an
+ * ordinary project that has the story of a film (`story`) or was made from a song (`videoclip`), both derived by the server: the dashboard only reads them.
+ */
+export type ProjectKind = 'generation' | 'image_edit' | 'video_edit' | 'model_generation' | 'music_motion' | 'story' | 'videoclip';
 
 /** One client label in use (`GET /api/clients`): its colour (`#rrggbb`, the owner's or the default one worked out from the name) and how many items of each kind carry it. */
 export interface ClientLabel {
@@ -608,6 +613,8 @@ export interface ImportPreview {
   /** Instrumental tracks of a music import. */
   instrumental?: number;
   rejected: number;
+  /** What the server set for the person (the fields of `defaults.animate` it wrote for a `Motion:` dataset) or warns about; shown as it wrote it. */
+  warnings?: string[];
 }
 
 /** What an import produces: scenes for a video project, tracks for a music one. */
@@ -813,6 +820,26 @@ export interface InstallRequest {
   confirm?: boolean;
 }
 
+/** A voice of the library of reference voices (`GET /api/voices/chatbox`); the clip itself is never returned. */
+export interface ChatboxVoice {
+  id: string;
+  name: string;
+  language: string;
+  engine: string;
+  has_transcript: boolean;
+  valid: boolean;
+  problems?: string[];
+  /** When the person declared the voice theirs or its owner's consent (ISO time). */
+  consent_at?: string;
+}
+
+/** The library of reference voices with the service that speaks them and the engines that have their models. */
+export interface ChatboxLibrary {
+  service: { available: boolean; reason?: string; detail?: string; container?: ContainerState };
+  engines: { name: string; installed: boolean }[];
+  voices: ChatboxVoice[];
+}
+
 export interface EnginesResponse {
   engines: Record<string, EngineAvailability>;
 }
@@ -940,6 +967,8 @@ export interface SettingsResponse {
   metadata?: MetadataSetting;
   /** The hosts the person added that the models of an opened file may be downloaded from, besides huggingface.co, hf.co, civitai.com and github.com. An older server sends none. */
   import_hosts?: string[];
+  /** Whether Search may ask Hugging Face where a missing file is (`POST /api/import/find`). On when absent: an older server has no switch. */
+  import_search?: boolean;
 }
 
 /** What a PNG or an MP4 carries of how it was made: everything, the dataset entry and the prompts, the prompts only, or nothing. */
@@ -1004,6 +1033,8 @@ export interface FileRecipe {
   /** The plan to get what the file needs and this server lacks, for an hour; absent when nothing is missing. */
   install_id?: string;
   install?: ImportInstallPlan;
+  /** What the server did to `again` for this machine (the paths it gave to the models a ComfyUI graph named, the files of the animation engine it filled), or that the engine is not installed. Shown as written. */
+  notes?: string[];
 }
 
 /** One thing the plan installs or upgrades. A catalog entry brings its whole set of files; a file outside the catalog has `outside` and the `host` it comes from. */
@@ -1042,6 +1073,57 @@ export interface ImportInstallUnresolved {
   sha256?: string;
   reason: string;
   action: 'drop' | 'none' | (string & {});
+  /** The installed equivalent of the same family (LTX 2.3, MiniMax H3, Wan 2.2) for a checkpoint the plan cannot get; applied only when the person asks (`use` of `POST /api/import/plan`). */
+  alternatives?: ImportInstallAlternative[];
+}
+
+/** An installed build the person may use in place of a file the plan lacks. `differs` is always true: `note` says what is different. */
+export interface ImportInstallAlternative {
+  catalog_id: string;
+  name: string;
+  file: string;
+  differs: boolean;
+  note?: string;
+}
+
+/** A site the search can look on (`sources` of `POST /api/import/find`). */
+export type ImportFindSource = 'huggingface' | 'civitai';
+
+/** Where a file the plan lacks may be downloaded from, as Hugging Face or Civitai holds it; the person chooses one and its `url` goes as `urls` of `POST /api/import/plan`. */
+export interface ImportSuggestion {
+  url: string;
+  /** The site it comes from; an older server sends none and it is Hugging Face. */
+  source?: ImportFindSource;
+  /** Civitai only: the page of the model, where its licence is (the `licence` of such a suggestion only says it is unknown). */
+  page?: string;
+  /** Civitai only: Checkpoint, LORA… */
+  type?: string;
+  /** Civitai only: the model is for adults (a server that hides adult content never suggests one). */
+  adult?: boolean;
+  /** Civitai only: the SHA-256 it publishes; informational, the plan does not check it. */
+  sha256?: string;
+  /** Civitai only: downloading it needs the person's Civitai key. */
+  needs_key?: boolean;
+  repo: string;
+  /** The publisher's own repository (listed first), not a copy by someone else. */
+  official: boolean;
+  licence?: string;
+  /** Hugging Face gates the repository: a token is needed to download it. */
+  gated?: boolean;
+  size?: number;
+}
+
+/** What `POST /api/import/find` found for one file of the plan; `note` says why the list is empty (nobody has it, no connection, the search is off) or that these are copies. */
+export interface ImportNeed {
+  file: string;
+  role?: string;
+  suggestions: ImportSuggestion[];
+  note?: string;
+}
+
+export interface ImportFindResponse {
+  install_id: string;
+  needs: ImportNeed[];
 }
 
 /** A licence the plan needs: the items that ask for it and, from a server that sends them, the terms to read (`LicenceTerms`), so no catalog entry is needed to show it. */
@@ -1079,6 +1161,8 @@ export interface ImportInstallRequest {
 export interface ImportPlanResponse {
   install: ImportInstallPlan;
   install_id: string;
+  /** The scenes.yaml with the installed equivalents chosen in `use` (only when `use` was sent and the plan keeps the scenes.yaml). */
+  again?: string;
   skipped: { item: string; reason: string }[];
 }
 
@@ -1962,6 +2046,42 @@ export interface GenerationImageModel {
   /** Never used for anything labelled for adults (Krea 2 and its fine-tunes, Ideogram 4.6); the options list it all the same. */
   no_adult?: boolean;
   default?: boolean;
+  /** How the model is called for the person. */
+  name?: string;
+  /** Whether it draws from a text alone (every model of the real server does; absent means it does). */
+  text_to_image?: boolean;
+}
+
+/** `POST /api/pictures`: a picture drawn from a text, with no project and no picture to start from. Without `model` the server's default is used; without a size, the model's own. */
+export interface PictureRequest {
+  prompt: string;
+  model?: string;
+  negative_prompt?: string;
+  seed?: number;
+  /** Both or neither; the server brings them to the multiple the model takes and says the size really used in the answer's `request`. */
+  width?: number;
+  height?: number;
+  variants?: number;
+  adult?: boolean;
+  client?: string;
+}
+
+/** One picture of a finished image edit: its address is read-only. */
+export interface ImageEditResult {
+  variant: number;
+  seed: number;
+  image: string;
+}
+
+/** An image edit as `GET /api/image-edits/{id}` answers it, and the answer of `POST /api/pictures` (a picture drawn from a text is followed as one). */
+export interface ImageEditView {
+  id: string;
+  state: 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | (string & {});
+  progress: number;
+  request: { model?: string; prompt?: string; width?: number; height?: number; seed?: number; variants?: number } & Record<string, unknown>;
+  client: string;
+  results?: ImageEditResult[];
+  error?: string;
 }
 
 /** A licence a catalog entry carries (`LicenceTerms`): shown above the button that confirms the download. */

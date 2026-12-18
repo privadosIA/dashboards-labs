@@ -1,23 +1,35 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterLink } from '@angular/router';
 
-import { ImportInstallPlan } from '../../../../core/api.models';
+import { ImportInstallItem, ImportInstallPlan } from '../../../../core/api.models';
 import { formatBytes } from '../../../../shared/format';
-import { itemKey, verdictView } from '../install-plan';
+import { ItemDownloadComponent } from '../item-download/item-download.component';
+import { ItemRow, itemKey, verdictView } from '../install-plan';
 
 /**
  * What the plan of an opened file would install or upgrade, what is already here, how much disk it takes against what is free and how the result
- * runs on this machine. It only tells: the decisions (licences, addresses, keys) and the button are the parent's.
+ * runs on this machine. Each model has its own Download button and, once pressed, its progress in its own line; the decisions (licences, addresses, keys)
+ * and the download itself are the parent's. A program is never installed from here: its line links to the Environment page.
  */
 @Component({
   selector: 'app-install-items',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule],
+  imports: [MatIconModule, MatTooltipModule, RouterLink, ItemDownloadComponent],
   templateUrl: './install-items.component.html',
   styleUrl: './install-items.component.scss',
 })
 export class InstallItemsComponent {
   readonly plan = input.required<ImportInstallPlan>();
+  /** By item key: whether its Download can be pressed and how its download goes. An item with no row has no button. */
+  readonly rows = input<Readonly<Record<string, ItemRow>>>({});
+  /** The person pressed Download on this item. */
+  readonly download = output<ImportInstallItem>();
+  /** The person pressed Cancel the download on this item. */
+  readonly cancel = output<ImportInstallItem>();
+  /** The person follows the link to the Environment page: the dialog closes. */
+  readonly leave = output<void>();
 
   protected readonly key = itemKey;
   /** What a file is for in the workflow that named it, in words; a role the page does not know is shown as the server wrote it. */

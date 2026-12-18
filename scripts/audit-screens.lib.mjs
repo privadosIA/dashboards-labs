@@ -19,7 +19,7 @@ export const PLAN = {
   ...(apps.APP_PLAN ?? {}),
   // `/api-docs` is left out: under the dev server's `/api` proxy that address is answered by the mock, not by the dashboard
   // The section windows (Animation, Video, Music, Dataset) are screens of their own, with their header and no side navigation.
-  'dashboard-full': { screens: ['/projects', '/runs', '/statistics', '/gallery', '/library', '/models', '/environment', '/settings/assistant', '/settings/costs', '/settings/music', '/settings/data', '/settings/system', '/animation', '/video', '/music', '/dataset'].map((p) => ({ name: p.slice(1).replace(/\//g, '-'), path: p })), mock: true },
+  'dashboard-full': { screens: ['/projects', '/runs', '/statistics', '/gallery', '/library', '/models', '/environment', '/settings/assistant', '/settings/costs', '/settings/music', '/settings/data', '/settings/system', '/animation', '/video', '/music', '/dataset', '/story/demo'].map((p) => ({ name: p.slice(1).replace(/\//g, '-'), path: p })), mock: true },
 };
 
 /**
@@ -44,9 +44,24 @@ export const FORM_PLAN = {
       { name: 'import-pack', path: '/models/3d', steps: [{ click: '[data-testid="packs-import"]' }, { wait: 700 }] },
       // the form that makes a 3D model from a text: the text, the engine, the detail, the name and the adult mark
       { name: 'generate-model', path: '/models/3d', steps: [{ click: '[data-testid="making-open"]' }, { wait: 700 }] },
+      // the library of reference voices: the form that adds a voice (a clip, a name, an id, a language, an engine, a transcript and the consent)
+      { name: 'voices-library', path: '/models/voices', steps: [{ wait: 900 }] },
       // the entries of a project of 3D models: id, text, engine, detail, variants, seed and the adult mark
       { name: 'model-entry', path: '/projects/demo-modelos/models3d', steps: [{ wait: 900 }] },
       // the videoclip of a song of the library: the Chop step and, once chopped, the Project step with a row for each piece
+      // the story of a project: the first step (text, length, language, idea, writer) and the treatment the director writes from it, with a row for each character, place and costume
+      { name: 'story-step', path: '/story/demo', steps: [{ wait: 900 }] },
+      { name: 'story-treatment', path: '/story/demo', steps: [{ wait: 900 }, { fill: ['[data-testid="story-step"] textarea', 'Luna and Teo walk to the Pier in the rain.'], optional: true }, { click: '[data-testid="story-give"]', optional: true }, { wait: 3500 }] },
+      // the scenes: the treatment is approved and the director writes them, a card for each with its form and its lines
+      { name: 'story-beats', path: '/story/demo', steps: [{ wait: 900 }, { fill: ['[data-testid="story-step"] textarea', 'Luna and Teo walk to the Pier in the rain.'], optional: true }, { click: '[data-testid="story-give"]', optional: true }, { wait: 3500 }, { click: '[data-testid="treatment-approve"]', optional: true }, { wait: 1200 }, { click: '[data-testid="beats-write"]', optional: true }, { wait: 3500 }] },
+      // the cast: the beats are approved, the first person has a picture drawn, the others and the costumes wait
+      { name: 'story-cast', path: '/story/demo', steps: [{ wait: 900 }, { fill: ['[data-testid="story-step"] textarea', 'Luna and Teo walk to the Pier in the rain.'], optional: true }, { click: '[data-testid="story-give"]', optional: true }, { wait: 3500 }, { click: '[data-testid="treatment-approve"]', optional: true }, { wait: 1200 }, { click: '[data-testid="beats-write"]', optional: true }, { wait: 3500 }, { click: '[data-testid="beats-approve"]', optional: true }, { wait: 1200 }, { click: '[data-testid="cast-draw"]', optional: true }, { wait: 1500 }] },
+      // the voices: the cast is approved, a card for each person with the line to listen to and the voice the server chose
+      { name: 'story-voices', path: '/story/demo', steps: [{ wait: 900 }, { fill: ['[data-testid="story-step"] textarea', 'Luna and Teo walk to the Pier in the rain.'], optional: true }, { click: '[data-testid="story-give"]', optional: true }, { wait: 3500 }, { click: '[data-testid="treatment-approve"]', optional: true }, { wait: 1200 }, { click: '[data-testid="beats-write"]', optional: true }, { wait: 3500 }, { click: '[data-testid="beats-approve"]', optional: true }, { wait: 1200 }, { click: '[data-member="Luna"] [data-testid="cast-draw"]', optional: true }, { wait: 1500 }, { click: '[data-member="Teo"] [data-testid="cast-draw"]', optional: true }, { wait: 1500 }, { click: '[data-member="Pier"] [data-testid="cast-draw"]', optional: true }, { wait: 1500 }, { click: '[data-testid="cast-make-costumes"]', optional: true }, { wait: 1500 }, { click: '[data-testid="cast-approve"]', optional: true }, { wait: 1200 }, { click: '[data-testid="voices-give"]', optional: true }, { wait: 1500 }] },
+      // the prompts: the voices are chosen and the director writes the prompts of every shot
+      { name: 'story-prompts', path: '/story/demo', steps: [{ wait: 900 }, { fill: ['[data-testid="story-step"] textarea', 'Luna and Teo walk to the Pier in the rain.'], optional: true }, { click: '[data-testid="story-give"]', optional: true }, { wait: 3500 }, { click: '[data-testid="treatment-approve"]', optional: true }, { wait: 1200 }, { click: '[data-testid="beats-write"]', optional: true }, { wait: 3500 }, { click: '[data-testid="beats-approve"]', optional: true }, { wait: 1200 }, { click: '[data-member="Luna"] [data-testid="cast-draw"]', optional: true }, { wait: 1500 }, { click: '[data-member="Teo"] [data-testid="cast-draw"]', optional: true }, { wait: 1500 }, { click: '[data-member="Pier"] [data-testid="cast-draw"]', optional: true }, { wait: 1500 }, { click: '[data-testid="cast-make-costumes"]', optional: true }, { wait: 1500 }, { click: '[data-testid="cast-approve"]', optional: true }, { wait: 1200 }, { click: '[data-testid="voices-give"]', optional: true }, { wait: 1500 }, { click: '[data-testid="prompts-write"]', optional: true }, { wait: 3500 }] },
+      // the film: the music, how it is made, the voice service, and the summary of the check
+      { name: 'story-film', path: '/story/demo', steps: [{ wait: 900 }, { fill: ['[data-testid="story-step"] textarea', 'Luna and Teo walk to the Pier in the rain.'], optional: true }, { click: '[data-testid="story-give"]', optional: true }, { wait: 3500 }, { click: '[data-testid="treatment-approve"]', optional: true }, { wait: 1200 }, { click: '[data-testid="beats-write"]', optional: true }, { wait: 3500 }, { click: '[data-testid="beats-approve"]', optional: true }, { wait: 1200 }, { click: '[data-member="Luna"] [data-testid="cast-draw"]', optional: true }, { wait: 1500 }, { click: '[data-member="Teo"] [data-testid="cast-draw"]', optional: true }, { wait: 1500 }, { click: '[data-member="Pier"] [data-testid="cast-draw"]', optional: true }, { wait: 1500 }, { click: '[data-testid="cast-make-costumes"]', optional: true }, { wait: 1500 }, { click: '[data-testid="cast-approve"]', optional: true }, { wait: 1200 }, { click: '[data-testid="voices-give"]', optional: true }, { wait: 1500 }, { click: '[data-testid="prompts-write"]', optional: true }, { wait: 3500 }, { wait: 700 }, { click: '[data-testid="film-check"]', optional: true }, { wait: 900 }] },
       { name: 'videoclip-chop', path: '/videoclip/song/demo-musica/track-1/0', steps: [{ wait: 700 }, { click: '[data-testid="step-chop"]' }, { wait: 400 }] },
       { name: 'videoclip-project', path: '/videoclip/song/demo-musica/track-1/0', steps: [{ wait: 700 }, { click: '[data-testid="step-chop"]' }, { wait: 400 }, { click: '[data-testid="chop-run"]' }, { wait: 900 }, { click: '[data-testid="step-treatment"]' }, { wait: 400 }, { click: '[data-testid="treatment-write"]' }, { wait: 1500 }, { click: '[data-testid="treatment-approve"]' }, { wait: 900 }, { click: '[data-testid="step-project"]' }, { wait: 900 }] },
     ],
@@ -79,8 +94,17 @@ export async function up(url, timeout = 150) {
 }
 
 export async function runStep(page, step) {
-  if (step.click) await page.locator(step.click).first().click();
-  else if (step.fill) await page.locator(step.fill[0]).first().fill(step.fill[1]);
+  // `optional`: a step that may have nothing to act on (the screen is already past it from an earlier scheme): it is tried for a moment and skipped.
+  if (step.optional) {
+    try {
+      await runStep(page, { ...step, optional: false, timeout: 2000 });
+    } catch {
+      /* nothing to do here */
+    }
+    return;
+  }
+  if (step.click) await page.locator(step.click).first().click({ timeout: step.timeout });
+  else if (step.fill) await page.locator(step.fill[0]).first().fill(step.fill[1], { timeout: step.timeout });
   else if (step.waitFor) await page.locator(step.waitFor).first().waitFor({ timeout: 15000 });
   else if (step.wait) await page.waitForTimeout(step.wait);
 }

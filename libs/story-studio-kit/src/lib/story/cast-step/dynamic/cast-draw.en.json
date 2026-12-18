@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "id": "cast-draw",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "What to draw (empty: the description)",
+      "props": {
+        "rows": 2
+      }
+    },
+    {
+      "key": "model",
+      "type": "select",
+      "label": "Image model",
+      "defaultValue": "",
+      "options": []
+    },
+    {
+      "key": "seed",
+      "type": "text",
+      "label": "Seed (empty: a new one each time)"
+    }
+  ]
+}

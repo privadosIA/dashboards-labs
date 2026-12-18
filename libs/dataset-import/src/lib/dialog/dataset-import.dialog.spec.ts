@@ -94,6 +94,30 @@ describe('DatasetImportDialog', () => {
       expect(q(fixture, '[data-testid=dataset-created]')).toBeNull();
     });
 
+    it('lists the warnings of the preview as the server wrote them, under the report, and draws nothing when there are none', async () => {
+      const lines = ['defaults.animate.model was not set: /models/video/ltx.gguf', 'defaults.animate.text_encoder was not set: /models/te/gemma.gguf'];
+      const withWarnings = new InMemoryDataset();
+      const real = withWarnings.preview.bind(withWarnings);
+      withWarnings.preview = (content, mode, options) => real(content, mode, options).pipe(map((p) => ({ ...p, warnings: lines })));
+      const fixture = await draw({ mode: 'video', port: withWarnings });
+      await chooseFile(fixture);
+      const box = q(fixture, '[data-testid=dataset-warnings]')!;
+      expect(box.querySelector('h3')!.textContent).toBe('What the server also says');
+      expect(Array.from(box.querySelectorAll('li')).map((li) => li.textContent)).toEqual(lines);
+      const plain = await draw({ mode: 'video' });
+      await chooseFile(plain);
+      expect(q(plain, '[data-testid=dataset-warnings]')).toBeNull();
+    });
+
+    it('says the warnings in Spanish when the dashboard is', async () => {
+      const port = new InMemoryDataset();
+      const real = port.preview.bind(port);
+      port.preview = (content, mode, options) => real(content, mode, options).pipe(map((p) => ({ ...p, warnings: ['defaults.animate.model was not set: /m'] })));
+      const fixture = await draw({ lang: 'es', mode: 'video', port });
+      await chooseFile(fixture);
+      expect(q(fixture, '[data-testid=dataset-warnings] h3')!.textContent).toBe('Lo que el servidor también dice');
+    });
+
     it('has no count of quiet entries for 3D models, and says objects were created', async () => {
       const fixture = await draw({ mode: 'models3d' });
       await chooseFile(fixture);

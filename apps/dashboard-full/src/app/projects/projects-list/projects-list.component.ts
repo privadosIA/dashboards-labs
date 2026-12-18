@@ -15,6 +15,7 @@ import { firstValueFrom, map } from 'rxjs';
 import { ImportResult, ProjectConfig, ProjectSummary, Scene } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { ClientFilterStore, byClients } from '../../core/client-filter.store';
+import { KindFilterStore } from '../../core/kind-filter.store';
 import { ClientLabelsStore } from '../../core/client-labels.store';
 import { EnvironmentStore } from '../../core/environment.store';
 import { ServerModelLibrary } from '../../core/model-library.adapter';
@@ -23,8 +24,10 @@ import { ProjectsStore } from '../../core/projects.store';
 import { toYaml } from '../../shared/project-yaml';
 import { easyConfigForNewProject, machineOf } from '../../editor/auto-plan';
 import { applyEditEntry, applyStyleEntry, applyTier, loadOverrides, pickEditEntry, pickStyleEntry } from '../../editor/quality-tiers';
+import { KindHiddenComponent } from '../../shared/kind-hidden/kind-hidden.component';
 import { ClientChipsComponent } from '../../shared/client-chips/client-chips.component';
 import { isAnimation, projectKindLabel } from '../../shared/project-kind';
+import { StartedStoriesStore } from '../../core/started-stories.store';
 import { ProjectDeleteService } from '../../shared/project-delete/project-delete.service';
 import { schemaFor } from '../../shared/dynamic/schema-loader';
 import { BytesPipe } from '../../shared/pipes/bytes.pipe';
@@ -62,6 +65,7 @@ import { SectionLinksService } from '../../shell/section-links.service';
   imports: [
     ClientChipsComponent,
     EmptyStateComponent,
+    KindHiddenComponent,
     ModeSelectComponent,
     OpenFileButtonComponent,
     PageHeaderComponent, AutoAnimateDirective, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, DynamicFormComponent, DfCellDirective, BytesPipe, RouterLink],
@@ -102,14 +106,24 @@ export class ProjectsListComponent implements OnInit {
   /** The animations are listed when the Animation option is on, and not while the address asks for one project mode on its own. */
   private readonly showAnimations = computed(() => this.only() === null && this.modes.animations());
 
+  /** The kinds the user chose to narrow the list by (none: every kind). */
+  protected readonly kinds = inject(KindFilterStore);
+  private readonly started = inject(StartedStoriesStore);
+
   /** The projects of the modes shown (and those with no mode). */
   private readonly ofModes = computed(() => visibleProjects(this.store.projects(), this.shown(), this.modes.origins(), this.showAnimations()));
+  /** ...narrowed to the chosen kinds. */
+  private readonly ofKinds = computed(() => visibleProjects(this.store.projects(), this.shown(), this.modes.origins(), this.showAnimations(), this.kinds.chosen()));
   /** ...narrowed to the chosen client labels. */
-  protected readonly visible = computed(() => byClients(this.ofModes(), this.clients.chosen()));
+  protected readonly visible = computed(() => byClients(this.ofKinds(), this.clients.chosen()));
+  /** How many projects of the modes shown the chosen kinds leave out. */
+  protected readonly hiddenKinds = computed(() => this.ofModes().length - this.ofKinds().length);
+  /** The kinds are chosen and they, not the modes, leave the list empty. */
+  protected readonly noneOfKinds = computed(() => this.kinds.chosen().size > 0 && this.ofKinds().length === 0 && this.hiddenKinds() > 0);
   /** The chosen labels, as text, for the message that says why nothing is listed. */
   protected readonly chosenText = computed(() => [...this.clients.chosen()].join(', '));
   /** The labels are chosen and they, not the modes, leave the list empty. */
-  protected readonly noneOfClients = computed(() => this.clients.chosen().size > 0 && this.ofModes().length > 0 && this.visible().length === 0);
+  protected readonly noneOfClients = computed(() => this.clients.chosen().size > 0 && this.ofKinds().length > 0 && this.visible().length === 0);
   /** The modes with projects that are not shown. */
   protected readonly hidden = computed<{ mode: string; count: number }[]>(() => {
     const animations = hiddenAnimations(this.store.projects(), this.showAnimations(), this.modes.origins());
@@ -181,6 +195,11 @@ export class ProjectsListComponent implements OnInit {
       if (!this.store.loaded()) return;
       this.store.projects();
       untracked(() => void this.labels.load());
+    });
+    // A project the server now gives a kind (its story was made, or it is something else) no longer needs this browser to remember it was started as a story.
+    effect(() => {
+      const withKind = this.store.projects().filter((p) => p.kind !== undefined).map((p) => p.id);
+      untracked(() => this.started.forget(withKind));
     });
     effect(() => {
       const known = this.labels.labels();
@@ -367,6 +386,31 @@ export class ProjectsListComponent implements OnInit {
   }
 
   /**
+   * A project that tells a story. The server creates every project as a video one, which is what a story needs,
+   * so nothing else is written: the project is created and its story opens, where the text is given. If the
+   * creation is refused nothing was made and the server's explanation reaches the user.
+   */
+  protected async createStoryProject(): Promise<void> {
+    const id = await firstValueFrom(
+      this.dialog
+        .open<ProjectNameDialogComponent, ProjectNameDialogData, string>(
+          ProjectNameDialogComponent,
+          {
+            data: {
+              title: $localize`:@@projects.createStoryTitle:New story project`,
+              confirmLabel: $localize`:@@projects.createStoryAction:Create story project`,
+            },
+          },
+        )
+        .afterClosed(),
+    );
+    if (!id) return;
+    await this.store.create(id);
+    this.started.add(id); // the server marks it a story only once it has one: until then this browser remembers it
+    await this.router.navigate(['/story', id]);
+  }
+
+  /**
    * A video made only of motion graphics: three animated pages (a title, a list, the credits) to
    * start from. The server creates every project as a video starter, so this swaps its scenes and
    * joins them with a short fade; if the server refuses (no Chrome or Chromium to draw them) the
@@ -471,6 +515,11 @@ export class ProjectsListComponent implements OnInit {
 
   /** An animation of the music mode opens its piece instead of the scene editor and is deleted by the piece's own route; the rest is the project's (the server keeps one for it). */
   protected readonly isAnimation = isAnimation;
+
+  /** A story: the server says so, or it was made with the Story button and has no story yet (so no kind). */
+  protected isStory(p: ProjectSummary): boolean {
+    return p.kind === 'story' || (p.kind === undefined && this.started.has(p.id));
+  }
   protected readonly kindLabel = projectKindLabel;
 
   /** The delete is the shared one (the pages inside a project use it too): the same question, the same call and the same refusals. */

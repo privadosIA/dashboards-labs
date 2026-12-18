@@ -14,6 +14,7 @@ import { ApiService } from '../../core/api.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PanelComponent } from '../../shared/panel/panel.component';
 import { MotionModelCardComponent } from '../motion-model-card/motion-model-card.component';
+import { ChatboxCardComponent } from '../chatbox-card/chatbox-card.component';
 import { ClapCardComponent } from '../clap-card/clap-card.component';
 import { VideoVisionCardComponent } from '../video-vision-card/video-vision-card.component';
 import { DiffRhythm2CardComponent } from '../diffrhythm2-card/diffrhythm2-card.component';
@@ -52,7 +53,7 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['key'];
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ClapCardComponent, VideoVisionCardComponent, PanelComponent, PageHeaderComponent, DatabaseCardComponent, DataCardComponent, MonitoringCardComponent, BrowserCardComponent, MetadataCardComponent, ImportHostsCardComponent, HeartMulaCardComponent, DiffRhythm2CardComponent, MotionModelCardComponent, ProvidersCardComponent, UsageCardComponent, TasksCardComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
+  imports: [RouterLink, ClapCardComponent, ChatboxCardComponent, VideoVisionCardComponent, PanelComponent, PageHeaderComponent, DatabaseCardComponent, DataCardComponent, MonitoringCardComponent, BrowserCardComponent, MetadataCardComponent, ImportHostsCardComponent, HeartMulaCardComponent, DiffRhythm2CardComponent, MotionModelCardComponent, ProvidersCardComponent, UsageCardComponent, TasksCardComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
 })
@@ -80,6 +81,8 @@ export class SettingsPageComponent implements OnInit {
   /** How much a file made from now on carries; none from an older server, which is the default. */
   protected readonly metadata = signal<MetadataSetting | null>(null);
   protected readonly importHosts = signal<string[] | null>(null);
+  /** Whether Search for a missing file is on (`import_search`); null until the settings arrive and on an older server, where it is on. */
+  protected readonly importSearch = signal<boolean | null>(null);
   protected readonly heartmula = signal<HeartMulaSettings | null>(null);
   protected readonly diffrhythm2 = signal<DiffRhythm2Settings | null>(null);
   protected readonly motionModel = signal<MotionModelSettings | null>(null);
@@ -106,6 +109,7 @@ export class SettingsPageComponent implements OnInit {
       this.browser.set(res.browser ?? null);
       this.metadata.set(res.metadata ?? null);
       this.importHosts.set(res.import_hosts ?? null);
+      this.importSearch.set(res.import_search ?? null);
       this.heartmula.set(res.heartmula ?? null);
       this.diffrhythm2.set(res.diffrhythm2 ?? null);
       this.motionModel.set(res.motion_model ?? null);

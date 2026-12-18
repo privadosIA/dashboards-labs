@@ -1,0 +1,71 @@
+{
+  "version": "1.0",
+  "id": "film-score",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "kind",
+      "type": "select",
+      "label": "What plays under the dialogue",
+      "defaultValue": "generate",
+      "options": [
+        {
+          "value": "generate",
+          "label": "A new song, made by the music engine"
+        },
+        {
+          "value": "song",
+          "label": "A song of the library"
+        },
+        {
+          "value": "file",
+          "label": "A music file of the project"
+        },
+        {
+          "value": "none",
+          "label": "No music"
+        }
+      ]
+    },
+    {
+      "key": "song",
+      "type": "select",
+      "label": "Song",
+      "placeholder": "Choose a song",
+      "options": [],
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Choose a song."
+        }
+      },
+      "logic": {
+        "showWhen": {
+          "field": "kind",
+          "operator": "eq",
+          "value": "song"
+        }
+      }
+    },
+    {
+      "key": "file",
+      "type": "text",
+      "label": "File (a music file of the sources of the project)",
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Say the file."
+        }
+      },
+      "logic": {
+        "showWhen": {
+          "field": "kind",
+          "operator": "eq",
+          "value": "file"
+        }
+      }
+    }
+  ]
+}

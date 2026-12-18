@@ -10,6 +10,8 @@ export interface DatasetImportOptions {
   lang: DatasetLang;
   /** What this dashboard imports: its own kind of project. */
   mode: DatasetMode;
+  /** The dashboard's own `client` name: the project an import creates is listed with it and not as `embedded`. Nothing is sent without it. */
+  client?: string;
   /** True for the adapter that makes up its answers (`?adapter=memory`). */
   memory?: boolean;
 }

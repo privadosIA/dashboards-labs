@@ -102,6 +102,17 @@ test('what was installed no longer is in the plan when the file is opened again'
   assert.equal(after.install_id, undefined);
 });
 
+test('a model of the catalog downloaded on its own is no longer in the plan when the file is opened again', () => fresh(async ({ open, json }) => {
+  const { body: file } = await open(PNG, 'install');
+  const wan = file.install.install.find((i) => i.name === 'Wan 2.2 5B');
+  assert.ok(wan);
+  const started = await json('POST', '/api/downloads', { id: wan.id });
+  assert.equal(started.body.download.state, 'succeeded');
+  const { body: after } = await open(PNG, 'install');
+  assert.ok(!after.install.install.some((i) => i.name === 'Wan 2.2 5B'));
+  assert.ok(after.install.present.includes('Wan 2.2 5B'));
+}));
+
 test('a download that fails its hash ends failed with the reason, and stays in the plan', async () => {
   const { body: file } = await open(PNG, 'installbad');
   const started = await install({ install_id: file.install_id, confirm_urls: ['https://huggingface.co/acme/styles/resolve/main/corrupt-style.safetensors'] });
@@ -371,3 +382,132 @@ test('the zip export takes strip=true and all, and refuses another value', async
   assert.equal((await get('format=zip&strip=yes')).status, 400);
   assert.equal((await mock.get('/api/projects/nope/export?format=zip')).status, 404);
 });
+
+// ---- search for a missing file, the installed equivalent and the notes of the file ----
+test('find answers, for each file waiting for an address, up to three suggestions with the publisher\'s own first, and nothing for a file nobody has', () => fresh(async ({ open, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  const { status, body } = await json('POST', '/api/import/find', { install_id: file.install_id });
+  assert.equal(status, 200);
+  assert.equal(body.install_id, file.install_id);
+  assert.deepEqual(body.needs.map((n) => n.file), [CHECKPOINT, LORA]);
+  const [checkpoint, lora] = body.needs;
+  assert.equal(checkpoint.role, 'checkpoint');
+  assert.deepEqual(checkpoint.suggestions.map((s) => s.official), [true, false, false]);
+  assert.equal(checkpoint.suggestions[2].gated, true);
+  assert.equal(checkpoint.suggestions[0].url, `https://huggingface.co/Lightricks/LTX-2.3/resolve/main/${CHECKPOINT}`);
+  // Hugging Face has nothing for the LoRA, so Civitai is asked for it (only the files Hugging Face has nothing for)
+  assert.deepEqual(lora.suggestions.map((x) => x.source), ['civitai', 'civitai']);
+  assert.deepEqual(checkpoint.suggestions.map((x) => x.source), ['huggingface', 'huggingface', 'huggingface']);
+  assert.equal(lora.note, undefined);
+}));
+
+test('find with sources: only the sites named, each with its own list and Hugging Face first, and a Civitai suggestion carries its page, type, hash and key', () => fresh(async ({ open, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  const ask = async (sources) => (await json('POST', '/api/import/find', { install_id: file.install_id, sources })).body.needs;
+  const [hf] = await ask(['huggingface']);
+  assert.deepEqual(hf.suggestions.map((x) => x.source), ['huggingface', 'huggingface', 'huggingface']);
+  const hfLora = (await ask(['huggingface']))[1];
+  assert.deepEqual(hfLora.suggestions, []);
+  assert.match(hfLora.note, /nobody on Hugging Face has a file named/);
+  const [, civitaiLora] = await ask(['civitai']);
+  assert.deepEqual(civitaiLora.suggestions.map((x) => x.source), ['civitai', 'civitai']);
+  const [adult, plain] = civitaiLora.suggestions;
+  assert.deepEqual([adult.type, adult.adult, adult.needs_key, plain.adult, plain.needs_key], ['LORA', true, true, undefined, false]);
+  assert.match(adult.page, /^https:\/\/civitai\.com\/models\/\d+$/);
+  assert.match(adult.sha256, /^[0-9a-f]{64}$/);
+  const [both] = await ask(['huggingface', 'civitai']);
+  assert.deepEqual(both.suggestions.map((x) => x.source), ['huggingface', 'huggingface', 'huggingface', 'civitai']);
+  const bothLora = (await ask(['huggingface', 'civitai']))[1];
+  assert.deepEqual(bothLora.suggestions.map((x) => x.source), ['civitai', 'civitai']);
+  assert.match(bothLora.note, /nobody on Hugging Face/);
+}));
+
+test('find with another site name is 400 and searches nothing', () => fresh(async ({ open, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  for (const sources of [['bing'], 'civitai', [1]]) assert.equal((await json('POST', '/api/import/find', { install_id: file.install_id, sources })).status, 400);
+}));
+
+test('choosing a Civitai address names civitai in the keys of the plan until a key is set, and the item keeps its token', () => fresh(async ({ open, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  const { body: found } = await json('POST', '/api/import/find', { install_id: file.install_id, sources: ['civitai'] });
+  const url = found.needs[1].suggestions[1].url;
+  const { body: plan } = await json('POST', '/api/import/plan', { install_id: file.install_id, urls: { [LORA]: url } });
+  const item = plan.install.install.find((i) => i.name === LORA);
+  assert.equal(item.token, 'civitai');
+  assert.ok(plan.install.tokens.includes('civitai'));
+  assert.equal((await json('PUT', '/api/tokens/civitai', { token: 'k' })).status, 204);
+  assert.equal((await json('GET', '/api/environment')).body.tokens.civitai, true);
+  const { body: again } = await json('POST', '/api/import/plan', { install_id: file.install_id, urls: { [LORA]: url } });
+  assert.equal(again.install.install.find((i) => i.name === LORA).token, 'civitai');
+  assert.ok(!again.install.tokens.includes('civitai'));
+  assert.equal((await json('DELETE', '/api/tokens/civitai')).status, 204);
+  assert.equal((await json('GET', '/api/environment')).body.tokens.civitai, false);
+}));
+
+test('the public edition names its edition, never searches Civitai by itself, answers an empty list and a note for a named Civitai, and has no Civitai key', async () => {
+  const pub = await startMock({ env: { MOCK_EDITION: 'public' } });
+  try {
+    assert.equal((await pub.json('GET', '/api/environment')).body.edition, 'public');
+    assert.equal((await pub.json('PUT', '/api/tokens/civitai', { token: 'k' })).status, 404);
+    const res = await fetch(`${pub.base}/api/import/file`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: Buffer.concat([PNG, Buffer.from('VERITMO-MOCK:named')]) });
+    const file = await res.json();
+    const lora = async (sources) => (await pub.json('POST', '/api/import/find', { install_id: file.install_id, ...(sources ? { sources } : {}) })).body.needs[1];
+    assert.deepEqual((await lora()).suggestions, []);
+    const named = await lora(['civitai']);
+    assert.deepEqual(named.suggestions, []);
+    assert.match(named.note, /does not download from Civitai/);
+  } finally {
+    await pub.stop();
+  }
+});
+
+test('find is 404 for a plan that does not exist and 400 without install_id; nothing is asked until it is called', () => fresh(async ({ json }) => {
+  assert.equal((await json('POST', '/api/import/find', { install_id: 'nope' })).status, 404);
+  assert.equal((await json('POST', '/api/import/find', {})).status, 400);
+}));
+
+test('the suggestion of find is taken as an address by the plan, outside the catalog and unconfirmed', () => fresh(async ({ open, plan, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  const { body: found } = await json('POST', '/api/import/find', { install_id: file.install_id });
+  const url = found.needs[0].suggestions[0].url;
+  const { body } = await plan(file.install_id, { [CHECKPOINT]: url });
+  assert.deepEqual(body.skipped, []);
+  assert.equal(body.install.install.find((i) => i.name === CHECKPOINT).outside, true);
+}));
+
+test('with import_search off, find has no suggestions and says the search is off; settings keep it and refuse a non-boolean', () => fresh(async ({ open, json }) => {
+  assert.equal((await json('GET', '/api/settings')).body.import_search, true, 'on by default');
+  assert.equal((await json('PUT', '/api/settings', { import_search: 'no' })).status, 400);
+  assert.equal((await json('PUT', '/api/settings', { import_search: false })).body.import_search, false);
+  const { body: file } = await open(PNG, 'named');
+  const { body } = await json('POST', '/api/import/find', { install_id: file.install_id });
+  assert.deepEqual(body.needs.map((n) => n.suggestions.length), [0, 0]);
+  assert.match(body.needs[0].note, /search for missing files is off/);
+  assert.equal((await json('PUT', '/api/settings', { import_search: true })).body.import_search, true);
+}));
+
+test('the checkpoint of the named case offers the installed equivalent and the file says what was written', () => fresh(async ({ open }) => {
+  const { body } = await open(PNG, 'named');
+  const [checkpoint, lora] = body.install.unresolved;
+  assert.deepEqual(checkpoint.alternatives.map((a) => [a.catalog_id, a.differs]), [['ltx-2.3-q4', true]]);
+  assert.match(checkpoint.alternatives[0].note, /Q4/);
+  assert.equal(lora.alternatives, undefined);
+  assert.ok(body.notes.length >= 1);
+  assert.match(body.again, new RegExp(`# ${CHECKPOINT}: /mock/models/checkpoints/${CHECKPOINT}`), 'the paths of the models');
+}));
+
+test('use takes the file out of the plan and answers the scenes with the installed path; one that was not offered is 400', () => fresh(async ({ open, json }) => {
+  const { body: file } = await open(PNG, 'named');
+  const bad = await json('POST', '/api/import/plan', { install_id: file.install_id, use: { [CHECKPOINT]: 'wan5b' } });
+  assert.equal(bad.status, 400);
+  assert.equal((await json('POST', '/api/import/plan', { install_id: file.install_id, use: { [LORA]: 'ltx-2.3-q4' } })).status, 400, 'no equivalent for the LoRA');
+  assert.equal((await json('POST', '/api/import/plan', { install_id: file.install_id, use: [] })).status, 400);
+  const { status, body } = await json('POST', '/api/import/plan', { install_id: file.install_id, use: { [CHECKPOINT]: 'ltx-2.3-q4' } });
+  assert.equal(status, 200);
+  assert.deepEqual(body.install.unresolved.map((u) => u.file), [LORA]);
+  assert.match(body.again, /ltx-2\.3-22b-distilled-Q4_K_M\.gguf/);
+  // an address given afterwards keeps the choice
+  const next = await json('POST', '/api/import/plan', { install_id: file.install_id, urls: { [LORA]: `https://huggingface.co/o/r/resolve/main/${LORA}` } });
+  assert.deepEqual(next.body.install.unresolved, []);
+  assert.equal(next.body.again, undefined, '`again` comes only with `use`');
+}));

@@ -286,6 +286,42 @@ export function generationHandlers({ db, save, ts, speed }) {
       save();
       return [202, editView(rec)];
     },
+    // Draws from a text alone (veritmo `add-draw-picture-without-project`): the answer is an image edit, followed and deleted as one. The size goes to the multiple the model takes
+    // (64, 16 for the editing ones) and between one multiple and 2048; both sides or none; no strength, there is no picture to start from.
+    'POST /api/pictures': ({ body }) => {
+      const req = body && typeof body === 'object' && !Array.isArray(body) ? body : null;
+      if (!req) return err(400, 'invalid_request', 'the body must be a JSON object');
+      const prompt = typeof req.prompt === 'string' ? req.prompt.trim() : '';
+      if (!prompt) return invalid('the prompt is blank: say what to draw');
+      if (prompt.length > 2000) return invalid('the prompt is longer than 2000 characters');
+      const client = clientOf(req);
+      if (client.error) return client.error;
+      if (req.strength !== undefined) return invalid('strength is not taken: there is no picture to start from');
+      const models = imageModelsOf(db, fx.IMAGE_MODELS);
+      const model = req.model ? models.find((m) => m.id === req.model) : req.adult === true ? models.find((m) => m.default && !NO_ADULT_MODEL_IDS.includes(m.id)) : models.find((m) => m.default);
+      if (!model) return invalid(`model "${req.model}" is unknown: use one of the identifiers of GET /api/generation/options`);
+      if (model.id === IDEOGRAM_MODEL_ID && req.adult === true) return invalid('model image-edit-ideogram-4-6-q4 cannot make pictures for adults: its usage policy does not allow lewd content');
+      if (NO_ADULT_MODEL_IDS.includes(model.id) && req.adult === true) return invalid(`model ${model.id} cannot make pictures for adults: its acceptable-use policy does not allow obscene content`);
+      if (!model.available) return unavailable(`model ${model.id} cannot run now: ${model.reason}${model.hint ? ` ${model.hint}` : ''}`, model.model_missing ? 'model_missing' : undefined);
+      if (req.negative_prompt && !model.negative_prompt) return invalid(`model ${model.id} does not take a negative prompt`);
+      const variants = req.variants ?? 1;
+      if (!Number.isInteger(variants) || variants < 1 || variants > model.max_variants) return invalid(`variants ${variants} is outside what model ${model.id} makes: from 1 to ${model.max_variants}`);
+      if (req.seed !== undefined && !(Number.isInteger(req.seed) && req.seed >= 0)) return invalid('seed must be a whole number from 0');
+      if ((req.width === undefined) !== (req.height === undefined)) return invalid('width and height go together: give both or neither');
+      const step = model.kind === 'instruction' ? 16 : 64;
+      const side = (v) => Math.min(2048, Math.max(step, Math.round(v / step) * step));
+      if (req.width !== undefined && !(Number.isInteger(req.width) && Number.isInteger(req.height) && req.width >= 1 && req.height >= 1 && req.width <= 8192 && req.height <= 8192)) return invalid('width and height are whole numbers from 1 to 8192');
+      const resolved = { model: model.id, prompt, variants, width: req.width === undefined ? 1024 : side(req.width), height: req.height === undefined ? 1024 : side(req.height) };
+      if (req.negative_prompt) resolved.negative_prompt = req.negative_prompt;
+      if (req.seed !== undefined) resolved.seed = req.seed;
+      if (typeof req.adult === 'boolean') resolved.adult = req.adult;
+      resolved.client = client.name;
+      const id = newId('api-edit-');
+      const rec = { id, created_at: ts(), request: resolved, run_id: `run-mock-${++counter}`, seed: req.seed ?? 1000 + counter * 10, bytes: variants * 400_000 };
+      db.edits[id] = rec;
+      save();
+      return [202, editView(rec)];
+    },
     'GET /api/image-edits/{id}': ({ params }) => {
       const rec = db.edits[params.id];
       return rec ? [200, editView(rec)] : err(404, 'not_found', `image edit "${params.id}" not found`);

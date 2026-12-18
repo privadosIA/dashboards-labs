@@ -15,11 +15,14 @@ import { ALL_AVAILABLE, missing } from '../../core/availability.fake';
 import { AvailabilityStore } from '../../core/availability.store';
 import { ClientLabelsStore } from '../../core/client-labels.store';
 import { EnvironmentStore } from '../../core/environment.store';
+import { ClientFilterStore } from '../../core/client-filter.store';
+import { KindFilterStore } from '../../core/kind-filter.store';
 import { ModeFilterStore } from '../../core/mode-filter.store';
 import { SimpleModeStore } from '../../core/simple-mode.store';
 import { ServerModelLibrary } from '../../core/model-library.adapter';
 import { ProjectsStore } from '../../core/projects.store';
 import { ProjectDetailsDialogComponent } from '../project-details-dialog/project-details-dialog.component';
+import { StartedStoriesStore } from '../../core/started-stories.store';
 import { ProjectHistoryDialogComponent } from '../project-history-dialog/project-history-dialog.component';
 import { StorageDialogComponent } from '../storage-dialog/storage-dialog.component';
 import { ProjectsListComponent, motionStarterConfig, musicStarterYaml } from './projects-list.component';
@@ -49,6 +52,7 @@ describe('ProjectsListComponent', () => {
     sessionStorage.clear();
     localStorage.removeItem('mo.clients');
     localStorage.removeItem('mo.animations');
+    localStorage.removeItem('mo.startedStories');
     labelsStub.labels.set([]);
     labelsStub.load.mockClear();
     dialogOpen.mockClear();
@@ -311,6 +315,65 @@ describe('ProjectsListComponent', () => {
       expect(el.querySelector('[data-testid=projects-hidden]')).toBeNull();
     });
 
+    describe('and the kind of project', () => {
+      const KINDS: ProjectSummary[] = [
+        { id: 'peli', name: 'peli', mode: 'video', scene_count: 3 },
+        { id: 'film', name: 'film', mode: 'video', scene_count: 2, kind: 'story' },
+        { id: 'api-gen-1', name: 'api-gen-1', mode: 'video', scene_count: 1, kind: 'generation', client: 'other-app' },
+        { id: 'fotos', name: 'fotos', mode: 'images', scene_count: 2 },
+      ];
+
+      it('lists every kind while none is chosen, and has the Kind selector with the modes', async () => {
+        const f = await create(KINDS);
+        expect(ids(f)).toEqual(['peli', 'film', 'api-gen-1']);
+        expect((f.nativeElement as HTMLElement).querySelector('[data-testid=projects-modes] [data-testid=kind-select]')).toBeTruthy();
+      });
+
+      it('lists only the stories, or only the ordinary projects, and the choice is the shared one', async () => {
+        const f = await create(KINDS);
+        const kinds = TestBed.inject(KindFilterStore);
+        kinds.set(['story']);
+        f.detectChanges();
+        await f.whenStable();
+        f.detectChanges();
+        expect(ids(f)).toEqual(['film']);
+        kinds.set(['ordinary']);
+        f.detectChanges();
+        expect(ids(f)).toEqual(['peli']);
+        kinds.set(['story', 'generation']);
+        f.detectChanges();
+        expect(ids(f)).toEqual(['film', 'api-gen-1']);
+      });
+
+      it('says how many projects the kinds hide when they leave nothing, and clears them on request', async () => {
+        const f = await create(KINDS);
+        const el = f.nativeElement as HTMLElement;
+        TestBed.inject(KindFilterStore).set(['model_generation']);
+        f.detectChanges();
+        await f.whenStable();
+        f.detectChanges();
+        expect(ids(f)).toEqual([]);
+        expect(el.querySelector('[data-testid=kinds-hidden]')?.textContent).toContain('ocultan 3 proyectos');
+        expect(el.querySelector('[data-testid=projects-hidden]')).toBeNull(); // not the message about modes
+        (el.querySelector('[data-testid=kinds-clear]') as HTMLButtonElement).click();
+        f.detectChanges();
+        await f.whenStable();
+        f.detectChanges();
+        expect(ids(f)).toEqual(['peli', 'film', 'api-gen-1']);
+        expect(el.querySelector('[data-testid=kinds-hidden]')).toBeNull();
+      });
+
+      it('narrows together with the client labels', async () => {
+        const f = await create(KINDS);
+        TestBed.inject(KindFilterStore).set(['story', 'generation']);
+        TestBed.inject(ClientFilterStore).set(new Set(['other-app']));
+        f.detectChanges();
+        await f.whenStable();
+        f.detectChanges();
+        expect(ids(f)).toEqual(['api-gen-1']);
+      });
+    });
+
     it('with no projects at all it invites to create one, and shows no selector', async () => {
       const f = await create([]);
       const el = f.nativeElement as HTMLElement;
@@ -341,6 +404,129 @@ describe('ProjectsListComponent', () => {
       await f.whenStable();
       f.detectChanges();
       expect(ids(f)).toEqual(['canciones']);
+    });
+  });
+
+  describe('stories', () => {
+    const MUSIC: ProjectSummary = { id: 'canciones', name: 'canciones', mode: 'music', scene_count: 0, track_count: 4 };
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+
+    it('offers a way to start a story next to Music', async () => {
+      const fixture = await create([]);
+      const header = (fixture.nativeElement as HTMLElement).querySelector('[data-testid=page-actions]')!;
+      const story = header.querySelector('[data-testid=create-story-project]');
+      expect(story?.textContent).toContain('Historia');
+      expect(story?.getAttribute('aria-label')).toBe('Proyecto de historia');
+      const buttons = Array.from(header.querySelectorAll('button')).map((b) => b.getAttribute('data-testid'));
+      expect(buttons.indexOf('create-story-project')).toBe(buttons.indexOf('create-music-project') + 1);
+    });
+
+    it('creates a video project with the name given and opens its story', async () => {
+      const fixture = await create([]);
+      dialogResult = 'cuento';
+      const done = (fixture.componentInstance as unknown as { createStoryProject(): Promise<void> }).createStoryProject();
+      await tick();
+      const post = http.expectOne({ method: 'POST', url: '/api/projects' });
+      expect(post.request.body).toEqual({ id: 'cuento' });
+      post.flush({ id: 'cuento' }, { status: 201, statusText: 'Created' });
+      await tick();
+      http.expectOne('/api/projects?managed=all').flush([{ id: 'cuento', name: 'cuento', mode: 'video', scene_count: 1 }]);
+      await done;
+      expect(navigate).toHaveBeenCalledWith(['/story', 'cuento']);
+    });
+
+    it('creates nothing when the name dialog is cancelled', async () => {
+      const fixture = await create([]);
+      dialogResult = undefined;
+      await (fixture.componentInstance as unknown as { createStoryProject(): Promise<void> }).createStoryProject();
+      http.expectNone({ method: 'POST', url: '/api/projects' });
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('leaves no half-made project and does not navigate when the server refuses the name', async () => {
+      const fixture = await create([]);
+      dialogResult = 'demo';
+      const done = (fixture.componentInstance as unknown as { createStoryProject(): Promise<void> }).createStoryProject().catch(() => 'rejected');
+      await tick();
+      http.expectOne({ method: 'POST', url: '/api/projects' }).flush({ error: { code: 'conflict', message: 'project "demo" already exists' } }, { status: 409, statusText: 'Conflict' });
+      expect(await done).toBe('rejected');
+      http.expectNone({ method: 'DELETE', url: '/api/projects/demo' });
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('links the row of a project that has a story to it, with a name and a tip, and not an ordinary video row nor a music one', async () => {
+      TestBed.inject(ModeFilterStore).showAll();
+      const withStory: ProjectSummary = { id: 'film', name: 'film', mode: 'video', scene_count: 2, kind: 'story' };
+      const el = (await create([MUSIC, TWO[0], withStory])).nativeElement as HTMLElement;
+      const link = el.querySelector(`a[href="/story/${withStory.id}"]`);
+      expect(link).not.toBeNull();
+      expect(link?.getAttribute('aria-label')).toBe('Historia: escríbela y conviértela en película');
+      expect(link?.getAttribute('data-testid')).toBe(`story-${withStory.id}`);
+      expect(el.querySelector(`a[href="/story/${TWO[0].id}"]`)).toBeNull();
+      expect(el.querySelector('a[href="/story/canciones"]')).toBeNull();
+    });
+
+    it('marks the row of a project that has a story with the chip Historia, and not a video project with none nor a music project', async () => {
+      TestBed.inject(ModeFilterStore).showAll();
+      const withStory: ProjectSummary = { id: 'film', name: 'film', mode: 'video', scene_count: 2, kind: 'story' };
+      const el = (await create([MUSIC, TWO[0], withStory])).nativeElement as HTMLElement;
+      expect(el.querySelector(`[data-testid="story-chip-${withStory.id}"]`)?.textContent?.trim()).toBe('Historia');
+      expect(el.querySelector(`[data-testid="story-chip-${TWO[0].id}"]`)).toBeNull();
+      expect(el.querySelector(`[data-testid="story-${TWO[0].id}"]`)).toBeNull(); // the icon of the story is only on the row of a story
+      expect(el.querySelector(`[data-testid="story-${withStory.id}"]`)).toBeTruthy();
+      expect(el.querySelector('[data-testid="story-chip-canciones"]')).toBeNull();
+    });
+
+    it('marks a project made from a song with the chip Videoclip and links it to the videoclip of its song, and a project with no song has neither', async () => {
+      TestBed.inject(ModeFilterStore).showAll();
+      const clip: ProjectSummary = { id: 'clip', name: 'clip', mode: 'video', scene_count: 4, kind: 'videoclip', song: { project: 'pop', track: 'pista_1', variant: 0 } };
+      const el = (await create([TWO[0], clip])).nativeElement as HTMLElement;
+      expect(el.querySelector('[data-testid="videoclip-chip-clip"]')?.textContent?.trim()).toBe('Videoclip');
+      const link = el.querySelector('a[data-testid="videoclip-clip"]');
+      expect(link?.getAttribute('href')).toBe('/videoclip/song/pop/pista_1/0');
+      expect(link?.getAttribute('aria-label')).toBe('Videoclip: abre el de su canción');
+      expect(el.querySelector(`[data-testid="videoclip-chip-${TWO[0].id}"]`)).toBeNull();
+      expect(el.querySelector(`[data-testid="videoclip-${TWO[0].id}"]`)).toBeNull();
+    });
+
+    it('keeps the story mark and its icon on a project made with the Story button while the server gives it no kind, and drops the memory once it does', async () => {
+      TestBed.inject(ModeFilterStore).showAll();
+      const started = TestBed.inject(StartedStoriesStore);
+      started.add('blank');
+      const blank: ProjectSummary = { id: 'blank', name: 'blank', mode: 'video', scene_count: 0 };
+      const el = (await create([TWO[0], blank])).nativeElement as HTMLElement;
+      expect(el.querySelector('[data-testid="story-chip-blank"]')).toBeTruthy();
+      expect(el.querySelector('a[data-testid="story-blank"]')?.getAttribute('href')).toBe('/story/blank');
+      expect(el.querySelector(`[data-testid="story-chip-${TWO[0].id}"]`)).toBeNull();
+      expect(el.querySelector(`a[data-testid="story-${TWO[0].id}"]`)).toBeNull();
+    });
+
+    it('gives each kind only its own icon: a story has the story one, a videoclip the videoclip one, and they are not shared', async () => {
+      TestBed.inject(ModeFilterStore).showAll();
+      const song = { project: 'pop', track: 'pista_1', variant: 2 };
+      const story: ProjectSummary = { id: 'tale', name: 'tale', mode: 'video', scene_count: 4, kind: 'story', song };
+      const clip: ProjectSummary = { id: 'clip', name: 'clip', mode: 'video', scene_count: 4, kind: 'videoclip', song };
+      const el = (await create([story, clip])).nativeElement as HTMLElement;
+      expect(el.querySelector('a[data-testid="story-tale"]')).toBeTruthy();
+      expect(el.querySelector('a[data-testid="videoclip-tale"]')).toBeNull();
+      expect(el.querySelector('a[data-testid="videoclip-clip"]')?.getAttribute('href')).toBe('/videoclip/song/pop/pista_1/2');
+      expect(el.querySelector('a[data-testid="story-clip"]')).toBeNull();
+    });
+
+    it('lists only the videoclips when they are chosen, and the ordinary projects leave them out', async () => {
+      const clip: ProjectSummary = { id: 'clip', name: 'clip', mode: 'video', scene_count: 4, kind: 'videoclip', song: { project: 'pop', track: 'pista_1', variant: 0 } };
+      const ids = (f: { nativeElement: unknown }) =>
+        Array.from((f.nativeElement as HTMLElement).querySelectorAll('.df-table__table tbody tr td:first-child')).map((e) => e.textContent?.trim());
+      const f = await create([TWO[0], clip]);
+      const kinds = TestBed.inject(KindFilterStore);
+      kinds.set(['videoclip']);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      expect(ids(f)).toEqual(['clip']);
+      kinds.set(['ordinary']);
+      f.detectChanges();
+      expect(ids(f)).toEqual([TWO[0].id]);
     });
   });
 

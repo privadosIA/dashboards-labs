@@ -496,3 +496,41 @@ test('the project completes what the base leaves empty and lists each field it c
   assert.match(own.yaml, /vae: models\/mine\/vae\.safetensors/);
   assert.ok(own.warnings.some((w) => w.startsWith('defaults.animate.llm was not set')));
 });
+
+test('a project made from a song is a videoclip: the kind and the song on its row, the filter, the story that wins, and it goes with the project', async () => {
+  await post('/chop', {});
+  const made = await post('/chop/project', { yaml: 'project: x\n', id: 'vk-kind' });
+  assert.equal(made.status, 201);
+  await m.json('POST', '/api/projects', { id: 'vk-plain' });
+  const rows = async (query = '') => (await m.json('GET', `/api/projects${query}`)).body;
+  const ids = (list) => list.map((p) => p.id);
+  const row = (await rows()).find((p) => p.id === 'vk-kind');
+  assert.equal(row.kind, 'videoclip');
+  assert.deepEqual(row.song, { project: 'demo-musica', track: 'track-1', variant: 0 });
+  assert.equal((await rows()).find((p) => p.id === 'vk-plain').kind, undefined);
+  assert.equal((await rows()).find((p) => p.id === 'vk-plain').song, undefined);
+
+  const only = await rows('?kind=videoclip');
+  assert.ok(only.every((p) => p.kind === 'videoclip') && ids(only).includes('vk-kind') && !ids(only).includes('vk-plain'));
+  assert.ok(ids(await rows('?kind=story,videoclip')).includes('vk-kind'));
+  assert.ok(!ids(await rows('?kind=story')).includes('vk-kind'));
+  const bad = await m.json('GET', '/api/projects?kind=nope');
+  assert.equal(bad.status, 400);
+  assert.match(bad.body.error.message, /videoclip/);
+
+  const storage = (await m.json('GET', '/api/storage')).body.projects;
+  assert.equal(storage.find((p) => p.id === 'vk-kind').kind, 'videoclip');
+
+  // a project that also has a story is a story, and keeps the song
+  assert.equal((await m.json('POST', '/api/projects/vk-kind/story', { text: 'A runner in the rain. She waits for the bus and sees a stranger.', mode: 'narrative', language: 'en' })).status, 200);
+  const both = (await rows()).find((p) => p.id === 'vk-kind');
+  assert.equal(both.kind, 'story');
+  assert.equal(both.song.track, 'track-1');
+
+  // thrown away, it leaves nothing behind: a new project with the same id is an ordinary one
+  assert.equal((await m.json('DELETE', '/api/projects/vk-kind')).status, 204);
+  await m.json('POST', '/api/projects', { id: 'vk-kind' });
+  const again = (await rows()).find((p) => p.id === 'vk-kind');
+  assert.equal(again.kind, undefined);
+  assert.equal(again.song, undefined);
+});

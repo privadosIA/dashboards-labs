@@ -77,7 +77,7 @@
             <mat-icon class="mo-acc__chevron" aria-hidden="true">chevron_right</mat-icon>
             <h3 i18n="@@recipe.install.title">What it needs</h3>
           </summary>
-          <app-recipe-install [installId]="installId" [plan]="plan" (leave)="close()" (reread)="read()" />
+          <app-recipe-install [installId]="installId" [plan]="plan" (leave)="close()" (reread)="read()" (again)="chosenAgain($event)" />
         </details>
       }
     }
@@ -88,7 +88,10 @@
       </section>
     }
     <app-recipe-notes [recipe]="r" />
-    <app-recipe-actions [recipe]="r" [fileName]="file().name" (leave)="close()" />
+    @if (r.inputs?.length) {
+      <app-recipe-inputs [inputs]="r.inputs ?? []" [(pictures)]="pictures" />
+    }
+    <app-recipe-actions [recipe]="effective() ?? r" [fileName]="file().name" [pictures]="pictures()" (leave)="close()" />
     @if (fields().length) {
       <dl class="recipe__fields" data-testid="recipe-fields">
         @for (f of fields(); track f.key) {

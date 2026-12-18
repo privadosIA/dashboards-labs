@@ -1,0 +1,99 @@
+{
+  "version": "1.0",
+  "id": "film-options",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "subtitles",
+      "type": "checkbox",
+      "label": "Subtítulos: poner el diálogo en pantalla",
+      "defaultValue": false
+    },
+    {
+      "key": "speech",
+      "type": "select",
+      "label": "Quién dice las frases",
+      "defaultValue": "voices",
+      "options": [
+        {
+          "value": "voices",
+          "label": "Las voces del reparto"
+        },
+        {
+          "value": "model",
+          "label": "El modelo de vídeo, LTX 2.3 (más lento, más natural)"
+        }
+      ]
+    },
+    {
+      "key": "lipsync",
+      "type": "checkbox",
+      "label": "Sincronía labial (experimental, donde se pueda)",
+      "defaultValue": false,
+      "logic": {
+        "showWhen": {
+          "field": "speech",
+          "operator": "eq",
+          "value": "voices"
+        }
+      }
+    },
+    {
+      "key": "image_model",
+      "type": "select",
+      "label": "Modelo de imagen",
+      "defaultValue": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "El mejor instalado"
+        }
+      ]
+    },
+    {
+      "key": "animation_engine",
+      "type": "select",
+      "label": "Motor de animación (el modelo que mueve las imágenes)",
+      "defaultValue": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "El que tiene el proyecto (la elección del servidor)"
+        }
+      ],
+      "logic": {
+        "showWhen": {
+          "field": "speech",
+          "operator": "eq",
+          "value": "voices"
+        }
+      }
+    },
+    {
+      "key": "retouch_engine",
+      "type": "select",
+      "label": "Motor de retoque",
+      "defaultValue": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "El mejor instalado"
+        },
+        {
+          "value": "kontext",
+          "label": "Kontext"
+        },
+        {
+          "value": "qwen",
+          "label": "Qwen"
+        },
+        {
+          "value": "ideogram",
+          "label": "Ideogram"
+        }
+      ]
+    }
+  ]
+}

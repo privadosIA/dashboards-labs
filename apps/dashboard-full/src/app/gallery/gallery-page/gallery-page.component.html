@@ -44,7 +44,9 @@
   }
 </div>
 
-@if (projects.loaded() && projects.projects().length > 0 && listed().length === 0) {
+@if (projects.loaded() && projects.projects().length > 0 && listed().length === 0 && hiddenKinds() > 0) {
+  <app-kind-hidden [count]="hiddenKinds()" what="projects" />
+} @else if (projects.loaded() && projects.projects().length > 0 && listed().length === 0) {
   <p class="hidden-modes" role="status" data-testid="gallery-hidden">
     <mat-icon inline>visibility_off</mat-icon>
     <span i18n="@@gallery.hiddenIntro">The chosen modes have no projects. Hidden:</span>

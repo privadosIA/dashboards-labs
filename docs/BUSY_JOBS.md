@@ -22,6 +22,37 @@ A job goes through `BusyService` (`busy.run(...)`) or it does not block anything
 
 After **Stop waiting** the store sets `busy` to null, says the server may still finish it (`store.stopped`) and reads what the server holds (`load`). A second start while the server is still at it answers `409` and the page shows the server's words.
 
+## story-studio-kit
+
+| Job | Store call | Class | Scope | Label (en) | Ends with |
+| --- | --- | --- | --- | --- | --- |
+| Give the story (the director writes the treatment), or write it again | `give` | blocking | page (the whole application) | The director is writing the treatment… | Stop waiting |
+| Save the treatment | `saveTreatment` | blocking | page | Saving the treatment… | Stop waiting |
+| Approve the treatment | `approveTreatment` | blocking | page | Approving the treatment… | Stop waiting |
+| Write the scenes (the director cuts the approved treatment), or write them again | `beats` (`writeBeats`) | blocking | page | The director is writing the scenes… | Stop waiting |
+| Save the scenes | `saveBeats` | blocking | page | Saving the scenes… | Stop waiting |
+| Approve the scenes | `approveBeats` | blocking | page | Approving the scenes… | Stop waiting |
+| Draw the picture of a person of the cast (or draw it again) | `drawReference` (`draw`) | blocking | page | Drawing the picture… | Stop waiting |
+| Send the person's own picture | `useOwnPicture` (`own`) | blocking | page | Saving the picture… | Stop waiting |
+| Make the costumes | `makeCostumes` (`costumes`) | blocking | page | Making the costumes… | Stop waiting |
+| Approve the cast | `approveCast` | blocking | page | Approving the cast… | Stop waiting |
+| Have the server choose the voices | `giveVoices` (`voices`) | blocking | page | Choosing the voices… | Stop waiting |
+| Save the voices the person chose | `saveVoices` | blocking | page | Saving the voices… | Stop waiting |
+| Write the prompts of the shots (all, the missing ones, those with faults) | `writePrompts` (`prompts`) | blocking | page | The director is writing the prompts… | Stop waiting |
+| Save the prompts of one shot | `savePrompt` | blocking | page | Saving the prompts… | Stop waiting |
+| Rewrite one shot | `rewritePrompt` (`rewrite`) | blocking | page | The director is rewriting the shot… | Stop waiting |
+| Install a voice | `installVoice` | background | the card of the voice | Downloading: {bytes} of {total} | none (the card follows `GET /api/downloads/{id}` every 2 s; no veil) |
+| Listen to a voice | `listen` | none | the card | — | Stop (the button of the card) |
+| Choose the music (a song, a file, none, or a new one) | `score` | blocking | page | Choosing the music… | Stop waiting |
+| Check the film (dry run) | `check` | blocking | page | Checking the film… | Stop waiting |
+| Make the film | `film` | blocking | page | Making the film… | Stop waiting |
+| Send the film to the Run | `sendRun` | blocking | page | Sending the film to the Run… | Stop waiting |
+| Start from zero (throw the story away and read what the server holds) | `startOver` | blocking | page | Leaving the story as new… | Stop waiting |
+
+The server cannot stop a writing, so the veil offers **Stop waiting**, never Cancel: the request is abandoned, the store says so (`stopped`) and reads the story again; while the story says `working` the store reads it again every
+two seconds until it ends, so a writing that outlives the wait (or a page opened during it) ends up showing its result. A second write is not offered while `working` is set. Choosing a generated score takes as long as a writing (the model writes its prompt) and shows the `working` note of the story; the run that makes the song is not followed here (the Runs screen shows it). Writing the prompts works like writing the scenes (the same wait; `working.task` is `prompts`); choosing voices and writing prompts keep their step open afterwards so the result can be read. Writing the scenes works like writing the treatment: the same wait, the same polling while `working.task` is `beats`. The cast calls answer the whole story at once (a picture is not a job of the server: `working` is only read for the costumes, and the same polling covers it);
+one person is drawn at a time.
+
 ## apps/dashboard-full
 
 All of these go through `ApiService` (the one place the app talks to the server), so the app's components did not change: the call itself is the job. Every one is **blocking**, **page** scope (the whole application, navigation included), and ends with **Stop waiting**; stopping the wait makes the call fail with `BusyAbandoned` ("You stopped waiting: the server may still finish it."), which the caller shows like any failure because it did not get its answer.
@@ -34,6 +65,7 @@ All of these go through `ApiService` (the one place the app talks to the server)
 | Upload a source, a picture or a clip | `uploadSource`, `uploadPicture`, `uploadClip` | Uploading the file… |
 | Delete a song, a source file, a model file | `deleteSong`, `deleteSource`, `deleteAsset` | Deleting the song… / the file… |
 | Delete or import a model pack, delete a 3D generation | `deleteModelPack`, `importModelPack`, `deleteModelGeneration` | Deleting the pack… / Importing the pack… / Deleting the model… |
+| Send or delete a reference voice (a clip as multipart) | `putChatboxVoice`, `deleteChatboxVoice` | Sending the voice… / Deleting the voice… |
 | Delete a provider, save or remove a token | `deleteProvider`, `saveToken`, `removeToken` | Deleting the provider… / Saving the token… / Removing the token… |
 | Import data, clean the old data | `importData`, `cleanLegacyData` | Importing the data… / Cleaning the old data… |
 | Delete a run or many | `deleteRun`, `deleteRuns` | Deleting from the history… |
@@ -59,4 +91,4 @@ A kit whose server calls all go through a port declares its blocking jobs **once
 | `motion-edit-kit` | Inherits the animation port above (its editor saves, word moves and drafts go through it) | The guided flow's cards (song, parts, map, render: runs and proposals with their own progress and cancel); dialogs with their own state |
 | `motion-editor`, `motion-parts`, `animation-core`, `animation-dataset` | none: pure editors and calculations with no server call of their own | — |
 | `vector-editor`, `dataset-import`, `assist-kit` | none beyond their dialogs' own state | the describe dialog, the import dialog and the assistant picker are windows with their own working state |
-| `videoclip-kit`, `dashboard-full` | see their sections above | — |
+| `videoclip-kit`, `story-studio-kit`, `dashboard-full` | see their sections above | — |

@@ -231,7 +231,9 @@
     @if (deleteResult(); as msg) {
       <p class="note" role="status" data-testid="delete-result">{{ msg }}</p>
     }
-    @if (visibleHistory().length === 0) {
+    @if (visibleHistory().length === 0 && hiddenKinds() > 0) {
+      <app-kind-hidden [count]="hiddenKinds()" what="runs" />
+    } @else if (visibleHistory().length === 0) {
       <p class="hidden-modes" role="status" data-testid="runs-hidden">
         <mat-icon inline>visibility_off</mat-icon>
         <span i18n="@@runs.hiddenIntro">The chosen modes have no runs. Hidden:</span>

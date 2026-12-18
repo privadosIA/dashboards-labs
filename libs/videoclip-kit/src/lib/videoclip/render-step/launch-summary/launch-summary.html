@@ -1,14 +1,5 @@
-<dialog
-  #dialog
-  class="modal"
-  data-testid="launch-summary"
-  aria-labelledby="launch-title"
-  (close)="closedNow()"
-  (pointerdown)="press($event)"
-  (click)="release($event)"
->
-  <div class="box">
-    <h2 id="launch-title" class="title">{{ t.title }}</h2>
+<lab-window [title]="t.title" size="medium" testid="launch-summary" (closed)="closedNow()">
+  <div class="body">
     <p class="note">{{ t.intro }}</p>
 
     <section class="part" data-testid="launch-made">
@@ -79,10 +70,8 @@
         </ul>
       }
     </section>
-
-    <div class="actions">
-      <button type="button" class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="launch-cancel" (click)="cancel()">{{ t.cancel }}</button>
-      <button type="button" class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="launch-run" autofocus (click)="run()">{{ t.run }}</button>
-    </div>
   </div>
-</dialog>
+
+  <button type="button" labWindowFooter class="vc-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="launch-cancel" (click)="cancel()">{{ t.cancel }}</button>
+  <button type="button" labWindowFooter class="vc-btn vc-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="launch-run" autofocus (click)="run()">{{ t.run }}</button>
+</lab-window>

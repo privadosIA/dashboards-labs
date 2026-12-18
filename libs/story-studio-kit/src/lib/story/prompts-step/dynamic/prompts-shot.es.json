@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "id": "prompts-shot",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "imagePrompt",
+      "type": "textarea",
+      "label": "Prompt de imagen (lo que se dibuja)",
+      "props": {
+        "rows": 4
+      }
+    },
+    {
+      "key": "videoPrompt",
+      "type": "textarea",
+      "label": "Movimiento (lo que se mueve)",
+      "props": {
+        "rows": 2
+      }
+    },
+    {
+      "key": "camera",
+      "type": "text",
+      "label": "Cámara"
+    },
+    {
+      "key": "shotSize",
+      "type": "select",
+      "label": "Tipo de plano",
+      "defaultValue": "",
+      "options": []
+    },
+    {
+      "key": "cast",
+      "type": "multiselect",
+      "label": "Quién sale en pantalla (hasta cuatro)",
+      "options": []
+    }
+  ]
+}

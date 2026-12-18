@@ -26,10 +26,19 @@ const sha = (text) => createHash('sha256').update(text).digest('hex');
 export const DROP_CONTENT = 'VERITMO-MOCK-LORA private-style';
 export const DROP_SHA = sha(DROP_CONTENT);
 export const ALLOWED_HOSTS = ['huggingface.co', 'hf.co', 'civitai.com', 'github.com'];
-/** The download keys the mock has: none, as its environment says. */
-const KEYS = { huggingface: false, civitai: false };
+/** The download keys the mock has (none at the start, as its environment says); `PUT`/`DELETE /api/tokens/{service}` change them. */
+export const KEYS = { huggingface: false, civitai: false };
+/** Whether the mock is the public edition (it does not download from Civitai). */
+export const isPublicEdition = () => process.env.MOCK_EDITION === 'public';
+export const SITES = ['huggingface', 'civitai'];
 
 const HOST_NAME = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+
+/** `PUT /api/settings {import_search}`: a boolean; another value is a 400. Null when it is fine. */
+export function checkImportSearch(body) {
+  if (!body || !('import_search' in body)) return null;
+  return typeof body.import_search === 'boolean' ? null : err(400, 'invalid_request', 'import_search: true or false');
+}
 
 /** `PUT /api/settings {import_hosts}`: host names only, no scheme, port or path; another value is a 400. Null when it is fine. */
 export function checkImportHosts(body) {
@@ -52,7 +61,11 @@ const items = {
 };
 /** What an API-format ComfyUI workflow names and nothing more: no address, no hash. */
 const NAMED = [
-  { file: 'ltx-2.3-22b-distilled-fp8.safetensors', role: 'checkpoint', reason: 'it is not in the catalog and the file records no address: give an address or the file', action: 'drop' },
+  {
+    file: 'ltx-2.3-22b-distilled-fp8.safetensors', role: 'checkpoint', reason: 'it is not in the catalog and the file records no address: give an address or the file', action: 'drop',
+    // the installed build of the same family: offered, never applied unless the person asks (`use`)
+    alternatives: [{ catalog_id: 'ltx-2.3-q4', name: 'LTX 2.3 22B (Q4)', file: '/mock/models/video/ltx-2.3-22b-distilled-Q4_K_M.gguf', differs: true, note: 'a Q4 quantisation instead of the fp8 checkpoint: the clip will not come out the same' }],
+  },
   { file: 'ltx-2.3-22b-distilled-lora-384-1.1.safetensors', role: 'lora', reason: 'it is not in the catalog and the file records no address: give an address or the file', action: 'drop' },
 ];
 const unresolved = [
@@ -74,6 +87,7 @@ function outsideEntry(m, role) {
     ...(permissive ? { licence_name: 'Apache-2.0', licence_url: `https://huggingface.co/${repo}` } : hf ? { licence_name: 'Other (custom terms)', licence_url: `https://huggingface.co/${repo}` } : {}),
     ...(licence ? { licence } : {}),
     ...(hf && m.name.includes('gated') ? { token: 'huggingface' } : {}),
+    ...(url.hostname === 'civitai.com' || url.hostname.endsWith('.civitai.com') ? { token: 'civitai' } : {}),
   };
   const terms = !licence ? null : hf ? { id: licence, name: 'Other (custom terms)', url: `https://huggingface.co/${repo}`, summary: 'The model page names its own terms: read them before accepting', commercial: 'unknown' } : { id: licence, name: licence, commercial: 'unknown' };
   return { item, licence, terms };
@@ -89,7 +103,7 @@ function addDecisions(items, entries, licences = [], tokens = []) {
       known.items.push(item.name);
       byId.set(licence, known);
     }
-    if (item.token) keys.add(item.token);
+    if (item.token && !KEYS[item.token]) keys.add(item.token);
   });
   return { licences: [...byId.values()], tokens: [...keys], disk_bytes: items.reduce((n, i) => n + i.size, 0) };
 }
@@ -202,17 +216,80 @@ function planOf(kase, extra) {
 }
 
 /** The plan of a case with what is installed taken out of it. */
-function remaining(kase, done, extra) {
+function remaining(kase, done, extra, catalogDone = []) {
   const plan = planOf(kase, extra);
   if (!plan) return null;
-  const left = plan.install.filter((i) => !done.includes(i.name));
+  const here = (i) => done.includes(i.name) || (i.id !== '' && catalogDone.includes(i.id));
+  const left = plan.install.filter((i) => !here(i));
   const unresolvedLeft = (plan.unresolved ?? []).filter((u) => !done.includes(u.file));
   if (!left.length && !unresolvedLeft.length) return null;
   return {
-    ...plan, install: left, unresolved: unresolvedLeft, present: [...plan.present, ...plan.install.filter((i) => done.includes(i.name)).map((i) => i.name)],
+    ...plan, install: left, unresolved: unresolvedLeft, present: [...plan.present, ...plan.install.filter(here).map((i) => i.name)],
     licences: (plan.licences ?? []).filter((l) => left.some((i) => i.licence === l.id)), tokens: (plan.tokens ?? []).filter((t) => left.some((i) => i.token === t)),
     disk_bytes: left.reduce((n, i) => n + i.size, 0),
   };
+}
+
+const NOTE_COPIES = 'these are copies by other people, not the publisher\'s own: read the repository before using one';
+const hfFile = (repo, name) => `https://huggingface.co/${repo}/resolve/main/${name}`;
+
+/**
+ * What Hugging Face holds for a file name, as the server answers `POST /api/import/find`: up to three suggestions, the publisher's own first. A name the mock does not know has none and says so;
+ * a format that is not .safetensors or .gguf is not looked for. `MOCK_IMPORT_FIND=offline` is a Hugging Face that cannot be reached.
+ */
+export function lookup(file, sources) {
+  if (!/\.(safetensors|gguf)$/i.test(file)) return { suggestions: [], note: 'only .safetensors and .gguf files are looked for' };
+  const named = Array.isArray(sources) && sources.length > 0;
+  const wantHf = !named || sources.includes('huggingface');
+  const wantCivitai = named ? sources.includes('civitai') : true; // automatic: only for what Hugging Face has nothing for (below)
+  const hf = wantHf ? lookupHuggingFace(file) : { suggestions: [] };
+  const civitaiNote = named && sources.includes('civitai') && isPublicEdition() ? 'this edition does not download from Civitai' : '';
+  const civitai = wantCivitai && !isPublicEdition() && (named || hf.suggestions.length === 0) ? lookupCivitai(file) : { suggestions: [] };
+  const suggestions = [...hf.suggestions.map((x) => ({ ...x, source: 'huggingface' })), ...civitai.suggestions];
+  // the note of a site that gave suggestions says what to look at in them; the notes of the sites that gave none say why, all joined by `;`
+  const hfNote = hf.suggestions.length || named || suggestions.length === 0 ? hf.note : ''; // asked on its own, an empty Hugging Face says why; by fallback, Civitai's answer is the news
+  const notes = [hfNote, civitai.suggestions.length ? '' : civitai.note, civitaiNote].filter(Boolean);
+  return { suggestions, ...(notes.length ? { note: notes.join('; ') } : {}) };
+}
+
+/** What Civitai holds for a file name: a LoRA for adults that needs the person's key and a checkpoint that does not. The licence of a model is on its page. */
+function lookupCivitai(file) {
+  const civitaiFile = (id) => `https://civitai.com/api/download/models/${id}`;
+  if (file.startsWith('ltx-2.3-22b-distilled-lora')) {
+    return { suggestions: [
+      { source: 'civitai', url: civitaiFile(1234501), repo: 'someone/LTX 2.3 detail LoRA', official: false, page: 'https://civitai.com/models/12345', type: 'LORA', adult: true, sha256: sha('civitai-1234501'), needs_key: true, licence: '', gated: false, size: 380 * MB },
+      { source: 'civitai', url: civitaiFile(1234502), repo: 'maker/LTX 2.3 style LoRA', official: false, page: 'https://civitai.com/models/12346', type: 'LORA', sha256: sha('civitai-1234502'), needs_key: false, licence: '', gated: false, size: 410 * MB },
+    ] };
+  }
+  if (file.startsWith('ltx-2.3-22b-distilled-fp8')) {
+    return { suggestions: [{ source: 'civitai', url: civitaiFile(1234600), repo: 'maker/LTX 2.3 fp8 (merge)', official: false, page: 'https://civitai.com/models/12360', type: 'Checkpoint', sha256: sha('civitai-1234600'), needs_key: true, licence: '', gated: false, size: 27 * GB }] };
+  }
+  return { suggestions: [], note: `nothing on Civitai is named "${file}"` };
+}
+
+function lookupHuggingFace(file) {
+  if (process.env.MOCK_IMPORT_FIND === 'offline') return { suggestions: [], note: 'Hugging Face could not be reached: give an address or the file' };
+  if (file.startsWith('ltx-2.3-22b-distilled-fp8')) {
+    return {
+      suggestions: [
+        { url: hfFile('Lightricks/LTX-2.3', file), repo: 'Lightricks/LTX-2.3', official: true, licence: 'ltx-2-community', gated: false, size: 27 * GB },
+        { url: hfFile('mirror-user/ltx-2.3-fp8-copy', file), repo: 'mirror-user/ltx-2.3-fp8-copy', official: false, licence: 'unknown', gated: false, size: 27 * GB },
+        { url: hfFile('acme/ltx-gated-gated', file), repo: 'acme/ltx-gated-gated', official: false, licence: 'other', gated: true, size: 27 * GB },
+      ],
+    };
+  }
+  if (file === 'private-style.safetensors') return { suggestions: [{ url: hfFile('someone/private-style', file), repo: 'someone/private-style', official: false, licence: 'cc-by-nc-4.0', gated: false, size: 600 * MB }], note: NOTE_COPIES };
+  return { suggestions: [], note: `nobody on Hugging Face has a file named "${file}"` };
+}
+
+/** The 400 of a `use` map the plan cannot take: not an object of texts, or an entry that was not offered for that file. Null when it is fine. */
+export function checkUse(plan, use) {
+  if (use === null || typeof use !== 'object' || Array.isArray(use)) return err(400, 'invalid_request', 'use: an object {"<file name>": "<catalog id>"}');
+  for (const [name, id] of Object.entries(use)) {
+    const entry = plan.base.unresolved?.find((u) => u.action === 'drop' && u.file === name);
+    if (!entry?.alternatives?.some((a) => a.catalog_id === id)) return err(400, 'invalid_request', `use: "${id}" is not an installed equivalent offered for "${name}"`);
+  }
+  return null;
 }
 
 export function importInstall({ db, save, ts }) {
@@ -223,10 +300,12 @@ export function importInstall({ db, save, ts }) {
   /** `{install_id, install}` for a marker case that needs something, null for the others. */
   const planFor = (kase, extra) => {
     db.importDone ??= [];
-    const install = remaining(kase, db.importDone, extra);
+    // a model of the catalog downloaded from the Models page (or from a line of the plan) is here too: the server reads what is on disk, not what the plan started
+    const catalogDone = (db.downloads ?? []).filter((d) => d.state === 'succeeded' && String(d.source).startsWith('catalog:')).map((d) => String(d.source).slice('catalog:'.length));
+    const install = remaining(kase, db.importDone, extra, catalogDone);
     if (!install) return null;
     const install_id = `plan-${++counter}`;
-    plans.set(install_id, { install, base: install, urls: {}, kase, at: Date.now(), typed: {} });
+    plans.set(install_id, { install, base: install, urls: {}, use: {}, again: extra?.again ?? '', kase, at: Date.now(), typed: {} });
     return { install_id, install };
   };
   const find = (id) => {
@@ -248,7 +327,8 @@ export function importInstall({ db, save, ts }) {
       else next[name] = address;
     }
     const made = withUrls(plan.base, next, extraHosts());
-    plan.install = made.plan;
+    // a file the person asked the installed equivalent for is not waiting for anything any more
+    plan.install = { ...made.plan, unresolved: made.plan.unresolved.filter((u) => !(u.file in plan.use)) };
     plan.typed = made.typed;
     plan.urls = Object.fromEntries(Object.entries(next).filter(([name]) => name in made.typed));
     return made.skipped.filter((s) => s.item in urls);
@@ -263,8 +343,28 @@ export function importInstall({ db, save, ts }) {
         if (!plan) return expired;
         const refused = checkUrls(plan, body.urls ?? {}, db.importDone);
         if (refused) return refused;
+        if (body.use !== undefined) {
+          const unusable = checkUse(plan, body.use);
+          if (unusable) return unusable;
+          for (const [name, id] of Object.entries(body.use)) plan.use[name] = id;
+        }
         const skipped = remake(plan, body.urls ?? {});
-        return [200, { install: plan.install, install_id: body.install_id, skipped }];
+        // the scenes.yaml of the opened file with the installed path of each file chosen (the mock marks it with a comment: its yaml does not name the models)
+        const chosen = Object.entries(plan.use).map(([name, id]) => `# ${name} -> ${plan.base.unresolved.find((u) => u.file === name).alternatives.find((a) => a.catalog_id === id).file}`);
+        const again = body.use !== undefined && plan.again ? `${plan.again.trimEnd()}\n${chosen.join('\n')}\n` : undefined;
+        return [200, { install: plan.install, install_id: body.install_id, ...(again ? { again } : {}), skipped }];
+      },
+
+      'POST /api/import/find': ({ body }) => {
+        if (!body || typeof body.install_id !== 'string' || !body.install_id) return err(400, 'invalid_request', 'install_id: the plan of an opened file');
+        const plan = find(body.install_id);
+        if (!plan) return expired;
+        if (body.sources !== undefined && (!Array.isArray(body.sources) || body.sources.some((x) => !SITES.includes(x)))) return err(400, 'invalid_request', 'sources: a list of sites (huggingface, civitai)');
+        const on = db.settings?.import_search !== false;
+        const needs = (plan.install.unresolved ?? [])
+          .filter((u) => u.action === 'drop')
+          .map((u) => ({ file: u.file, ...(u.role ? { role: u.role } : {}), ...(on ? lookup(u.file, body.sources) : { suggestions: [], note: 'the search for missing files is off in the settings (import_search)' }) }));
+        return [200, { install_id: body.install_id, needs }];
       },
 
       'POST /api/import/install': ({ body }) => {

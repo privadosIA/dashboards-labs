@@ -16,7 +16,9 @@ import { firstValueFrom } from 'rxjs';
 import { CacheReport, FINISHED_RUN_STATES, Run, RunRequest, RunsDeleteRequest, Scene } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { EnvironmentStore } from '../../core/environment.store';
-import { ModeFilterStore, hiddenRunModes, visibleProjects, visibleRuns } from '../../core/mode-filter.store';
+import { KindFilterStore } from '../../core/kind-filter.store';
+import { ModeFilterStore, hiddenRunModes, hiddenRunsByKinds, visibleProjects, visibleRuns } from '../../core/mode-filter.store';
+import { KindHiddenComponent } from '../../shared/kind-hidden/kind-hidden.component';
 import { ProjectsStore } from '../../core/projects.store';
 import { openConfirmWithOption } from '../../shared/confirm/open-confirm';
 import { ModeSelectComponent } from '../../shared/mode-select/mode-select.component';
@@ -48,6 +50,7 @@ export interface RunRow extends Run {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AutoAnimateDirective,
+    KindHiddenComponent,
     ModeSelectComponent,
     PageHeaderComponent,
     PanelComponent,
@@ -78,6 +81,8 @@ export class RunsPageComponent implements OnInit {
   private readonly confirm = inject(ConfirmService);
   protected readonly projects = inject(ProjectsStore);
   protected readonly modes = inject(ModeFilterStore);
+  /** The kinds chosen to narrow the projects and the runs by (the same choice as the projects list and the gallery). */
+  protected readonly kinds = inject(KindFilterStore);
   protected readonly env = inject(EnvironmentStore);
 
   protected readonly selectedProject = signal<string>('');
@@ -124,14 +129,16 @@ export class RunsPageComponent implements OnInit {
    * list can be cut down to videos, pictures or songs. The project already picked stays, whatever its mode.
    */
   protected readonly launchProjects = computed(() => {
-    const list = visibleProjects(this.projects.workable(), this.modes.active(), this.modes.origins());
+    const list = visibleProjects(this.projects.workable(), this.modes.active(), this.modes.origins(), false, this.kinds.chosen());
     const picked = this.selectedProject();
     const current = picked && !list.some((p) => p.id === picked) ? this.projects.projects().find((p) => p.id === picked) : undefined;
     return current ? [current, ...list] : list;
   });
 
   /** The runs of the modes the user chose (the same choice as the projects list and the gallery). */
-  protected readonly visibleHistory = computed(() => visibleRuns(this.history(), this.projects.projects(), this.modes.active(), this.modes.origins(), this.modes.animations()));
+  protected readonly visibleHistory = computed(() => visibleRuns(this.history(), this.projects.projects(), this.modes.active(), this.modes.origins(), this.modes.animations(), this.kinds.chosen()));
+  /** How many runs of the modes shown the chosen kinds leave out. */
+  protected readonly hiddenKinds = computed(() => hiddenRunsByKinds(this.history(), this.projects.projects(), this.modes.active(), this.modes.origins(), this.modes.animations(), this.kinds.chosen()));
   /** The modes with runs that are not chosen. */
   protected readonly hiddenModes = computed(() => hiddenRunModes(this.history(), this.projects.projects(), this.modes.active(), this.modes.origins(), this.modes.animations()));
   protected readonly finished = computed(() => this.visibleHistory().filter((r) => this.isFinished(r)));

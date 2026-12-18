@@ -41,3 +41,22 @@
   color: var(--lab-danger);
   font-size: var(--lab-fs-meta);
 }
+
+// The project exists and a picture is not in its scene: what, and the way into the project.
+.actions__left {
+  display: grid;
+  justify-items: start;
+  gap: var(--lab-space-2);
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-warn);
+  border-radius: var(--lab-radius);
+
+  p,
+  ul {
+    margin: 0;
+  }
+
+  ul {
+    padding-inline-start: var(--lab-space-5);
+  }
+}

@@ -12,12 +12,12 @@ function mount(recipe: Partial<FileRecipe>) {
 }
 
 describe('RecipeNotesComponent', () => {
-  it('lists what will differ and the pictures to give for a ComfyUI file', () => {
+  it('lists what will differ for a ComfyUI file, and leaves the pictures to their cards', () => {
     const q = mount({ source: 'comfyui', differs: true, report: ['ControlNet is left out', 'Upscale is left out', 'Scheduler is the default'], inputs: [{ role: 'init_image', name: 'cat.png' }] });
     expect(q('recipe-differs')?.textContent).toContain('ComfyUI');
     expect(q('recipe-report')?.querySelectorAll('li').length).toBe(3);
-    expect(q('recipe-inputs')?.textContent).toContain('cat.png');
-    expect(q('recipe-inputs')?.textContent).toContain('init_image');
+    // the pictures have their own cards (recipe-inputs/)
+    expect(q('recipe-inputs')).toBeNull();
   });
 
   it('says only the notice when it differs and there is no report', () => {
@@ -26,14 +26,15 @@ describe('RecipeNotesComponent', () => {
     expect(q('recipe-report')).toBeNull();
   });
 
-  it('says that a Veritmo file made from a picture needs it', () => {
-    const q = mount({ kind: 'clip', differs: true, inputs: [{ role: 'first_frame' }] });
-    expect(q('recipe-inputs')?.textContent).toContain('first_frame');
-    expect(q('recipe-inputs')?.textContent).toContain('Sin ellas');
-  });
-
   it('draws nothing for a clean Veritmo file', () => {
     const q = mount({});
     expect(q('recipe-notes')).toBeNull();
   });
+
+  it('lists the notes of the server as it wrote them, and nothing when it wrote none', () => {
+    const q = mount({ notes: ['gave the path of 2 models', 'the LTX 2.3 engine is not installed'] });
+    expect(Array.from(q('recipe-plan-notes')!.querySelectorAll('li')).map((li) => li.textContent)).toEqual(['gave the path of 2 models', 'the LTX 2.3 engine is not installed']);
+    expect(mount({})('recipe-plan-notes')).toBeNull();
+  });
 });
+

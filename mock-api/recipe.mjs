@@ -163,6 +163,7 @@ function plan(kase, state) {
       return {
         source: 'comfyui', kind: 'picture', parameters: PARAMETERS, differs: false,
         models: [{ file: 'ltx-2.3-22b-distilled-fp8.safetensors', role: 'checkpoint', state: 'unknown' }, { file: 'ltx-2.3-22b-distilled-lora-384-1.1.safetensors', role: 'lora', state: 'unknown' }],
+        notes: ['the files of the LTX 2.3 engine that the graph never carries were taken from the installed entry (LTX 2.3 22B (Q4))'],
       };
     case 'lowlevel':
       return { source: 'veritmo', kind: 'picture', parameters: PARAMETERS, models: [], differs: false, noRecipe: true };
@@ -200,8 +201,10 @@ export function recipeHandlers({ db, readDataset, installPlan = () => null }) {
     const { refusedUnless, noRecipe, ...answer } = found;
     const dataset = noRecipe ? '' : entry(found.kind);
     if (noRecipe) return [200, { ...answer, again: '', refused: 'the file carries no recipe, only its prompt: it cannot be made again exactly' }];
-    const again = refusedUnless ? '' : (readDataset(dataset, found.kind === 'song' ? 'music' : 'video')?.yaml ?? '');
-    return [200, { ...answer, dataset, again, ...(again ? {} : { refused: refusedUnless ?? 'this kind of file cannot be made again yet' }), ...(installPlan(kase) ?? {}) }];
+    const base = refusedUnless ? '' : (readDataset(dataset, found.kind === 'song' ? 'music' : 'video')?.yaml ?? '');
+    // an API-format workflow names its models by file: the server gives each the path of the folder it goes to, and the mock says so in a comment (its yaml does not name the models)
+    const again = base && kase === 'named' ? `${base.trimEnd()}\n${(found.models ?? []).map((m) => `# ${m.file}: /mock/models/${m.role === 'lora' ? 'loras' : 'checkpoints'}/${m.file}`).join('\n')}\n` : base;
+    return [200, { ...answer, dataset, again, ...(again ? {} : { refused: refusedUnless ?? 'this kind of file cannot be made again yet' }), ...(installPlan(kase, { again }) ?? {}) }];
   };
   return { 'POST /api/import/file': open };
 }

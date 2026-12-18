@@ -1,0 +1,124 @@
+<section class="voices ss-stack" data-testid="voices-step">
+  <p class="ss-note">{{ t.voices.intro }}</p>
+
+  @if (!voices()) {
+    <p class="ss-note" role="status" data-testid="voices-loading">{{ t.voices.loading }}</p>
+  } @else {
+    @if (members().length === 0) {
+      <p class="ss-note" data-testid="voices-none">{{ t.voices.none }}</p>
+    }
+
+    <div class="cards" appAutoAnimate>
+      @for (m of members(); track m.name) {
+        <article class="card ss-card ss-stack" data-testid="voices-card" [attr.data-member]="m.name">
+          <h3 class="ss-title" data-testid="voices-name">{{ m.name }}</h3>
+          <p class="ss-note" data-testid="voices-gender">{{ genderOf(m) }}</p>
+          @if (!m.speaks) {
+            <p class="ss-note" data-testid="voices-silent">{{ t.voices.silent }}</p>
+          } @else {
+            @if (m.sample) {
+              <p class="ss-note" data-testid="voices-sample"><strong>{{ t.voices.line }}:</strong> {{ m.sample }}</p>
+            } @else {
+              <p class="ss-note">{{ t.voices.noLine }}</p>
+            }
+            @if (hasOptions(m)) {
+              <dynamic-form [schema]="schemaOf(m)" [model]="modelOf(m)" (modelChange)="pick(m, $event)" [showDefaultActions]="false" />
+            } @else {
+              <p class="ss-note" role="status" data-testid="voices-no-voice">{{ t.voices.noVoice }}</p>
+            }
+            <div class="ss-row">
+              <button
+                type="button"
+                class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+                data-testid="voices-listen"
+                [disabled]="!m.voice || !m.sample"
+                (click)="listen(m)"
+              >
+                <mat-icon aria-hidden="true">{{ store.listening() === m.name ? 'stop' : 'play_arrow' }}</mat-icon>
+                {{ store.listening() === m.name ? t.voices.stop : t.voices.listen }}
+              </button>
+            </div>
+            @if (failedListening(m.name); as why) {
+              <p class="ss-note" role="alert" data-testid="voices-listen-failed">{{ why }}</p>
+            }
+          }
+        </article>
+      }
+    </div>
+
+    <div appAutoAnimate class="ss-stack">
+      @if (store.voiceNotes().length) {
+        <div class="ss-card ss-stack" data-testid="voices-notes">
+          <h3 class="ss-title">{{ t.voices.notesTitle }}</h3>
+          <ul>
+            @for (n of store.voiceNotes(); track $index) {
+              <li>{{ n }}</li>
+            }
+          </ul>
+        </div>
+      }
+      @if (voices()?.faults?.length) {
+        <div class="ss-card ss-stack" role="alert" data-testid="voices-faults">
+          <h3 class="ss-title">{{ t.voices.faultsTitle }}</h3>
+          <ul>
+            @for (f of voices()?.faults; track $index) {
+              <li>{{ f }}</li>
+            }
+          </ul>
+        </div>
+      }
+      @if (missingCloned()) {
+        <div class="ss-card ss-stack" role="alert" data-testid="voices-missing-cloned">
+          <h3 class="ss-title">{{ t.voices.cloned.missingTitle }}</h3>
+          <p class="ss-note">{{ t.voices.cloned.missing(missingCloned()) }}</p>
+          <p class="ss-note">{{ t.voices.cloned.missingHelp }}</p>
+        </div>
+      }
+      <lab-voice-service [cloned]="clonedInUse()" />
+      @if (toInstall().length) {
+        <div class="ss-card ss-stack" data-testid="voices-missing">
+          <h3 class="ss-title">{{ t.voices.missingTitle }}</h3>
+          <p class="ss-note">{{ t.voices.missingText(missingNames(), language()) }}</p>
+          <ul class="installs" appAutoAnimate>
+            @for (v of toInstall(); track v.id) {
+              <li class="install" data-testid="voices-install" [attr.data-voice]="v.id">
+                <button
+                  type="button"
+                  class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+                  data-testid="voices-install-button"
+                  [disabled]="installing(v.id)"
+                  (click)="install(v)"
+                >
+                  <mat-icon aria-hidden="true">download</mat-icon>
+                  {{ t.voices.install.button(v.label) }}
+                </button>
+                @if (installText(v.id); as text) {
+                  <span class="ss-note" role="status" data-testid="voices-install-state">{{ text }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @if (given()) {
+        <p class="ss-note" role="status" data-testid="voices-ready">{{ t.voices.next }}</p>
+      }
+    </div>
+
+    <div class="ss-row">
+      <button
+        type="button"
+        class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        data-testid="voices-give"
+        [disabled]="!canAct() || speakersCount() === 0"
+        (click)="give()"
+      >
+        {{ anyVoice() ? t.voices.giveAgain : t.voices.give }}
+      </button>
+    </div>
+  }
+
+  @if (store.failure(); as f) {
+    <lab-failure-card [failure]="f" (dismiss)="store.clearFailure()" />
+  }
+</section>

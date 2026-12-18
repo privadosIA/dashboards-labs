@@ -1,0 +1,153 @@
+// The small parts every screen of the story draws the same way (buttons, notes, the refusal of the server, cards), from the host's `--lab-*` tokens only.
+// A component includes it once: `@use '../../styles/parts'; @include parts.parts();`.
+@mixin parts {
+  .ss-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--lab-space-2);
+    min-height: var(--lab-control-h, 2.5rem);
+    padding: 0 var(--lab-space-4);
+    border: 1px solid var(--lab-control-line);
+    border-radius: var(--lab-radius-pill, var(--lab-radius));
+    background: var(--lab-surface-high);
+    color: var(--lab-ink);
+    font: inherit;
+    font-weight: var(--lab-fw-control);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: var(--lab-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--lab-focus);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    // A button that is only its icon (its name is the tooltip and the accessible label): square, as high as a control.
+    &--icon {
+      width: var(--lab-control-h, 2.5rem);
+      padding: 0;
+    }
+
+    // The icon before the text of a button (Material Symbols through `<mat-icon>`).
+    mat-icon {
+      flex: none;
+      width: 1.25rem;
+      height: 1.25rem;
+      font-size: 1.25rem;
+    }
+
+    &--primary {
+      border-color: var(--lab-accent);
+      background: var(--lab-accent);
+      color: var(--lab-on-accent);
+    }
+
+    // The small button of a dense window (a row of lines, a tool): the compact control height and the meta size.
+    &--small {
+      min-height: calc(var(--lab-control-h, 2.5rem) * 0.8);
+      padding: 0 var(--lab-space-3);
+      font-size: var(--lab-fs-meta);
+    }
+  }
+
+  .ss-note {
+    margin: 0;
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+  }
+
+  .ss-card {
+    padding: var(--lab-space-4);
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius-panel, var(--lab-radius));
+    background: var(--lab-surface);
+  }
+
+  .ss-title {
+    margin: 0;
+    font-size: var(--lab-fs-section);
+    font-weight: var(--lab-fw-title);
+  }
+
+  .ss-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lab-space-3);
+  }
+
+  .ss-stack {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+
+  .ss-badge {
+    padding: 0 var(--lab-space-2);
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius-pill, var(--lab-radius));
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+
+    &--ok {
+      border-color: var(--lab-success);
+      color: var(--lab-success);
+    }
+
+    &--warn {
+      border-color: var(--lab-warn);
+      color: var(--lab-warn);
+    }
+  }
+
+  // What drew a picture, or a like sentence: a rounded frame like the cards, under the text it is about, the full text in it.
+  .ss-tag {
+    padding: var(--lab-space-1) var(--lab-space-3);
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius);
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-body);
+    overflow-wrap: anywhere;
+  }
+
+  // A block that folds (a native <details>): an arrow before its title says it can be opened, and turns down when it is.
+  .ss-acc > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-2);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 0.5rem;
+      height: 0.5rem;
+      margin-inline: var(--lab-space-1);
+      border-top: 2px solid var(--lab-ink-dim);
+      border-right: 2px solid var(--lab-ink-dim);
+      transform: rotate(45deg);
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--lab-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  .ss-acc[open] > summary::before {
+    transform: rotate(135deg);
+  }
+}

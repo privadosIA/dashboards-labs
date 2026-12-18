@@ -1,0 +1,108 @@
+{
+  "version": "1.0",
+  "id": "story-form",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "text",
+      "type": "textarea",
+      "label": "La historia",
+      "placeholder": "Escríbela como te salga: quién sale, dónde, qué pasa.",
+      "props": {
+        "rows": 10
+      },
+      "validation": {
+        "required": true,
+        "maxLength": 20000,
+        "messages": {
+          "required": "Escribe la historia.",
+          "maxLength": "La historia puede tener hasta 20000 caracteres."
+        }
+      }
+    },
+    {
+      "key": "mode",
+      "type": "select",
+      "label": "¿Cuánto debe durar la película?",
+      "defaultValue": "narrative",
+      "options": [
+        {
+          "value": "narrative",
+          "label": "Lo que necesite la historia"
+        },
+        {
+          "value": "timed",
+          "label": "Unos N segundos"
+        }
+      ]
+    },
+    {
+      "key": "seconds",
+      "type": "number",
+      "label": "Segundos (de 10 a 600)",
+      "defaultValue": 60,
+      "validation": {
+        "min": 10,
+        "max": 600,
+        "messages": {
+          "min": "De 10 a 600 segundos.",
+          "max": "De 10 a 600 segundos."
+        }
+      },
+      "logic": {
+        "showWhen": {
+          "field": "mode",
+          "operator": "eq",
+          "value": "timed"
+        }
+      }
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": "Idioma en que hablan los personajes (elige sus voces)",
+      "defaultValue": "es",
+      "options": [
+        {
+          "value": "es",
+          "label": "Español"
+        },
+        {
+          "value": "es_ES",
+          "label": "Español (España)"
+        },
+        {
+          "value": "es_MX",
+          "label": "Español (México)"
+        },
+        {
+          "value": "es_AR",
+          "label": "Español (Argentina)"
+        },
+        {
+          "value": "en",
+          "label": "Inglés"
+        },
+        {
+          "value": "en_US",
+          "label": "Inglés (EE. UU.)"
+        },
+        {
+          "value": "en_GB",
+          "label": "Inglés (Reino Unido)"
+        }
+      ]
+    },
+    {
+      "key": "idea",
+      "type": "textarea",
+      "label": "Tu idea en pocas palabras (opcional)",
+      "placeholder": "Con tus palabras: el director la sigue.",
+      "props": {
+        "rows": 3
+      }
+    }
+  ]
+}

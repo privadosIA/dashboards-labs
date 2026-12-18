@@ -125,6 +125,27 @@ small {
   }
 }
 
+// What the server set for the person or warns about: lines of its own words, beside the report.
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-1);
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-inline-start: 3px solid var(--lab-accent);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+
+  ul {
+    display: grid;
+    gap: var(--lab-space-1);
+    margin: 0;
+    padding-inline-start: var(--lab-space-4);
+    font-size: var(--lab-fs-meta);
+    overflow-wrap: anywhere;
+  }
+}
+
 .name {
   display: flex;
   flex-direction: column;

@@ -283,6 +283,8 @@ export interface SongProject {
   sceneCount: number;
   /** The dashboard that made it (its `client` label). */
   client?: string;
+  /** `story` when the project has the story of a film (the server says it; nothing is set here). */
+  kind?: string;
 }
 
 /** A graphics card of the machine, as the environment report says it. */

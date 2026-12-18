@@ -1,0 +1,41 @@
+{
+  "version": "1.0",
+  "id": "costume",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "member",
+      "type": "select",
+      "label": "Quién lo lleva",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": "Elige un personaje"
+        }
+      ]
+    },
+    {
+      "key": "place",
+      "type": "select",
+      "label": "Dónde",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": "Cualquier lugar"
+        }
+      ]
+    },
+    {
+      "key": "look",
+      "type": "textarea",
+      "label": "Qué lleva puesto",
+      "props": {
+        "rows": 2
+      }
+    }
+  ]
+}

@@ -13,6 +13,10 @@
       <mat-icon>library_music</mat-icon>
       <ng-container i18n="@@projects.musicShort">Music</ng-container>
     </button>
+    <button mat-stroked-button class="mo-compact" data-testid="create-story-project" (click)="createStoryProject()" i18n-aria-label="@@projects.newStoryAction" aria-label="Story project">
+      <mat-icon>auto_stories</mat-icon>
+      <ng-container i18n="@@projects.storyShort">Story</ng-container>
+    </button>
     @if (models3dAvailable()) {
       <button mat-stroked-button class="mo-compact" data-testid="create-models-project" (click)="createModelsProject()" i18n-aria-label="@@projects.newModelsAction" aria-label="3D models project">
         <mat-icon>deployed_code</mat-icon>
@@ -25,15 +29,34 @@
         <ng-container i18n="@@projects.motionShort">Motion graphics</ng-container>
       </button>
     }
-    <button mat-stroked-button class="mo-compact" data-testid="import-package" (click)="openPackageImport()" i18n-aria-label="@@projects.importPackageAction" aria-label="Import full project">
-      <mat-icon>folder_zip</mat-icon>
-      <ng-container i18n="@@projects.importFullShort">Import full</ng-container>
-    </button>
-    <button mat-stroked-button class="mo-compact" data-testid="import-project" (click)="openImport()">
-      <mat-icon>upload_file</mat-icon>
-      <ng-container i18n="@@projects.importAction">Import dataset</ng-container>
-    </button>
-    <app-open-file-button class="mo-compact" (chosen)="recipes.open($event)" />
+    <!-- What brings something in from outside: apart from what creates, at the end of the line. -->
+    <span class="import-actions" data-testid="import-actions">
+      <button
+        mat-stroked-button
+        class="mo-compact"
+        data-testid="import-package"
+        (click)="openPackageImport()"
+        i18n-aria-label="@@projects.importPackageAction"
+        aria-label="Import full project"
+        matTooltip="Brings in a whole project exported from Veritmo (its package): scenes, sources and what was made"
+        i18n-matTooltip="@@projects.importPackageTip"
+      >
+        <mat-icon>folder_zip</mat-icon>
+        <ng-container i18n="@@projects.importFullShort">Import full</ng-container>
+      </button>
+      <button
+        mat-stroked-button
+        class="mo-compact"
+        data-testid="import-project"
+        (click)="openImport()"
+        matTooltip="Makes a project from a dataset of prompts (JSON or HTML): video scenes, animated graphics, songs or 3D models. You see a report before anything is created"
+        i18n-matTooltip="@@projects.importDatasetTip"
+      >
+        <mat-icon>upload_file</mat-icon>
+        <ng-container i18n="@@projects.importAction">Import dataset</ng-container>
+      </button>
+      <app-open-file-button class="mo-compact" (chosen)="recipes.open($event)" />
+    </span>
   </div>
   @if (!simple.simple()) {
     <div moActions class="section-links" data-testid="section-links">
@@ -191,6 +214,8 @@
     <span i18n="@@projects.noneOfClients">No project has the chosen labels: <strong>{{ chosenText() }}</strong>.</span>
     <button mat-button type="button" data-testid="projects-none-clients-clear" (click)="clients.set(noLabels)" i18n="@@projects.noneOfClientsClear">Clear the labels</button>
   </p>
+} @else if (store.loaded() && noneOfKinds()) {
+  <app-kind-hidden [count]="hiddenKinds()" what="projects" />
 } @else if (store.loaded() && visible().length === 0) {
   <p class="hidden-modes" role="status" data-testid="projects-hidden">
     <mat-icon inline>visibility_off</mat-icon>
@@ -220,6 +245,12 @@
               }
               @if (p.client && (p.client !== 'embedded' || clients.chosen().size > 0)) {
                 <span class="client-badge" data-testid="client-badge" [style.--chip-color]="labels.colorOf(p.client)" [matTooltip]="p.client">{{ p.client }}</span>
+              }
+              @if (isStory(p)) {
+                <span class="client-badge" [attr.data-testid]="'story-chip-' + p.id" i18n="@@projects.storyChip">Story</span>
+              }
+              @if (p.kind === 'videoclip') {
+                <span class="client-badge" [attr.data-testid]="'videoclip-chip-' + p.id" i18n="@@projects.videoclipChip">Videoclip</span>
               }
               @if (isAnimation(p.kind)) {
                 <span class="client-badge" data-testid="kind-badge">{{ kindLabel(p.kind) }}</span>
@@ -257,6 +288,32 @@
                     aria-label="Edit scenes or tracks"
                   >
                     <mat-icon>edit</mat-icon>
+                  </a>
+                }
+                @if (p.kind === 'videoclip' && p.song; as song) {
+                  <a
+                    mat-icon-button
+                    [routerLink]="['/videoclip', 'song', song.project, song.track, song.variant]"
+                    [attr.data-testid]="'videoclip-' + p.id"
+                    i18n-matTooltip="@@projects.openVideoclip"
+                    matTooltip="Videoclip: open the one of its song"
+                    i18n-aria-label="@@projects.openVideoclip"
+                    aria-label="Videoclip: open the one of its song"
+                  >
+                    <mat-icon>movie</mat-icon>
+                  </a>
+                }
+                @if (isStory(p)) {
+                  <a
+                    mat-icon-button
+                    [routerLink]="['/story', p.id]"
+                    [attr.data-testid]="'story-' + p.id"
+                    i18n-matTooltip="@@projects.openStory"
+                    matTooltip="Story: write it and turn it into a film"
+                    i18n-aria-label="@@projects.openStory"
+                    aria-label="Story: write it and turn it into a film"
+                  >
+                    <mat-icon>auto_stories</mat-icon>
                   </a>
                 }
                 @if (p.mode === 'video') {

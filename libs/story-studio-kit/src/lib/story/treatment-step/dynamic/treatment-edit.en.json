@@ -1,0 +1,45 @@
+{
+  "version": "1.0",
+  "id": "treatment-edit",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "logline",
+      "type": "textarea",
+      "label": "What it is about (one sentence)",
+      "props": {
+        "rows": 2
+      }
+    },
+    {
+      "key": "arc",
+      "type": "textarea",
+      "label": "Arc: how it starts, turns and ends",
+      "props": {
+        "rows": 4
+      }
+    },
+    {
+      "key": "palette",
+      "type": "text",
+      "label": "Palette"
+    },
+    {
+      "key": "lens",
+      "type": "text",
+      "label": "Lens"
+    },
+    {
+      "key": "era",
+      "type": "text",
+      "label": "Era"
+    },
+    {
+      "key": "grain",
+      "type": "text",
+      "label": "Grain"
+    }
+  ]
+}

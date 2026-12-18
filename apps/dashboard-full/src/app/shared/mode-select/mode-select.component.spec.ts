@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { EnvironmentReport } from '../../core/api.models';
 import { EnvironmentStore } from '../../core/environment.store';
+import { KindFilterStore } from '../../core/kind-filter.store';
 import { ModeFilterStore } from '../../core/mode-filter.store';
 import { ModeSelectComponent } from './mode-select.component';
 
@@ -90,5 +91,52 @@ describe('ModeSelectComponent', () => {
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="mode-select"]')).toBeNull();
     expect(el.querySelector('[data-testid="origin-select"]')).toBeTruthy();
+  });
+});
+
+describe('ModeSelectComponent: the kind of project', () => {
+  async function create() {
+    await TestBed.configureTestingModule({ imports: [ModeSelectComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(ModeSelectComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+  const el = (f: { nativeElement: unknown }) => f.nativeElement as HTMLElement;
+
+  it('is drawn with the modes and says every kind is shown while none is chosen', async () => {
+    const f = await create();
+    expect(el(f).querySelector('[data-testid="kind-select"]')).toBeTruthy();
+    expect(el(f).querySelector('[data-testid="kinds-all"]')?.textContent).toContain('Todos los tipos');
+  });
+
+  it('offers the six kinds, in the words of the person', async () => {
+    const f = await create();
+    (el(f).querySelector('[data-testid="kind-select"]') as HTMLElement).click();
+    f.detectChanges();
+    await f.whenStable();
+    const options = [...document.querySelectorAll('mat-option[data-testid^="kind-option-"]')].map((o) => o.textContent?.trim());
+    expect(options).toEqual(['Proyectos normales', 'Historias', 'Videoclips', 'Generaciones', 'Retoques de imagen', 'Ediciones de vídeo', 'Modelos 3D']);
+  });
+
+  it('is the shared preference: choosing here is stored and seen by the store, and the store is seen here', async () => {
+    const f = await create();
+    const store = TestBed.inject(KindFilterStore);
+    (f.componentInstance as unknown as { changeKinds(k: string[]): void }).changeKinds(['story']);
+    expect([...store.chosen()]).toEqual(['story']);
+    f.detectChanges();
+    expect(el(f).querySelector('[data-testid="kinds-all"]')).toBeNull();
+    expect(el(f).querySelector('[data-testid="kind-select"]')?.textContent).toContain('Historias');
+    store.set(['generation', 'story']);
+    f.detectChanges();
+    expect(el(f).querySelector('[data-testid="kind-select"]')?.textContent).toContain('Historias, Generaciones');
+  });
+
+  it('can be turned off by a page that cannot narrow by kind, and the modes stay', async () => {
+    const f = await create();
+    f.componentRef.setInput('kinds', false);
+    f.detectChanges();
+    expect(el(f).querySelector('[data-testid="kind-select"]')).toBeNull();
+    expect(el(f).querySelector('[data-testid="origin-select"]')).toBeTruthy();
   });
 });

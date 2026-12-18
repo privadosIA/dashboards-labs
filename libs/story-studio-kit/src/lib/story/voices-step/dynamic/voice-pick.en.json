@@ -1,0 +1,16 @@
+{
+  "version": "1.0",
+  "id": "voice-pick",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "voice",
+      "type": "select",
+      "label": "Voice",
+      "defaultValue": "",
+      "options": []
+    }
+  ]
+}

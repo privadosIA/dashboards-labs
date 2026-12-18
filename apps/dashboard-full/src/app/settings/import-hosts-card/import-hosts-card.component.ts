@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { firstValueFrom } from 'rxjs';
 
 import { ApiService } from '../../core/api.service';
@@ -18,7 +19,7 @@ import { FIXED_HOSTS, isHostName, withHost, withoutHost } from './import-hosts';
 @Component({
   selector: 'app-import-hosts-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmDelete, PanelComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [ConfirmDelete, PanelComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSlideToggleModule],
   templateUrl: './import-hosts-card.component.html',
   styleUrl: './import-hosts-card.component.scss',
 })
@@ -29,6 +30,27 @@ export class ImportHostsCardComponent {
   readonly hosts = input<string[] | null>(null);
   /** The list after a save, as the server kept it. */
   readonly changed = output<string[]>();
+  /** Whether Search may ask Hugging Face where a missing file is (`import_search`); an older server sends nothing and the search is on. */
+  readonly search = input<boolean | null>(null);
+  /** The switch after a save, as the server kept it. */
+  readonly searchChanged = output<boolean>();
+  protected readonly searchOn = computed(() => this.search() !== false);
+  protected readonly searchSaving = signal(false);
+  protected readonly searchError = signal<string | null>(null);
+
+  /** Turns the search on or off: only `import_search` is sent, and the switch shows what the server kept. */
+  protected async setSearch(on: boolean): Promise<void> {
+    this.searchSaving.set(true);
+    this.searchError.set(null);
+    try {
+      const res = await firstValueFrom(this.api.putImportSearch(on));
+      this.searchChanged.emit(res.import_search ?? on);
+    } catch (e) {
+      this.searchError.set(((e as HttpErrorResponse).error as { error?: { message?: string } } | undefined)?.error?.message ?? $localize`:@@importSearch.failed:The setting could not be saved.`);
+    } finally {
+      this.searchSaving.set(false);
+    }
+  }
 
   protected readonly fixed = FIXED_HOSTS;
   protected readonly added = computed(() => this.hosts() ?? []);

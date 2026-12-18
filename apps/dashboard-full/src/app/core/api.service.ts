@@ -1,3 +1,4 @@
+import { APP_CLIENT } from './app-client';
 import { HttpClient, HttpContext, HttpEventType, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { BusyService } from '@lab/busy-ui';
@@ -32,11 +33,15 @@ import {
   RoutingTask,
   SettingsResponse,
   ContainerState,
+  ChatboxLibrary,
+  ChatboxVoice,
   EnginesResponse,
   HeartMulaTestResult,
   CacheReport,
   CatalogEntry,
   GenerationImageModel,
+  ImageEditView,
+  PictureRequest,
   CivitaiResolve,
   ConfigResponse,
   DownloadRecord,
@@ -58,6 +63,8 @@ import {
   FileOpenEvent,
   DropResponse,
   FileDropEvent,
+  ImportFindResponse,
+  ImportFindSource,
   ImportInstallPlan,
   ImportInstallRequest,
   ImportInstallResponse,
@@ -239,9 +246,9 @@ export class ApiService {
     return this.http.post<PackageReport>(`${this.base}/import/package/preview?lang=${lang}`, file, { headers: { 'Content-Type': 'application/zip' } });
   }
 
-  /** Creates the project of a package; missing models do not stop it. */
+  /** Creates the project of a package, with this dashboard's client (`client` of the query: a package that carries another keeps it only when none is named); missing models do not stop it. */
   confirmPackage(id: string, file: Blob, lang: 'es' | 'en' = activeLang()): Observable<PackageConfirmResult> {
-    return this.http.post<PackageConfirmResult>(`${this.base}/import/package/confirm?id=${encodeURIComponent(id)}&lang=${lang}`, file, { headers: { 'Content-Type': 'application/zip' } });
+    return this.http.post<PackageConfirmResult>(`${this.base}/import/package/confirm?id=${encodeURIComponent(id)}&client=${APP_CLIENT}&lang=${lang}`, file, { headers: { 'Content-Type': 'application/zip' } });
   }
 
   /** The plan of the music video of a song (its shots, with the pictures written by the assistant when asked). Creates nothing. */
@@ -709,6 +716,24 @@ export class ApiService {
     return this.http.get<EnginesResponse>(`${this.base}/music/engines${stats ? '?stats=1' : ''}`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
   }
 
+  // --- the reference voices (Chatbox) -----------------------------------------
+  /** The library of reference voices, the engines that have models and the service; it reads a folder and starts nothing. */
+  chatboxLibrary(): Observable<ChatboxLibrary> {
+    return this.http.get<ChatboxLibrary>(`${this.base}/voices/chatbox`, this.quiet());
+  }
+
+  /** Adds a voice (`201`) or replaces it (`200`): the clip and its fields as multipart. The first upload may start the service, so the wait is a blocking job. */
+  putChatboxVoice(id: string, form: FormData): Observable<{ created: boolean; voice: ChatboxVoice }> {
+    return this.blocking(
+      $localize`:@@busy.chatboxVoice:Sending the voice…`,
+      this.http.put<ChatboxVoice>(`${this.base}/voices/chatbox/${encodeURIComponent(id)}`, form, { ...this.quiet(), observe: 'response' }).pipe(map((res) => ({ created: res.status === 201, voice: res.body as ChatboxVoice }))),
+    );
+  }
+
+  deleteChatboxVoice(id: string): Observable<void> {
+    return this.blocking($localize`:@@busy.chatboxDelete:Deleting the voice…`, this.http.delete<void>(`${this.base}/voices/chatbox/${encodeURIComponent(id)}`, this.quiet()));
+  }
+
   /** Starts the container of a music generator on a card (the one with most free memory when `gpu` is not given). */
   startMusicEngine(engine: string, gpu?: number): Observable<{ container: ContainerState }> {
     return this.http.post<{ container: ContainerState }>(`${this.base}/music/engines/${engine}/start`, gpu === undefined ? {} : { gpu }, {
@@ -1084,13 +1109,18 @@ export class ApiService {
 
   /** Starts the downloads of the plan of an opened file: only the licences and addresses the person accepted. The caller explains a 404 (the plan lasts an hour) and a 400. */
   installImport(body: ImportInstallRequest): Observable<ImportInstallResponse> {
-    return this.http.post<ImportInstallResponse>(`${this.base}/import/install`, body, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+    // the server sends `null` for a list with nothing in it
+    return this.http
+      .post<ImportInstallResponse>(`${this.base}/import/install`, body, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) })
+      .pipe(map((answer) => ({ downloads: answer?.downloads ?? [], skipped: answer?.skipped ?? [] })));
   }
 
   /** Makes the plan again with the addresses the person gives for the models the file only names (`urls`: file name to address). It downloads nothing. The caller explains a 400 and a 404. */
-  planImport(installId: string, urls: Record<string, string>): Observable<ImportPlanResponse> {
+  planImport(installId: string, urls: Record<string, string>, use?: Record<string, string>): Observable<ImportPlanResponse> {
+    // only what was given goes: `use` is the person's choice of an installed equivalent and never goes by default
+    const body = { install_id: installId, ...(Object.keys(urls).length ? { urls } : {}), ...(use ? { use } : {}) };
     return this.http
-      .post<ImportPlanResponse>(`${this.base}/import/plan`, { install_id: installId, urls }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) })
+      .post<ImportPlanResponse>(`${this.base}/import/plan`, body, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) })
       .pipe(map((answer) => ({ ...answer, install: wholePlan(answer.install), skipped: answer.skipped ?? [] })));
   }
 
@@ -1117,14 +1147,32 @@ export class ApiService {
       );
   }
 
+  /**
+   * Asks the server where the files the plan lacks may be downloaded from (`POST /api/import/find`). It asks Hugging Face (and Civitai, when `sources` names it or Hugging Face has nothing) only now, and only the name of each file leaves the machine; `sources` is sent only when the person chose a site (absent is Automatic); an empty list
+   * is an answer with its `note`, never an error. The caller explains a 404 (the plan lasts an hour).
+   */
+  findImport(installId: string, sources?: ImportFindSource[]): Observable<ImportFindResponse> {
+    return this.http
+      .post<ImportFindResponse>(`${this.base}/import/find`, { install_id: installId, ...(sources?.length ? { sources } : {}) }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) })
+      .pipe(map((answer) => ({ ...answer, needs: (answer.needs ?? []).map((n) => ({ ...n, suggestions: n.suggestions ?? [] })) })));
+  }
+
+  /** Turns the search for a missing file on or off (`import_search` of the settings), alone. */
+  putImportSearch(on: boolean): Observable<SettingsResponse> {
+    return this.http.put<SettingsResponse>(`${this.base}/settings`, { import_search: on }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
   /** Saves the hosts a file may be downloaded from (the whole list; `[]` removes it). The caller explains a 400. */
   putImportHosts(hosts: string[]): Observable<SettingsResponse> {
     return this.http.put<SettingsResponse>(`${this.base}/settings`, { import_hosts: hosts }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
   }
 
-  /** Creates the project from the report. `quiet`: a refusal (a name in use, 409) is explained by the caller beside the name, not in a toast. */
+  /**
+   * Creates the project from the report, listed with this dashboard's client (`client` of the body: without it the server calls it `embedded`). `quiet`: a refusal (a name
+   * in use, 409) is explained by the caller beside the name, not in a toast.
+   */
   confirmImport(id: string, yaml: string, quiet = false): Observable<{ id: string }> {
-    return this.http.post<{ id: string }>(`${this.base}/import/confirm`, { id, yaml }, quiet ? { context: new HttpContext().set(SKIP_ERROR_TOAST, true) } : {});
+    return this.http.post<{ id: string }>(`${this.base}/import/confirm`, { id, yaml, client: APP_CLIENT }, quiet ? { context: new HttpContext().set(SKIP_ERROR_TOAST, true) } : {});
   }
 
   /**
@@ -1428,6 +1476,32 @@ export class ApiService {
         map((o) => o.image_models ?? []),
         catchError(() => of([] as GenerationImageModel[])),
       );
+  }
+
+  /**
+   * Draws a picture from a text alone, with no project and no picture to start from: the answer is an image edit, followed with `getImageEdit` and thrown away with `deleteImageEdit`
+   * (the server keeps it until then). The refusal (a model that cannot run, a size of one side) is the caller's to say, so there is no toast.
+   */
+  drawPicture(request: PictureRequest): Observable<ImageEditView> {
+    return this.http.post<ImageEditView>(`${this.base}/pictures`, { ...request, client: APP_CLIENT }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  getImageEdit(id: string): Observable<ImageEditView> {
+    return this.http.get<ImageEditView>(`${this.base}/image-edits/${encodeURIComponent(id)}`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  deleteImageEdit(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/image-edits/${encodeURIComponent(id)}`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** The address of a picture an image edit made, for an `<img>` (the answer gives it from `/api`, read-only). */
+  imageEditUrl(address: string): string {
+    return this.tickets.withTicket(`${this.conn.server()}${address}`);
+  }
+
+  /** The bytes of a picture an image edit made, to give it as the picture of a file. */
+  imageEditBlob(address: string): Observable<Blob> {
+    return this.http.get(`${this.conn.server()}${address}`, { responseType: 'blob', context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
   }
 
   /**

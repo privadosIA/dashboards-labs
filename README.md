@@ -54,6 +54,8 @@ npm test                # los tests de los scripts, del simulado y de las librer
 | `libs/model-library-kit/` | The 3D model library (packs, catalog, engines and the generation of models, the picker and the **viewer** of a model: orbit, animation clips, wireframe; three.js is loaded only when a model is opened) (`@lab/model-library-kit`); mounted by `dashboard-full`, and its picker by the animation windows |
 | `libs/vector-studio-kit/` | The Vector Studio (editor page, catalog of vector parts, the sinks of the catalog and the assistant, the hand-off; mounted by `dashboard-full`) (`@lab/vector-studio-kit`) |
 | `libs/video-studio-kit/` | The video studio (ports, adapters and page; mounted by `dashboard-full`) |
+| `libs/story-kit/` | The story-to-film routes of the server (a story told as text, made into a film step by step): model, port and server adapter, with no screen (`@lab/story-kit`) |
+| `libs/story-studio-kit/` | The screens of the story (a bar of seven steps drawn from what the server asks for; the first six, the story, its treatment, its scenes, its cast with the costumes, its voices and its prompts, are done, with Previous/Next, a Story label and Start from zero; mounted by `dashboard-full`) (`@lab/story-studio-kit`) |
 | `apps/dashboard-full/` | The server's management dashboard, moved by areas from its `web/` |
 | `vendor/` | `@core/dynamic-forms` packaged, to install without a private registry |
 | `scripts/` | `sync-contract`, `generate-client`, `check-dynamic`, `check-theme` and their tests (the prompt presets are fetched by the server's `veritmo prompts fetch`, see [`docs/PROMPT_PRESETS.md`](docs/PROMPT_PRESETS.md)) |

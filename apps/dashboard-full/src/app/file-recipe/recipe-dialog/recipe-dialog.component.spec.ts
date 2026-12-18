@@ -1,11 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TicketService } from '@lab/server-connection';
 import { LAB_WINDOW_DATA, LabWindowRef } from '@lab/window-ui';
 
 import type { FileRecipe } from '../../core/api.models';
+import { EnvironmentStore } from '../../core/environment.store';
+import { PictureModelsStore } from './recipe-inputs/draw-picture/picture-models.store';
 import { RecipeDialogComponent, RecipeDialogData } from './recipe-dialog.component';
 
 export const veritmoPicture: FileRecipe = {
@@ -26,6 +29,9 @@ export function mount(recipeFile: File, ignored = 0) {
       { provide: TicketService, useValue: { withTicket: (url: string) => url } },
       { provide: LAB_WINDOW_DATA, useValue: { file: recipeFile, ignored } satisfies RecipeDialogData },
       { provide: LabWindowRef, useValue: { close: vi.fn() } },
+      // no model to draw with: the cards offer nothing and ask nothing of the server (the drawing has its own spec)
+      { provide: PictureModelsStore, useValue: { ensure: async () => undefined, canDraw: signal(false) } },
+      { provide: EnvironmentStore, useValue: { report: signal({}), isPublic: signal(false), tokens: signal(null), refresh: async () => undefined } },
     ],
   });
   const http = TestBed.inject(HttpTestingController);
@@ -95,6 +101,29 @@ describe('RecipeDialogComponent: opening a file', () => {
     fixture.detectChanges();
     expect(q('recipe-install-block')).not.toBeNull();
     expect(q('install-items')?.textContent).toContain('Wan 2.2 5B');
+  });
+
+  it('creates the project from the scenes the server made when the installed equivalent was chosen, and from the file\'s own until then', async () => {
+    const CHECKPOINT = 'ltx-2.3-22b-distilled-fp8.safetensors';
+    const alt = { catalog_id: 'ltx-2.3-q4', name: 'LTX 2.3 22B (Q4)', file: '/m/q4.gguf', differs: true, note: 'a Q4' };
+    const plan = { install: [], unresolved: [{ file: CHECKPOINT, role: 'checkpoint', reason: 'no address', action: 'drop', alternatives: [alt] }], disk_bytes: 0, fits: true };
+    const { fixture, http, q } = mount(png());
+    http.expectOne('/api/import/file').flush({ ...veritmoPicture, again: 'scenes: original\n', install_id: 'plan-1', install: plan });
+    fixture.detectChanges();
+    (q('recipe-again') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (q('recipe-create') as HTMLButtonElement).click();
+    const first = http.expectOne('/api/import/confirm');
+    expect(first.request.body.yaml).toBe('scenes: original\n');
+    first.flush({ error: { message: 'exists' } }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    (q('install-alt-use') as HTMLButtonElement).click();
+    await Promise.resolve();
+    http.expectOne('/api/import/plan').flush({ install: { ...plan, unresolved: [] }, install_id: 'plan-1', again: 'scenes: with the installed path\n', skipped: [] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (q('recipe-create') as HTMLButtonElement).click();
+    expect(http.expectOne('/api/import/confirm').request.body.yaml).toBe('scenes: with the installed path\n');
   });
 
   it('shows no plan for a file that needs nothing', () => {

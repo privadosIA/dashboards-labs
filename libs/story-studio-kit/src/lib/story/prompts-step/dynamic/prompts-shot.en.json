@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "id": "prompts-shot",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "imagePrompt",
+      "type": "textarea",
+      "label": "Image prompt (what is drawn)",
+      "props": {
+        "rows": 4
+      }
+    },
+    {
+      "key": "videoPrompt",
+      "type": "textarea",
+      "label": "Movement (what moves)",
+      "props": {
+        "rows": 2
+      }
+    },
+    {
+      "key": "camera",
+      "type": "text",
+      "label": "Camera"
+    },
+    {
+      "key": "shotSize",
+      "type": "select",
+      "label": "Shot size",
+      "defaultValue": "",
+      "options": []
+    },
+    {
+      "key": "cast",
+      "type": "multiselect",
+      "label": "Who is on screen (up to four)",
+      "options": []
+    }
+  ]
+}

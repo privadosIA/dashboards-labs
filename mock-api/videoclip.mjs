@@ -623,5 +623,18 @@ export function videoclipHandlers({ db, save, ts }) {
     return { ...c.chop.manifest, ...(c.treatment ? { treatment: c.treatment } : {}), ...(c.prompts ? { prompts: c.prompts } : {}) };
   };
 
-  return { handlers, cacheOf, piecesJson, made: (id) => store().made[id] };
+  // The song a project was made from (`song` of the project row, from `song_source` in the server), none for any other project.
+  const songOfProject = (id) => {
+    const made = store().made[id];
+    if (!made) return undefined;
+    const [project, ...rest] = made.song.split('/');
+    const variant = Number(rest.pop());
+    return { project, track: rest.join('/'), variant };
+  };
+  // A project that is thrown away takes with it what was kept of how it was made (the kind goes with it).
+  const forget = (id) => {
+    delete store().made[id];
+    delete store().cache[id];
+  };
+  return { handlers, cacheOf, piecesJson, songOfProject, forget, made: (id) => store().made[id] };
 }

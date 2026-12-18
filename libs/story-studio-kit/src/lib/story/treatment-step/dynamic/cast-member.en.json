@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "id": "cast-member",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "name",
+      "type": "text",
+      "label": "Name",
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Every character needs a name."
+        }
+      }
+    },
+    {
+      "key": "description",
+      "type": "textarea",
+      "label": "Description (how they look, who they are)",
+      "props": {
+        "rows": 2
+      }
+    },
+    {
+      "key": "gender",
+      "type": "select",
+      "label": "Gender (it chooses the voice)",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": "Not said"
+        },
+        {
+          "value": "female",
+          "label": "Female"
+        },
+        {
+          "value": "male",
+          "label": "Male"
+        }
+      ]
+    }
+  ]
+}

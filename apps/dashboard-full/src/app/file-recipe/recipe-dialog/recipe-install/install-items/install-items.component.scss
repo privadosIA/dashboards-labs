@@ -51,6 +51,34 @@
   color: var(--lab-accent);
 }
 
+// One line: what the parent says at the start, what is already here and the disk at the end. What does not fit is cut and told whole by its tooltip.
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--lab-space-1) var(--lab-space-4);
+  min-inline-size: 0;
+
+  .present,
+  .disk {
+    flex: 0 1 auto;
+    align-items: center;
+    min-inline-size: 0;
+    max-inline-size: 22rem;
+  }
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.summary__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .present,
 .disk,
 .verdict,

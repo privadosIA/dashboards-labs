@@ -9,6 +9,6 @@ import { DATASET_IMPORT_OPTIONS, DATASET_PORT, type DatasetImportOptions } from 
 export function provideDatasetImport(options: DatasetImportOptions): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: DATASET_IMPORT_OPTIONS, useValue: options },
-    { provide: DATASET_PORT, useFactory: () => (options.memory ? new InMemoryDataset() : new ServerDataset(inject(ApiClient))) },
+    { provide: DATASET_PORT, useFactory: () => (options.memory ? new InMemoryDataset() : new ServerDataset(inject(ApiClient), options.client)) },
   ]);
 }

@@ -1,0 +1,22 @@
+@use '../../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.shot {
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lab-space-2);
+  }
+
+  &__lines {
+    margin: 0;
+    padding-inline-start: var(--lab-space-4);
+  }
+}

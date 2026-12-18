@@ -61,6 +61,7 @@
         }
       </mat-form-field>
       <div class="step-actions">
+        <button mat-stroked-button type="button" class="cancel" [labWindowClose]="undefined" i18n="@@confirm.cancel">Cancel</button>
         <button mat-flat-button [disabled]="!fileContent() || busy()" (click)="runPreview()">
           <ng-container i18n="@@import.toReport">Generate report</ng-container>
         </button>
@@ -100,10 +101,19 @@
             </li>
           }
         </ul>
+        @if (p.warnings?.length) {
+          <h3 i18n="@@import.warningsTitle">What the server also says</h3>
+          <ul class="warnings" data-testid="import-warnings">
+            @for (line of p.warnings; track $index) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+        }
         <h3 i18n="@@import.yamlTitle">Resulting scenes.yaml</h3>
         <pre class="yaml mo-data">{{ p.yaml }}</pre>
         <div class="step-actions">
-          <button mat-button matStepperPrevious i18n="@@import.back">Back</button>
+          <button mat-stroked-button type="button" class="cancel" [labWindowClose]="undefined" i18n="@@confirm.cancel">Cancel</button>
+          <button mat-stroked-button type="button" matStepperPrevious i18n="@@import.back">Back</button>
           <button mat-flat-button (click)="toConfirm()" i18n="@@import.toConfirm">
             Continue to confirmation
           </button>
@@ -118,14 +128,12 @@
         The project “{{ projectId.value }}” will be created with the scenes.yaml from the report. Nothing has been created yet.
       </p>
       <div class="step-actions">
-        <button mat-button matStepperPrevious i18n="@@import.back">Back</button>
+        <button mat-stroked-button type="button" class="cancel" [labWindowClose]="undefined" i18n="@@confirm.cancel">Cancel</button>
+        <button mat-stroked-button type="button" matStepperPrevious i18n="@@import.back">Back</button>
         <button mat-flat-button [disabled]="busy()" (click)="confirm()">
           <ng-container i18n="@@import.confirmAction">Create imported project</ng-container>
         </button>
       </div>
     </mat-step>
   </mat-stepper>
-</div>
-<div class="lab-window-actions">
-  <button mat-button [labWindowClose]="undefined" i18n="@@confirm.cancel">Cancel</button>
 </div>

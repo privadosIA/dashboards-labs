@@ -87,3 +87,21 @@ describe('the 3D routes', () => {
     }
   });
 });
+
+describe('the route of the story', () => {
+  const route = routes.find((r) => r.path === 'story')!;
+
+  it('opens lazily the pages of the story under /story, behind the guard of the simple version', () => {
+    expect(route.loadChildren).toBeDefined();
+    expect(route.canActivate).toBeDefined();
+  });
+
+  it('is not an area of the simple version: its addresses lead to Create', () => {
+    for (const url of ['/story/cuento', '/story/cuento?x=1']) expect(allowedInSimple(url), url).toBe(false);
+  });
+
+  it('is mounted by the library with the base it was given, a page for each project', async () => {
+    const children = (await (route.loadChildren as () => Promise<Routes>)()) as Routes;
+    expect(children[0].children?.map((r) => r.path)).toEqual([':project']);
+  });
+});

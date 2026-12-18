@@ -1,0 +1,35 @@
+<section class="story-step ss-stack" data-testid="story-step">
+  <p class="ss-note">{{ t.story.intro }}</p>
+
+  <div class="ss-card ss-stack">
+    <dynamic-form [schema]="schema" [(model)]="model" [showDefaultActions]="false" />
+    <lab-writer-pick [options]="store.writerCatalog()" [(value)]="writer" [enabled]="store.canWrite()" />
+
+    <div appAutoAnimate class="ss-stack">
+      @if (hasTreatment()) {
+        <p class="ss-note" data-testid="story-has-treatment">{{ t.story.hasTreatment }}</p>
+      }
+      @if (problem() === 'text') {
+        <p class="ss-note" data-testid="story-needs-text">{{ t.story.needsText }}</p>
+      } @else if (problem() === 'seconds') {
+        <p class="ss-note" data-testid="story-needs-seconds">{{ t.story.needsSeconds }}</p>
+      }
+    </div>
+
+    <div class="ss-row">
+      <button
+        type="button"
+        class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        data-testid="story-give"
+        [disabled]="!canGive()"
+        (click)="give()"
+      >
+        {{ writing() ? t.story.writing : hasTreatment() ? t.story.giveAgain : t.story.give }}
+      </button>
+    </div>
+  </div>
+
+  @if (store.failure(); as f) {
+    <lab-failure-card [failure]="f" (dismiss)="store.clearFailure()" />
+  }
+</section>

@@ -106,6 +106,7 @@ describe('PackageImportComponent', () => {
     await Promise.resolve();
     const req = http.expectOne((r) => r.url.startsWith('/api/import/package/confirm') && r.method === 'POST');
     expect(req.request.url).toContain('id=Chicas-Patines');
+    expect(req.request.url).toContain('client=dashboard-full');
     req.flush({ id: 'Chicas-Patines', ready: false, install: null, unknown: null });
     await p;
     expect(close).toHaveBeenCalledWith({ id: 'Chicas-Patines', mode: 'video' });

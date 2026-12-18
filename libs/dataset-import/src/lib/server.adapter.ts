@@ -15,7 +15,11 @@ const words = (value: unknown): string => (typeof value === 'string' ? value : v
 
 /** The two calls the dataset import makes to the server (`POST /api/import/preview` and `/api/import/confirm`). The dataset is never parsed here. */
 export class ServerDataset implements DatasetPort {
-  constructor(private readonly api: DatasetApi) {}
+  /** `client`: the dashboard that imports, written by the server as the `client:` of the new project (left out when there is none). */
+  constructor(
+    private readonly api: DatasetApi,
+    private readonly client?: string,
+  ) {}
 
   preview(content: string, mode: DatasetMode, options: DatasetOptions = {}): Observable<DatasetPreview> {
     return this.api.post('/api/import/preview', { body: { content, ...(mode === 'video' ? {} : { mode }), ...(options.outputMode === 'images' ? { output_mode: 'images' as const } : {}), ...wireDescriptions(options) } }).pipe(
@@ -36,7 +40,7 @@ export class ServerDataset implements DatasetPort {
   }
 
   confirm(id: string, yaml: string, options: DatasetOptions = {}): Observable<string> {
-    return this.api.post('/api/import/confirm', { body: { id, yaml, ...(options.outputMode === 'images' ? { output_mode: 'images' as const } : {}), ...wireDescriptions(options) } }).pipe(
+    return this.api.post('/api/import/confirm', { body: { id, yaml, ...(this.client ? { client: this.client } : {}), ...(options.outputMode === 'images' ? { output_mode: 'images' as const } : {}), ...wireDescriptions(options) } }).pipe(
       map((answer) => String((answer as Record<string, unknown>)['id'] ?? id)),
       catchError((e) => throwError(() => this.failure(e))),
     );

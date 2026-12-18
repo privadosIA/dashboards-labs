@@ -1,0 +1,10 @@
+<div class="ss-card ss-stack failure" role="alert" data-testid="story-failure">
+  <p>{{ t.failed }}</p>
+  <p class="failure__words" data-testid="story-failure-words">{{ failure().message }}</p>
+  @if (failure().kind === 'unavailable') {
+    <p class="ss-note" data-testid="story-failure-unavailable">{{ t.unavailable }}</p>
+  }
+  <div class="ss-row">
+    <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="story-dismiss" (click)="dismiss.emit()">{{ t.dismiss }}</button>
+  </div>
+</div>

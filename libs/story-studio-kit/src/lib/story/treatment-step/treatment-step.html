@@ -1,0 +1,111 @@
+<section class="treatment ss-stack" data-testid="treatment-step">
+  <p class="ss-note">{{ t.treatment.intro }}</p>
+
+  @if (treatment(); as tr) {
+    <div class="ss-card ss-stack" data-testid="treatment-edit">
+      <div class="ss-row">
+        <h3 class="ss-title">{{ t.treatment.editTitle }}</h3>
+        <span class="ss-badge" data-testid="treatment-by" [attr.data-by]="tr.by">{{ t.treatment.by(tr.by) }}</span>
+      </div>
+      @if (tr.by === 'fallback') {
+        <p class="ss-note" role="status" data-testid="treatment-fallback">{{ t.treatment.fallback }}</p>
+      }
+      <dynamic-form [schema]="editSchema" [(model)]="edit" [showDefaultActions]="false" />
+
+      <h4 class="ss-title">{{ t.treatment.cast }}</h4>
+      @if (members().length === 0) {
+        <p class="ss-note" data-testid="cast-empty">{{ t.treatment.castEmpty }}</p>
+      }
+      <div class="rows ss-stack" appAutoAnimate>
+        @for (r of members(); track r.key) {
+          <div class="row ss-card" data-testid="cast-row">
+            <dynamic-form [schema]="memberSchema" [model]="r.model" (modelChange)="changeMember(r.key, $event)" [showDefaultActions]="false" />
+            <div class="ss-row">
+              <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-remove" [labConfirmDelete]="memberRequest(r)" (confirmed)="removeMember(r.key)">{{ t.treatment.remove }}</button>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="ss-row">
+        <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-add" (click)="addMember()">{{ t.treatment.addMember }}</button>
+      </div>
+
+      <h4 class="ss-title">{{ t.treatment.places }}</h4>
+      @if (places().length === 0) {
+        <p class="ss-note" data-testid="places-empty">{{ t.treatment.placesEmpty }}</p>
+      }
+      <div class="rows ss-stack" appAutoAnimate>
+        @for (r of places(); track r.key) {
+          <div class="row ss-card" data-testid="place-row">
+            <dynamic-form [schema]="placeSchema" [model]="r.model" (modelChange)="changePlace(r.key, $event)" [showDefaultActions]="false" />
+            <div class="ss-row">
+              <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="place-remove" [labConfirmDelete]="placeRequest(r)" (confirmed)="removePlace(r.key)">{{ t.treatment.remove }}</button>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="ss-row">
+        <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="place-add" (click)="addPlace()">{{ t.treatment.addPlace }}</button>
+      </div>
+
+      <h4 class="ss-title">{{ t.treatment.costumes }}</h4>
+      @if (costumes().length === 0) {
+        <p class="ss-note" data-testid="costumes-empty">{{ t.treatment.costumesEmpty }}</p>
+      }
+      <div class="rows ss-stack" appAutoAnimate>
+        @for (r of costumes(); track r.key) {
+          <div class="row ss-card" data-testid="costume-row">
+            <dynamic-form [schema]="costumeSchema()" [model]="r.model" (modelChange)="changeCostume(r.key, $event)" [showDefaultActions]="false" />
+            @if (beatsOf(r); as beats) {
+              <p class="ss-note" data-testid="costume-beats">{{ beats }}</p>
+            }
+            <div class="ss-row">
+              <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="costume-remove" [labConfirmDelete]="costumeRequest(r)" (confirmed)="removeCostume(r.key)">{{ t.treatment.remove }}</button>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="ss-row">
+        <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="costume-add" [disabled]="members().length === 0" (click)="addCostume()">{{ t.treatment.addCostume }}</button>
+        @if (members().length === 0) {
+          <span class="ss-note" data-testid="costume-needs-member">{{ t.treatment.needMemberFirst }}</span>
+        }
+      </div>
+
+      <div appAutoAnimate class="ss-stack">
+        @if (takesPicturesBack()) {
+          <p class="ss-note" role="status" data-testid="treatment-pictures-note">{{ t.treatment.picturesNote }}</p>
+        }
+        @if (missing().length) {
+          <div class="ss-note" data-testid="treatment-missing">
+            <p>{{ t.treatment.missingTitle }}</p>
+            <ul>
+              @for (m of missing(); track m) {
+                <li>{{ t.treatment.missing[m] }}</li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+
+      <div class="ss-row">
+        <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="treatment-save" [disabled]="!canSave()" (click)="save()">{{ t.treatment.save }}</button>
+        <button type="button" class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="treatment-approve" [disabled]="!canApprove()" (click)="approve()">{{ t.treatment.approve }}</button>
+        <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="treatment-write-again" [disabled]="!canWriteAgain()" (click)="writeAgain()">{{ t.treatment.writeAgain }}</button>
+      </div>
+    </div>
+  }
+
+  @if (!treatment()) {
+    <div class="ss-card ss-stack" data-testid="treatment-none">
+      <p class="ss-note">{{ t.treatment.none }}</p>
+      <div class="ss-row">
+        <button type="button" class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="treatment-write" [disabled]="!canWriteAgain()" (click)="writeAgain()">{{ t.story.give }}</button>
+      </div>
+    </div>
+  }
+
+  @if (store.failure(); as f) {
+    <lab-failure-card [failure]="f" (dismiss)="store.clearFailure()" />
+  }
+</section>

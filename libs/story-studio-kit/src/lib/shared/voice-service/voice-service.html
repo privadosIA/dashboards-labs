@@ -1,0 +1,34 @@
+@if (line(); as l) {
+  <div class="ss-card ss-stack" [attr.data-testid]="prefix() + '-service'">
+    <p class="ss-note" role="status" [attr.data-testid]="prefix() + '-service-text'">{{ l.text }}</p>
+    @if (l.slow) {
+      <p class="ss-note" [attr.data-testid]="prefix() + '-service-slow'">{{ t.voices.cloned.onProcessor }}</p>
+    }
+    @if (l.stop) {
+      <div class="ss-row">
+        <button
+          type="button"
+          class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+          [attr.data-testid]="prefix() + '-service-stop'"
+          (click)="stop()"
+        >
+          <mat-icon aria-hidden="true">stop_circle</mat-icon>
+          {{ t.voices.cloned.stop }}
+        </button>
+      </div>
+    }
+    @if (l.start) {
+      <div class="ss-row">
+        <button
+          type="button"
+          class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+          [attr.data-testid]="prefix() + '-service-start'"
+          (click)="start()"
+        >
+          <mat-icon aria-hidden="true">play_circle</mat-icon>
+          {{ t.voices.cloned.start }}
+        </button>
+      </div>
+    }
+  </div>
+}

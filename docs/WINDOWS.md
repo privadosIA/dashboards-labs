@@ -38,6 +38,7 @@ ref.afterClosed().subscribe((result) => …);
 | 2 | the Material dialogs of `dashboard-full`: metadata, licence, extract, own song, own video, videoclip, repaint, separate, import wizard, package import, project details, project history, storage, install (music backend), gallery lightbox, mixer, motion timeline | done (the old `FloatingWindow` and its styles are gone) |
 | 3 | the native dialogs of `motion-edit-kit` (help, new part, preview, scene, panel modal), `vector-editor` (describe, send) and `vector-studio-kit` (help) | done; left out: `hear-dialog` (a question with a choice: attention) and the parameter form of `properties` (fits) |
 | 4 | `model-library-kit` (generate model, install plan, import pack, picker, viewer), `music-motion` (preview), `music-studio-kit` (AI, style tags, engines), `video-studio-kit` (retouch, video tool, motion library, viewers), `dataset-import`, `server-connection` (connection) | done |
+| 5 | the two summaries added after the waves: the film of the story (`story-studio-kit` `film-summary`) and what a run will do (`videoclip-kit` `launch-summary`); `window:check` found them | done (2026-12-18) |
 
 ## Left out
 

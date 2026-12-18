@@ -7,10 +7,16 @@
   gap: var(--lab-space-3);
 }
 
+// At the start of the line of what is already here and the disk; cut when it does not fit, told whole by its tooltip.
 .install__lead {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
   margin: 0;
+  overflow: hidden;
   color: var(--lab-ink-dim);
   font-size: var(--lab-fs-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .decide {
@@ -76,10 +82,34 @@
   gap: var(--lab-space-1);
 }
 
-.install__go {
+// The card of a file that has its address: the file and what it is, with Back at the end of its line.
+.card__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--lab-space-2);
+}
+
+.card__id {
+  display: grid;
+  gap: var(--lab-space-1);
+  min-inline-size: 0;
+}
+
+.card__file {
+  overflow-wrap: anywhere;
+}
+
+.card__tags,
+.card__licence {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--lab-space-2);
+}
+
+// In the card, Download and its progress take the last line, across the card.
+.card__download {
+  flex: none;
+  inline-size: 100%;
 }

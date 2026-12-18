@@ -30,6 +30,18 @@
     </mat-form-field>
     <button mat-flat-button type="submit" [disabled]="!canAdd()" data-testid="import-hosts-add" i18n="@@importHosts.add">Add</button>
   </form>
+  <mat-slide-toggle class="search" data-testid="import-search" [checked]="searchOn()" [disabled]="searchSaving()" (change)="setSearch($event.checked)" i18n="@@importSearch.label">
+    Look for a missing file on Hugging Face
+  </mat-slide-toggle>
+  <p class="note" data-testid="import-search-note" i18n="@@importSearch.note">
+    Only when you press Search on a file the plan cannot find, and only the name of that file leaves this machine. Nothing is downloaded: you choose an address, read the licence and confirm it.
+  </p>
+  @if (searchError(); as e) {
+    <p class="error" role="alert" data-testid="import-search-error">
+      <mat-icon inline>error</mat-icon>
+      <span class="mo-data">{{ e }}</span>
+    </p>
+  }
   @if (error(); as e) {
     <p class="error" role="alert" data-testid="import-hosts-error">
       <mat-icon inline>error</mat-icon>

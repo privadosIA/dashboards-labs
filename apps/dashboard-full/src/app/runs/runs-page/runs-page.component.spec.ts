@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 
 import { CacheReport, EnvironmentReport, Run } from '../../core/api.models';
 import { EnvironmentStore } from '../../core/environment.store';
+import { KindFilterStore } from '../../core/kind-filter.store';
 import { ModeFilterStore } from '../../core/mode-filter.store';
 import { ProjectsStore } from '../../core/projects.store';
 import { provideAppDynamicForms } from '../../shared/dynamic/dynamic-forms.providers';
@@ -150,6 +151,35 @@ describe('RunsPageComponent', () => {
       expect(ids()).toEqual(['demo', 'roto']);
       TestBed.inject(ModeFilterStore).set(['music', 'images']);
       expect(ids()).toEqual(['fotos', 'cancion', 'roto']);
+    });
+
+    it('lists only the projects of the chosen kinds in the launch form, and follows the choice', () => {
+      TestBed.inject(ProjectsStore).projects.set([
+        { id: 'demo', name: 'demo', mode: 'video', scene_count: 1 },
+        { id: 'film', name: 'film', mode: 'video', scene_count: 1, kind: 'story' },
+        { id: 'fotos', name: 'fotos', mode: 'images', scene_count: 1 },
+      ]);
+      TestBed.inject(ModeFilterStore).set(['video', 'images']);
+      expect(ids()).toEqual(['demo', 'film', 'fotos']);
+      TestBed.inject(KindFilterStore).set(['story']);
+      expect(ids()).toEqual(['film']);
+      TestBed.inject(KindFilterStore).set(['ordinary']);
+      expect(ids()).toEqual(['demo', 'fotos']);
+    });
+
+    it('gives a run in the history the kind of its project, and says how many the kinds hide', () => {
+      TestBed.inject(ProjectsStore).projects.set([
+        { id: 'demo', name: 'demo', mode: 'video', scene_count: 1 },
+        { id: 'film', name: 'film', mode: 'video', scene_count: 1, kind: 'story' },
+      ]);
+      TestBed.inject(ModeFilterStore).set(['video']);
+      const runs = [{ id: 'r1', project: 'demo' }, { id: 'r2', project: 'film' }, { id: 'r3', project: 'film' }];
+      (cmp as unknown as { history: { set(v: unknown): void } }).history.set(runs);
+      const read = () => cmp as unknown as { visibleHistory(): { id: string }[]; hiddenKinds(): number };
+      expect(read().visibleHistory().map((r) => r.id)).toEqual(['r1', 'r2', 'r3']);
+      TestBed.inject(KindFilterStore).set(['story']);
+      expect(read().visibleHistory().map((r) => r.id)).toEqual(['r2', 'r3']);
+      expect(read().hiddenKinds()).toBe(1);
     });
 
     it('writes low-memory in the options of a run that used the low memory mode, and nothing for the others', () => {

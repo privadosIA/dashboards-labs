@@ -73,3 +73,23 @@ test('a Blender line stays text in a songs dataset', () => {
   assert.equal(r.imported, 1);
   assert.deepEqual(r.warnings, []);
 });
+
+test('the preview of a video dataset with Motion: writes defaults.animate with the installed engine and lists every field it wrote; the draft then confirms', () => {
+  const r = readDataset(JSON.stringify([row('1', 'A kite\nMotion: the camera follows it'), row('2', 'A sea\nMotion: waves')]), 'video');
+  assert.match(r.yaml, /defaults:\n {2}animate:\n {4}model: \/mock\/models\/video\/ltx-2\.3-22b-distilled-Q4_K_M\.gguf\n {4}text_encoder: /);
+  assert.deepEqual(r.warnings.map((w) => w.replace(/: .*/, '')), ['defaults.animate.model was not set', 'defaults.animate.text_encoder was not set']);
+  assert.match(r.warnings[0], /was not set: \/mock\/models\/video\//);
+});
+
+test('without Motion: the preview writes no defaults and warns of nothing; without an engine installed the draft is left for the person', () => {
+  assert.doesNotMatch(readDataset(JSON.stringify([row('1', 'A kite')]), 'video').yaml, /defaults:/);
+  assert.deepEqual(readDataset(JSON.stringify([row('1', 'A kite')]), 'video').warnings, []);
+  process.env.MOCK_ANIMATION_ENGINE = 'none';
+  try {
+    const r = readDataset(JSON.stringify([row('1', 'A kite\nMotion: pan')]), 'video');
+    assert.doesNotMatch(r.yaml, /defaults:/);
+    assert.deepEqual(r.warnings, []);
+  } finally {
+    delete process.env.MOCK_ANIMATION_ENGINE;
+  }
+});

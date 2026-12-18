@@ -78,5 +78,10 @@
     "file": "libs/video-studio-kit/src/lib/create-panel/start-image/start-image.html",
     "id": "remove",
     "reason": "Takes a picture off the form of a generation that has not been sent: nothing is stored on the server, the file stays where it was and the person can choose it again."
+  },
+  {
+    "file": "apps/dashboard-full/src/app/file-recipe/recipe-dialog/recipe-inputs/recipe-inputs.component.html",
+    "id": "recipe-input-remove",
+    "reason": "Takes away a picture the person chose in the dialog and that was not uploaded yet: nothing stored is deleted and it can be chosen again."
   }
 ]

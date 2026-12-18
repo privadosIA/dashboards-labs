@@ -78,6 +78,24 @@ describe('ImportWizardComponent', () => {
     http.expectNone({ method: 'POST', url: '/api/import/confirm' });
   });
 
+  it('lists the warnings of the preview as the server wrote them, between the report and the yaml, and none when it sent none', async () => {
+    const lines = ['defaults.animate.model was not set: /models/video/ltx.gguf', 'defaults.animate.text_encoder was not set: /models/te/gemma.gguf'];
+    const file = new File(['[["a","t","","p\\nMotion: pan"]]'], 'dataset.json', { type: 'application/json' });
+    await cmp.onFile({ files: [file] });
+    const done = cmp.runPreview();
+    await Promise.resolve();
+    http.expectOne({ method: 'POST', url: '/api/import/preview' }).flush({ ...PREVIEW, warnings: lines });
+    await done;
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(Array.from(el.querySelectorAll('[data-testid="import-warnings"] li')).map((li) => li.textContent)).toEqual(lines);
+  });
+
+  it('draws no warnings when the preview has none', async () => {
+    await uploadAndPreview();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="import-warnings"]')).toBeNull();
+  });
+
   it('surfaces the server import error and creates nothing', async () => {
     const file = new File(['<html>no data</html>'], 'bad.html');
     await cmp.onFile({ files: [file] });
@@ -99,7 +117,7 @@ describe('ImportWizardComponent', () => {
     const done = cmp.confirm();
     await Promise.resolve();
     const req = http.expectOne({ method: 'POST', url: '/api/import/confirm' });
-    expect(req.request.body).toEqual({ id: 'dataset', yaml: PREVIEW.yaml });
+    expect(req.request.body).toEqual({ id: 'dataset', yaml: PREVIEW.yaml, client: 'dashboard-full' });
     req.flush({ id: 'dataset' }, { status: 201, statusText: 'Created' });
     await done;
     expect(close).toHaveBeenCalledWith({ id: 'dataset', mode: 'video' });
@@ -202,10 +220,21 @@ describe('ImportWizardComponent opened on a report that was already made', () =>
     const done = (fixture.componentInstance as unknown as { confirm(): Promise<void> }).confirm();
     await Promise.resolve();
     const req = http.expectOne('/api/import/confirm');
-    expect(req.request.body).toEqual({ id: 'gato', yaml: PREVIEW.yaml });
+    expect(req.request.body).toEqual({ id: 'gato', yaml: PREVIEW.yaml, client: 'dashboard-full' });
     req.flush({ id: 'gato' });
     await done;
     expect(close).toHaveBeenCalledWith({ id: 'gato', mode: 'video' });
+  });
+
+  it('keeps the dialog open and creates nothing when the server refuses the client name (422), and is free to try again', async () => {
+    const { http, fixture } = await mount();
+    const cmp = fixture.componentInstance as unknown as { confirm(): Promise<void>; busy(): boolean };
+    const done = cmp.confirm().catch((e: unknown) => e);
+    await Promise.resolve();
+    http.expectOne('/api/import/confirm').flush({ error: { message: 'client: not a client name' } }, { status: 422, statusText: 'Unprocessable Entity' });
+    expect(await done).toBeTruthy();
+    expect(close).not.toHaveBeenCalled();
+    expect(cmp.busy()).toBe(false);
   });
 
   it('asks the preview for the same output mode when the report is made again', async () => {

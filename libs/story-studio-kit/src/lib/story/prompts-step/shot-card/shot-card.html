@@ -1,0 +1,71 @@
+<article class="shot ss-card ss-stack" data-testid="shot-card" [attr.data-scene]="shot().scene">
+  <header class="shot__head">
+    <h3 class="ss-title" data-testid="shot-scene">{{ t.prompts.shot(shot().scene) }}</h3>
+    @if (by(); as who) {
+      <span class="ss-badge" data-testid="shot-by" [attr.data-by]="prompt()?.by">{{ who }}</span>
+    }
+  </header>
+
+  <p class="ss-note" data-testid="shot-facts">
+    {{ t.prompts.where(shot().placeName) }} · {{ shot().who.length ? t.prompts.who(shot().who.join(', ')) : t.prompts.nobody }} · {{ t.prompts.seconds(shot().seconds) }}
+  </p>
+  <p class="ss-note" data-testid="shot-action">{{ shot().action }}</p>
+  @if (shot().lines.length) {
+    <ul class="shot__lines" data-testid="shot-lines">
+      @for (l of shot().lines; track $index) {
+        <li>{{ says(l.who, l.text) }}</li>
+      }
+    </ul>
+  } @else {
+    <p class="ss-note">{{ t.prompts.silent }}</p>
+  }
+
+  @if (!prompt()) {
+    <p class="ss-note" role="status" data-testid="shot-no-prompts">{{ t.prompts.noPrompts }}</p>
+  }
+  @if (note()) {
+    <p class="ss-note" data-testid="shot-note">{{ note() }}</p>
+  }
+  @if (review().length) {
+    <div class="ss-note" role="status" data-testid="shot-review">
+      <p>{{ t.prompts.reviewTitle }}</p>
+      <ul>
+        @for (r of review(); track $index) {
+          <li>{{ r }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  <dynamic-form [schema]="schema()" [(model)]="model" [showDefaultActions]="false" />
+  @if (problem() === 'noImage') {
+    <p class="ss-note" role="alert" data-testid="shot-problem">{{ t.prompts.needsImage }}</p>
+  }
+  <div class="ss-row">
+    <button
+      type="button"
+      class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+      data-testid="shot-save"
+      [disabled]="!canAct() || !dirty()"
+      (click)="onSave()"
+    >
+      {{ t.prompts.save }}
+    </button>
+  </div>
+
+  <details class="ss-acc" data-testid="shot-rewrite">
+    <summary>{{ t.prompts.rewriteTitle }}</summary>
+    <dynamic-form [schema]="rewriteSchema" [(model)]="instruction" [showDefaultActions]="false" />
+    @if (rewriteProblem(); as p) {
+      <p class="ss-note" role="alert" data-testid="shot-rewrite-problem">{{ p === 'empty' ? t.prompts.rewriteEmpty : t.prompts.rewriteLong }}</p>
+    }
+    @if (!prompt()) {
+      <p class="ss-note">{{ t.prompts.rewriteNeedsPrompts }}</p>
+    }
+    <div class="ss-row">
+      <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="shot-rewrite-button" [disabled]="!canAct() || !prompt()" (click)="onRewrite()">
+        {{ t.prompts.rewrite }}
+      </button>
+    </div>
+  </details>
+</article>

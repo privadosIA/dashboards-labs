@@ -32,3 +32,21 @@
     <mat-hint data-testid="origins-none" i18n="@@origins.none">None: nothing is shown</mat-hint>
   }
 </mat-form-field>
+@if (kinds()) {
+<mat-form-field class="kinds" subscriptSizing="dynamic">
+  <mat-label i18n="@@kinds.label">Kind</mat-label>
+  <mat-select multiple [value]="chosenKinds()" (selectionChange)="changeKinds($event.value)" data-testid="kind-select">
+    <mat-select-trigger>
+      @for (k of chosenKinds(); track k; let last = $last) {
+        <span>{{ kindLabel(k) }}</span>@if (!last) {<span>, </span>}
+      }
+    </mat-select-trigger>
+    @for (k of kindOptions; track k) {
+      <mat-option [value]="k" [attr.data-testid]="'kind-option-' + k">{{ kindLabel(k) }}</mat-option>
+    }
+  </mat-select>
+  @if (chosenKinds().length === 0) {
+    <mat-hint data-testid="kinds-all" i18n="@@kinds.all">All kinds</mat-hint>
+  }
+</mat-form-field>
+}

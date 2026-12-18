@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 
 import { ProjectSummary } from './api.models';
 import { EnvironmentStore } from './environment.store';
+import { KindSet, NO_KINDS, inKinds } from './kind-filter.store';
 
 /** The output modes a project can have, in the order the selector lists them. */
 export const PROJECT_MODES = ['video', 'images', 'music', 'models3d'] as const;
@@ -30,21 +31,35 @@ const ALL_ORIGINS: ReadonlySet<ProjectOrigin> = new Set(PROJECT_ORIGINS);
 
 /**
  * The projects of the chosen modes (and origins), plus those with no mode (an invalid YAML, say): they must stay reachable. An animation of the music mode has no
- * project mode (the server says `video` for it, but it is not a video project): it is listed when the Animation option is on, whatever the project modes chosen.
+ * project mode (the server says `video` for it, but it is not a video project): it is listed when the Animation option is on, whatever the project modes chosen. The
+ * chosen `kinds` narrow all of that further (none chosen narrows nothing); an animation is not one of the kinds, so it is listed only when none is chosen.
  */
-export function visibleProjects(projects: readonly ProjectSummary[], chosen: ReadonlySet<ProjectMode>, origins: ReadonlySet<ProjectOrigin> = ALL_ORIGINS, animations = false): ProjectSummary[] {
-  return projects.filter((p) => origins.has(originOf(p.id)) && (p.kind === 'music_motion' ? animations : p.mode === '' || chosen.has(p.mode)));
+export function visibleProjects(projects: readonly ProjectSummary[], chosen: ReadonlySet<ProjectMode>, origins: ReadonlySet<ProjectOrigin> = ALL_ORIGINS, animations = false, kinds: KindSet = NO_KINDS): ProjectSummary[] {
+  return projects.filter((p) => origins.has(originOf(p.id)) && (p.kind === 'music_motion' ? animations && kinds.size === 0 : (p.mode === '' || chosen.has(p.mode)) && inKinds(p.kind, kinds)));
 }
 
-/** The runs of the chosen modes and origins: a run takes the mode of its project; one whose project is gone (no mode) always stays by mode. */
-export function visibleRuns<R extends { project: string; mode?: string }>(runs: readonly R[], projects: readonly ProjectSummary[], chosen: ReadonlySet<ProjectMode>, origins: ReadonlySet<ProjectOrigin> = ALL_ORIGINS, animations = false): R[] {
-  const modeOf = new Map(projects.map((p) => [p.id, p.mode]));
+/**
+ * The runs of the chosen modes, origins and kinds: a run takes the mode and the kind of its project; one whose project is gone (no mode, no kind) always stays by mode and by kind.
+ */
+export function visibleRuns<R extends { project: string; mode?: string }>(runs: readonly R[], projects: readonly ProjectSummary[], chosen: ReadonlySet<ProjectMode>, origins: ReadonlySet<ProjectOrigin> = ALL_ORIGINS, animations = false, kinds: KindSet = NO_KINDS): R[] {
+  const byId = new Map(projects.map((p) => [p.id, p]));
   return runs.filter((r) => {
-    if (r.mode === ANIMATION_MODE) return animations;
+    if (r.mode === ANIMATION_MODE) return animations && kinds.size === 0;
     if (!origins.has(originOf(r.project))) return false;
-    const m = modeOf.get(r.project);
-    return !m || chosen.has(m);
+    const project = byId.get(r.project);
+    if (!project) return true;
+    return (!project.mode || chosen.has(project.mode)) && inKinds(project.kind, kinds);
   });
+}
+
+/** How many projects the chosen kinds leave out, among those the modes and origins already show. */
+export function hiddenByKinds(projects: readonly ProjectSummary[], chosen: ReadonlySet<ProjectMode>, origins: ReadonlySet<ProjectOrigin>, animations: boolean, kinds: KindSet): number {
+  return kinds.size === 0 ? 0 : visibleProjects(projects, chosen, origins, animations).length - visibleProjects(projects, chosen, origins, animations, kinds).length;
+}
+
+/** How many runs the chosen kinds leave out, among those the modes and origins already show. */
+export function hiddenRunsByKinds<R extends { project: string; mode?: string }>(runs: readonly R[], projects: readonly ProjectSummary[], chosen: ReadonlySet<ProjectMode>, origins: ReadonlySet<ProjectOrigin>, animations: boolean, kinds: KindSet): number {
+  return kinds.size === 0 ? 0 : visibleRuns(runs, projects, chosen, origins, animations).length - visibleRuns(runs, projects, chosen, origins, animations, kinds).length;
 }
 
 /** The modes that have runs and are not chosen, with how many each has (among the origins chosen). */

@@ -90,6 +90,22 @@ describe('MusicContainersComponent', () => {
     http.expectOne('/api/music/engines?stats=1').flush({ engines: { videovision: { ...stopped, container: { state: 'starting' } } } });
   });
 
+  it('does not list the voice service with the video tools', async () => {
+    await open({ chatbox: stopped, videovision: stopped }, 'video');
+    expect(el().querySelector('[data-testid=container-chatbox]')).toBeNull();
+    expect(el().querySelector('[data-testid=container-videovision]')).not.toBeNull();
+  });
+
+  it('lists the voice service of the reference voices with the music generators, with the same start button', async () => {
+    await open({ chatbox: stopped, heartmula: stopped });
+    const row = el().querySelector('[data-testid=container-chatbox]')!;
+    expect(row.textContent).toContain('Reference voices (Chatbox)');
+    row.querySelector<HTMLButtonElement>('[data-testid=container-start]')!.click();
+    http.expectOne('/api/music/engines/chatbox/start').flush({ container: { state: 'starting' } });
+    await fixture.whenStable();
+    http.expectOne('/api/music/engines?stats=1').flush({ engines: { chatbox: { ...stopped, container: { state: 'starting' } } } });
+  });
+
   it('stops a running one', async () => {
     await open({ heartmula: running });
     el().querySelector<HTMLButtonElement>('[data-testid=container-stop]')!.click();

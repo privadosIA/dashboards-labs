@@ -103,4 +103,38 @@ describe('ImportHostsCardComponent', () => {
     expect(q('import-hosts-error')?.textContent).toContain('import_hosts: "x" is not a host name');
     expect((q('import-hosts-input') as HTMLInputElement).value).toBe('models.example.org');
   });
+
+  it('has the search switch on when the server sends nothing, and off when it says so', () => {
+    const on = mount([]);
+    expect(on.q('import-search')?.classList.contains('mat-mdc-slide-toggle-checked')).toBe(true);
+    TestBed.resetTestingModule();
+    const m = mount([]);
+    m.fixture.componentRef.setInput('search', false);
+    m.fixture.detectChanges();
+    expect(m.q('import-search')?.classList.contains('mat-mdc-slide-toggle-checked')).toBe(false);
+  });
+
+  it('turns the search off sending only import_search, and shows what the server kept', async () => {
+    const { q, http, fixture, settle } = mount([]);
+    const searchChanged = vi.fn();
+    fixture.componentInstance.searchChanged.subscribe(searchChanged);
+    (q('import-search')?.querySelector('button') as HTMLButtonElement).click();
+    await Promise.resolve();
+    const req = http.expectOne('/api/settings');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ import_search: false });
+    req.flush({ ollama: {}, import_search: false });
+    await settle();
+    expect(searchChanged).toHaveBeenCalledWith(false);
+  });
+
+  it('says why when the setting could not be saved', async () => {
+    const { q, http, settle } = mount([]);
+    (q('import-search')?.querySelector('button') as HTMLButtonElement).click();
+    await Promise.resolve();
+    http.expectOne('/api/settings').flush({ error: { code: 'invalid_request', message: 'import_search: true or false' } }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(q('import-search-error')?.textContent).toContain('true or false');
+  });
 });
+

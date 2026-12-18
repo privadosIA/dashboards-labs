@@ -56,12 +56,24 @@ describe('RecipeActionsComponent', () => {
     expect((q('recipe-name-input') as HTMLInputElement).value).toBe('gato');
     q('recipe-create')!.click();
     const req = http.expectOne('/api/import/confirm');
-    expect(req.request.body).toEqual({ id: 'gato', yaml: made.again });
+    expect(req.request.body).toEqual({ id: 'gato', yaml: made.again, client: 'dashboard-full' });
     req.flush({ id: 'gato' });
     await settle();
     expect(load).toHaveBeenCalled();
     expect(left).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith(['/projects', 'gato', 'editor']);
+  });
+
+  it('sends the scenes.yaml as it came, byte for byte: nothing is added to the paths of the models it names', async () => {
+    const again = 'scenes:\n  - id: "a"\n    prompt: x\n# ltx.safetensors: /srv/veritmo/models/checkpoints/ltx.safetensors\n# ñ: /models/loras/ä.safetensors\n';
+    const { fixture, http, q } = mount({ ...made, again });
+    q('recipe-again')!.click();
+    fixture.detectChanges();
+    q('recipe-create')!.click();
+    const req = http.expectOne('/api/import/confirm');
+    expect(req.request.body.yaml).toBe(again);
+    req.flush({ id: 'gato' });
+    await fixture.whenStable();
   });
 
   it('keeps the name open and says it is taken on a 409', async () => {
@@ -124,5 +136,84 @@ describe('RecipeActionsComponent', () => {
     req.flush({ yaml: 'y', report: '', entries: [], imported: 1, silent: 0, rejected: 0 });
     await settle();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  describe('the pictures the file does not carry', () => {
+    const asks: FileRecipe = {
+      source: 'comfyui', kind: 'clip', models: [], differs: true, recipe: { project: 'gato' },
+      again: 'project: gato\nscenes:\n  - id: scene-1\n    prompt: a grey cat\n',
+      inputs: [{ role: 'first_frame', name: 'start.png' }, { role: 'reference' }],
+    };
+    const png = (name: string) => new File([new Uint8Array(4)], name, { type: 'image/png' });
+    const start = (m: ReturnType<typeof mount>, pictures: Record<number, File>) => {
+      m.fixture.componentRef.setInput('pictures', pictures);
+      m.q('recipe-again')!.click();
+      m.fixture.detectChanges();
+    };
+    const ticks = async (m: ReturnType<typeof mount>) => {
+      for (let i = 0; i < 40; i++) await Promise.resolve();
+      m.fixture.detectChanges();
+    };
+
+    it('says before creating how many pictures were not given', () => {
+      const m = mount(asks);
+      start(m, { 0: png('mine.png') });
+      expect(m.q('recipe-inputs-missing')?.textContent).toContain('1');
+    });
+
+    it('creates the project, uploads the picture to its sources and saves the scene with it in the field of its role, then opens the project', async () => {
+      const m = mount({ ...asks, inputs: [asks.inputs![0]] });
+      start(m, { 0: png('mine.png') });
+      expect(m.q('recipe-inputs-missing')).toBeNull();
+      m.q('recipe-create')!.click();
+      m.http.expectOne('/api/import/confirm').flush({ id: 'gato' });
+      await ticks(m);
+      const upload = m.http.expectOne('/api/projects/gato/sources/start.png?as=picture');
+      expect(upload.request.method).toBe('PUT');
+      upload.flush({ name: 'start.png' });
+      await ticks(m);
+      const save = m.http.expectOne('/api/projects/gato/config');
+      expect(save.request.body.yaml).toContain('image: start.png');
+      expect(save.request.body.yaml).toContain('prompt: a grey cat');
+      save.flush({ saved: true });
+      await ticks(m);
+      await m.settle();
+      expect(m.q('recipe-inputs-left')).toBeNull();
+      expect(left).toHaveBeenCalled();
+      expect(m.navigate).toHaveBeenCalled();
+    });
+
+    it('uploads a picture whose role has no field, says it is only in the sources, and opens the project when asked', async () => {
+      const m = mount(asks);
+      start(m, { 1: png('ref.png') });
+      m.q('recipe-create')!.click();
+      m.http.expectOne('/api/import/confirm').flush({ id: 'gato' });
+      await ticks(m);
+      m.http.expectOne('/api/projects/gato/sources/reference-2.png?as=picture').flush({ name: 'reference-2.png' });
+      await ticks(m);
+      await m.settle();
+      m.http.expectNone('/api/projects/gato/config');
+      expect(m.q('recipe-inputs-left')?.textContent).toContain('reference-2.png');
+      expect(m.navigate).not.toHaveBeenCalled();
+      m.q('recipe-open-project')!.click();
+      await ticks(m);
+      await m.settle();
+      expect(left).toHaveBeenCalled();
+      expect(m.navigate).toHaveBeenCalled();
+    });
+
+    it('says which picture could not be uploaded, with the reason of the server, and still offers the project', async () => {
+      const m = mount({ ...asks, inputs: [asks.inputs![0]] });
+      start(m, { 0: png('mine.png') });
+      m.q('recipe-create')!.click();
+      m.http.expectOne('/api/import/confirm').flush({ id: 'gato' });
+      await ticks(m);
+      m.http.expectOne('/api/projects/gato/sources/start.png?as=picture').flush({ error: { message: 'not a picture' } }, { status: 415, statusText: 'x' });
+      await ticks(m);
+      await m.settle();
+      m.http.expectNone('/api/projects/gato/config');
+      expect(m.q('recipe-inputs-left')?.textContent).toContain('not a picture');
+      expect(m.q('recipe-open-project')).not.toBeNull();
+    });
   });
 });

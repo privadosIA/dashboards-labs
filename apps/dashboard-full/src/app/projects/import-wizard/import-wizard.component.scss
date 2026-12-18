@@ -16,6 +16,11 @@
   margin-top: 12px;
 }
 
+// Cancel leaves the group and sits at the far left of the row.
+.step-actions .cancel {
+  margin-inline-end: auto;
+}
+
 .totals {
   font-size: var(--lab-fs-body);
 }
@@ -61,4 +66,11 @@ h3 {
 
 .dim {
   color: var(--lab-ink-dim);
+}
+
+// What the server set for the person or warns about: its own lines, between the report and the yaml.
+.warnings {
+  margin: 0 0 var(--lab-space-3);
+  padding-inline-start: var(--lab-space-4);
+  overflow-wrap: anywhere;
 }

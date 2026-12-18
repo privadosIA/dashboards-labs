@@ -1,0 +1,123 @@
+<section class="beats ss-stack" data-testid="beats-step">
+  <p class="ss-note">{{ t.beats.intro }}</p>
+
+  @if (plan(); as p) {
+    <div class="ss-card ss-stack" data-testid="beats-plan">
+      <div class="ss-row">
+        <h3 class="ss-title">{{ t.beats.title }}</h3>
+        <span class="ss-badge" data-testid="beats-by" [attr.data-by]="p.by">{{ t.beats.by(p.by) }}</span>
+      </div>
+      @if (p.by === 'fallback') {
+        <p class="ss-note" role="status" data-testid="beats-fallback">{{ t.beats.fallback }}</p>
+      }
+      <p class="ss-note" data-testid="beats-film">{{ t.beats.film(store.story()?.seconds ?? 0) }}</p>
+      @if (p.note) {
+        <p class="ss-note" role="status" data-testid="beats-note">{{ p.note }}</p>
+      }
+      @if (store.story()?.faults?.length) {
+        <div class="ss-note" data-testid="beats-server-faults">
+          <p>{{ t.beats.serverFound }}</p>
+          <ul>
+            @for (f of store.story()?.faults; track $index) {
+              <li>{{ f }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="rows ss-stack" appAutoAnimate>
+        @for (r of rows(); track r.key; let i = $index; let first = $first; let last = $last) {
+          <div class="row ss-card" data-testid="beat-row">
+            <div class="ss-row">
+              <h4 class="ss-title" data-testid="beat-title">{{ t.beats.scene(i + 1) }}</h4>
+              <button type="button" class="ss-btn ss-btn--icon transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="beat-up" [attr.aria-label]="t.beats.moveUp" [attr.title]="t.beats.moveUp" [disabled]="first" (click)="moveBeat(r.key, -1)">
+                <span aria-hidden="true">↑</span>
+              </button>
+              <button type="button" class="ss-btn ss-btn--icon transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="beat-down" [attr.aria-label]="t.beats.moveDown" [attr.title]="t.beats.moveDown" [disabled]="last" (click)="moveBeat(r.key, 1)">
+                <span aria-hidden="true">↓</span>
+              </button>
+            </div>
+            <dynamic-form [schema]="beatSchema(r)" [model]="r.model" (modelChange)="changeBeat(r.key, $event)" [showDefaultActions]="false" />
+            <p class="ss-note">{{ t.beats.peopleNote }}</p>
+
+            <h5 class="ss-title">{{ t.beats.lines }}</h5>
+            @if (r.lines.length === 0) {
+              <p class="ss-note" data-testid="beat-no-lines">{{ t.beats.noLines }}</p>
+            }
+            <div class="rows ss-stack" appAutoAnimate>
+              @for (l of r.lines; track l.key) {
+                <div class="line ss-stack" data-testid="line-row">
+                  <dynamic-form [schema]="lineSchemas().get(r.key)!" [model]="l.model" (modelChange)="changeLine(r.key, l.key, $event)" [showDefaultActions]="false" />
+                  <div class="ss-row">
+                    <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-remove" [labConfirmDelete]="lineRequest(l)" (confirmed)="removeLine(r.key, l.key)">{{ t.beats.removeLine }}</button>
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="ss-row">
+              <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="line-add" (click)="addLine(r.key)">{{ t.beats.addLine }}</button>
+              <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="beat-remove" [labConfirmDelete]="beatRequest(r, i)" (confirmed)="removeBeat(r.key)">{{ t.beats.removeBeat }}</button>
+            </div>
+
+            @if (faults()[i]?.length || r.base?.review?.length) {
+              <div class="ss-note" data-testid="beat-faults">
+                <ul>
+                  @for (f of faults()[i]; track $index) {
+                    <li data-testid="beat-fault">{{ faultText(f) }}</li>
+                  }
+                  @for (s of r.base?.review; track $index) {
+                    <li data-testid="beat-review">{{ s }}</li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+        }
+      </div>
+      <div class="ss-row">
+        <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="beat-add" (click)="addBeat()">{{ t.beats.addBeat }}</button>
+      </div>
+
+      <div appAutoAnimate class="ss-stack">
+        @if (takesPromptsAway()) {
+          <p class="ss-note" role="status" data-testid="beats-prompts-note">{{ t.beats.promptsNote }}</p>
+        }
+        @if (needs().length) {
+          <div class="ss-note" data-testid="beats-needs">
+            <p>{{ t.beats.needsTitle }}</p>
+            <ul>
+              @for (n of needs(); track $index) {
+                <li>{{ n }}</li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+
+      <div class="ss-row">
+        <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="beats-save" [disabled]="!canSave()" (click)="save()">{{ t.beats.save }}</button>
+        <button type="button" class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="beats-approve" [disabled]="!canApprove()" (click)="approve()">{{ t.beats.approve }}</button>
+        <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="beats-write-again" [disabled]="!canWrite()" (click)="write()">{{ t.beats.writeAgain }}</button>
+      </div>
+    </div>
+  } @else {
+    <div class="ss-card ss-stack" data-testid="beats-none">
+      <p class="ss-note">{{ t.beats.none }}</p>
+      @if (working()) {
+        <p class="ss-note" role="status" data-testid="beats-writing">{{ t.beats.writing }}</p>
+      }
+      <div class="ss-row">
+        <button type="button" class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="beats-write" [disabled]="!canWrite()" (click)="write()">{{ t.beats.write }}</button>
+      </div>
+    </div>
+  }
+
+  <details class="ss-acc" data-testid="beats-writer">
+    <summary>{{ t.beats.writer }}</summary>
+    <lab-writer-pick [options]="store.writerCatalog()" [(value)]="writer" [enabled]="store.canWrite()" />
+  </details>
+
+  @if (store.failure(); as f) {
+    <lab-failure-card [failure]="f" (dismiss)="store.clearFailure()" />
+  }
+</section>

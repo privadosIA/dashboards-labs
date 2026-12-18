@@ -1,0 +1,117 @@
+<section class="film ss-stack" data-testid="film-step">
+  <p class="ss-note">{{ t.film.intro }}</p>
+
+  <div class="ss-card ss-stack" data-testid="film-music">
+    <h3 class="ss-title">{{ t.film.musicTitle }}</h3>
+    <div appAutoAnimate class="ss-stack">
+      @if (score(); as s) {
+        @if (s.left) {
+          <p class="ss-note" role="status" data-testid="film-music-left">{{ t.film.musicNow.left(s.left) }}</p>
+        } @else if (s.generate) {
+          <p class="ss-note" data-testid="film-music-now">{{ t.film.musicNow.generate(s.project, s.prompt) }}</p>
+          @if (s.runId) {
+            <p class="ss-note" data-testid="film-music-run">
+              {{ t.film.musicNow.run(s.runId) }}
+              @if (scoreRunHref(); as href) {
+                <a class="link" [routerLink]="href" data-testid="film-music-run-link">{{ t.film.openRun }}</a>
+              }
+            </p>
+          }
+        } @else if (s.file) {
+          <p class="ss-note" data-testid="film-music-now">{{ t.film.musicNow.file(s.file) }}</p>
+        } @else if (s.project) {
+          <p class="ss-note" data-testid="film-music-now">{{ t.film.musicNow.song(s.project, s.track, s.variant) }}</p>
+        } @else {
+          <p class="ss-note" data-testid="film-music-now">{{ t.film.musicNow.none }}</p>
+        }
+      } @else {
+        <p class="ss-note" data-testid="film-music-now">{{ t.film.musicNow.nothing }}</p>
+      }
+    </div>
+    <dynamic-form [schema]="scoreSchema()" [(model)]="scoreModel" [showDefaultActions]="false" />
+    @if (generating()) {
+      <div class="ss-stack" data-testid="film-writer">
+        <p class="ss-note">{{ t.film.musicWriter }}</p>
+        <lab-writer-pick [options]="store.writerCatalog()" [(value)]="writer" [enabled]="canAct()" />
+      </div>
+    }
+    <div class="ss-row">
+      <button
+        type="button"
+        class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        data-testid="film-score-apply"
+        [disabled]="!canScore()"
+        (click)="applyScore()"
+      >
+        <mat-icon aria-hidden="true">music_note</mat-icon>
+        {{ t.film.musicApply }}
+      </button>
+    </div>
+  </div>
+
+  <div class="ss-card ss-stack" data-testid="film-how">
+    <h3 class="ss-title">{{ t.film.howTitle }}</h3>
+    <dynamic-form [schema]="optionsSchema()" [(model)]="optionsModel" [showDefaultActions]="false" />
+    @if (speaksByModel()) {
+      <p class="ss-note" data-testid="film-model-hint">{{ t.film.modelHint }}</p>
+    }
+  </div>
+
+  <lab-voice-service [cloned]="clonedInUse()" prefix="film" />
+
+  <div class="ss-card ss-stack">
+    @if (needService()) {
+      <p class="ss-note" role="status" data-testid="film-needs-service">{{ t.film.needService }}</p>
+    }
+    <div class="ss-row">
+      <button
+        type="button"
+        class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        data-testid="film-check"
+        [disabled]="!canMake()"
+        (click)="check()"
+      >
+        <mat-icon aria-hidden="true">movie</mat-icon>
+        {{ t.film.check }}
+      </button>
+    </div>
+  </div>
+
+  <div appAutoAnimate class="ss-stack">
+    @if (store.film(); as f) {
+      <div class="ss-card ss-stack" data-testid="film-made">
+        <h3 class="ss-title">{{ t.film.madeTitle }}</h3>
+        <p class="ss-note">{{ t.film.made(f.scenes, f.seconds) }}</p>
+        @if (store.runId(); as id) {
+          <p class="ss-note" role="status" data-testid="film-sent">
+            {{ t.film.sent(id) }}
+            @if (runHref(); as href) {
+              <a class="link" [routerLink]="href" data-testid="film-run-link">{{ t.film.openRun }}</a>
+            }
+          </p>
+        } @else {
+          <div class="ss-row">
+            <button
+              type="button"
+              class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+              data-testid="film-send"
+              [disabled]="!canAct()"
+              (click)="send()"
+            >
+              <mat-icon aria-hidden="true">play_arrow</mat-icon>
+              {{ t.film.send }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (store.failure(); as f) {
+    <lab-failure-card [failure]="f" (dismiss)="store.clearFailure()" />
+  }
+
+  @if (store.filmCheck(); as c) {
+    <lab-film-summary [film]="c" [rows]="used()" (confirmed)="make()" (cancelled)="store.clearCheck()" />
+  }
+</section>

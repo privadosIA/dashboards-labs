@@ -6,33 +6,9 @@
   display: contents;
 }
 
-// A centred modal in the dashboard's own look: only `--lab-*` tokens, so each dashboard shows it with its own.
-.modal {
-  width: min(38rem, calc(100vw - 2 * var(--lab-space-4)));
-  max-height: calc(100dvh - 2 * var(--lab-space-4));
-  padding: 0;
-  border: 1px solid var(--lab-line);
-  border-radius: var(--lab-radius-panel, var(--lab-radius));
-  background: var(--lab-surface-high);
-  color: var(--lab-ink);
-  box-shadow: 0 0.5rem 2rem color-mix(in srgb, var(--lab-ink) 22%, transparent);
-  overflow: auto;
-
-  &::backdrop {
-    background: color-mix(in srgb, var(--lab-ink) 55%, transparent);
-  }
-}
-
-.box {
+.body {
   display: grid;
   gap: var(--lab-space-4);
-  padding: var(--lab-space-5);
-}
-
-.title {
-  margin: 0;
-  font-size: var(--lab-fs-title);
-  font-weight: var(--lab-fw-title);
 }
 
 .note {
@@ -78,11 +54,4 @@
   &__text {
     flex: 1 1 14rem;
   }
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--lab-space-3);
 }

@@ -1,0 +1,99 @@
+{
+  "version": "1.0",
+  "id": "film-options",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "subtitles",
+      "type": "checkbox",
+      "label": "Subtitles: put the dialogue on the screen",
+      "defaultValue": false
+    },
+    {
+      "key": "speech",
+      "type": "select",
+      "label": "Who says the lines",
+      "defaultValue": "voices",
+      "options": [
+        {
+          "value": "voices",
+          "label": "The voices of the cast"
+        },
+        {
+          "value": "model",
+          "label": "The video model, LTX 2.3 (slower, more natural)"
+        }
+      ]
+    },
+    {
+      "key": "lipsync",
+      "type": "checkbox",
+      "label": "Lip sync (experimental, where it can be done)",
+      "defaultValue": false,
+      "logic": {
+        "showWhen": {
+          "field": "speech",
+          "operator": "eq",
+          "value": "voices"
+        }
+      }
+    },
+    {
+      "key": "image_model",
+      "type": "select",
+      "label": "Image model",
+      "defaultValue": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "The best installed"
+        }
+      ]
+    },
+    {
+      "key": "animation_engine",
+      "type": "select",
+      "label": "Animation engine (the model that moves the pictures)",
+      "defaultValue": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "The one the project has (the server's choice)"
+        }
+      ],
+      "logic": {
+        "showWhen": {
+          "field": "speech",
+          "operator": "eq",
+          "value": "voices"
+        }
+      }
+    },
+    {
+      "key": "retouch_engine",
+      "type": "select",
+      "label": "Retouch engine",
+      "defaultValue": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "The best installed"
+        },
+        {
+          "value": "kontext",
+          "label": "Kontext"
+        },
+        {
+          "value": "qwen",
+          "label": "Qwen"
+        },
+        {
+          "value": "ideogram",
+          "label": "Ideogram"
+        }
+      ]
+    }
+  ]
+}

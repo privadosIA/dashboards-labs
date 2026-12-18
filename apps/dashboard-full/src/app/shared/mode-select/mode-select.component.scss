@@ -19,7 +19,12 @@
   width: 11rem;
 }
 
+.kinds {
+  width: 14rem;
+}
+
 :host(.fill) .modes,
-:host(.fill) .origins {
+:host(.fill) .origins,
+:host(.fill) .kinds {
   width: 100%;
 }

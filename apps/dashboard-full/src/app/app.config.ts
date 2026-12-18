@@ -26,6 +26,7 @@ import { provideVectorStudio } from '@lab/vector-studio-kit';
 import { provideServerConnection } from '@lab/server-connection';
 import { provideBlenderScene } from '@lab/blender-scene-kit';
 import { MODEL_LIBRARY_PORT, provideModelLibrary } from '@lab/model-library-kit';
+import { provideStoryStudio } from '@lab/story-studio-kit';
 import { provideVideoclip } from '@lab/videoclip-kit';
 import { provideVideoStudio } from '@lab/video-studio-kit';
 
@@ -73,8 +74,10 @@ export const appConfig: ApplicationConfig = {
     provideMotionEdit({ lang: activeLang(), client: 'dashboard-full', videoclipBase: '/videoclip' }),
     // The videoclip of a song (chop, treatment, cast, prompts, project, render); its clips go into a piece of Motion Edit
     provideVideoclip({ lang: activeLang(), client: 'dashboard-full', modelsLink: '/models', runLink: (id) => ['/runs', id], projectLink: (id) => ['/projects', id, 'editor'] }),
+    // The story of a video project: from the text to the treatment, and the steps that follow it
+    provideStoryStudio({ lang: activeLang(), client: 'dashboard-full', runLink: (id) => `/runs/${id}` }),
     // The Dataset section: the server's import (preview and creation) and the studio's own provider, at the start, as the other sections'.
-    provideDatasetImport({ lang: activeLang(), mode: 'video' }),
+    provideDatasetImport({ lang: activeLang(), mode: 'video', client: 'dashboard-full' }),
     provideDatasetStudio({ lang: activeLang(), client: 'dashboard-full' }),
     { provide: MUSIC_MOTION_LINKS, useValue: ANIMATION_LINKS },
     provideAppDynamicForms(),

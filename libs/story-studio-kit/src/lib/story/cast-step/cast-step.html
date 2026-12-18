@@ -1,0 +1,114 @@
+<section class="cast ss-stack" data-testid="cast-step">
+  <p class="ss-note">{{ t.cast.intro }}</p>
+
+  @if (members().length === 0) {
+    <p class="ss-note" data-testid="cast-members-none">{{ t.cast.none }}</p>
+  }
+  <div class="cards" appAutoAnimate>
+    @for (m of members(); track m.name) {
+      <article class="card ss-card ss-stack" data-testid="cast-card" [attr.data-member]="m.name">
+        <h3 class="ss-title" data-testid="cast-name">{{ m.name }}</h3>
+        <p class="ss-note">{{ m.description }}</p>
+        @if (m.reference) {
+          <p class="ss-note" data-testid="cast-made-by">
+            {{ sourceOf(m) }}@if (m.referenceSource !== 'own' && m.referenceModel) { {{ t.cast.drawnWith(modelNameOf(m)) }}}
+          </p>
+          @if (store.referenceSrc(m.name); as src) {
+            <img class="picture" data-testid="cast-picture" [src]="src" [alt]="t.cast.picture(m.name)" />
+          } @else if (store.referenceSrc(m.name) === '') {
+            <p class="ss-note" role="status" data-testid="cast-unreadable">{{ t.cast.unreadable }}</p>
+          }
+        } @else {
+          <p class="ss-note" data-testid="cast-no-picture">{{ t.cast.noPicture }}</p>
+        }
+        @if (store.drawing() === m.name) {
+          <p class="ss-note" role="status" data-testid="cast-drawing">{{ t.cast.drawing }}</p>
+        }
+        <dynamic-form [schema]="drawSchema()" [model]="formOf(m)" (modelChange)="changeForm(m.name, $event)" [showDefaultActions]="false" />
+        @if (problems()[m.name]; as problem) {
+          <p class="ss-note" role="alert" data-testid="cast-problem">{{ problem === 'size' ? t.cast.tooBig : t.cast.wrongType }}</p>
+        }
+        <div class="ss-row">
+          <button type="button" class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-draw" [disabled]="!canAct()" (click)="draw(m)">
+            {{ m.reference ? t.cast.drawAgain : t.cast.draw }}
+          </button>
+          <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-own" [disabled]="!canAct()" (click)="file.click()">
+            {{ t.cast.own }}
+          </button>
+          <input #file class="file" type="file" accept="image/png,image/jpeg,image/webp" tabindex="-1" aria-hidden="true" data-testid="cast-file" (change)="chosen(m, $event)" />
+        </div>
+      </article>
+    }
+  </div>
+
+  <div class="ss-card ss-stack" data-testid="cast-costumes">
+    <h3 class="ss-title">{{ t.cast.costumes.title }}</h3>
+    @if (costumes().length === 0) {
+      <p class="ss-note" data-testid="cast-costumes-none">{{ t.cast.costumes.none }}</p>
+    } @else {
+      <ul class="costumes" appAutoAnimate>
+        @for (c of costumes(); track $index) {
+          <li class="costume" data-testid="cast-costume">
+            @if (c.reference) {
+              @if (store.costumeSrc(c.reference); as src) {
+                <img class="costume__picture" data-testid="cast-costume-picture" [src]="src" [alt]="t.cast.costumes.pictureOf(c.member, c.look)" />
+              } @else if (store.costumeSrc(c.reference) === '') {
+                <span class="ss-note" data-testid="cast-costume-unreadable">{{ t.cast.unreadable }}</span>
+              }
+            }
+            <span class="costume__text">
+              <strong>{{ t.cast.costumes.who(c.member) }}</strong> {{ c.look }} <span class="ss-note">({{ whereOf(c) }})</span>
+              @if (!c.reference) {
+                <span class="ss-note" data-testid="cast-costume-pending"> — {{ t.cast.costumes.notMade }}</span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+      @if (warnings().length) {
+        <div class="ss-note" data-testid="cast-warnings">
+          <p>{{ t.cast.costumes.serverSaid }}</p>
+          <ul>
+            @for (w of warnings(); track $index) {
+              <li>{{ w }}</li>
+            }
+          </ul>
+        </div>
+      }
+      @if (lacks().costumes.length && !canMake() && lacks().members.length) {
+        <p class="ss-note" data-testid="cast-costumes-first">{{ t.cast.costumes.makeFirst }}</p>
+      }
+      <div class="ss-row">
+        <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-make-costumes" [disabled]="!canMake()" (click)="makeCostumes()">
+          {{ t.cast.costumes.make }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <div appAutoAnimate class="ss-stack">
+    @if (needs().length) {
+      <div class="ss-note" data-testid="cast-needs">
+        <p>{{ t.cast.needsTitle }}</p>
+        <ul>
+          @for (n of needs(); track $index) {
+            <li>{{ n }}</li>
+          }
+        </ul>
+      </div>
+    }
+    @if (approved()) {
+      <p class="ss-note" role="status" data-testid="cast-approved">{{ t.cast.approved }}</p>
+    }
+  </div>
+
+  <div class="ss-row">
+    <button type="button" class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="cast-approve" [disabled]="!canApprove()" (click)="approve()">
+      {{ t.cast.approve }}
+    </button>
+  </div>
+
+  @if (store.failure(); as f) {
+    <lab-failure-card [failure]="f" (dismiss)="store.clearFailure()" />
+  }
+</section>

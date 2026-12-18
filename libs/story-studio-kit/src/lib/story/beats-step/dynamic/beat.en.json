@@ -1,0 +1,47 @@
+{
+  "version": "1.0",
+  "id": "beat",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "action",
+      "type": "textarea",
+      "label": "What happens",
+      "props": {
+        "rows": 2
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Say what happens in the scene."
+        }
+      }
+    },
+    {
+      "key": "place",
+      "type": "select",
+      "label": "Where",
+      "defaultValue": "0",
+      "options": []
+    },
+    {
+      "key": "who",
+      "type": "multiselect",
+      "label": "Who is in it (up to four)",
+      "options": []
+    },
+    {
+      "key": "seconds",
+      "type": "number",
+      "label": "Seconds (when nobody speaks)",
+      "validation": {
+        "min": 1,
+        "messages": {
+          "min": "At least one second."
+        }
+      }
+    }
+  ]
+}

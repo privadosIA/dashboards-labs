@@ -567,3 +567,21 @@ describe('ServerVideoclip', () => {
     });
   });
 });
+
+describe('the projects that can be the base of a videoclip', () => {
+  it('keep the kind story the server gives a project, and no other kind, and leave out the projects of the generation API and those made from a song', async () => {
+    const { adapter } = stub({
+      'get /api/projects': [
+        { id: 'plain', name: 'plain', mode: 'video', scene_count: 1, client: 'dashboard-full' },
+        { id: 'film', name: 'film', mode: 'video', scene_count: 4, kind: 'story' },
+        { id: 'api-gen-1', name: 'api-gen-1', mode: 'video', scene_count: 1, kind: 'generation' },
+        { id: 'made', name: 'made', mode: 'video', scene_count: 1, song: { project: 'a' } },
+      ],
+    });
+    const list = await firstValueFrom(adapter.candidateProjects());
+    expect(list).toEqual([
+      { id: 'plain', name: 'plain', sceneCount: 1, client: 'dashboard-full' },
+      { id: 'film', name: 'film', sceneCount: 4, kind: 'story' },
+    ]);
+  });
+});

@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "id": "cast-member",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "name",
+      "type": "text",
+      "label": "Nombre",
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Cada personaje necesita un nombre."
+        }
+      }
+    },
+    {
+      "key": "description",
+      "type": "textarea",
+      "label": "Descripción (cómo es, quién es)",
+      "props": {
+        "rows": 2
+      }
+    },
+    {
+      "key": "gender",
+      "type": "select",
+      "label": "Género (elige la voz)",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": "Sin decir"
+        },
+        {
+          "value": "female",
+          "label": "Mujer"
+        },
+        {
+          "value": "male",
+          "label": "Hombre"
+        }
+      ]
+    }
+  ]
+}

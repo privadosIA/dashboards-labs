@@ -1,0 +1,58 @@
+<section class="prompts ss-stack" data-testid="prompts-step">
+  <p class="ss-note">{{ t.prompts.intro }}</p>
+
+  @if (shots().length === 0) {
+    <p class="ss-note" data-testid="prompts-none">{{ t.prompts.none }}</p>
+  } @else {
+    <p class="ss-note" role="status" data-testid="prompts-counts">{{ t.prompts.counts(counts().written, counts().total, counts().review) }}</p>
+
+    <div class="ss-row">
+      <button
+        type="button"
+        class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        data-testid="prompts-write"
+        [disabled]="!canAct()"
+        (click)="write()"
+      >
+        {{ t.prompts.write }}
+      </button>
+      <button
+        type="button"
+        class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        data-testid="prompts-write-missing"
+        [disabled]="!canWriteMissing()"
+        (click)="writeMissing()"
+      >
+        {{ t.prompts.writeMissing }}
+      </button>
+      <button
+        type="button"
+        class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        data-testid="prompts-write-review"
+        [disabled]="!canWriteReview()"
+        (click)="writeReview()"
+      >
+        {{ t.prompts.writeReview }}
+      </button>
+    </div>
+
+    <details class="ss-acc" data-testid="prompts-writer">
+      <summary>{{ t.prompts.writer }}</summary>
+      <lab-writer-pick [options]="store.writerCatalog()" [(value)]="writer" [enabled]="store.canWrite()" />
+    </details>
+
+    <div class="shots" appAutoAnimate>
+      @for (s of shots(); track s.scene) {
+        <lab-shot-card [shot]="s" [prompt]="prompts()[s.scene] ?? null" [cast]="cast()" [canAct]="store.canWrite()" (save)="save($event)" (rewrite)="rewrite($event)" />
+      }
+    </div>
+
+    @if (ready()) {
+      <p class="ss-note" role="status" data-testid="prompts-ready">{{ t.prompts.ready }}</p>
+    }
+  }
+
+  @if (store.failure(); as f) {
+    <lab-failure-card [failure]="f" (dismiss)="store.clearFailure()" />
+  }
+</section>

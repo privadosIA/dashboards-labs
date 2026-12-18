@@ -1,0 +1,45 @@
+{
+  "version": "1.0",
+  "id": "treatment-edit",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "logline",
+      "type": "textarea",
+      "label": "De qué trata (una frase)",
+      "props": {
+        "rows": 2
+      }
+    },
+    {
+      "key": "arc",
+      "type": "textarea",
+      "label": "Arco: cómo empieza, gira y acaba",
+      "props": {
+        "rows": 4
+      }
+    },
+    {
+      "key": "palette",
+      "type": "text",
+      "label": "Paleta"
+    },
+    {
+      "key": "lens",
+      "type": "text",
+      "label": "Lente"
+    },
+    {
+      "key": "era",
+      "type": "text",
+      "label": "Época"
+    },
+    {
+      "key": "grain",
+      "type": "text",
+      "label": "Grano"
+    }
+  ]
+}

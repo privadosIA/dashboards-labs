@@ -1,0 +1,123 @@
+<section class="story">
+  <header class="story__head">
+    <h1>{{ t.title }} <span class="ss-badge story__label" data-testid="story-label">{{ t.label }}</span></h1>
+    <p class="ss-note" data-testid="story-project">{{ t.project(store.project()) }}</p>
+    @if (hasStory() && store.status() === 'ready') {
+      <button
+        type="button"
+        class="ss-btn story__reset transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        data-testid="story-start-over"
+        [attr.title]="t.startOver.tip"
+        [disabled]="!store.canWrite()"
+        [labConfirmDelete]="startOverRequest"
+        (confirmed)="store.startOver()"
+      >
+        <mat-icon aria-hidden="true">restart_alt</mat-icon>
+        {{ t.startOver.button }}
+      </button>
+    }
+  </header>
+
+  @switch (store.status()) {
+    @case ('loading') {
+      <p class="ss-note" role="status" data-testid="story-loading">{{ t.loading }}</p>
+    }
+    @case ('failed') {
+      <div class="ss-card ss-stack failure" role="alert" data-testid="story-failed">
+        <p>{{ t.loadFailed }}</p>
+        @if (store.failure(); as f) {
+          <p class="ss-note">{{ t.failed }}</p>
+          <p class="failure__words" data-testid="story-failed-words">{{ f.message }}</p>
+        }
+        <div class="ss-row">
+          <button type="button" class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="story-retry" (click)="store.reload()">{{ t.retry }}</button>
+        </div>
+      </div>
+    }
+    @default {
+      <nav [attr.aria-label]="t.stepsLabel">
+        <ol class="story__steps">
+          @for (s of steps(); track s.id) {
+            <li>
+              <button
+                type="button"
+                class="ss-btn step transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+                [class.step--open]="shown() === s.id"
+                [class.step--locked]="!s.enabled"
+                [attr.aria-current]="shown() === s.id ? 'step' : null"
+                [attr.aria-disabled]="s.enabled ? null : 'true'"
+                [attr.aria-label]="t.steps[s.id] + '. ' + hint(s)"
+                [attr.data-testid]="'step-' + s.id"
+                [attr.data-state]="s.state"
+                (click)="go(s.id)"
+              >
+                <span class="step__name">{{ t.steps[s.id] }}</span>
+              </button>
+            </li>
+          }
+        </ol>
+      </nav>
+
+      <div appAutoAnimate class="story__notes">
+        @if (store.working(); as w) {
+          <p class="ss-note" role="status" data-testid="story-working">{{ w.task === 'beats' ? t.working.beats : w.task === 'costumes' ? t.working.costumes : w.task === 'prompts' ? t.working.prompts : t.working.treatment }} {{ t.working.seconds(w.seconds) }}</p>
+        }
+        @if (store.stopped()) {
+          <p class="ss-note" role="status" data-testid="story-stopped">{{ t.busy.stopped }}</p>
+        }
+      </div>
+
+      <section class="story__panel" [attr.aria-labelledby]="'story-title'" data-testid="story-panel">
+        <h2 #stepTitle id="story-title" class="story__title" tabindex="-1">{{ t.steps[shown()] }}</h2>
+        @if (shown() === 'story') {
+          <lab-story-step />
+        }
+        @if (shown() === 'treatment') {
+          <lab-treatment-step />
+        }
+        @if (shown() === 'beats') {
+          <lab-beats-step />
+        }
+        @if (shown() === 'cast') {
+          <lab-cast-step />
+        }
+        @if (shown() === 'voices') {
+          <lab-voices-step />
+        }
+        @if (shown() === 'prompts') {
+          <lab-prompts-step />
+        }
+        @if (shown() === 'film') {
+          <lab-film-step />
+        }
+      </section>
+
+      <nav #pagerNav class="story__pager" [attr.aria-label]="t.pager.label" data-testid="story-pager">
+        @if (previous(); as p) {
+          <button
+            type="button"
+            class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+            data-testid="story-previous"
+            (click)="go(p.id)"
+          >
+            <mat-icon aria-hidden="true">arrow_back</mat-icon>
+            {{ t.pager.previous }}: {{ t.steps[p.id] }}
+          </button>
+        }
+        @if (next(); as n) {
+          <button
+            type="button"
+            class="ss-btn ss-btn--primary story__next transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+            data-testid="story-next"
+            [disabled]="!n.enabled"
+            [attr.title]="hint(n)"
+            (click)="go(n.id)"
+          >
+            {{ t.pager.next }}: {{ t.steps[n.id] }}
+            <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+          </button>
+        }
+      </nav>
+    }
+  }
+</section>

@@ -1,0 +1,37 @@
+<lab-window [title]="t.title" size="medium" testid="film-summary" (closed)="closedNow()">
+  <div class="body">
+    <p class="note">{{ t.intro }}</p>
+
+    <section class="part" data-testid="film-summary-made">
+      <p>{{ t.film(film().scenes, film().seconds) }}</p>
+    </section>
+
+    <section class="part" data-testid="film-summary-uses">
+      <h3 class="part__title">{{ t.usesTitle }}</h3>
+      <dl class="uses">
+        @for (r of rows(); track r.id) {
+          <div class="use" [attr.data-testid]="'film-summary-' + r.id">
+            <dt>{{ r.label }}</dt>
+            <dd>{{ r.value }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <section class="part" data-testid="film-summary-warnings">
+      <h3 class="part__title">{{ t.warnings }}</h3>
+      @if (film().warnings.length === 0) {
+        <p data-testid="film-summary-nothing">{{ t.noWarnings }}</p>
+      } @else {
+        <ul class="faults">
+          @for (w of film().warnings; track $index) {
+            <li class="fault" data-testid="film-summary-warning">{{ w }}</li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+
+  <button type="button" labWindowFooter class="ss-btn transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="film-summary-cancel" (click)="cancel()">{{ t.cancel }}</button>
+  <button type="button" labWindowFooter class="ss-btn ss-btn--primary transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="film-summary-make" (click)="make()">{{ t.make }}</button>
+</lab-window>

@@ -24,6 +24,16 @@
             <pre data-testid="dataset-report">{{ p.report }}</pre>
           </section>
         }
+        @if (p.warnings?.length) {
+          <section class="warnings" [attr.aria-label]="t.warnings" data-testid="dataset-warnings">
+            <h3>{{ t.warnings }}</h3>
+            <ul>
+              @for (w of p.warnings; track $index) {
+                <li>{{ w }}</li>
+              }
+            </ul>
+          </section>
+        }
         <label class="name">
           <span>{{ t.projectName }}</span>
           <input type="text" [value]="name()" [attr.aria-invalid]="!validName()" data-testid="dataset-name" (input)="rename($event)" (keydown.enter)="confirm()" />

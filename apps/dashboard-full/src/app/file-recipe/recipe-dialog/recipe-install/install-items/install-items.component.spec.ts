@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { ImportInstallPlan } from '../../../../core/api.models';
 import { InstallItemsComponent } from './install-items.component';
@@ -26,6 +27,8 @@ function mount(plan: ImportInstallPlan) {
 }
 
 describe('InstallItemsComponent', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
   it('lists each item with its size, kind, action and what of the file it is for', () => {
     const { q } = mount(base);
     expect(q('install-item-Wan 2.2 5B')?.textContent).toContain('Modelo');
@@ -41,6 +44,27 @@ describe('InstallItemsComponent', () => {
     expect(q('install-verdict')?.querySelector('mat-icon')?.textContent).toContain('warning');
     expect(q('install-verdict')?.textContent?.trim().length).toBeGreaterThan('warning'.length);
     expect(q('install-note')?.textContent).toContain('A quantised file');
+  });
+
+  it('gives a model with a row its own Download button, off with its reason, and a program the link to the Environment page instead', () => {
+    const fixture = TestBed.createComponent(InstallItemsComponent);
+    fixture.componentRef.setInput('plan', base);
+    fixture.componentRef.setInput('rows', { 'model:wan5b': { blocked: 'Read its licence first', busy: false, percent: null } });
+    const asked: string[] = [];
+    fixture.componentInstance.download.subscribe((item) => asked.push(item.name));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const row = el.querySelector('[data-testid="install-item-Wan 2.2 5B"]');
+    const button = row?.querySelector('[data-testid="install-item-go"]') as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(row?.textContent).toContain('Read its licence first');
+    const program = el.querySelector('[data-testid="install-item-FFmpeg"]');
+    expect(program?.querySelector('[data-testid="install-item-go"]')).toBeNull();
+    expect(program?.querySelector('[data-testid="install-environment-link"]')).not.toBeNull();
+    fixture.componentRef.setInput('rows', { 'model:wan5b': { blocked: null, busy: false, percent: null } });
+    fixture.detectChanges();
+    (el.querySelector('[data-testid="install-item-go"]') as HTMLButtonElement).click();
+    expect(asked).toEqual(['Wan 2.2 5B']);
   });
 
   it('warns that there is no room when the plan does not fit', () => {

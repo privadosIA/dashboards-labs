@@ -111,6 +111,8 @@ export interface Texts {
     linkChoose: string;
     linkButton: string;
     linkNone: string;
+    /** The tag of a project that has the story of a film. */
+    storyTag: string;
   };
   /** The buttons under a step that go to the one before and the one after. */
   pager: { label: string; previous: string; next: string; previousStep: (name: string) => string; nextStep: (name: string) => string };
@@ -688,6 +690,7 @@ const en: Texts = {
     linkChoose: 'A video project',
     linkButton: 'It is from this song',
     linkNone: 'There is no video project to link.',
+    storyTag: 'Story',
   },
   pager: { label: 'Go to another step', previous: 'Previous', next: 'Next', previousStep: (name) => `Previous step: ${name}`, nextStep: (name) => `Next step: ${name}` },
   loading: 'Reading the song…',
@@ -1348,6 +1351,7 @@ const es: Texts = {
     linkChoose: 'Un proyecto de vídeo',
     linkButton: 'Es de esta canción',
     linkNone: 'No hay ningún proyecto de vídeo que enlazar.',
+    storyTag: 'Historia',
   },
   pager: { label: 'Ir a otro paso', previous: 'Anterior', next: 'Siguiente', previousStep: (name) => `Paso anterior: ${name}`, nextStep: (name) => `Paso siguiente: ${name}` },
   loading: 'Leyendo la canción…',

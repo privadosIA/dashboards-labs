@@ -12,7 +12,7 @@
   @if (!canAgain()) {
     <p class="actions__why" data-testid="recipe-refused"><mat-icon aria-hidden="true">block</mat-icon>{{ refusal() }}</p>
   }
-  @if (naming() && canAgain()) {
+  @if (naming() && canAgain() && !unplaced()) {
     <form class="actions__name" (submit)="$event.preventDefault(); again()" data-testid="recipe-name">
       <mat-form-field>
         <mat-label i18n="@@projectName.label">Project identifier</mat-label>
@@ -25,9 +25,26 @@
         <ng-container i18n="@@recipe.again.create">Create the project</ng-container>
       </button>
     </form>
+    @if (missing() > 0) {
+      <p class="actions__why" data-testid="recipe-inputs-missing"><mat-icon aria-hidden="true">image_not_supported</mat-icon><ng-container i18n="@@recipe.inputs.missing">Pictures not given: {{ missing() }}. The project is made without them and its result will differ.</ng-container></p>
+    }
     @if (taken()) {
       <p class="actions__error" role="alert" data-testid="recipe-taken" i18n="@@recipe.again.taken">A project with this name already exists: choose another.</p>
     }
+  }
+  @if (unplaced(); as left) {
+    <div class="actions__left" role="alert" data-testid="recipe-inputs-left">
+      <p i18n="@@recipe.inputs.left">The project was made, but not every picture is in its scene:</p>
+      <ul>
+        @for (line of left; track $index) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+      <button mat-flat-button type="button" (click)="open()" data-testid="recipe-open-project">
+        <mat-icon>open_in_new</mat-icon>
+        <ng-container i18n="@@recipe.inputs.openProject">Open the project</ng-container>
+      </button>
+    </div>
   }
   @if (failed(); as message) {
     <p class="actions__error" role="alert" data-testid="recipe-failed">{{ message }}</p>

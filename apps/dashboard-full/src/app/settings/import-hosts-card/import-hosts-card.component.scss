@@ -56,3 +56,8 @@
   color: var(--lab-danger);
   font-size: var(--lab-fs-meta);
 }
+
+.search {
+  display: block;
+  margin-block: var(--lab-space-3) var(--lab-space-1);
+}

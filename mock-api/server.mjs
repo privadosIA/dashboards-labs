@@ -33,9 +33,11 @@ import { pager, isPaged, clientFilter } from './listing.mjs';
 import { databaseHandlers } from './database.mjs';
 import { ownManifest, ownSongHandlers } from './own-song.mjs';
 import { ownVideoHandlers } from './own-video.mjs';
+import { storyHandlers } from './story.mjs';
+import * as chatbox from './chatbox.mjs';
 import { transcribeHandlers } from './transcribe.mjs';
 import { usageHandlers } from './usage.mjs';
-import { checkImportHosts, importInstall } from './import-install.mjs';
+import { KEYS, checkImportHosts, checkImportSearch, importInstall, isPublicEdition } from './import-install.mjs';
 import { dataHandlers } from './data.mjs';
 import { catalogHandlers } from './catalog.mjs';
 import { ideogramHandlers, withIdeogram } from './ideogram.mjs';
@@ -140,6 +142,7 @@ function settingsBody() {
   }
   body.metadata = metadataBlock(saved.metadata);
   body.import_hosts = saved.import_hosts ?? [];
+  body.import_search = saved.import_search ?? true;
   return body;
 }
 const modeOf = (cfg) => cfg?.output?.mode ?? 'video';
@@ -150,7 +153,16 @@ const clientOf = (id) => {
   return typeof c === 'string' && CLIENT_RE.test(c) ? c : 'embedded';
 };
 // ?managed=include|all and ?client=a,b as the server reads them: anything else is a 400 (null when fine, else the answer).
+// The YAML with its top-level `client:` set to `client` (replacing the one it has, or added at the top).
+const withClient = (yaml, client) => (/^client:.*$/m.test(yaml) ? yaml.replace(/^client:.*$/m, `client: ${client}`) : `client: ${client}\n${yaml}`);
+const KINDS = ['story', 'videoclip', 'generation', 'image_edit', 'video_edit', 'model_generation'];
+// The kind of an ordinary project, derived as in the server (nothing to set or clean): `story` when it has the story of a film, else `videoclip` when it was made from a song, none otherwise.
+const kindOf = (id) => (db.story?.[id] !== undefined ? 'story' : videoclip.songOfProject(id) ? 'videoclip' : undefined);
+// ?kind=a,b as a set (null when absent); anything outside KINDS is refused by listQuery.
+const kindsOf = (query) => (query.get('kind') === null ? null : new Set(query.get('kind').split(',')));
 const listQuery = (query) => {
+  const k = query.get('kind');
+  if (k !== null && !k.split(',').every((n) => KINDS.includes(n))) return err(400, 'invalid_request', `kind: "${k}" is not a list of kinds: ${KINDS.join(', ')}`);
   const m = query.get('managed');
   if (m !== null && m !== 'include' && m !== 'all') return err(400, 'invalid_request', `managed: "${m}" is not a value: include or all`);
   const c = query.get('client');
@@ -160,7 +172,9 @@ const listQuery = (query) => {
 const wanted = (query) => {
   const c = query.get('client');
   const set = c === null ? null : new Set(c.split(','));
-  return (id) => !set || set.has(clientOf(id));
+  const kinds = kindsOf(query);
+  // an ordinary project has the kind `story`, `videoclip` or none: with ?kind= only a project of a listed kind stays
+  return (id) => (!set || set.has(clientOf(id))) && (!kinds || kinds.has(kindOf(id)));
 };
 // The summary of a project as the server builds it: id, name, mode and scene_count are always there (an unreadable project
 // has the last three empty or 0), track_count only when the project has tracks.
@@ -171,6 +185,9 @@ const summary = (id) => {
   const tracks = (value.tracks ?? []).length;
   if (tracks) s.track_count = tracks;
   if (typeof value.adult === 'boolean') s.adult = value.adult;
+  if (kindOf(id)) s.kind = kindOf(id);
+  const song = videoclip.songOfProject(id);
+  if (song) s.song = song;
   const cache = videoclip.cacheOf(id);
   if (cache !== undefined) s.cache_bytes = cache;
   return s;
@@ -179,7 +196,9 @@ const summary = (id) => {
 // The generation API projects (`api-gen-`, `api-edit-`, `api-vid-`) that `?managed=include` adds to the listing: ordinary rows with
 // their `client` (`unknown` when the request named none) and their `kind`; `?client=` keeps only those clients.
 const managedProjects = (query) => {
-  if (!['include', 'all'].includes(query.get('managed'))) return [];
+  const kinds = kindsOf(query);
+  // a managed kind in ?kind= lists the managed projects of that kind without `managed=include`
+  if (!['include', 'all'].includes(query.get('managed')) && ![...(kinds ?? [])].some((k) => k !== 'story' && k !== 'videoclip')) return [];
   const c = query.get('client');
   const set = c === null ? null : new Set(c.split(','));
   const rows = [
@@ -189,8 +208,9 @@ const managedProjects = (query) => {
   ];
   const listed = rows
     .map(({ r, mode, kind }) => ({ id: r.id, name: r.id, mode, scene_count: 1, client: r.request?.client ?? r.client ?? 'unknown', kind }))
-    .filter((p) => !set || set.has(p.client));
-  return [...listed, ...animationRows(query, (p) => !set || set.has(p.client))];
+    .filter((p) => (!set || set.has(p.client)) && (!kinds || kinds.has(p.kind)));
+  // the animations of the music mode are not a kind of the filter: with ?kind= they are not listed
+  return [...listed, ...(kinds ? [] : animationRows(query, (p) => !set || set.has(p.client)))];
 };
 // The animations of the music mode (`api-mm-` pieces): rows only with `managed=all`; `include` never lists one. The real server names the row by its id and gives it the mode `video`.
 // The row of an animation, as `GET /api/projects` and `GET /api/projects/{id}` give it (the server keeps a project for each: the routes of a project answer for it too).
@@ -347,6 +367,8 @@ const handlers = {
     if (!db.projects[params.id]) return noProject(params.id);
     if (hasActiveRun(params.id)) return err(409, 'conflict', 'project has an active run');
     delete db.projects[params.id];
+    delete db.story?.[params.id]; // the story lives in the project's folder
+    videoclip.forget(params.id); // so does what says it was made from a song
     save();
     return [204];
   },
@@ -508,7 +530,7 @@ const handlers = {
   'PUT /api/settings': ({ body }) => {
     // db.settings keeps what the person saved, under the names of the request; the answer is built from it.
     // An empty text removes a setting, as on the server.
-    const refused = musicBackend.checkSettings(body) ?? models3d.checkSettings(body) ?? checkMetadata(body) ?? checkImportHosts(body);
+    const refused = musicBackend.checkSettings(body) ?? models3d.checkSettings(body) ?? checkMetadata(body) ?? checkImportHosts(body) ?? checkImportSearch(body);
     if (refused) return refused;
     const before = musicBackend.backendsBefore();
     const modelBackendBefore = db.settings.model3d_backend;
@@ -521,15 +543,42 @@ const handlers = {
     save();
     return [200, settingsBody()];
   },
-  'GET /api/environment': () => [200, fx.environment()],
+  'GET /api/environment': () => [200, { ...fx.environment(), edition: isPublicEdition() ? 'public' : 'private', tokens: { ...KEYS } }],
+  'PUT /api/tokens/{service}': ({ params, body }) => {
+    if (!(params.service in KEYS) || (params.service === 'civitai' && isPublicEdition())) return err(404, 'not_found', `no download key for "${params.service}"`);
+    if (!body || typeof body.token !== 'string' || !body.token.trim()) return err(400, 'invalid_request', 'token: the key');
+    KEYS[params.service] = true;
+    return [204, null];
+  },
+  'DELETE /api/tokens/{service}': ({ params }) => {
+    if (!(params.service in KEYS) || (params.service === 'civitai' && isPublicEdition())) return err(404, 'not_found', `no download key for "${params.service}"`);
+    KEYS[params.service] = false;
+    return [204, null];
+  },
   'POST /api/install/manage': () => err(403, 'forbidden', 'The page would open on the machine of the server, not on yours: use the command shown in the installation card.'),
   'GET /api/music/engines': () => {
     const base = fx.engines();
     for (const engine of musicBackend.ENGINES) base.engines[engine] = musicBackend.engineEntry(engine);
     base.engines.clap = musicBackend.clapEntry();
+    base.engines.chatbox = chatbox.serviceOf(db);
     return [200, base];
   },
   ...musicBackend.handlers,
+  // the voice service of the reference voices is one more engine that starts and stops from here (it keeps its state in the library, not in the music backend)
+  'POST /api/music/engines/{engine}/start': (ctx) => {
+    if (ctx.params.engine !== 'chatbox') return musicBackend.handlers['POST /api/music/engines/{engine}/start'](ctx);
+    if (chatbox.serviceOf(db).reason === 'no_service' || chatbox.installedEngines().length === 0) return [422, { error: { code: 'validation_failed', message: `chatbox cannot be started: ${chatbox.serviceOf(db).detail}`, reason: chatbox.serviceOf(db).reason } }];
+    chatbox.startService(db, save);
+    return [202, { container: chatbox.serviceOf(db).container }];
+  },
+  'POST /api/music/engines/{engine}/stop': (ctx) => {
+    if (ctx.params.engine !== 'chatbox') return musicBackend.handlers['POST /api/music/engines/{engine}/stop'](ctx);
+    db.chatbox ??= { voices: {}, running: false };
+    db.chatbox.running = false;
+    save();
+    return [200, { container: { state: 'stopped' } }];
+  },
+  ...chatbox.chatboxHandlers({ db, save, ts, err }),
   'GET /api/models/availability': () => [200, fx.availability()],
   'GET /api/assist/music-tags': () => [200, fx.musicTags()],
   // The dataset import (a JSON list of entries, or an HTML page with a list), read the way the server does for its two modes: the preview creates nothing,
@@ -548,6 +597,8 @@ const handlers = {
   'POST /api/import/confirm': ({ body }) => {
     if (badId(body?.id)) return err(400, 'invalid_request', 'invalid project id');
     if (typeof body?.yaml !== 'string' || !body.yaml.trim()) return err(400, 'invalid_request', 'yaml is required');
+    // `client`: who makes the project, written as the `client:` of its scenes.yaml (it replaces one the YAML has); a name that does not fit is a 422 and nothing is created
+    if (body.client !== undefined && !(typeof body.client === 'string' && CLIENT_RE.test(body.client))) return err(422, 'validation_failed', `client: "${body.client}" is not a client name: ${CLIENT_RE.source}`);
     // as the real server: a scene that asks to animate needs the animation engine of the defaults, which the draft of an import leaves for the person to fill in
     const animated = /^ {2}- id: "?([^"\n]+)"?\n(?:(?! {2}- id:).*\n)*? {4}animate: true/m.exec(body.yaml);
     if (animated && !/^defaults:\n(?: {2}.*\n)*? {2}animate:/m.test(body.yaml)) return err(422, 'validation_failed', `config: scene "${animated[1]}" has animate: true but defaults.animate is not set`);
@@ -562,7 +613,7 @@ const handlers = {
     const badFiles = badDescriptions(body.descriptions) ?? unsatisfiedScenes(body.yaml, body.descriptions ?? {});
     if (badFiles) return badFiles;
     if (body.descriptions) Object.assign(filesOf(body.id), body.descriptions);
-    db.projects[body.id] = body.yaml;
+    db.projects[body.id] = body.client === undefined ? body.yaml : withClient(body.yaml, body.client);
     db.updated[body.id] = ts();
     save();
     return [201, { id: body.id }];
@@ -570,10 +621,15 @@ const handlers = {
   'GET /api/assets': () => [200, fx.assets()],
   'GET /api/assets/catalog': () => [200, withLicences(db, withIdeogram(db, fx.catalog()))],
   'GET /api/downloads': () => [200, { downloads: db.downloads }],
+  'GET /api/downloads/{id}': ({ params }) => {
+    const download = db.downloads.find((d) => d.id === params.id);
+    return download ? [200, { download }] : err(404, 'not_found', `no download "${params.id}"`);
+  },
   'GET /api/storage': ({ query }) => {
     const bad = listQuery(query);
     if (bad) return bad;
     const overview = fx.storage(Object.keys(db.projects).filter(wanted(query)), clientOf);
+    for (const row of overview.projects) if (kindOf(row.id)) row.kind = kindOf(row.id);
     // The animations (managed=all) have a size of their own and their folder, like any project.
     const pieces = animationRows(query, (p) => !query.get('client') || query.get('client').split(',').includes(p.client));
     overview.projects.push(...pieces.map((p) => ({ id: p.id, client: p.client, kind: p.kind, total_bytes: 8 * 1024 * 1024 })));
@@ -652,6 +708,7 @@ const handlers = {
   ...models3d.handlers,
   // the songs the person brings to a music project: after the 3D module, whose source routes it wraps for the music projects
   ...ownSongsAndVideos,
+  ...storyHandlers({ db, save, ts, parse, modeOf, hasActiveRun, speed: SPEED }),
   ...transcribeHandlers({ db }),
   ...musicMotionHandlers({ db, save, ts, speed: SPEED, models3d }),
   ...usageHandlers({ db, save }),

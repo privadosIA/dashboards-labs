@@ -15,6 +15,9 @@
             @if (p.client) {
               <span class="vc-tag" data-testid="song-project-client">{{ p.client }}</span>
             }
+            @if (p.kind === 'story') {
+              <span class="vc-tag" data-testid="song-project-story">{{ t.storyTag }}</span>
+            }
           </span>
         </div>
         <div class="row__actions">
@@ -47,7 +50,7 @@
             <select class="field" data-testid="song-projects-candidate" [disabled]="!idle()" (change)="chosen.set($any($event.target).value)">
               <option value="" [selected]="chosen() === ''"></option>
               @for (c of candidates(); track c.id) {
-                <option [value]="c.id" [selected]="chosen() === c.id">{{ c.id }} · {{ t.scenes(c.sceneCount) }}</option>
+                <option [value]="c.id" [selected]="chosen() === c.id">{{ c.id }} · {{ t.scenes(c.sceneCount) }}{{ c.kind === 'story' ? ' · ' + t.storyTag : '' }}</option>
               }
             </select>
           </label>

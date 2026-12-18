@@ -1,0 +1,84 @@
+@if (store.canDraw()) {
+  <div class="draw" appAutoAnimate data-testid="draw-picture">
+    @if (!open()) {
+      <button
+        mat-stroked-button
+        type="button"
+        class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        (click)="show()"
+        data-testid="draw-open"
+      >
+        <mat-icon>brush</mat-icon>
+        <ng-container i18n="@@recipe.draw.open">Draw it</ng-container>
+      </button>
+    } @else {
+      <dynamic-form [schema]="schema" [(model)]="model" [showDefaultActions]="false" />
+      <div class="actions">
+        <button
+          mat-stroked-button
+          type="button"
+          class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+          [disabled]="drawing()"
+          (click)="hide()"
+          data-testid="draw-close"
+        >
+          <ng-container i18n="@@recipe.draw.close">Not now</ng-container>
+        </button>
+        <button
+          mat-flat-button
+          type="button"
+          class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+          [disabled]="drawing()"
+          (click)="draw()"
+          data-testid="draw-go"
+        >
+          <mat-icon>brush</mat-icon>
+          @if (result()) {
+            <ng-container i18n="@@recipe.draw.again">Draw again</ng-container>
+          } @else {
+            <ng-container i18n="@@recipe.draw.go">Draw</ng-container>
+          }
+        </button>
+      </div>
+      @if (drawing() && !result()) {
+        <div class="status" role="status" data-testid="draw-status">
+          <span i18n="@@recipe.draw.drawing">Drawing…</span>
+          <mat-progress-bar [mode]="progress() > 0 ? 'determinate' : 'indeterminate'" [value]="progress() * 100" />
+        </div>
+      }
+      @if (problem(); as why) {
+        <p class="problem" role="alert" data-testid="draw-problem"><mat-icon aria-hidden="true">error</mat-icon>{{ why }}</p>
+      }
+      @if (result(); as r) {
+        <figure #resultBox class="result" data-testid="draw-result">
+          <img class="result__picture" [src]="url(r)" alt="" (load)="reveal()" />
+          <figcaption class="mo-data">{{ size() }} · seed {{ r.seed }}</figcaption>
+          <div class="actions">
+            <button
+              mat-stroked-button
+              type="button"
+              class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+              [disabled]="drawing()"
+              (click)="throwAway()"
+              data-testid="draw-throw-away"
+            >
+              <mat-icon>close</mat-icon>
+              <ng-container i18n="@@recipe.draw.throwAway">Throw it away</ng-container>
+            </button>
+            <button
+              mat-flat-button
+              type="button"
+              class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+              [disabled]="drawing()"
+              (click)="accept()"
+              data-testid="draw-accept"
+            >
+              <mat-icon>check</mat-icon>
+              <ng-container i18n="@@recipe.draw.accept">Use this picture</ng-container>
+            </button>
+          </div>
+        </figure>
+      }
+    }
+  </div>
+}

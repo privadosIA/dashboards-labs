@@ -1,0 +1,13 @@
+@use '../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.link {
+  margin-left: var(--lab-space-2);
+  color: var(--lab-accent);
+  text-underline-offset: 0.2em;
+}

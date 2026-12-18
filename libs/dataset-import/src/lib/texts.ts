@@ -11,6 +11,8 @@ export interface DatasetTexts {
   reading: string;
   chooseAnother: string;
   report: string;
+  /** The title of the server's warnings of a preview (what it set for the person, what it left out). */
+  warnings: string;
   counts: { entries: string; imported: string; rejected: string; quiet: Record<DatasetMode, string> };
   projectName: string;
   projectHint: string;
@@ -39,6 +41,7 @@ const es: DatasetTexts = {
   reading: 'Leyendo…',
   chooseAnother: 'Elegir otro archivo',
   report: 'Lo que ha entendido el servidor',
+  warnings: 'Lo que el servidor también dice',
   counts: { entries: 'Entradas', imported: 'Importadas', rejected: 'Rechazadas', quiet: { music: 'Instrumentales', video: 'Sin voz', motion: 'Sin voz', models3d: 'Sin imagen propia' } },
   projectName: 'Nombre del proyecto',
   projectHint: 'Letras, números y «._-», empezando por una letra o un número (máx. 64).',
@@ -75,6 +78,7 @@ const en: DatasetTexts = {
   reading: 'Reading…',
   chooseAnother: 'Choose another file',
   report: 'What the server understood',
+  warnings: 'What the server also says',
   counts: { entries: 'Entries', imported: 'Imported', rejected: 'Rejected', quiet: { music: 'Instrumental', video: 'Silent', motion: 'Silent', models3d: 'With no picture of their own' } },
   projectName: 'Project name',
   projectHint: 'Letters, numbers and “._-”, starting with a letter or a number (at most 64).',

@@ -1,0 +1,48 @@
+@if (row().state === 'queued' || row().state === 'running') {
+  <span class="state" role="status" data-testid="install-item-state">
+    <mat-icon aria-hidden="true">{{ view(row().state).icon }}</mat-icon>
+    {{ view(row().state).text }}
+    @if (row().percent !== null) {
+      <span class="mo-data">{{ row().percent }} %</span>
+    }
+  </span>
+  <button
+    mat-stroked-button
+    type="button"
+    class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+    [disabled]="row().busy"
+    (click)="cancel.emit()"
+    data-testid="install-item-cancel"
+  >
+    <mat-icon>close</mat-icon>
+    <ng-container i18n="@@recipe.item.cancel">Cancel the download</ng-container>
+  </button>
+  <mat-progress-bar class="bar" [mode]="row().percent === null ? 'indeterminate' : 'determinate'" [value]="row().percent ?? 0" data-testid="install-item-bar" />
+} @else if (row().state === 'succeeded') {
+  <span class="state" role="status" data-testid="install-item-done">
+    <mat-icon aria-hidden="true">{{ view(row().state).icon }}</mat-icon>
+    {{ view(row().state).text }}
+  </span>
+} @else {
+  <button
+    mat-flat-button
+    type="button"
+    class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+    [disabled]="!!row().blocked || row().busy"
+    (click)="go.emit()"
+    data-testid="install-item-go"
+  >
+    <mat-icon>download</mat-icon>
+    @if (host(); as from) {
+      <ng-container i18n="@@recipe.item.downloadFrom">Download from {{ from }}</ng-container>
+    } @else {
+      <ng-container i18n="@@recipe.item.download">Download</ng-container>
+    }
+  </button>
+  @if (row().blocked; as why) {
+    <span class="why" data-testid="install-item-why">{{ why }}</span>
+  }
+}
+@if (row().error; as why) {
+  <span class="error" role="alert" data-testid="install-item-error"><mat-icon aria-hidden="true">error</mat-icon>{{ why }}</span>
+}

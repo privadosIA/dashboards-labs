@@ -1,3 +1,4 @@
+import { KindHiddenComponent } from '../../shared/kind-hidden/kind-hidden.component';
 import { DownloadMenuComponent } from '../../shared/download-menu/download-menu.component';
 import { LabWindowService } from '@lab/window-ui';
 import { SaveLinkDirective } from '@lab/server-connection';
@@ -18,6 +19,7 @@ import { firstValueFrom } from 'rxjs';
 import { ImagesManifest, KeptClip, ManifestImage, MusicManifest, MusicManifestEntry } from '../../core/api.models';
 import { ShareService } from '../../core/share.service';
 import { ApiService } from '../../core/api.service';
+import { KindFilterStore, NO_KINDS } from '../../core/kind-filter.store';
 import { ModeFilterStore, PROJECT_MODES, ProjectMode, ProjectOrigin, hiddenModes, visibleProjects } from '../../core/mode-filter.store';
 import { ProjectsStore } from '../../core/projects.store';
 import { SimpleModeStore } from '../../core/simple-mode.store';
@@ -50,6 +52,7 @@ import { clock, showsLyricsDiffer } from '../../music/music-options';
   selector: 'app-gallery-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    KindHiddenComponent,
     SaveLinkDirective,
     AutoAnimateDirective,
     DownloadMenuComponent,
@@ -91,7 +94,13 @@ export class GalleryPageComponent implements OnInit {
   /** The simple version shows every mode of what Create made, whatever the saved preference says; that preference is left alone. */
   private readonly shownModes = computed<ReadonlySet<ProjectMode>>(() => (this.simpleMode.simple() ? new Set(PROJECT_MODES) : this.modes.active()));
   private readonly shownOrigins = computed<ReadonlySet<ProjectOrigin>>(() => (this.simpleMode.simple() ? new Set<ProjectOrigin>(['mobile']) : this.modes.origins()));
-  protected readonly listed = computed(() => visibleProjects(this.projects.workable(), this.shownModes(), this.shownOrigins()));
+  /** The kinds chosen to narrow by; the simple version, which has no selector, lists every kind. */
+  private readonly kinds = inject(KindFilterStore);
+  private readonly shownKinds = computed(() => (this.simpleMode.simple() ? NO_KINDS : this.kinds.chosen()));
+  private readonly ofModes = computed(() => visibleProjects(this.projects.workable(), this.shownModes(), this.shownOrigins()));
+  protected readonly listed = computed(() => visibleProjects(this.projects.workable(), this.shownModes(), this.shownOrigins(), false, this.shownKinds()));
+  /** How many projects of the modes shown the chosen kinds leave out. */
+  protected readonly hiddenKinds = computed(() => this.ofModes().length - this.listed().length);
   protected readonly hidden = computed(() => hiddenModes(this.projects.workable(), this.shownModes(), this.shownOrigins()));
 
   protected modeLabel(mode: string): string {

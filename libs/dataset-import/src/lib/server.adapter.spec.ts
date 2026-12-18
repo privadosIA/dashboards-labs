@@ -59,6 +59,15 @@ describe('ServerDataset', () => {
     expect(calls).toEqual([{ path: '/api/import/confirm', body: { id: 'mis-canciones', yaml: 'project: x' } }]);
   });
 
+  it('names the dashboard that imports: the confirm carries its client, with the other fields, and the preview does not', async () => {
+    const { api, calls } = fakeApi(() => of({ id: 'mis-canciones' }));
+    const port = new ServerDataset(api, 'my-dashboard');
+    await firstValueFrom(port.confirm('mis-canciones', 'project: x', { outputMode: 'images' }));
+    await firstValueFrom(port.preview('x', 'music'));
+    expect(calls[0]).toEqual({ path: '/api/import/confirm', body: { id: 'mis-canciones', yaml: 'project: x', client: 'my-dashboard', output_mode: 'images' } });
+    expect(JSON.stringify(calls[1].body)).not.toContain('client');
+  });
+
   describe('when the server says no', () => {
     const fail = async (status: number, message: string, call: 'preview' | 'confirm') => {
       const { api } = fakeApi(() => throwError(() => new ApiError(status, 'unknown', message)));

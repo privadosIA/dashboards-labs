@@ -1,0 +1,41 @@
+{
+  "version": "1.0",
+  "id": "costume",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "member",
+      "type": "select",
+      "label": "Who wears it",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": "Choose a character"
+        }
+      ]
+    },
+    {
+      "key": "place",
+      "type": "select",
+      "label": "Where",
+      "defaultValue": "",
+      "options": [
+        {
+          "value": "",
+          "label": "Any place"
+        }
+      ]
+    },
+    {
+      "key": "look",
+      "type": "textarea",
+      "label": "What they wear",
+      "props": {
+        "rows": 2
+      }
+    }
+  ]
+}

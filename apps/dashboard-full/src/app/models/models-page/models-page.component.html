@@ -10,6 +10,10 @@
       <ng-container i18n="@@models.to3d">3D library</ng-container>
     </a>
   }
+  <a data-keep moActions mat-stroked-button routerLink="/models/voices" data-testid="models-to-voices">
+    <mat-icon>record_voice_over</mat-icon>
+    <ng-container i18n="@@models.toVoices">Reference voices</ng-container>
+  </a>
   <button data-keep moActions mat-stroked-button data-testid="refresh" (click)="refresh()">
     <mat-icon>refresh</mat-icon>
     <ng-container i18n="@@models.refresh">Refresh</ng-container>

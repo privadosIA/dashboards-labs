@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "id": "prompts-rewrite",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "instruction",
+      "type": "textarea",
+      "label": "What to change (for example: closer on her face)",
+      "props": {
+        "rows": 2
+      }
+    }
+  ]
+}

@@ -98,6 +98,8 @@ export interface paths {
                     managed?: components["parameters"]["ManagedInclude"];
                     /** @description Comma-separated list of clients (client names, `embedded` or `unknown`): only the items of those clients appear. A name that is not valid is a 400. */
                     client?: components["parameters"]["ClientFilter"];
+                    /** @description Comma-separated list of kinds (`story`, `videoclip`, `generation`, `image_edit`, `video_edit`, `model_generation`): only the projects of any of those kinds are listed (`story`: the projects that have the story of a film; `videoclip`: the projects made from a song, the ones that carry `song`; a managed kind lists the managed projects without `managed=include`). It narrows what `managed`, `client`, `q` and the page parameters show. A value that is none of them is a `400` that names the valid ones. */
+                    kind?: string;
                     /** @description Keeps only the projects made from a song of this music project (the videoclips of a chopped song; see `song` of the answer). */
                     song_project?: string;
                     /** @description Keeps only the projects made from this track. */
@@ -473,7 +475,7 @@ export interface paths {
         };
         /**
          * Downloads the project (dataset or package)
-         * @description `format=dataset` (the default) writes the scenes (video or images) or the songs (music) in the format the import reads: a JSON of `[id, title, lora_info, full_prompt]` tuples, where `full_prompt` carries the scene text and the `Dialogue:`, `Negative:` (the scene's and the project's), `Motion:`, `Seed:`, `Speed:`, `Silence:` and `Variants:` lines (for music, `Lyrics:`, `Language:`, `BPM:`, `Duration:`, `Key:`, `Time signature:`, `Seed:` and `Variants:`). The project's subject prompt is prepended to each scene, and the style prefix and the voice are merged into each song. What the format cannot carry (models, voice, resolution, animation, camera and look, own images, mixes, favorites, songs made from other songs) is listed in the `X-Export-Notes` header (URL-encoded JSON); `X-Export-Count` says how many entries were written. `format=zip` downloads the complete package: `scenes.yaml` (all settings), the `sources/` files, a README (`README.txt`) and the recipe (`RECIPE.md` to read and `recipe.json` for the program: the models, voice and LoRA it uses with their catalog and download link, the settings it generates with, and whether they still follow the catalog's recommended ones), without the models or the generated output (`out/`, `tmp/`). It is imported with `/api/import/package/preview` and `/confirm`. An unknown format answers 400; a project with no scenes or songs cannot be exported as a dataset (422).
+         * @description `format=dataset` (the default) writes the scenes (video or images) or the songs (music) in the format the import reads: a JSON of `[id, title, lora_info, full_prompt]` tuples, where `full_prompt` carries the scene text and the `Dialogue:`, `Negative:` (the scene's and the project's), `Motion:`, `Seed:`, `Speed:`, `Silence:` and `Variants:` lines (for music, `Lyrics:`, `Language:`, `BPM:`, `Duration:`, `Key:`, `Time signature:`, `Seed:` and `Variants:`). The project's subject prompt is prepended to each scene, and the style prefix and the voice are merged into each song. What the format cannot carry (models, voice, resolution, animation, camera and look, own images, mixes, favorites, songs made from other songs, the story of a film made from a story) is listed in the `X-Export-Notes` header (URL-encoded JSON); `X-Export-Count` says how many entries were written. `format=zip` downloads the complete package: `scenes.yaml` (all settings), the `sources/` files, the pages of motion graphics, the story of a film made from a story (`story/story.json` and the pictures of its cast and costumes, not the spoken lines), a README (`README.txt`) and the recipe (`RECIPE.md` to read and `recipe.json` for the program: the models, voice and LoRA it uses with their catalog and download link, the settings it generates with, and whether they still follow the catalog's recommended ones), without the models or the generated output (`out/`, `tmp/`). It is imported with `/api/import/package/preview` and `/confirm`. An unknown format answers 400; a project with no scenes or songs cannot be exported as a dataset (422).
          */
         get: {
             parameters: {
@@ -1121,10 +1123,19 @@ export interface paths {
          *     - **Music** (`output.mode: music`): `tracks` instead of `scenes`. Each
          *       track has `prompt`, `lyrics`, `instrumental`, `duration_seconds`,
          *       `bpm`, `keyscale`, `timesignature`, `vocal_language`, `vocals`, `seed`,
-         *       `variants`, `use_lm`, `adapter`/`adapter_scale`, and to start from a
-         *       song `task` (`cover`, `cover-nofsq`, `repaint`, `extract`) with
-         *       `source`, `cover_strength`, `repaint_start`/`repaint_end` and `stem`, or
-         *       `reference` (timbre reference for a new song).
+         *       `variants`, `best` (the take, from 1, that a clip or source with no variant plays;
+         *       see `PUT .../songs/{track}/best`), `keep` (a run makes only the best take: set by
+         *       `POST .../songs/{track}/{variant}/keep`), `use_lm`, `adapter`/`adapter_scale`, and to start from a
+         *       song `task` (`cover`, `cover-nofsq`, `repaint`, `extract`, `add`, `complete`) with
+         *       `source`, `cover_strength`, `repaint_start`/`repaint_end`, `stem`, `part` (the
+         *       part an `add` plays: drums, bass, guitar...) and `parts` (what a `complete` adds
+         *       round a sketch), or `reference` (timbre reference for a new song). `add` and
+         *       `complete` need a model that is not turbo (the SFT one) and give the engine the
+         *       key of the source and, when it is known (the track's `bpm`, or what the source
+         *       song's last run recorded), its tempo. `source` is a file of `sources/`, `song:<track>` or
+         *       `song:<track>/<variant>` (a song of the project that exists already) or
+         *       `mix:<id>` (a mix of the project, rendered first); a source that does not exist,
+         *       or that needs the track's own song, is `422`.
          *       `defaults.music` holds the models, the synthesis parameters,
          *       `style_prefix`, the default adapter and the engine (`engine`:
          *       `cli` or `server`, with `keep_loaded`).
@@ -1827,6 +1838,8 @@ export interface paths {
                                 cover?: string;
                                 /** @description Marked as a favorite in its project. */
                                 favorite?: boolean;
+                                /** @description The best take of a track that has several (`PUT /api/projects/{id}/songs/{track}/best`); absent for the others and for a track with a single take. */
+                                best?: boolean;
                                 generated_at?: string;
                                 /** @description Who made the song's project (`embedded` if it does not say). */
                                 client?: string;
@@ -1932,7 +1945,7 @@ export interface paths {
                     /** @description `track`: the page counts tracks, not songs. Each item is `{project, track_id, title, versions}` with every version of the track that matches the filters (in the order the songs have), `limit` and `offset` take tracks and `X-Total-Count` is how many tracks match; the tracks come newest first (their newest version) unless `sort` says another order, applied to the best version of each (the highest rating, the longest, the first title). A track with no version that matches is not in the answer. Any other value: `400`. */
                     group?: "track";
                     /** @description Only the songs this generator made (the `generator` each song carries); `400` for another value. It combines with the rest of the filters and the `X-Total-Count` counts only what it keeps. */
-                    generator?: "ace-step" | "heartmula" | "diffrhythm2";
+                    generator?: "ace-step" | "heartmula" | "diffrhythm2" | "ace-music" | "yue2" | "stable-audio";
                 };
                 header?: never;
                 path?: never;
@@ -2305,10 +2318,10 @@ export interface paths {
                                 /** @description Who made the project (as in `GET /api/projects`). */
                                 client?: string;
                                 /**
-                                 * @description Only on a generation API project (with `managed=include`) or an animation of the music mode (`music_motion`, with `managed=all`).
+                                 * @description Only on a generation API project (with `managed=include`), an animation of the music mode (`music_motion`, with `managed=all`) or an ordinary project that has the story of a film (`story`: derived from its folder, it appears when the story is made or imported and goes when the story is thrown away), or an ordinary project made from a song (`videoclip`: derived from its `song_source`, which says the song in `song`; a project that also has a story is a `story`).
                                  * @enum {string}
                                  */
-                                kind?: "generation" | "image_edit" | "video_edit" | "model_generation" | "music_motion";
+                                kind?: "generation" | "image_edit" | "video_edit" | "model_generation" | "music_motion" | "story" | "videoclip";
                             }[];
                             disk?: {
                                 free_bytes?: number;
@@ -3099,6 +3112,189 @@ export interface paths {
                 422: components["responses"]["Unprocessable"];
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/mixes/{mix}/stems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Downloads a mix as stems (a zip of one WAV per clip)
+         * @description A zip with one WAV for each clip of the mix that is not muted, named `<nn>-<track or file>.wav` (`nn` is the number of the clip in the mix, so the order is the order of the clips; a track with several takes adds `_v<take>`). Each is the clip as it sounds in the mix, cut to the part it uses and with its effects, fades and gain, at 44.1 kHz stereo 16-bit, **padded with silence so that it starts at 0 and lasts as long as the whole mix**: all of them line up when opened together in another program. The volume, loudness normalisation and limiter of the mix as a whole are not applied (they belong to the sum). `README.txt` says the length, the muted clips left out and, when they are recorded, the tempo and key of the songs. It is made on request with ffmpeg and kept in the project's cache under the key of the mix (its clips with their effects and the content of every file they read), so asking again for an unchanged mix answers the same file at once; the file is streamed and accepts ranges. `404` for an unknown project or mix, `409` while the project has an active or queued run, `422` when the project is not a music one or the mix cannot be made as it is (a song that has not been made yet, a source that is gone, every clip muted).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                    /** @description The id of the mix. */
+                    mix: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The zip. */
+                200: {
+                    headers: {
+                        /** @description `attachment; filename="<project>-<mix>-stems.zip"`. */
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/zip": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+                /** @description ffmpeg failed (`internal`, with its message). */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/songs/{track}/best": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Marks the best take of a track
+         * @description Writes `best` (the 1-based take, like the `variant` of a mix clip) in the definition of the track: from then on a mix clip with no `variant` and a task source `song:<track>` with none play that take, and the lists (`GET /api/library`) mark it with `best: true`. `variant` in the body starts at 0 here, like the `variant` of the other routes of a song. Nothing is deleted. `400` for a `variant` that is not one of the track's, `404` for an unknown track, `409` while the project has an active or queued run, `422` for a project that is not a music one. It does not need the music models to be installed.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                    track: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The take that is the best (0-based). */
+                        variant: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Marked. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            track?: string;
+                            /** @description The 0-based take. */
+                            best?: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/songs/{track}/{variant}/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keeps one take of a track and deletes the others
+         * @description Deletes the audio, cover (when no other song uses it) and manifest entry of every other take of the track, as `DELETE /api/projects/{id}/songs/{track}/{variant}` does for each, and writes `best` and `keep: true` in the definition of the track: the kept take **keeps its number and its file** (nothing is renumbered, `variants` stays), and a run makes only it, so the deleted ones do not come back. Every mix clip of the project that named another take of the track is moved to the kept one (a clip with no `variant` already follows the best take); the answer lists the mixes whose clips changed. Mixes already rendered are not rendered again until their next run. `variant` starts at 0. It needs `{"confirm": true}` (`400` without it) and a take that was made (`404` otherwise); `409` while the project has an active or queued run, `422` for a project that is not a music one.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                    track: string;
+                    variant: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Must be true: the other takes are deleted. */
+                        confirm: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            track?: string;
+                            /** @description The 0-based take that stays. */
+                            kept?: number;
+                            /** @description The 0-based takes that were deleted. */
+                            deleted?: number[];
+                            /** @description The mixes whose clips were moved to the kept take. */
+                            mixes?: {
+                                id?: string;
+                                clips?: number;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4299,7 +4495,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             yaml?: string;
-                            /** @description A scene that names a 3D description that is not in `descriptions` (the project cannot be created without it), a description no scene names and one that does not pass the checks. */
+                            /** @description A scene that names a 3D description that is not in `descriptions` (the project cannot be created without it), a description no scene names and one that does not pass the checks. When a scene animates (`Motion:`), the animation engine of this machine is written to `defaults.animate` in `yaml` in place of the commented example, and a line `defaults.animate.<field> was not set: <path>` says each field it wrote; with no engine installed the example stays commented and a line says which engines to install (the confirmation then refuses in the same words). */
                             warnings?: string[];
                             report?: {
                                 [key: string]: unknown;
@@ -4334,19 +4530,32 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Opens a picture, video, song, 3D model or ComfyUI workflow and says how it was made, to make it again or use it as a dataset entry (creates nothing)
+         * Opens a picture, video, song, 3D model or workflow (ComfyUI, AUTOMATIC1111, Forge, SwarmUI, InvokeAI) and says how it was made, to make it again, keep it as a template or use it as a dataset entry (creates nothing)
          * @description Reads the recipe a file carries: the one Veritmo writes in every PNG and MP4 it makes (the `parameters` text, a `veritmo.dataset` entry and a `veritmo.recipe`),
          *     or the API graph ComfyUI leaves in its own pictures and videos (`prompt`), which is translated to a scene for the common cases (text to image, image to image,
          *     chains of LoRAs, Wan and LTX image to video) and lists what it could not translate in `report` (`differs`). The file is the body (`Content-Type: application/octet-stream`) or the
          *     `file` part of a `multipart/form-data` form, up to 512 MB; it is read by its content, not its name. PNG, WebP, MP4/MOV/WebM/MKV, MP3, WAV, FLAC, Ogg/Opus and GLB are opened (the
          *     others are `415`). A song, a 3D model, a graphic and a final video (made again from the recipes of its parts) are made again like a picture or a clip.
          *
-         *     A **ComfyUI workflow saved as `.json`** (ComfyUI's *Save (API format)*: an object whose keys are node ids, each with a `class_type` and its `inputs`; the same graph that
-         *     is read from the `prompt` of its pictures, also when wrapped as `{"prompt": graph}` with the editor graph beside it as `workflow`) is opened too, by its content and
-         *     not its name or `Content-Type`, and answers the same shape (`source: comfyui`). A workflow in the editor format (`nodes` and `links`) cannot be made again (its widgets are by position, not by name): when it names models with an
-         *     address (`properties.models`, also inside its subgraphs) the answer is `200` with `kind: workflow`, `refused` saying why, no `again` or `dataset`, the `models` it names and
-         *     the `install` plan to download them (each under the licence of its model page, see `install`); when it names none it is `422` and says to save it again with *Save (API format)*; any other JSON (a dataset, a `scenes.yaml` written as JSON, a list) is `415` with a message that says what is accepted; a graph over
-         *     4 MiB is `422`.
+         *     A **ComfyUI workflow saved as `.json`** is opened too, by its content and not its name or `Content-Type`, and answers the same shape (`source: comfyui`): the API format
+         *     (an object whose keys are node ids, each with a `class_type` and its `inputs`; the same graph that is read from the `prompt` of its pictures, also when wrapped as
+         *     `{"prompt": graph}` with the editor graph beside it as `workflow`) and the editor format (*Save*: `nodes` and `links`, with its subgraphs, group nodes, bypassed and muted
+         *     nodes, Reroute, Set/Get and converted widgets), which is turned into the API graph first (what could not be read is in `report`). Any other JSON (a dataset, a
+         *     `scenes.yaml` written as JSON, a list) is `415` with a message that says what is accepted; a graph over 4 MiB is `422`.
+         *
+         *     The pictures of **other generators** open the same way: the `parameters` text of AUTOMATIC1111, Forge and SD.Next (`source: a1111`: prompt and negative prompt, steps,
+         *     sampler, CFG, seed, size, LoRA and hypernetwork tags, embeddings, image to image, hires fix as an approximation, Civitai resources and the hashes of the model, the LoRAs and the
+         *     embeddings), SwarmUI's `sui_image_params` (`source: swarmui`) and InvokeAI's `invokeai_metadata` (`source: invokeai`). What has no equivalent (ADetailer, ControlNet, IP-Adapter,
+         *     masks, unknown settings) is in `report` and `entries` with its effect.
+         *
+         *     A model is found among the installed ones by its name, its SHA-256 and AutoV2 or shorter hashes (an index of the hashes of the models folder, kept in the database and
+         *     refreshed in the background): a model installed under another name is `present` with `installed_as` and `matched_by`, and the scene points to the installed file. One that is
+         *     not installed is listed with its `autov2`, `short_hash` and `civitai_version_id`; only the private edition offers to download it from Civitai (under its licence page); the public
+         *     one says it does not and fetches nothing.
+         *
+         *     With `?report=export` the answer is only the file `untranslated.json` (`Content-Disposition: attachment`): the node classes, settings and extensions that were not
+         *     translated with how many times each appeared, and how many entries of each kind the report had. It holds no prompt, no file name and no path, and the server sends it nowhere
+         *     (`404` when nothing was left out). The same object is `untranslated` in the normal answer.
          *
          *     The answer lists the `models` the file names with what this server has of each (`present`; `missing` with the catalog entry that can install it; `unknown`,
          *     not in the catalog; `licence`, whose licence nobody accepted here). `again` is a `scenes.yaml` with the same settings and seed, to create the project with
@@ -4364,7 +4573,10 @@ export interface paths {
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description `export` answers only the redacted file of what was not translated (`untranslated.json`). */
+                    report?: "export";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -4387,8 +4599,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            source: "veritmo" | "comfyui";
-                            /** @description What the file is: `picture`, `clip` or `video` (a final video) for Veritmo's; `picture` or `clip` for a ComfyUI graph. */
+                            source: "veritmo" | "comfyui" | "a1111" | "swarmui" | "invokeai";
+                            /** @description What the file is: `picture`, `clip` or `video` (a final video) for Veritmo's; `picture` or `clip` for a graph or the picture of another generator. */
                             kind: string;
                             /** @description The recipe of a file Veritmo made (version, mode, kind, project, engine, model, settings, LoRAs, references, files, parts, licences). */
                             recipe?: {
@@ -4406,6 +4618,15 @@ export interface paths {
                                 /** @description The id of the licence that must be accepted (`POST /api/downloads` with `accept_licence`). */
                                 licence?: string;
                                 sha256?: string;
+                                /** @description The first 10 hex characters of the SHA-256, as AUTOMATIC1111 shows it. */
+                                autov2?: string;
+                                short_hash?: string;
+                                /** Format: int64 */
+                                civitai_version_id?: number;
+                                /** @description The installed file the model was found as, when its name was not the file's. */
+                                installed_as?: string;
+                                /** @enum {string} */
+                                matched_by?: "name" | "sha256" | "autov2" | "short_hash";
                             }[];
                             inputs?: {
                                 role: string;
@@ -4423,10 +4644,37 @@ export interface paths {
                                 state: "bring";
                             }[];
                             report?: string[];
+                            /** @description The report read as data: each part that was not translated, was approximated or is asked of the person, with what the result will lack. */
+                            entries?: {
+                                /** @example ADetailer face_yolov8n.pt */
+                                part: string;
+                                /** @example custom node */
+                                what?: string;
+                                /** @example the faces will not be redrawn */
+                                effect: string;
+                                /** @enum {string} */
+                                kind: "untranslated" | "approximated" | "asked";
+                            }[];
+                            /** @description What the person can save and send about what was not translated: names the programs define and their counts, never a prompt, a file name or a path. */
+                            untranslated?: {
+                                version: number;
+                                source: string;
+                                unknown: {
+                                    /** @enum {string} */
+                                    kind: "node" | "setting" | "extension" | "sampler";
+                                    name: string;
+                                    count: number;
+                                }[];
+                                entries: {
+                                    [key: string]: number;
+                                };
+                            };
                             /** @description What is offered is not exactly what made the file. */
                             differs: boolean;
                             /** @description A scenes.yaml that makes the item again; empty when refused. */
                             again?: string;
+                            /** @description What the server did to `again` for this machine: the paths it gave to the model files a ComfyUI graph named by their bare names and the files of the animation engine (LTX 2.3, MiniMax H3) it filled from the installed entry, or that the engine is not installed. */
+                            notes?: string[];
                             refused?: string;
                             /** @description The dataset entry, to send as `content` of `POST /api/import/preview`. */
                             dataset?: string;
@@ -4481,6 +4729,10 @@ export interface paths {
          *     carries only the new ones. A name that already has an address of the person's can be given another one, and an empty address (`""`) takes it back: the file returns to
          *     `install.unresolved` as it was when the file was opened. A name the plan does not know (neither waiting for an address nor with one given) is a `400`, and so is changing or
          *     taking back the address of a file that is already on the server (downloaded or dropped): delete it first. Nothing is downloaded.
+         *
+         *     `use` (`{"<file name>": "<catalog id>"}`) is the person's choice of an installed equivalent offered in `install.unresolved[].alternatives`: the file leaves the plan and,
+         *     when the plan keeps the scenes.yaml of the opened file, the answer carries it in `again` with the path of that file replaced by the installed one. An entry that was
+         *     not offered for that file is a `400`. To look for the address of a file instead, see `POST /api/import/find`.
          */
         post: {
             parameters: {
@@ -4494,7 +4746,11 @@ export interface paths {
                     "application/json": {
                         install_id: string;
                         /** @description File name to address; an empty address takes back the one given for that file. */
-                        urls: {
+                        urls?: {
+                            [key: string]: string;
+                        };
+                        /** @description File name to the catalog id of the installed equivalent chosen for it. */
+                        use?: {
                             [key: string]: string;
                         };
                     };
@@ -4510,9 +4766,101 @@ export interface paths {
                         "application/json": {
                             install: components["schemas"]["InstallPlan"];
                             install_id: string;
+                            /** @description The scenes.yaml with the installed equivalents chosen in `use` (only when `use` was sent and the plan keeps the scenes.yaml). */
+                            again?: string;
                             skipped: {
                                 item: string;
                                 reason: string;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Looks on Hugging Face (and Civitai) for the address of the files a plan could not resolve
+         * @description For each file of the plan that has no address (`install.unresolved` with `action: drop`) it asks Hugging Face (and Civitai: see `sources`), **only when called**, which repositories hold a file with
+         *     exactly that name, and answers up to three suggestions each: the file's address, the repository, whether it is the publisher's own (`official`, listed first) or a copy by
+         *     someone else, its licence, whether Hugging Face gates it and its size. The only thing sent to Hugging Face is the name of the file. Nothing is downloaded, chosen or kept
+         *     in the plan: the person picks one and sends it as `urls` to `POST /api/import/plan`, which applies the allowed hosts, shows the licence and takes the hash from the host as
+         *     for an address typed by hand. A format that is not `.safetensors` or `.gguf` is not looked for. When nobody has the file, when Hugging Face cannot be reached or when
+         *     `import_search` of the settings is off (it is on by default) the list is empty and `note` says why: it is never an error. `404` when the plan is gone.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        install_id: string;
+                        /** @description The sites to search, in order. Absent: Hugging Face and, for the files it has nothing for, Civitai (only where this edition downloads from Civitai: the private one). Named: exactly those, and each gives its own suggestions (a named `civitai` in the public edition is an empty list with a note and nothing is sent). Any other name is `400`. */
+                        sources?: ("huggingface" | "civitai")[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The suggestions. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            install_id: string;
+                            needs: {
+                                file: string;
+                                role?: string;
+                                suggestions: {
+                                    /** @description The address of the file itself, to send as `urls` of `POST /api/import/plan`. */
+                                    url: string;
+                                    /**
+                                     * @description The site it comes from.
+                                     * @enum {string}
+                                     */
+                                    source: "huggingface" | "civitai";
+                                    /** @description The Hugging Face repository, or `<creator>/<model name>` on Civitai. */
+                                    repo: string;
+                                    /** @description Civitai only: the page of the model, where its licence is. */
+                                    page?: string;
+                                    /** @description Civitai only: the type of the model (Checkpoint, LORA…). */
+                                    type?: string;
+                                    /** @description Civitai only: it marks the model for adults (a server that hides adult content does not suggest them). */
+                                    adult?: boolean;
+                                    /** @description Civitai only: the SHA-256 it publishes for the file (informational: the plan does not check it). */
+                                    sha256?: string;
+                                    /** @description Civitai only: downloading it needs the person's Civitai key. */
+                                    needs_key?: boolean;
+                                    official: boolean;
+                                    /** @description The name of the licence of the repository; empty when it could not be read. */
+                                    licence?: string;
+                                    gated?: boolean;
+                                    /** Format: int64 */
+                                    size?: number;
+                                }[];
+                                /** @description Why the list is empty or what to look at (the search is off, no connection, nobody has that name, none is the publisher's own). */
+                                note?: string;
                             }[];
                         };
                     };
@@ -4587,6 +4935,202 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the templates kept from opened files
+         * @description A template is the scene an opened file made, with its prompt, negative prompt and input pictures left to fill. See `POST /api/templates`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The templates, the newest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["SceneTemplate"][];
+                            total: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /**
+         * Keeps the scene of an opened file as a named template
+         * @description `from_import` is the answer of `POST /api/import/file` (only `source`, `kind`, `again`, `inputs` and `models` are read). The scene of `again` is kept with its settings, LoRAs
+         *     and the project settings it was made with (model, sampler, steps, size); its prompt, negative prompt and the pictures in `inputs` are what is filled when the template is applied
+         *     (`POST /api/projects/{id}/scenes/from-template`). The id is the name in lowercase letters, digits and hyphens. The prompt presets keep only a prompt, so templates have their own storage.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        from_import: {
+                            [key: string]: unknown;
+                        };
+                        name: string;
+                        /** @description Change the template that has this name instead of answering `409`. */
+                        replace?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The template. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SceneTemplate"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes a template */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/scenes/from-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adds a scene made from a template, with new values
+         * @description Appends one scene to the definition of the project (its comments and order are kept; it is validated as any save is and makes a version). The scene has the template's settings and
+         *     LoRAs, with the files given the paths the project reads them at (`models/<folder>/<file>`, looked up in the models folder), and the `prompt`, `negative_prompt`, `seed` and pictures
+         *     of `values`. A template that asks for pictures (`inputs`) needs each one as a file of the project's sources: without it the answer is `422`. A scene of a picture added to a project that
+         *     narrates is silent (2 s). The project settings the template was made with (`model`, `sampler`, `steps`, `resolution`, `fps`, `model_set`) are not changed unless `with_defaults` is true;
+         *     when the project has others, `defaults_differ` lists them.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        template: string;
+                        /** @description Default: the template's id and the next free number. */
+                        scene_id?: string;
+                        with_defaults?: boolean;
+                        values?: {
+                            prompt?: string;
+                            negative_prompt?: string;
+                            seed?: number;
+                            /** @description By role (`init_image`, `first_frame`, `last_frame`, `input_video`): a file of the project's sources. */
+                            inputs?: {
+                                [key: string]: string;
+                            };
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description The scene that was added. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            scene: string;
+                            template: string;
+                            defaults_applied: boolean;
+                            defaults_differ?: string[];
+                            /** @description Roles of the template that a scene has no single field for (`reference`, `input_pictures`). */
+                            skipped_inputs?: string[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
             };
         };
         delete?: never;
@@ -4692,6 +5236,8 @@ export interface paths {
                          * @enum {string}
                          */
                         output_mode?: "video" | "images";
+                        /** @description Optional: the dashboard that makes the project; written as `client:` in its `scenes.yaml` (it replaces one the YAML has) and shown in the listings, so the project is not `embedded`. Without it nothing is written. A name that is not valid gives a 422 and creates nothing. */
+                        client?: string;
                     };
                 };
             };
@@ -4720,7 +5266,7 @@ export interface paths {
         put?: never;
         /**
          * What a project package contains and what this machine lacks
-         * @description The body is the package's `.zip` (`application/zip`). Returns the recipe (the files it uses, with their state on this machine), the catalog downloads that are missing grouped by package (`install`), the missing files the catalog does not know (`unknown`), the suggested id and whether it already exists (`id_taken`), and `ready` when nothing is missing. It creates nothing.
+         * @description The body is the package's `.zip` (`application/zip`). Returns the recipe (the files it uses, with their state on this machine), the catalog downloads that are missing grouped by package (`install`), the missing files the catalog does not know (`unknown`), the suggested id and whether it already exists (`id_taken`), and `ready` when nothing is missing. It creates nothing. When the package brings the story of a film (`story/story.json` and the pictures of its cast and costumes, as a project made from a story exports them) the report has `story`: `{cast, beats, treatment_approved, beats_approved, cast_approved, score, missing_voices}`; a story that cannot be read whole (JSON that does not parse, a version this server does not read, a picture it names that the package lacks) is one of the `problems`, and `ready` is false.
          */
         post: {
             parameters: {
@@ -4772,13 +5318,15 @@ export interface paths {
         put?: never;
         /**
          * Creates a project from a package
-         * @description The body is the same `.zip`; `id` is the project identifier. It writes `scenes.yaml` and `sources/` (nothing else from the zip) and never overwrites an existing id. Missing models do not prevent it: the response says what to install (`install`, `unknown`) and `ready` if it can already generate.
+         * @description The body is the same `.zip`; `id` is the project identifier. It writes `scenes.yaml`, `sources/`, the pages of motion graphics and the story of the film when it is there and can be read whole (`story/story.json`, `story/cast/` and `story/costumes/`; a score that was a song of another project becomes the package's own music file, or none) and nothing else from the zip and never overwrites an existing id. Missing models do not prevent it: the response says what to install (`install`, `unknown`) and `ready` if it can already generate.
          */
         post: {
             parameters: {
                 query: {
                     id: string;
                     lang?: "es" | "en";
+                    /** @description Optional: who makes the project, written as `client:` in its `scenes.yaml`; it replaces the one the package carries, which is kept when this is not given. A name that is not valid is a 422 and nothing is created. */
+                    client?: string;
                 };
                 header?: never;
                 path?: never;
@@ -6264,7 +6812,7 @@ export interface paths {
         };
         /**
          * Binaries, models, voices, LoRAs and GPUs of the machine
-         * @description `content_mode` is `censored` (projects for over-18s do not exist for the API) or `strict` (only those marked as suitable); `edition` is `private` or `public` and is fixed when the program is built (see `docs/DEVELOPMENT.md`): there is no way to change it while running. The binaries include `ace-lm`, `ace-synth` and `ace-server` (music engine; `ace-server` is the server engine, `engine: server`; optional: their absence does not affect video or images) and the report lists in `music` the files of `models/music` and in `music_adapters` the installed LoRA adapters (one per file or folder). `ram` gives the machine's total and available memory (`total_bytes`, `available_bytes`). `ollama` gives the Ollama address in use (`host`), where it comes from (`source`: `setting`, `env` or `default`) and whether it is not this machine (`remote`), without contacting it; with a remote Ollama the Ollama VRAM-retention warning is not added to the GPUs. `disk` gives the free and total space of the projects' disk and whether it is low (`low`, below 20 GB or `VERITMO_MIN_FREE_GB`).
+         * @description `content_mode` is `censored` (projects for over-18s do not exist for the API) or `strict` (only those marked as suitable); `edition` is `private` or `public` and is fixed when the program is built (see `docs/DEVELOPMENT.md`): there is no way to change it while running. The binaries include `ace-lm`, `ace-synth` and `ace-server` (music engine; `ace-server` is the server engine, `engine: server`; optional: their absence does not affect video or images) and `audiocpp_cli` (the audio.cpp generators `ace-music`, `yue2` and `stable-audio`, whose installed files are in `music_engines`) and the report lists in `music` the files of `models/music` and in `music_adapters` the installed LoRA adapters (one per file or folder). `ram` gives the machine's total and available memory (`total_bytes`, `available_bytes`). `ollama` gives the Ollama address in use (`host`), where it comes from (`source`: `setting`, `env` or `default`) and whether it is not this machine (`remote`), without contacting it; with a remote Ollama the Ollama VRAM-retention warning is not added to the GPUs. `disk` gives the free and total space of the projects' disk and whether it is low (`low`, below 20 GB or `VERITMO_MIN_FREE_GB`).
          */
         get: {
             parameters: {
@@ -6517,7 +7065,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Listen to a narration with an installed voice (Piper, on CPU), without writing anything to the project */
+        /** Listen to a narration with an installed voice (Piper, on CPU) or a cloned one (Chatbox), without writing anything to the project */
         post: {
             parameters: {
                 query?: never;
@@ -6530,11 +7078,11 @@ export interface paths {
                     "application/json": {
                         /** @description The text to read (up to 600 characters). */
                         text: string;
-                        /** @description An installed voice, as scenes.yaml names it: `voices/<name>.onnx`. */
+                        /** @description An installed voice, as scenes.yaml names it: `voices/<name>.onnx`; or a voice of the library of reference voices, `chatbox:<id>` or `chatbox:<id>@chatterbox|qwen3` (see `GET /api/voices/chatbox`): the Chatbox service speaks it and is started when it is stopped (the first time takes the seconds of loading the model). */
                         voice: string;
                         /** @description Speed, 0.1 to 4 (default 1), the same as the scene's `speed`. */
                         speed?: number;
-                        /** @description Speaker of a voice that has several (see `speakers` in `GET /api/environment`); default 0. Out of range is `400`. */
+                        /** @description Speaker of a voice that has several (see `speakers` in `GET /api/environment`); default 0, the only one of a cloned voice. Out of range is `400`. */
                         speaker?: number;
                     };
                 };
@@ -6551,15 +7099,22 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                /** @description The voice is not installed (or its `.onnx.json` is missing). */
+                /** @description The voice is not installed (or its `.onnx.json` is missing), or a `chatbox:` voice is not in the library. */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Piper could not synthesize the text. */
+                /** @description Piper or the Chatbox service could not synthesize the text. */
                 502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description A `chatbox:` voice whose service cannot speak: it is not installed, its engine has no models (`reason` says which; the message says how to get them) or it did not get ready. */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6568,6 +7123,161 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/voices/chatbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The library of reference voices (Chatterbox, Qwen3-TTS) and the service that speaks them
+         * @description A voice of this library is cloned from a reference clip of a person who agreed (`consent` when it is uploaded) and is named `chatbox:<id>` (or `chatbox:<id>@chatterbox` / `chatbox:<id>@qwen3` to speak it with one engine) wherever a scene names a voice. It reads the folder and starts nothing; the clip is never part of the answer. `service` is the availability of the `chatbox` service as `GET /api/music/engines` gives it (start it from there: nothing else starts it); `engines` say which engine has its models in place.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The library. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChatboxLibrary"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/voices/chatbox/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a reference voice (or replace it)
+         * @description The form carries the `clip` (any audio ffmpeg reads; it is converted to a WAV and must last 3 to 30 seconds of one person: a longer one is refused, not cut), `name`, `language` (`es`, `en`...), optionally `engine` (`chatterbox`, the default, or `qwen3`) and `transcript` (what the clip says, word for word, up to 1000 characters: Qwen3-TTS keeps the accent and manner of the clip with it), and **`consent=true`**: whoever uploads declares the voice is theirs or that its owner agreed. The Chatbox service must be running (`503`, `not_running`, if it is not: start it from the Environment screen) and checks the voice (a language no engine speaks is a 422). A replaced voice keeps its seed and changes what the cache knows of it, so what it said is said again.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        clip: string;
+                        name: string;
+                        language: string;
+                        /** @enum {string} */
+                        engine?: "chatterbox" | "qwen3";
+                        transcript?: string;
+                        /** @enum {string} */
+                        consent: "true";
+                    };
+                };
+            };
+            responses: {
+                /** @description The voice was replaced. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChatboxVoice"];
+                    };
+                };
+                /** @description The voice was created. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChatboxVoice"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description The clip is over 32 MB. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No consent, a bad id, name, language or engine, a clip that is not audio or lasts less than 3 or more than 30 seconds (the message says how long it is), or a voice the service refuses. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The Chatbox service is not installed, or no engine has its models (the message says how to get them). */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Delete a reference voice and its clip */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description There is no such voice. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -7892,6 +8602,8 @@ export interface paths {
                         ollama_host?: string;
                         /** @description Host names (models.example.org, no scheme or path) the models of an opened file may be downloaded from, besides huggingface.co, civitai.com and github.com; replaces the list, `[]` removes it. `400` for anything that is not a host name. */
                         import_hosts?: string[];
+                        /** @description Whether `POST /api/import/find` may ask Hugging Face where a file an import needs is (on by default; false turns the lookup off). */
+                        import_search?: boolean;
                         /**
                          * @description How much of its recipe each picture and clip made from now on carries; empty = remove the setting (`full`). `400` for another value.
                          * @enum {string}
@@ -8745,14 +9457,14 @@ export interface paths {
         put?: never;
         /**
          * Start a generator's service (or an auxiliary one: LAION-CLAP, video vision, lip sync)
-         * @description Starts the `heartmula` or `diffrhythm2` service, or an auxiliary one that is not a generator: `clap` (LAION-CLAP, which only serves to hear the sound of an audio), `videovision` (what the video-editing tools see in a clip) or `musetalk` (the experimental lip sync), on the requested GPU (by default the one with the most free memory) and waits in the background for the service to say `ready`; the state is queried with `GET /api/music/engines`. The service stays up until it is stopped: neither a run nor the server shutdown stops it.
+         * @description Starts the `heartmula` or `diffrhythm2` service, or an auxiliary one that is not a generator: `clap` (LAION-CLAP, which only serves to hear the sound of an audio), `videovision` (what the video-editing tools see in a clip), `musetalk` (the experimental lip sync) or `chatbox` (the voices cloned from a reference clip, see `/api/voices/chatbox`; it also runs on the processor when no card has room), on the requested GPU (by default the one with the most free memory) and waits in the background for the service to say `ready`; the state is queried with `GET /api/music/engines`. The service stays up until it is stopped: neither a run nor the server shutdown stops it.
          */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    engine: "heartmula" | "diffrhythm2" | "clap" | "videovision" | "musetalk";
+                    engine: "heartmula" | "diffrhythm2" | "clap" | "videovision" | "musetalk" | "chatbox";
                 };
                 cookie?: never;
             };
@@ -8808,14 +9520,14 @@ export interface paths {
         put?: never;
         /**
          * Stop a generator's service (or an auxiliary one: LAION-CLAP, video vision, lip sync)
-         * @description Stops the `heartmula`, `diffrhythm2`, `clap`, `videovision` or `musetalk` service. 409 if an active music run uses that generator.
+         * @description Stops the `heartmula`, `diffrhythm2`, `clap`, `videovision`, `musetalk` or `chatbox` service. 409 if an active music run uses that generator.
          */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    engine: "heartmula" | "diffrhythm2" | "clap" | "videovision" | "musetalk";
+                    engine: "heartmula" | "diffrhythm2" | "clap" | "videovision" | "musetalk" | "chatbox";
                 };
                 cookie?: never;
             };
@@ -13896,6 +14608,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draws pictures from a text, with no project and no image
+         * @description Takes a prompt and, optionally, a model (an identifier of `image_models`; the default one without it), a negative prompt, a `seed`, a size (`width` and `height`, both or neither), a number of variants, the `adult` label and a `client`; creates the picture as a project of its own (hidden, like the generations), launches its run on the usual queue and answers `202` with **an image edit**: it is followed, listed, relabelled and deleted as one (`GET /api/image-edits/{id}`, `results[].image`, `PATCH`, `DELETE`). Every model of `image_models` draws from a text (`text_to_image`); an editing model is simply not given an image to edit. The size is brought to the multiple the model needs (64, or 16 for the editing models) and to what the cards can draw, and the `request` of the answer holds the size really used. Without a size, the model's own (a square). No `strength` (there is no image to start from). `422` with the reason if the request is not valid (blank prompt, one side of the size, a negative prompt on a model that takes none, variants outside what the model makes, an unknown model, a model that does not suit the `adult` label, a `strength`), and `503` if the model cannot be run now (not installed, its licence not accepted, it does not fit the machine); in both cases nothing is created.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PictureRequest"];
+                };
+            };
+            responses: {
+                /** @description Picture accepted; it is an image edit. */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImageEdit"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                422: components["responses"]["Unprocessable"];
+                /** @description The model cannot be run now (`unavailable`, with the reason). */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/image-edits/{id}": {
         parameters: {
             query?: never;
@@ -16750,10 +17517,1337 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{id}/story": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The story of a video project and the step it is at
+         * @description A story is made into a film in a VIDEO project (`422` in any other): its text, its treatment (the logline, the look, the arc, the cast with their genders, the places and the costumes), the beats (what happens in each place, who is there, what they say), the voices of the cast, the prompts of each shot and the score. This answers all of it, the shots the beats make now (`shots`, each with its `scene` id, its lines and its seconds) and `next`, the step to take: `story`, `treatment`, `approve-treatment`, `beats`, `approve-beats`, `cast`, `costumes`, `voices`, `prompts` or `project`. Every route of the story answers this same object, so a screen is drawn from one answer. `working` says what a model is writing now. The song videoclip is another flow and is not touched by this one.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The story. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        put?: never;
+        /**
+         * Gives the story and has the director write the treatment
+         * @description Keeps the text of the story and has the director write the treatment from it: a logline, the look (palette, lens, era, grain), the arc, the cast with a gender and a description each, the places and the costumes (what a member wears in a place or from one beat to another: the same face, other clothes). `mode` is `narrative` (as long as the story needs) or `timed` (about `seconds`, 10 to 600; the beats are written to add up to it, within 15 %, asked again once). `language` is the language the characters speak (it chooses their voices). The treatment starts unapproved; a model that cannot write it gives a fallback treatment marked `by: fallback`. `409` when a model is writing in this project already.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The story, up to 20000 characters. */
+                        text: string;
+                        /** @enum {string} */
+                        mode: "narrative" | "timed";
+                        /** @description How long the film should be, with `timed`. */
+                        seconds?: number;
+                        /** @description A language code of the voices: es, es_ES, en, en_US... */
+                        language: string;
+                        /** @description A short idea to say what to look for in the story (optional). */
+                        idea?: string;
+                        /** @description The model provider of the director (as in the videoclip's director routes). */
+                        provider?: string;
+                        model?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The story with the treatment written. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+                /** @description No model can write it now. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Throws the story away, to start again from a blank one
+         * @description Removes the whole story of the project: its text, treatment, beats, voices, prompts and score, with the pictures of the cast and of the costumes and the lines spoken (the project's `story/` folder). After it `GET .../story` answers `next: story` with no `input`. What the story already made stays: the project's scenes (the film as it was made, if it was), their sources (the cast pictures the film redraws from are copies in `sources/`) and the song of the score, which is a project of its own. `204` whether there was a story or not (asking twice is harmless), `404` for an unknown project, `422` for one that is not a video project and `409` while a model is writing the story.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The story is gone. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/treatment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Saves the treatment as the person edited it, approved or not
+         * @description The treatment as the person left it (the cast, the places, the costumes, the look...), with `approved: true` when they accept it. A change of the cast or the costumes takes the approval of the pictures (`cast_approved`) back; a member kept by name keeps its reference picture. The beats and the prompts are written from the approved treatment.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description The story. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/beats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Saves the beats as the person edited them, approved or not
+         * @description `{beats, approved?}`. The beats are checked as the director's are and the faults are put in the `review` of each beat. Approving beats that have faults is a `422` naming them; saving them unapproved is not. The person's beats are marked `by: user`. A change takes the prompts of the shots it changes away.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        beats: components["schemas"]["StoryBeat"][];
+                        approved?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The story. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        /**
+         * The director writes the beats, with their dialogue
+         * @description From the APPROVED treatment (`409` without it) the director writes the beats of the film: for each, a place, who is in it, what happens and the lines they say (each with its speaker, at most 220 characters; at most 4 people in a beat), or, with no lines, how many seconds it lasts. A beat with a fault (a speaker who is not in it, a line too long, the length of a `timed` story off by more than 15 %) is asked again once; what stays wrong is in the beat's `review` and in `faults`. The beats start unapproved.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        provider?: string;
+                        model?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The story. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+                /** @description No model can write it now. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/voices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The voices of the cast and the installed voices of the story's language
+         * @description For each member of the cast: whether they speak, the voice they have (`voice`: `{voice: "voices/<file>.onnx", speaker}`, with a readable `label`), a `sample` (the first line they say) to listen to it with `POST /api/tts/preview {text, voice, speaker}`, and their gender as the story says it. `offered` are the installed voices of the language apart by the gender their card says (`female`, `male` and `unspecified` for those whose card says nothing: a gender is never guessed from a name). `missing` are the members who speak and have no voice, and `install` the voices of the catalog in this language that are not installed, each with the request that installs it (`POST /api/downloads {"id": ...}`).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The voices. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryVoicesView"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        /**
+         * The person's own choice of voices
+         * @description `{voices: {"<member>": {voice, speaker?}}}`. Each voice must be installed (`voices/<file>.onnx`) and the speaker one it has; a member that is not in the cast is a `422`. The lines are spoken again to know how long they take.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The voice of each member who speaks, by the member's name; a member that is not in the cast is a `422`. */
+                        voices: {
+                            [key: string]: components["schemas"]["StoryVoice"];
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description The voices. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryVoicesView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        /**
+         * Gives each member of the cast a voice
+         * @description Needs the APPROVED beats (`409`). Each member who speaks gets a voice of the story's language that fits their gender and that no other member has when there is one; a member with no voice of the language installed is in `missing` with the voices to `install`. Every line is spoken once to know how long it takes (kept by what makes it, never spoken twice), and the shots are cut by those times (a shot that would pass 10 s is cut between lines); the prompts of a beat whose cutting changed are taken away.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The voices, as `GET` answers them, with `notes` on what was chosen. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryVoicesView"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/cast/{name}/reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reference picture of a member */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The picture. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * The person's own reference picture of a member
+         * @description The picture as the body (png, jpeg or webp, up to 10 MB); the story answers with the member's `reference_source: own`. It takes the approval of the cast back and the pictures of the member's costumes away. Errors: `404` `the cast has no member "<name>"`; `409` without a treatment; `413` `the picture is bigger than 10 MB or could not be read`; `422` `the reference must be a png, jpeg or webp picture`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "image/png": string;
+                    "image/jpeg": string;
+                    "image/webp": string;
+                };
+            };
+            responses: {
+                /** @description The story. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                /** @description The picture is bigger than 10 MB. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        /**
+         * Draws the reference picture of a member of the story's cast
+         * @description As `POST .../chop/cast/{name}/reference` does for a song: the member alone, in a neutral pose on a plain background, in the look of the treatment, from the description or from `prompt`; a new seed each time. It takes the approval of the cast (`cast_approved`) back and forgets the pictures of the member's costumes (they were drawn from the old one). **It answers when the picture is made** (seconds on a small model, up to a minute or two on a big one): it is not a job, and the story it answers has the member's `reference`, `reference_source: generated`, `reference_model` and `reference_prompt` set; `GET .../story` does not show it as `working` (only the writing of the treatment, beats and prompts, and the costumes, are). The body is optional: `seed` (a new one when absent), `prompt` (what to draw instead of the description) and `model` (an `id` of `image_models`). Errors: `404` `the cast has no member "<name>"`; `409` `this story has no treatment yet: write it first, its cast is where the references come from`; `422` `<name> has no description to draw and no text was sent`, or `cannot draw with that model: <reason>`; `503` `cannot draw the reference picture: <reason>` when no image model can draw it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        seed?: number;
+                        prompt?: string;
+                        /** @description The `id` of an entry of `image_models` in `GET /api/generation/options`. */
+                        model?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The story. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+                /** @description No image model can draw it now. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/costumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Makes the picture of each costume
+         * @description Needs the approved treatment (`409`) and that it has costumes (`422`). Each costume is the member's reference picture redrawn in the clothes with an editing model (FLUX.1 Kontext or Qwen-Image-Edit, the one of Models that fits this machine), with the member's own seed so the face stays theirs. A picture already made for the same reference and clothes is reused, never drawn again; one whose reference or clothes changed is made again. A member with no reference yet is skipped and named in `warnings`. It takes the approval of the cast back when it draws any: the person looks at the costumes with the cast and approves them together. **It answers when every picture is made** (it is not a job; `working` shows it on `GET .../story` meanwhile) and each costume of the treatment then has its `reference` (the file served by `GET .../story/costumes/{file}`); a costume with `reference` empty is pending. A picture that could not be made stops the call with the error below, the ones already made are kept, and calling it again makes only what is missing. There is no route to delete a costume: a costume is part of the treatment (`PUT .../story/treatment`). Errors: `409` `the treatment is not approved yet: the costumes are part of it`; `422` `the treatment has no costumes: every member wears what the cast says` (or the editing model cannot be used); `503` the editing model cannot run (the message says why).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The story. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+                /** @description The editing model cannot run now. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/costumes/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The picture of a costume
+         * @description `file` is the `reference` of the costume in the treatment. `404` `no such costume picture`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                    file: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The picture. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/cast/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approves the pictures of the cast and of its costumes
+         * @description Every member must have a reference and every costume a picture. Sets `cast_approved` of the treatment; any later change of the cast, a picture or a costume takes the approval back. Errors: `409` `this story has no treatment yet: write it first`; `422` with the first thing that lacks, in one of these texts: `the costume of <member> (<look>) has no picture yet: make the costumes`, `the treatment has no cast: continuity cast needs at least one character with a reference picture`, `the cast member "<name>" has no reference picture yet: generate it or upload yours`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The story. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The director writes the prompts of every shot
+         * @description Needs the approved treatment and beats (`409`). For each shot, in batches of 8, the image prompt (with the look put at the end once), the movement, the camera, the shot size and who is on screen. A shot where someone speaks is never wide and only the people of the shot are shown (and at most 4); what the check finds is asked again once and what stays wrong is in the shot's `review`; a shot with no answer is written by the fallback (`by: fallback`). `only_missing` writes the shots that have none, `only_review` the ones that ended with faults or came from the fallback; the others are left as they are.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        only_missing?: boolean;
+                        only_review?: boolean;
+                        provider?: string;
+                        model?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The story; the prompts are in `prompts`, by scene id. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                /** @description No model can write them now. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/prompts/{scene}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * The person's own prompts of a shot
+         * @description What is sent replaces what was there (`image_prompt`, `video_prompt`, `camera`, `shot_size`, `cast`), the rest stays; the shot is marked `by: user`. A shot needs an image prompt (`422`); `404` when the film has no such shot (`scene` is the id the story's `shots` give).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                    scene: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        image_prompt?: string;
+                        video_prompt?: string;
+                        camera?: string;
+                        shot_size?: string;
+                        cast?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The story. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/prompts/{scene}/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The director writes the prompts of one shot again as the person asks
+         * @description `{instruction}` is what to change ("closer on her face", up to 500 characters); the rest of the shot stays and the same checks apply. `409` when the shot has no prompts yet, `422` when the answer cannot be used.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                    scene: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        instruction: string;
+                        provider?: string;
+                        model?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The story. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+                /** @description No model can write it now. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What plays under the dialogue
+         * @description One of: `{generate: true}` makes an instrumental track with the music mode in the project `<id>-score` (`-2`, `-3`... when an earlier one is kept), from a prompt the director writes out of the look and the arc, as long as the film; the run that makes it is in `score.run_id` and the film uses the song once it has ended. Without a music engine (or without its models) nothing is made and `score.left` says why: the film is made without music, and says so. `{project, track, variant?}` takes a song of a music project, `{file}` a music file of this project's sources, `{none: true}` no music. The score is mixed under the dialogue and lowered while someone speaks.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        generate?: boolean;
+                        project?: string;
+                        track?: string;
+                        variant?: number;
+                        file?: string;
+                        none?: boolean;
+                        provider?: string;
+                        model?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The story with its `score`. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/story/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Makes the film
+         * @description Makes the project into the film: one scene for each shot, whose audio is the dialogue (each line spoken by the voice of its character, laid in time; a shot with no lines is silent for its seconds) and whose picture is drawn from the shot's prompt or, where people are on screen, their reference (or costume) redrawn with the editing model, with the member's own seed. The score goes under it as background music lowered while someone speaks; `subtitles: true` puts the dialogue on the screen; `lipsync: true` asks for the lip sync where it can be done (a shot with one speaker and one face on the screen: a shot with two voices or faces that cannot be told apart is left as it is and `warnings` says so). `speech: "model"` has the video model say the lines instead of the voices of the cast: the project is given LTX 2.3 with its audio kept as a voice (`defaults.animate`, `model_audio`, `model_audio_speech`), each line becomes a clip of its own where the speaker says it (the voice and the mouth come out of the same clip; the clip lasts what its words need, cut at the pauses when a line is long) and a silent shot is a clip of its seconds; no voice is needed and `lipsync` is ignored (`warnings` says so). Without it (`"voices"`, the default) everything must be approved and every speaker must have an installed voice (`409`). `dry_run: true` checks the film and answers it without making it. The definition the project had is kept as a version. `409` too when a run is queued or active in the project.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        dry_run?: boolean;
+                        subtitles?: boolean;
+                        lipsync?: boolean;
+                        /**
+                         * @description Who says the lines: `voices` (the Piper voices of the cast) or `model` (the video model, LTX 2.3: `422` when it is not installed, `409` when the project animates with another engine, `400` for any other value).
+                         * @default voices
+                         * @enum {string}
+                         */
+                        speech?: "voices" | "model";
+                        /** @description The `id` of an entry of `image_models` in `GET /api/generation/options`; empty: the best installed. */
+                        image_model?: string;
+                        /** @description kontext, qwen or ideogram; empty: the best installed. */
+                        retouch_engine?: string;
+                        /**
+                         * @description The model that moves the pictures; the film is written with it in `defaults.animate` (a fresh block when the project animated with another engine, the project's own settings when it is the same). Empty: the project's animation is kept. `422` naming it when it is not installed, `400` for another value, `409` with `speech: model` and `minimax-h3` (only LTX 2.3 says the lines).
+                         * @enum {string}
+                         */
+                        animation_engine?: "ltx-2.3" | "minimax-h3";
+                    };
+                };
+            };
+            responses: {
+                /** @description The film. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id?: string;
+                            scenes?: number;
+                            seconds?: number;
+                            /** @description The `scenes.yaml` of the film. */
+                            yaml?: string;
+                            /** @description Each shot with its scene, its start and end in the film, its speakers and its lines. */
+                            shots?: Record<string, never>[];
+                            warnings?: string[];
+                            subtitles?: boolean;
+                            /** @description The file of the score put in the sources, empty when there is none. */
+                            score?: string;
+                            /** @description Why the film has no music, when it was asked for. */
+                            score_left_out?: string;
+                            dry_run?: boolean;
+                            /** @description The engine that animates the film (`ltx-2.3`, `minimax-h3`...), empty when the film is not animated; also in a dry run. */
+                            animation_engine?: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description What every route of a project's story answers (see `GET /api/projects/{id}/story`). A story that has not been given has only `next: story`. */
+        StoryView: {
+            input?: components["schemas"]["StoryInput"];
+            treatment?: components["schemas"]["StoryTreatment"];
+            plan?: components["schemas"]["StoryPlan"];
+            /** @description The voice of each cast member who speaks, by the member's name. */
+            voices?: {
+                [key: string]: components["schemas"]["StoryVoice"];
+            };
+            /** @description The prompts of each shot, by the id of its scene (`b01`, `b02a`...). */
+            prompts?: {
+                [key: string]: components["schemas"]["StoryPrompts"];
+            };
+            score?: components["schemas"]["StoryScore"];
+            /** @description The beats cut into the scenes of the film, as the lines and the voices make them last. */
+            shots?: components["schemas"]["StoryShot"][];
+            /** @description How long the film lasts as planned: the sum of the shots. */
+            seconds?: number;
+            /** @description What the checks find in the beats (a line by someone who is not in the beat, a plan too short or too long...). Beats with faults cannot be approved. */
+            faults?: string[];
+            /** @description What the person should know (a voice that is not installed, a character without a gender, and, after `POST .../story/costumes`, the members who were skipped for having no reference picture yet). */
+            warnings?: string[];
+            /**
+             * @description The step the person is at: the one value that says what to do now (there is no other `step` field). In this order: `story` (no text yet), `treatment` (write it), `approve-treatment`, `beats` (write them), `approve-beats`, `cast` (a member has no reference picture, or the cast is not approved), `costumes` (a costume has no picture), `voices` (a member who speaks has no installed voice), `prompts` (a shot has none), `project` (everything is ready: make the film). A change that takes an approval back sends the story back to the step of that approval.
+             * @enum {string}
+             */
+            next: "story" | "treatment" | "approve-treatment" | "beats" | "approve-beats" | "cast" | "costumes" | "voices" | "prompts" | "project";
+            working?: components["schemas"]["StoryWorking"];
+        };
+        StoryInput: {
+            /** @description The story, up to 60000 characters. */
+            text: string;
+            /** @enum {string} */
+            mode: "narrative" | "timed";
+            /** @description The target of a `timed` story, 10 to 600. */
+            seconds?: number;
+            /** @description The language the characters speak (a code such as `es` or `en_US`): it chooses their voices. */
+            language: string;
+            /** @description The person's own idea for the look (optional). */
+            idea?: string;
+        };
+        StoryLook: {
+            palette: string;
+            lens: string;
+            era: string;
+            grain: string;
+        };
+        StoryCastMember: {
+            /** @description Not empty: a treatment with a nameless character is refused (`422`). */
+            name: string;
+            description: string;
+            /** @description Not used by a story (a song videoclip's). Whether a member speaks is not a field of the cast: it is `members[].speaks` of `GET .../story/voices`, true when they have a line in the beats. */
+            singer?: boolean;
+            /** @description The file, in the story's `cast/` folder, of the picture of this member that every shot redraws (`GET .../story/cast/{name}/reference` serves it). Empty means pending: the picture is made or sent by a request that answers when it is done, so there is no `in progress` or `failed` state to read here: a failure is the error of that request and the member stays with no reference. */
+            reference?: string;
+            /**
+             * @description `generated` by the image model, `own` when the person sent the picture (`PUT`); absent while there is no reference.
+             * @enum {string}
+             */
+            reference_source?: "generated" | "own";
+            /** @description The catalog id of the image model that drew the picture. */
+            reference_model?: string;
+            /** @description What the person asked to be drawn instead of the description. */
+            reference_prompt?: string;
+        };
+        /** @description What a member wears in a place or from one beat to another: the same face, other clothes. */
+        StoryCostume: {
+            /** @description The name of a cast member. */
+            member: string;
+            /** @description One of the treatment's `sets`; empty: any place. */
+            place?: string;
+            /** @description 1-based; 0: from the first beat. */
+            from_beat?: number;
+            /** @description 1-based; 0: to the last beat. */
+            to_beat?: number;
+            look: string;
+            /** @description The file, in `costumes/`, of the member in this costume; empty until it is made. */
+            reference?: string;
+            reference_source?: string;
+        };
+        /** @description `PUT .../story/treatment` replaces it with what is sent, whole: what is not sent is lost, except the pictures of the members and costumes that are still there. The places are `sets`, and a beat names its place by its position in them. */
+        StoryTreatment: {
+            logline: string;
+            look: components["schemas"]["StoryLook"];
+            arc: string;
+            cast: components["schemas"]["StoryCastMember"][];
+            /** @description The places (at least one). */
+            sets?: string[];
+            idea?: string;
+            /**
+             * @description Who wrote it.
+             * @enum {string}
+             */
+            by: "director" | "fallback" | "user";
+            approved: boolean;
+            /** @description Any change of the cast or of the costumes takes it back. */
+            cast_approved?: boolean;
+            /** @description Why a fallback was used, or which faults the checks found that the model did not put right. */
+            note?: string;
+            provider?: string;
+            model?: string;
+            costumes?: components["schemas"]["StoryCostume"][];
+            /** @description What the story says of each character, by name; the voice is chosen by it, never by the name. */
+            genders?: {
+                [key: string]: "female" | "male";
+            };
+        };
+        StoryLine: {
+            /** @description A cast member who is in the beat. */
+            who: string;
+            text: string;
+        };
+        StoryBeat: {
+            /** @description The index of the place in the treatment's `sets`. */
+            place: number;
+            who: string[];
+            action: string;
+            lines?: components["schemas"]["StoryLine"][];
+            /** @description How long a beat with no lines lasts (0: 4 s). */
+            seconds?: number;
+            /** @description The faults the checks found and the model did not put right. */
+            review?: string[];
+        };
+        StoryPlan: {
+            beats: components["schemas"]["StoryBeat"][];
+            /** @enum {string} */
+            by: "director" | "fallback" | "user";
+            /** @description A change of the places or of the names of the cast takes it back. */
+            approved: boolean;
+            note?: string;
+            provider?: string;
+            model?: string;
+        };
+        StoryVoice: {
+            /** @description A Piper voice file, such as `voices/es_ES-sharvard-medium.onnx`, or a voice of the library of reference voices, `chatbox:<id>[@chatterbox|qwen3]` (its `speaker` is 0). */
+            voice: string;
+            /** @description The speaker of a voice that holds several. */
+            speaker?: number;
+        };
+        /** @description A voice a member can have, and one of its speakers. */
+        StoryVoiceCandidate: {
+            /** @description `voices/<file>.onnx`, or `chatbox:<id>@<engine>` for a voice of the library of reference voices. */
+            voice: string;
+            /** @description The speaker, for a voice that holds several; absent for the first. */
+            speaker?: number;
+            /**
+             * @description The engine that speaks a `chatbox:` voice; absent for a Piper voice.
+             * @enum {string}
+             */
+            engine?: "chatterbox" | "qwen3";
+            /**
+             * @description What the voice's card says; absent when it says nothing.
+             * @enum {string}
+             */
+            gender?: "female" | "male";
+            language: string;
+            /** @description What it is, for the person who chooses. */
+            label: string;
+        };
+        /** @description A voice of the library of reference voices. The clip and the transcript are never returned. */
+        ChatboxVoice: {
+            id: string;
+            name: string;
+            language: string;
+            /**
+             * @description The engine that speaks it unless the name says another (`chatbox:<id>@<engine>`).
+             * @enum {string}
+             */
+            engine: "chatterbox" | "qwen3";
+            has_transcript: boolean;
+            /** @description False when the clip is missing; `problems` says what. */
+            valid: boolean;
+            problems?: string[];
+            /**
+             * Format: date-time
+             * @description When the person declared the voice is theirs or that its owner agreed.
+             */
+            consent_at?: string;
+        };
+        ChatboxLibrary: {
+            /** @description The availability of the `chatbox` service: `available`, `reason` (`not_running`, `no_service`, `no_weights`...), `detail`, `container` (`state`, `gpu` is -1 on the processor, `port`). */
+            service: Record<string, never>;
+            engines: {
+                /** @enum {string} */
+                name: "chatterbox" | "qwen3";
+                /** @description Its models are in place. */
+                installed: boolean;
+            }[];
+            voices: components["schemas"]["ChatboxVoice"][];
+        };
+        /** @description The installed voices of the story's language, apart by the gender their card says (never guessed), and the voices of the library of reference voices. */
+        StoryOfferedVoices: {
+            female: components["schemas"]["StoryVoiceCandidate"][];
+            male: components["schemas"]["StoryVoiceCandidate"][];
+            unspecified: components["schemas"]["StoryVoiceCandidate"][];
+            /** @description The voices of the library (`GET /api/voices/chatbox`) that speak the story's language, one for each engine whose models are installed, as `chatbox:<id>@<engine>` with its `engine`. The person chooses them with `PUT .../story/voices`; the automatic assignment never does. */
+            chatbox: components["schemas"]["StoryVoiceCandidate"][];
+        };
+        StoryMemberVoice: {
+            name: string;
+            /**
+             * @description As the story says it; absent when it does not.
+             * @enum {string}
+             */
+            gender?: "female" | "male";
+            /** @description The member has at least one line in the beats. */
+            speaks: boolean;
+            voice?: components["schemas"]["StoryVoice"];
+            /** @description A readable name of `voice`. */
+            label?: string;
+            /** @description The first line the member says, to listen to the voice with `POST /api/tts/preview {text, voice, speaker}`. */
+            sample?: string;
+        };
+        /** @description A voice of the catalog, in the story's language, that is not installed. */
+        StoryInstallHint: {
+            id: string;
+            name: string;
+            gender?: string;
+            /** @description The request that installs it, such as `POST /api/downloads {"id": "..."}`. */
+            install: string;
+        };
+        /** @description What the voices step answers (`GET`, `POST` and `PUT .../story/voices`). */
+        StoryVoicesView: {
+            language: string;
+            /** @description One for each member of the cast; empty while the story has no treatment. */
+            members: components["schemas"]["StoryMemberVoice"][];
+            offered: components["schemas"]["StoryOfferedVoices"];
+            /** @description The members who speak and have no installed voice of the language. */
+            missing?: string[];
+            install?: components["schemas"]["StoryInstallHint"][];
+            /** @description What was chosen and why (only after `POST`). */
+            notes?: string[];
+            /** @description What stops the step (a voice that is not installed, two members with the same voice...). */
+            faults?: string[];
+        };
+        /** @description What a shot is drawn and animated from. */
+        StoryPrompts: {
+            image_prompt: string;
+            /** @description The movement; with `speech: model` the line is added to it. */
+            video_prompt: string;
+            camera: string;
+            /**
+             * @description A `close` shot is not lip-synced.
+             * @enum {string}
+             */
+            shot_size?: "wide" | "medium" | "close" | "detail";
+            set?: string;
+            energy?: string;
+            /** @description The cast members the picture shows. */
+            cast?: string[];
+            /** @description Not used by a story. */
+            singer_on_camera: boolean;
+            continuity_note: string;
+            /** @enum {string} */
+            by: "director" | "fallback" | "user";
+            note?: string;
+            review?: string[];
+            provider?: string;
+            model?: string;
+        };
+        /** @description Where the music of the film comes from. With no field there is no music (the film is made without it and says why in `left`). */
+        StoryScore: {
+            /** @description Asks the music mode for an instrumental track made from the look, the arc and the length. */
+            generate?: boolean;
+            /** @description The music project of the song (empty: this one). */
+            project?: string;
+            track?: string;
+            variant?: number;
+            /** @description A source of the project. */
+            file?: string;
+            /** @description What the music mode was asked for. */
+            prompt?: string;
+            /** @description The run that makes it. */
+            run_id?: string;
+            /** @description Why the film goes without a generated score. */
+            left?: string;
+        };
+        /** @description A part of a beat: what one scene of the film shows and says. */
+        StoryShot: {
+            /** @description The index of the beat. */
+            beat: number;
+            /** @description The part of the beat when it is split into shots (0 when it is not). */
+            part: number;
+            place: number;
+            who: string[];
+            action: string;
+            lines?: components["schemas"]["StoryLine"][];
+            /** @description How long the shot lasts: its lines with their pauses, or the silent beat's own seconds. */
+            seconds: number;
+            /** @description The id of the shot's scene in the project (`b01`, `b02a`...). */
+            scene: string;
+            place_name?: string;
+        };
+        /** @description What a model is writing now in this project. */
+        StoryWorking: {
+            /** @description `treatment`, `beats`, `prompts`, `rewrite`... */
+            task: string;
+            /** @description How long it has been going. */
+            seconds: number;
+            done: number;
+            /** @description Zero for the treatment, which is one call. */
+            of: number;
+            seconds_left?: number;
+            where?: string;
+            notice?: string;
+            tokens_per_second?: number;
+        };
+        /** @description A scene kept from an opened file (see `POST /api/templates`). */
+        SceneTemplate: {
+            id: string;
+            name: string;
+            source: string;
+            kind: string;
+            /** @enum {string} */
+            mode: "images" | "video";
+            model?: string;
+            fields: {
+                prompt: string;
+                negative_prompt: string;
+            };
+            inputs?: {
+                role: string;
+                name?: string;
+            }[];
+            loras?: string[];
+            /** Format: date-time */
+            created_at: string;
+        };
         /** @description What to do to get what an opened file needs (see `POST /api/import/file`). */
         InstallPlan: {
             install: {
@@ -16826,6 +18920,17 @@ export interface components {
                 reason: string;
                 /** @enum {string} */
                 action: "drop" | "none";
+                /** @description Installed files of the same family that could stand for this one (a checkpoint of LTX 2.3, MiniMax H3 or Wan 2.2 the workflow names and this machine does not have). Never applied by themselves: the person chooses one with `use` of `POST /api/import/plan`. */
+                alternatives?: {
+                    catalog_id: string;
+                    name: string;
+                    /** @description The installed file that takes its place, relative to the models folder. */
+                    file: string;
+                    /** @description Always true: it is not the file the workflow was made with. */
+                    differs: boolean;
+                    /** @description What changes. */
+                    note: string;
+                }[];
             }[];
             notes?: string[];
             /** Format: int64 */
@@ -17117,6 +19222,8 @@ export interface components {
             file: string;
             cover?: string;
             favorite?: boolean;
+            /** @description The best take of a track that has several; absent for the others. */
+            best?: boolean;
             /**
              * @description What made the song; empty for a song the person brought (`origin: own`): no engine or model is attributed to it.
              * @enum {string}
@@ -17359,6 +19466,8 @@ export interface components {
             };
             /** @description The hosts the person added, besides huggingface.co, civitai.com and github.com, that the models of an opened file may be downloaded from (see `POST /api/import/file`). */
             import_hosts?: string[];
+            /** @description Whether the lookup of `POST /api/import/find` is on. */
+            import_search?: boolean;
             ollama: components["schemas"]["OllamaSetting"];
             heartmula: components["schemas"]["MusicServiceSetting"];
             diffrhythm2: components["schemas"]["MusicServiceSetting"];
@@ -19245,9 +21354,34 @@ export interface components {
             strength?: number;
             /** @description From 1 to the model's `max_variants`. */
             variants?: number;
+            /** @description Only in a picture drawn from a text (`POST /api/pictures`). */
+            seed?: number;
+            /** @description Only in a picture drawn from a text: the width really used. */
+            width?: number;
+            /** @description Only in a picture drawn from a text: the height really used. */
+            height?: number;
             /** @description The label the client puts on the retouch. */
             adult?: boolean;
             /** @description The name of the dashboard making the request, its own (for example `video-studio`): 1 to 32 lowercase letters, digits or hyphens. Without it, `unknown` applies; if it does not match the pattern, `422` and nothing is created. It is saved in the project's `scenes.yaml` and in the run, and is used to group in the statistics and the metrics. */
+            client?: string;
+        };
+        /** @description `prompt` is required; without `model` the default from `GET /api/generation/options` is used; without `variants`, 1; without a size, the model's own. */
+        PictureRequest: {
+            /** @description Identifier from `image_models`. */
+            model?: string;
+            prompt: string;
+            /** @description Only `img2img` models take it. */
+            negative_prompt?: string;
+            /** @description Makes the same picture again; without it the project chooses one and `results[].seed` says which. */
+            seed?: number;
+            /** @description With `height`: the size asked for, brought to the multiple the model needs and to what the cards can draw. */
+            width?: number;
+            height?: number;
+            /** @description From 1 to the model's `max_variants`. */
+            variants?: number;
+            /** @description The label the client puts on the picture. */
+            adult?: boolean;
+            /** @description The name of the dashboard making the request, as in `ImageEditRequest`. */
             client?: string;
         };
         ImageEditResult: {
@@ -19464,10 +21598,10 @@ export interface components {
             /** @description Who made the project: its `client:` (a client name), `embedded` (a normal project without it) or `unknown` (a generation API one without it). */
             client: string;
             /**
-             * @description Only on a generation API project (with `managed=include`) or an animation of the music mode (`music_motion`, with `managed=all`).
+             * @description Only on a generation API project (with `managed=include`), an animation of the music mode (`music_motion`, with `managed=all`) or an ordinary project that has the story of a film (`story`: derived from its folder, it appears when the story is made or imported and goes when the story is thrown away), or an ordinary project made from a song (`videoclip`: derived from its `song_source`, which says the song in `song`; a project that also has a story is a `story`).
              * @enum {string}
              */
-            kind?: "generation" | "image_edit" | "video_edit" | "model_generation" | "music_motion";
+            kind?: "generation" | "image_edit" | "video_edit" | "model_generation" | "music_motion" | "story" | "videoclip";
             /** @description The song the project was made from (`POST /api/projects/{id}/songs/{track}/{variant}/chop/project` writes it as `song_source:` in its `scenes.yaml`); absent for any other project, and for a videoclip made before the server kept it. */
             song?: {
                 /** @description The music project. */
@@ -19724,6 +21858,10 @@ export interface components {
             loras: components["schemas"]["AssetEntry"][];
             music: components["schemas"]["AssetEntry"][];
             music_adapters: components["schemas"]["AssetEntry"][];
+            /** @description The installed files of each audio.cpp music generator (`ace-music`, `yue2` and `stable-audio`), each from its own folder of `models/music`. Empty lists where nothing is installed. */
+            music_engines: {
+                [key: string]: components["schemas"]["AssetEntry"][];
+            };
             /** @description The Whisper models. */
             transcription: components["schemas"]["AssetEntry"][];
             /** @description The weights of the voice separator (demucs.cpp) of `models/demucs/`; empty when it is not installed. */

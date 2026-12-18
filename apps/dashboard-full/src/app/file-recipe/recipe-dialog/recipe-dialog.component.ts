@@ -16,6 +16,8 @@ import { RecipeActionsComponent } from './recipe-actions/recipe-actions.componen
 import { RecipeInstallComponent } from './recipe-install/recipe-install.component';
 import { RecipeModelsComponent } from './recipe-models/recipe-models.component';
 import { RecipeNotesComponent } from './recipe-notes/recipe-notes.component';
+import { RecipeInputsComponent } from './recipe-inputs/recipe-inputs.component';
+import { GivenPictures } from './recipe-inputs/place-inputs';
 import { RecipeSourcesComponent } from './recipe-sources/recipe-sources.component';
 
 export interface RecipeDialogData {
@@ -31,7 +33,7 @@ export interface RecipeDialogData {
 @Component({
   selector: 'app-recipe-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, OpenFileButtonComponent, RecipeInstallComponent, RecipeModelsComponent, RecipeNotesComponent, RecipeSourcesComponent, RecipeActionsComponent],
+  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, OpenFileButtonComponent, RecipeInstallComponent, RecipeModelsComponent, RecipeNotesComponent, RecipeInputsComponent, RecipeSourcesComponent, RecipeActionsComponent],
   templateUrl: './recipe-dialog.component.html',
   styleUrl: './recipe-dialog.component.scss',
 })
@@ -48,6 +50,19 @@ export class RecipeDialogComponent {
   /** How much of the file has gone up, 0 to 100. */
   protected readonly progress = signal(0);
   protected readonly recipe = signal<FileRecipe | null>(null);
+  /** The scenes.yaml the server made when the person chose an installed equivalent (`use`): the one to create the project from. Null until then and when the file is read again. */
+  private readonly againOverride = signal<string | null>(null);
+  /** The recipe the actions work on: the file's, with the `again` of the installed equivalents chosen. */
+  protected readonly effective = computed<FileRecipe | null>(() => {
+    const r = this.recipe();
+    const again = this.againOverride();
+    return r && again ? { ...r, again } : r;
+  });
+  /** The pictures the person gave for the ones the file does not carry, by their position in `inputs`. Kept while the same file is read again; another file starts with none. */
+  protected readonly pictures = signal<GivenPictures>({});
+  protected chosenAgain(again: string): void {
+    this.againOverride.set(again);
+  }
   protected readonly error = signal<string | null>(null);
   protected readonly copied = signal(false);
   /** Some model the file names is not installed or waits for its licence: after installing it, the file can be read again. */
@@ -108,6 +123,8 @@ export class RecipeDialogComponent {
     this.file.set(file);
     this.ignored.set(ignored);
     this.recipe.set(null);
+    this.againOverride.set(null);
+    this.pictures.set({});
     this.error.set(null);
     this.progress.set(0);
     this.copied.set(false);
@@ -136,6 +153,8 @@ export class RecipeDialogComponent {
           if (event.type === 'progress') this.progress.set(event.total ? Math.round((event.loaded / event.total) * 100) : 0);
           else {
             this.recipe.set(event.recipe);
+            // another plan, another file read: what was chosen for the old one is not carried over
+            this.againOverride.set(null);
             this.sending.set(false);
           }
         },

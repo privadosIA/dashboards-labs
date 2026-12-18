@@ -41,3 +41,13 @@
   font-size: var(--lab-fs-meta);
   font-weight: 600;
 }
+
+// Cancel at one end, the acceptance at the other, in the content itself.
+.licence__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lab-space-2);
+  margin-block-start: var(--lab-space-4);
+}

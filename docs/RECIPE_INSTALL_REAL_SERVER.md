@@ -56,6 +56,46 @@ down anything that differs. Use `dashboard-full` against a server of that versio
     again and the entry is gone. Drop the same file cut in two: `422` with the server's reason under the zone (not the text about the hash). Drop a `.gguf`, and a text file renamed `.safetensors` (422).
     A model whose recipe **did** record a hash is dropped without `name`, as in step 10.
 
+16. **Search for a missing file** (change `add-import-find-and-installed-alternative`; the server on its commit `import-complete-animation-and-find-models`, contract 352 operations). Open the same
+    API-format LTX 2.3 workflow. Each file under *What cannot be downloaded* has **Search for it** and, with two or more, **Search for all of them** sits above the list.
+    a. Nothing is asked when the file opens: the network panel has no `POST /api/import/find`.
+    b. Press *Search for all of them*: `POST /api/import/find` with `{install_id}`; note **how long it takes** (it goes to Hugging Face; the buttons are off meanwhile). Each file lists up to three
+       suggestions: repository, **Official** (or *A copy by someone else*), licence, size and a lock with *Needs access* when gated. For a file with no official suggestion check the `note` is shown.
+    c. A file nobody has: its `note` is shown and the box, the drop zone and the way to give the file stay. Check the wording of the real `note` (nobody has it / no connection / search off).
+    d. Choose a suggestion: the request is `POST /api/import/plan` with `urls` of that file only (the same as an address typed), the model moves to *Files from outside the catalog*
+       unconfirmed with its licence, and **nothing is downloaded** until the licence is read and the address confirmed (step 14e).
+    e. Settings → System → *Look for a missing file on Hugging Face*: turn it off (`PUT /api/settings {"import_search":false}`, nothing else in the body), open the file again and press Search: no
+       suggestions and the note says the search is off. Turn it on again.
+    f. Confirmed by the server: `find` answers `200` with `suggestions: []` and a `note` when there is no network, nobody has the name or `import_search` is off (`404` only when the plan expired); a file that is not `.safetensors` or `.gguf` is not looked for and the `note` says so. Check it by switching the network off and pressing Search.
+17. **The installed equivalent.** For the checkpoint of LTX 2.3, MiniMax H3 or Wan 2.2 that the plan cannot get, the entry lists `alternatives`: **Use the one you have: <name>** with its `note`
+    (what differs) under it. Nothing is chosen by itself: with no press, no request carries `use`.
+    a. Press it: `POST /api/import/plan` with `{install_id, use:{"<file>":"<catalog_id>"}}` and no `urls`; the file leaves *What cannot be downloaded*; the answer has `again` (the scenes.yaml with the
+       installed path). *Create the project* from the file sends **that** `again` (check the `yaml` of `POST /api/import/confirm` names the installed path) and the project opens.
+    b. Confirmed by the server (2026-12-17): `alternatives` come only on files with role `checkpoint` or `diffusion_model`, never on LoRAs or encoders; `again` is in the answer of `/api/import/plan` only when `use` was sent and the plan keeps the scenes.yaml (otherwise the field is absent, and the dialog keeps the `again` of `/api/import/file`); with several choices `again` is rewritten at once. Check it on the real file.
+    c. A `use` the server refuses (`400`): its message is shown under the file.
+18. **What an import brings now.**
+    a. Open an API-format ComfyUI workflow: *What Veritmo did for this machine* lists `notes` as written (the paths given to the models, the files of the animation engine, or that the engine is not
+       installed). *Create the project* sends `again` exactly as it came: **no** `models/` is added by the dashboard (this was the `does not exist: stat …/projects/<id>/<file>` of the owner).
+    b. Projects → Import dataset with the owner's story dataset `/mnt/backups/deploy/story-to-film/importar-nuevos/historia-prompts-nuevos-dataset.json` (and any dataset with `Motion:`), in
+       the video mode: the report step lists, under *What the server also says*, `defaults.animate.<field> was not set: <path>` for each field it wrote, and the scenes.yaml has `defaults.animate`.
+       Create the project: it must no longer fail for `defaults.animate`. With no animation engine installed the list is empty and the example stays as a comment.
+
+19. **Search on Civitai** (change `add-import-find-civitai`; the server on its commit `b93960b4` or later, `find-models-on-civitai`, restarted). In the dialog of the LTX 2.3 workflow of step 14 a selector
+    **Automatic · Hugging Face · Civitai · Both** sits above *Search for all of them*, one choice for the whole list.
+    a. *Automatic*: the request has no `sources`. Hugging Face answers for what it has; for a file it has nothing for, the suggestions are Civitai's (each with the site named).
+    b. *Civitai*: `sources: ["civitai"]`. Each suggestion names Civitai, its type (Checkpoint, LORA…), a **+18** tag when it is for adults, the link *See the model and its licence* (it opens the model's
+       page in a new tab: read what its licence says there; the server confirmed its `licence` is always the same fixed text, "unknown licence (civitai.com): read it on the page of the model before you accept", so the dashboard does not draw it, and the licence that is really accepted is `outside:civitai.com` in `install.licences` of the plan, with its terms) and the SHA-256 (short). *Both*: `["huggingface", "civitai"]`,
+       Hugging Face's list first.
+    c. A suggestion with `needs_key`: *Needs your Civitai key*, with *Set it in Models* when no key is set (the link closes the dialog and opens Models); put the key there (Download keys),
+       open the file again and the line says the key is set. Confirmed by the server: the item keeps `token: "civitai"` after you choose it, `install.tokens` lists `civitai` only while the key is not set.
+    d. Choose a Civitai suggestion: `POST /api/import/plan` with its `url` as `urls`; the model moves to *Files from outside the catalog* with its host `civitai.com`; **nothing is downloaded** until the
+       licence is read and the address confirmed. Install it without the key: it is skipped with the server's reason under it, which the dialog shows. With the key: it downloads.
+    e. A `note` that holds both sites' notes joined by `;` is shown as it comes.
+    f. **Censored server** (`content_mode` censored or strict, confirmed by the server): no suggestion has `adult: true`; when all were for adults the list is empty and the `note` says so. Check
+       it by turning the server's content mode, or on a server that shows everything check that the +18 ones are marked.
+    g. **Public edition** (confirmed by the server): *Civitai* and *Both* are not in the selector (`GET /api/environment` says `edition: "public"`), and nothing is sent to Civitai. **Assumed, to check:** with the edition not
+       read yet (the report slow) the selector shows them for a moment and the server answers an empty list with a note.
+
 ## Questions for the walk
 
 - Does the plan expire in an hour as promised, and is a second *Install* on the same plan harmless (it starts the same downloads again)?

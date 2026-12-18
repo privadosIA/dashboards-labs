@@ -1,0 +1,17 @@
+@use '../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.failure {
+  border-color: var(--lab-danger);
+}
+
+.failure__words {
+  margin: 0;
+  color: var(--lab-danger);
+  white-space: pre-line;
+}

@@ -73,6 +73,10 @@ const allRoutes: Routes = [
     loadComponent: () => import('./models/models-3d-page/models-3d-page.component').then((m) => m.Models3dPageComponent),
   },
   {
+    path: 'models/voices',
+    loadComponent: () => import('./models/voices-page/voices-page.component').then((m) => m.VoicesPageComponent),
+  },
+  {
     path: 'environment',
     loadComponent: () =>
       import('./environment/environment-page/environment-page.component').then((m) => m.EnvironmentPageComponent),
@@ -103,6 +107,10 @@ const allRoutes: Routes = [
   {
     path: 'videoclip',
     loadChildren: () => import('@lab/videoclip-kit').then((m) => m.videoclipRoutes({ base: '/videoclip' })),
+  },
+  {
+    path: 'story',
+    loadChildren: () => import('@lab/story-studio-kit').then((m) => m.storyRoutes({ base: '/story' })),
   },
   {
     path: 'dataset',

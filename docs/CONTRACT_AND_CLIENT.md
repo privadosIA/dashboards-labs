@@ -36,3 +36,9 @@ api.put('/api/settings', { body: { ollama_host: '192.168.1.50' } })
 api.getBlob('/api/reviews/{rid}/findings/{fid}/frame', { path: { rid, fid } })   // ficheros
 api.streamUrl('/api/runs/{id}/events', { path: { id } })                         // solo la dirección del flujo
 ```
+
+## A route the contract only describes in prose
+
+Where the contract says "an object" (most of the story routes), the generated types are `Record<string, unknown>`, so a library reads the answer as loose JSON and
+gives it its own types, tested against the server's own samples: see `libs/story-kit` (`server.mapping.ts` and `src/lib/fixtures/`). When the server describes the
+fields in the contract, `client:generate` brings them and the readers can shrink.

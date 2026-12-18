@@ -491,20 +491,20 @@ export class ServerVideoclip implements VideoclipPort {
   }
 
   projectsOfSong(song: SongRef): Observable<readonly SongProject[]> {
-    type Row = { id: string; name?: string; scene_count?: number; client?: string };
+    type Row = { id: string; name?: string; scene_count?: number; client?: string; kind?: string };
     return this.loose<Row[] | { projects?: Row[] }>('get', '/api/projects', { query: { managed: 'all', song_project: song.project, song_track: song.track, song_variant: song.variant } }).pipe(
-      map((r) => (Array.isArray(r) ? r : (r.projects ?? [])).map((p): SongProject => ({ id: p.id, name: p.name || p.id, sceneCount: p.scene_count ?? 0, ...(p.client ? { client: p.client } : {}) }))),
+      map((r) => (Array.isArray(r) ? r : (r.projects ?? [])).map((p): SongProject => ({ id: p.id, name: p.name || p.id, sceneCount: p.scene_count ?? 0, ...(p.client ? { client: p.client } : {}), ...(p.kind === 'story' ? { kind: 'story' } : {}) }))),
       catchError(() => of<readonly SongProject[]>([])),
     );
   }
 
   candidateProjects(): Observable<readonly SongProject[]> {
-    type Row = { id: string; name?: string; mode?: string; scene_count?: number; client?: string; song?: unknown };
+    type Row = { id: string; name?: string; mode?: string; scene_count?: number; client?: string; kind?: string; song?: unknown };
     return this.loose<Row[] | { projects?: Row[] }>('get', '/api/projects', { query: { managed: 'all' } }).pipe(
       map((r) =>
         (Array.isArray(r) ? r : (r.projects ?? []))
           .filter((p) => p.mode === 'video' && !p.song && !p.id.startsWith('api-'))
-          .map((p): SongProject => ({ id: p.id, name: p.name || p.id, sceneCount: p.scene_count ?? 0, ...(p.client ? { client: p.client } : {}) })),
+          .map((p): SongProject => ({ id: p.id, name: p.name || p.id, sceneCount: p.scene_count ?? 0, ...(p.client ? { client: p.client } : {}), ...(p.kind === 'story' ? { kind: 'story' } : {}) })),
       ),
       catchError(() => of<readonly SongProject[]>([])),
     );

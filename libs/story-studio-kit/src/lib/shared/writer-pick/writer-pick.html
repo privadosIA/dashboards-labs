@@ -1,0 +1,20 @@
+<div class="writers" data-testid="writer-pick">
+  <label class="lbl">
+    <span class="note">{{ t.writerPick.provider }}</span>
+    <select class="field" data-testid="writer-provider" [disabled]="!enabled()" (change)="chooseProvider($any($event.target).value)">
+      <option value="" [selected]="value().provider === ''">{{ t.writerPick.auto }}</option>
+      @for (p of providers(); track p.id) {
+        <option [value]="p.id" [selected]="value().provider === p.id" data-testid="writer-provider-option">{{ p.name }}</option>
+      }
+    </select>
+  </label>
+  <label class="lbl">
+    <span class="note">{{ t.writerPick.model }}</span>
+    <select class="field" data-testid="writer-model" [disabled]="!enabled() || value().provider === ''" (change)="chooseModel($any($event.target).value)">
+      @for (o of models(); track o.model) {
+        <option [value]="o.model" [selected]="value().model === o.model" data-testid="writer-model-option">{{ t.writerPick.label(o) }}</option>
+      }
+    </select>
+  </label>
+</div>
+<p class="note" data-testid="writer-hint">{{ t.writerPick.hint }}</p>

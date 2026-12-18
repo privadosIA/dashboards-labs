@@ -311,6 +311,17 @@ describe('the videoclips of the song', () => {
     expect(qa(el, 'song-project').map((r) => r.dataset['project'])).toEqual(['old-clip']);
   });
 
+  it('tags, in the list of bases, a video project that has the story of a film, and still offers it', async () => {
+    const port = new InMemoryVideoclip();
+    port.candidateProjects = () => of([{ id: 'plain', name: 'plain', sceneCount: 1 }, { id: 'film', name: 'film', sceneCount: 4, kind: 'story' }]);
+    TestBed.resetTestingModule();
+    const { el } = await open({ port });
+    const options = [...(q(el, 'song-projects-candidate') as HTMLSelectElement).options].filter((o) => o.value);
+    expect(options.map((o) => o.value)).toEqual(['plain', 'film']);
+    expect(options[0].textContent).not.toMatch(/Story|Historia/);
+    expect(options[1].textContent).toMatch(/Story|Historia/);
+  });
+
   it('keeps listing the projects of the song after it is started from zero (the chop goes, the projects stay)', async () => {
     const port = new InMemoryVideoclip();
     await firstValueFrom(port.chop(SONG, {}));

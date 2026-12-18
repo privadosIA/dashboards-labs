@@ -1,6 +1,8 @@
 .entries {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  // each card is as tall as what it holds, not as its neighbour
+  align-items: start;
   gap: var(--lab-space-2);
   margin: 0;
   padding: 0;
@@ -8,7 +10,8 @@
 }
 
 .entry {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--lab-space-2);
   padding: var(--lab-space-2) var(--lab-space-3);
   border: 1px solid var(--lab-line);
@@ -71,12 +74,110 @@
 }
 
 .address {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--lab-space-3);
+  display: grid;
+  gap: var(--lab-space-2);
 }
 
 .address__field {
-  flex: 1 1 16rem;
+  inline-size: 100%;
+}
+
+// Use the address at one end, Search at the other, on one line.
+.address__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lab-space-2);
+}
+
+.find-all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--lab-space-2);
+  margin-block-end: var(--lab-space-2);
+}
+
+// Where Search looks: one choice for the whole list, with words.
+.sites {
+  max-inline-size: 100%;
+}
+
+// The installed equivalents: buttons, each with the words that say what differs under it.
+.finder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+}
+
+.alt {
+  display: grid;
+  justify-items: start;
+  gap: var(--lab-space-1);
+  max-inline-size: 100%;
+}
+
+.found {
+  display: grid;
+  gap: var(--lab-space-2);
+}
+
+.suggestions {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lab-space-2);
+  padding: var(--lab-space-2);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+
+  &[data-official='true'] {
+    border-color: var(--lab-accent);
+  }
+
+  &__text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lab-space-1) var(--lab-space-2);
+    min-inline-size: 0;
+  }
+
+  &__gated,
+  &__page,
+  &__key {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lab-space-1);
+
+    mat-icon {
+      inline-size: 1rem;
+      block-size: 1rem;
+      font-size: 1rem;
+    }
+  }
+
+  // the licence of a Civitai model is on its page: the link is read as a link and the key line as a line of its own
+  &__page,
+  &__key a {
+    color: var(--lab-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  &__key {
+    flex-basis: 100%;
+  }
 }

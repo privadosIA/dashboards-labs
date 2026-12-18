@@ -1,4 +1,4 @@
-@if (differs() || inputs().length) {
+@if (differs() || notes().length) {
   <section class="notes" data-testid="recipe-notes">
     @if (differs()) {
       <p class="notes__differs" data-testid="recipe-differs">
@@ -24,17 +24,16 @@
         </ul>
       </details>
     }
-    @if (inputs().length) {
-      <details class="mo-acc" open data-testid="recipe-inputs">
+    @if (notes().length) {
+      <details class="mo-acc" open data-testid="recipe-plan-notes">
         <summary>
           <mat-icon class="mo-acc__chevron" aria-hidden="true">chevron_right</mat-icon>
-          <h3 i18n="@@recipe.notes.inputs">Pictures you have to give</h3>
-          <span class="mo-tag">{{ inputs().length }}</span>
+          <h3 i18n="@@recipe.notes.plan">What Veritmo did for this machine</h3>
+          <span class="mo-tag">{{ notes().length }}</span>
         </summary>
-        <p class="notes__hint" i18n="@@recipe.notes.inputsHint">The file was made from these pictures and does not carry them. Without them the result differs; add them in the project that is made.</p>
         <ul>
-          @for (input of inputs(); track $index) {
-            <li><span class="mo-data">{{ input.name || input.role }}</span> <span class="notes__role">{{ input.role }}</span></li>
+          @for (line of notes(); track $index) {
+            <li>{{ line }}</li>
           }
         </ul>
       </details>

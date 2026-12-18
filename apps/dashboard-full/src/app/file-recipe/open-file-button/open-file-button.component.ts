@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { OPENABLE_ACCEPT } from '../openable';
 
@@ -8,7 +9,7 @@ import { OPENABLE_ACCEPT } from '../openable';
 @Component({
   selector: 'app-open-file-button',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './open-file-button.component.html',
   styleUrl: './open-file-button.component.scss',
 })

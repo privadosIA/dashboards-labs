@@ -88,6 +88,12 @@
       "@lab/paged-list": [
         "./libs/paged-list/src/public-api.ts"
       ],
+      "@lab/story-kit": [
+        "./libs/story-kit/src/public-api.ts"
+      ],
+      "@lab/story-studio-kit": [
+        "./libs/story-studio-kit/src/public-api.ts"
+      ],
       "@lab/server-connection": [
         "./libs/server-connection/src/public-api.ts"
       ],

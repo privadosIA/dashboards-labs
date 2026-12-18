@@ -45,6 +45,7 @@ describe('ProjectDetailsDialogComponent', () => {
       imports: [ProjectDetailsDialogComponent],
       providers: [
         provideAppDynamicForms(),
+        { provide: EnvironmentStore, useValue: { report: signal({}), isPublic: signal(false), tokens: signal(null), refresh: async () => undefined } },
         { provide: LAB_WINDOW_DATA, useValue: { project } },
         { provide: LabWindowRef, useValue: ref },
         { provide: ProjectsStore, useValue: store },

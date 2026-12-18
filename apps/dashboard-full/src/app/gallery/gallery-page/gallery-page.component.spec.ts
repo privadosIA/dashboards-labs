@@ -7,6 +7,8 @@ import { load } from 'js-yaml';
 
 import { ImagesManifest, MusicManifest } from '../../core/api.models';
 import { fakeStorage } from '../../core/storage-fake';
+import { KindFilterStore } from '../../core/kind-filter.store';
+import { ProjectsStore } from '../../core/projects.store';
 import { ModeFilterStore } from '../../core/mode-filter.store';
 import { RunStreamService } from '../../core/run-stream.service';
 import { GalleryPageComponent } from './gallery-page.component';
@@ -314,7 +316,7 @@ describe('GalleryPageComponent: music projects', () => {
 
   it('marks music projects in the selector and says the gallery shows songs', async () => {
     expect(el().textContent).toContain('Las imágenes, los vídeos y las canciones');
-    const select = el().querySelectorAll('mat-select')[2] as HTMLElement; // the first two are the modes and the origins
+    const select = el().querySelectorAll('mat-select')[3] as HTMLElement; // the first three are the modes, the origins and the kinds
     select.click();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -458,18 +460,34 @@ describe('GalleryPageComponent: the modes the user chose', () => {
   it('has the mode selector, and the project selector lists only the chosen modes (video by default)', async () => {
     await create();
     expect(el().querySelector('app-mode-select')).toBeTruthy();
-    const labels = await open(2);
+    const labels = await open(3);
     expect(labels.some((l) => l.startsWith('peli'))).toBe(true);
     expect(labels.some((l) => l.startsWith('fotos'))).toBe(false);
     expect(labels.some((l) => l.startsWith('canciones'))).toBe(false);
     expect(labels.some((l) => l.startsWith('roto'))).toBe(true); // no mode: always reachable
   });
 
+  it('lists only the projects of the chosen kinds, and says how many they hide when they leave none', async () => {
+    await create();
+    TestBed.inject(ProjectsStore).projects.set([...MIXED, { id: 'film', name: 'film', mode: 'video', scene_count: 1, kind: 'story' }] as never);
+    TestBed.inject(KindFilterStore).set(['story']);
+    fixture.detectChanges();
+    const labels = await open(3);
+    expect(labels.filter((l) => /^(peli|film|roto)/.test(l)).map((l) => l.split(' ')[0])).toEqual(['film']);
+    document.body.click();
+    TestBed.inject(KindFilterStore).set(['model_generation']);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid=kinds-hidden]')?.textContent).toContain('ocultan');
+    expect(el().querySelector('[data-testid=gallery-hidden]')).toBeNull();
+  });
+
   it('choosing a mode lists its projects, and it is the same choice as the projects list', async () => {
     await create();
     TestBed.inject(ModeFilterStore).add('music');
     fixture.detectChanges();
-    const labels = await open(2);
+    const labels = await open(3);
     expect(labels.some((l) => l.startsWith('canciones'))).toBe(true);
   });
 
@@ -521,7 +539,7 @@ describe('GalleryPageComponent: the modes the user chose', () => {
     await create('canciones');
     expect(api().selected()).toBe('canciones');
     expect(TestBed.inject(ModeFilterStore).modes().has('music')).toBe(true);
-    const labels = await open(2);
+    const labels = await open(3);
     expect(labels.some((l) => l.startsWith('canciones'))).toBe(true);
   });
 

@@ -10,12 +10,13 @@ import { EnvironmentStore } from '../../core/environment.store';
 
 const POLL_MS = 2000;
 
-/** The services of each list: the music ones, and the ones the video tools use (Video vision, and MuseTalk, the lip sync). */
+/** The services of each list: the music ones (and the voice service of the cloned voices, which starts like them), and the ones the video tools use (Video vision, and MuseTalk, the lip sync). */
 const SERVICES = {
   music: [
     ['heartmula', 'HeartMuLa'],
     ['diffrhythm2', 'DiffRhythm2'],
     ['clap', 'LAION-CLAP'],
+    ['chatbox', 'Reference voices (Chatbox)'],
   ],
   video: [
     ['videovision', 'Video vision'],

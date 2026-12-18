@@ -211,6 +211,56 @@ test('an image edit with variants ends done with one result per variant, each wi
   }
 });
 
+test('a picture drawn from a text alone is an image edit: 202, followed and deleted as one, with the size the model takes', async () => {
+  const m = await start();
+  try {
+    const res = await m.json('POST', '/api/pictures', { prompt: 'a grey cat asleep', model: 'sdxl-juggernaut-xl-v9', seed: 7, width: 832, height: 480, client: 'dashboard-full' });
+    assert.equal(res.status, 202);
+    const made = await res.json();
+    fits('/api/pictures', 'post', 202, made);
+    assert.deepEqual([made.request.width, made.request.height, made.request.seed, made.client], [832, 512, 7, 'dashboard-full']);
+    const done = await until(
+      async () => (await (await m.json('GET', `/api/image-edits/${made.id}`)).json()),
+      (e) => e.state === 'done',
+      'reached done',
+    );
+    assert.equal(done.results.length, 1);
+    assert.equal(done.results[0].seed, 7);
+    assert.equal((await fetch(m.base + done.results[0].image)).headers.get('content-type'), 'image/png');
+    assert.equal((await m.json('DELETE', `/api/image-edits/${made.id}`)).status, 204);
+    const editing = await (await m.json('POST', '/api/pictures', { prompt: 'p', model: 'image-edit-flux-kontext-q4', width: 800, height: 450 })).json();
+    assert.deepEqual([editing.request.width, editing.request.height], [800, 448]);
+    const plain = await (await m.json('POST', '/api/pictures', { prompt: 'p' })).json();
+    assert.equal(plain.request.model, 'image-edit-flux-kontext-q4');
+    assert.deepEqual([plain.request.width, plain.request.height], [1024, 1024]);
+  } finally {
+    m.stop();
+  }
+});
+
+test('a picture the model cannot draw is refused and creates nothing', async () => {
+  const m = await start();
+  try {
+    const cases = [
+      [{ prompt: '  ' }, 422, /blank/],
+      [{ prompt: 'p', width: 512 }, 422, /width and height/],
+      [{ prompt: 'p', strength: 0.5 }, 422, /strength/],
+      [{ prompt: 'p', model: 'nope' }, 422, /unknown/],
+      [{ prompt: 'p', model: 'image-edit-flux-kontext-q4', negative_prompt: 'x' }, 422, /negative prompt/],
+      [{ prompt: 'p', model: 'sd-1-5', variants: 9 }, 422, /variants/],
+      [{ prompt: 'p', model: 'image-edit-qwen-image-edit-q4' }, 503, /not installed/],
+    ];
+    for (const [request, status, text] of cases) {
+      const res = await m.json('POST', '/api/pictures', request);
+      assert.equal(res.status, status, JSON.stringify(request));
+      assert.match((await res.json()).error.message, text);
+    }
+    assert.deepEqual(await (await m.json('GET', '/api/image-edits')).json(), []);
+  } finally {
+    m.stop();
+  }
+});
+
 test('an edit the model does not accept is refused and creates nothing', async () => {
   const m = await start();
   try {

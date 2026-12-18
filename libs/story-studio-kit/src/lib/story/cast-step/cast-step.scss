@@ -1,0 +1,55 @@
+@use '../../styles/parts';
+
+@include parts.parts();
+
+:host {
+  display: block;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--lab-space-3);
+}
+
+.card {
+  align-content: start;
+}
+
+.picture {
+  justify-self: center;
+  width: min(100%, 16rem);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+}
+
+// The file input is opened by its button; it is not drawn.
+.file {
+  display: none;
+}
+
+.costumes {
+  display: grid;
+  gap: var(--lab-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.costume {
+  display: flex;
+  align-items: center;
+  gap: var(--lab-space-3);
+
+  &__picture {
+    flex: none;
+    width: 4.5rem;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius);
+  }
+}

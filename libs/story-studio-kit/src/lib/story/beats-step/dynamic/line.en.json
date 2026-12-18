@@ -1,0 +1,30 @@
+{
+  "version": "1.0",
+  "id": "line",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "who",
+      "type": "select",
+      "label": "Who says it",
+      "defaultValue": "",
+      "options": []
+    },
+    {
+      "key": "text",
+      "type": "textarea",
+      "label": "What they say (up to 220 characters)",
+      "props": {
+        "rows": 2
+      },
+      "validation": {
+        "maxLength": 220,
+        "messages": {
+          "maxLength": "A line can have up to 220 characters."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "id": "place",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "name",
+      "type": "text",
+      "label": "Place",
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Every place needs a name."
+        }
+      }
+    }
+  ]
+}

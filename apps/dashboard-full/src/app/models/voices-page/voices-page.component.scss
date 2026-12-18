@@ -1,0 +1,145 @@
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-6);
+}
+
+.note {
+  margin: 0;
+  max-width: 80ch;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.note--warn {
+  color: var(--lab-warn, var(--lab-ink));
+}
+
+.state,
+.ok,
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: 0 0 var(--lab-space-3);
+  font-size: var(--lab-fs-meta);
+}
+
+.error {
+  color: var(--lab-danger);
+}
+
+.engines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lab-space-3);
+  margin: 0 0 var(--lab-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.engine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-1);
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-button);
+}
+
+.engine--off {
+  border-style: dashed;
+}
+
+.clip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-3);
+  margin-bottom: var(--lab-space-3);
+}
+
+.file {
+  position: relative;
+  display: inline-flex;
+}
+
+.file__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file__button {
+  padding: var(--lab-space-2) var(--lab-space-4);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-button);
+  color: var(--lab-ink);
+}
+
+.file__input:focus-visible + .file__button {
+  outline: 2px solid var(--lab-accent);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  gap: var(--lab-space-3);
+  margin: var(--lab-space-3) 0;
+}
+
+.voices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--lab-space-3);
+  padding: var(--lab-space-3) var(--lab-space-4);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+}
+
+.voice--bad {
+  border-color: var(--lab-danger);
+}
+
+.voice__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-1);
+}
+
+.voice__name {
+  color: var(--lab-ink);
+}
+
+.voice__actions {
+  display: inline-flex;
+  gap: var(--lab-space-2);
+}
+
+.problems {
+  margin: 0;
+  padding-left: var(--lab-space-4);
+  color: var(--lab-danger);
+  font-size: var(--lab-fs-meta);
+}
+
+.danger {
+  color: var(--lab-danger);
+}
+
+.sections .note {
+  margin: var(--lab-space-3) 0;
+}

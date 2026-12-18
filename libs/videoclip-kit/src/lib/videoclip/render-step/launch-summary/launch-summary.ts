@@ -1,4 +1,5 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, viewChild } from '@angular/core';
+import { LabWindow } from '@lab/window-ui';
 
 import { formatDuration } from '../../../core/format';
 import { LanguageService } from '../../../core/language';
@@ -14,17 +15,18 @@ export interface GoTo {
 }
 
 /**
- * What the run is going to do, said before it starts: what it makes, how, on which cards, how long it takes and whether anything may be wrong, with Cancel and Run. A native
- * `<dialog>` opened with `showModal()`, so it is in the top layer with its own focus trap and Escape. It only shows: the facts come in, the answer goes out, and nothing here
+ * What the run is going to do, said before it starts: what it makes, how, on which cards, how long it takes and whether anything may be wrong, with Cancel and Run. In the shared
+ * window (`@lab/window-ui`), so it is in the top layer with its own focus trap and Escape, and it moves, resizes and maximizes. It only shows: the facts come in, the answer goes out, and nothing here
  * starts a run or asks the server anything. A fault is a warning (Run stays enabled) and has a button that goes to where it is.
  */
 @Component({
   selector: 'lab-launch-summary',
+  imports: [LabWindow],
   templateUrl: './launch-summary.html',
   styleUrl: './launch-summary.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LaunchSummary implements AfterViewInit {
+export class LaunchSummary {
   readonly facts = input.required<LaunchFacts>();
   /** Run was pressed. */
   readonly confirmed = output<void>();
@@ -37,10 +39,8 @@ export class LaunchSummary implements AfterViewInit {
   protected readonly t = this.t0.render.launch;
   private readonly plan = this.t0.render.gpuPlan;
   private readonly project = this.t0.project;
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly window = viewChild.required(LabWindow);
   private finished = false;
-  /** A press began on the dark area: only then may the click that follows close the dialog (a drag that ends over it does not). */
-  private pressedOutside = false;
 
   protected readonly scenes = computed(() => this.t.scenes(this.facts().counts));
   protected readonly image = computed(() => (this.facts().imageModel ? this.t.imageModel(modelName(this.facts().imageModel as string)) : ''));
@@ -73,11 +73,6 @@ export class LaunchSummary implements AfterViewInit {
   });
   protected readonly checks = computed(() => this.facts().checks.map((c) => ({ ...c, text: this.say(c) })));
 
-  /** Opened as soon as it is drawn, so it is in the top layer before anything can answer it. */
-  ngAfterViewInit(): void {
-    this.dialog().nativeElement.showModal();
-  }
-
   private say(c: Check): string {
     const k = this.t.check;
     const n = c.count ?? 1;
@@ -106,9 +101,7 @@ export class LaunchSummary implements AfterViewInit {
   }
 
   protected cancel(): void {
-    this.dialog().nativeElement.close();
-    // The answer does not wait for the `close` event (a browser sends it a task later; a stand-in `<dialog>` of a test may never): `closedNow` runs once either way.
-    this.closedNow();
+    this.window().close();
   }
 
   protected go(c: Check): void {
@@ -116,31 +109,16 @@ export class LaunchSummary implements AfterViewInit {
     this.goTo.emit({ step: c.step, ...(c.piece !== undefined ? { piece: c.piece } : {}) });
   }
 
-  /** Closes the dialog for an answer that is not Cancel. */
+  /** Closes the window for an answer that is not Cancel. */
   private finish(): void {
     this.finished = true;
-    this.dialog().nativeElement.close();
+    this.window().close();
   }
 
-  /** The dialog closed by Escape or a press outside: nothing starts. */
+  /** The window closed by its ×, Escape, Cancel or a press outside: nothing starts. */
   protected closedNow(): void {
     if (this.finished) return;
     this.finished = true;
     this.cancelled.emit();
-  }
-
-  private outside(event: MouseEvent): boolean {
-    const r = this.dialog().nativeElement.getBoundingClientRect();
-    return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
-  }
-
-  protected press(event: PointerEvent): void {
-    this.pressedOutside = event.target === this.dialog().nativeElement && this.outside(event);
-  }
-
-  protected release(event: MouseEvent): void {
-    const pressed = this.pressedOutside;
-    this.pressedOutside = false;
-    if (event.target === this.dialog().nativeElement && pressed && this.outside(event)) this.cancel();
   }
 }

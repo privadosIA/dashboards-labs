@@ -1,86 +1,120 @@
 <section class="install" data-testid="recipe-install">
-  <p class="install__lead" i18n="@@recipe.install.lead">This server lacks some things the file needs. Nothing is installed until you press Install.</p>
+  <app-install-items [plan]="listed()" [rows]="rows()" (download)="download($event)" (cancel)="cancel($event)" (leave)="leave.emit()">
+    <p class="install__lead" #lead [matTooltip]="lead.textContent.trim()" i18n="@@recipe.install.lead">This server lacks some things the file needs. Nothing is downloaded until you press Download on each one.</p>
+  </app-install-items>
 
-  <app-install-items [plan]="current()" />
+  <!-- Reading and accepting a licence: the same in the list of licences and in the card of a file. -->
+  <ng-template #licenceActions let-licence>
+    @if (unreadable(licence)) {
+      <span class="row__why" data-testid="install-licence-unread" i18n="@@recipe.install.licenceUnread">The server could not read this licence ({{ licence.id }}): read the page of the model before you accept it.</span>
+    }
+    @if (accepted().has(licence.id)) {
+      <span class="row__state" data-testid="install-licence-accepted"><mat-icon aria-hidden="true">check_circle</mat-icon><ng-container i18n="@@recipe.install.licenceAccepted">Accepted</ng-container></span>
+      <button mat-button type="button" class="mo-compact" (click)="takeBackLicence(licence.id)" data-testid="install-licence-takeback" i18n="@@recipe.install.takeBack">Take it back</button>
+    } @else if (noEntry().has(licence.id)) {
+      <span class="row__why" data-testid="install-licence-noentry" i18n="@@recipe.install.noEntry">This server did not send the terms of this licence and the catalog has no entry with it, so it cannot be shown or accepted here.</span>
+    } @else {
+      <button mat-stroked-button type="button" class="mo-compact" (click)="read(licence)" data-testid="install-licence-read">
+        <mat-icon>article</mat-icon>
+        <ng-container i18n="@@recipe.install.read">Read and accept</ng-container>
+      </button>
+    }
+  </ng-template>
 
-  @if (current().licences?.length) {
+  @if (listedLicences().length) {
     <div class="decide" data-testid="install-licences">
       <h4 i18n="@@recipe.install.licences">Licences</h4>
       <ul class="decide__list">
-        @for (licence of current().licences ?? []; track licence.id) {
+        @for (licence of listedLicences(); track licence.id) {
           <li class="row" [attr.data-testid]="'install-licence-' + licence.id">
             <mat-icon aria-hidden="true">gavel</mat-icon>
             <span class="row__text" i18n="@@recipe.install.licenceFor">The licence {{ licence.terms?.name || licence.id }} is needed by {{ licence.items.join(', ') }}.</span>
-            @if (unreadable(licence)) {
-              <span class="row__why" data-testid="install-licence-unread" i18n="@@recipe.install.licenceUnread">The server could not read this licence ({{ licence.id }}): read the page of the model before you accept it.</span>
-            }
-            @if (accepted().has(licence.id)) {
-              <span class="row__state" data-testid="install-licence-accepted"><mat-icon aria-hidden="true">check_circle</mat-icon><ng-container i18n="@@recipe.install.licenceAccepted">Accepted</ng-container></span>
-              <button mat-button type="button" class="mo-compact" (click)="takeBackLicence(licence.id)" data-testid="install-licence-takeback" i18n="@@recipe.install.takeBack">Take it back</button>
-            } @else if (noEntry().has(licence.id)) {
-              <span class="row__why" data-testid="install-licence-noentry" i18n="@@recipe.install.noEntry">This server did not send the terms of this licence and the catalog has no entry with it, so it cannot be shown or accepted here.</span>
-            } @else {
-              <button mat-stroked-button type="button" class="mo-compact" (click)="read(licence)" data-testid="install-licence-read">
-                <mat-icon>article</mat-icon>
-                <ng-container i18n="@@recipe.install.read">Read and accept</ng-container>
-              </button>
-            }
-          </li>
-        }
-      </ul>
-      @if (failed(); as why) {
-        <p class="row__why" role="alert" data-testid="install-failed">{{ why }}</p>
-      }
-    </div>
-  }
-
-  @if (outside().length) {
-    <div class="decide" data-testid="install-outside">
-      <h4 i18n="@@recipe.install.outside">Files from outside the catalog</h4>
-      <p class="row__why" i18n="@@recipe.install.outsideWhy">The file recorded where it came from, or you gave the address. It is downloaded from there only if you confirm each address.</p>
-      <ul class="decide__list">
-        @for (item of outside(); track key(item)) {
-          <li class="row row--stack" [attr.data-testid]="'install-outside-' + item.name">
-            <mat-checkbox [checked]="confirmed().has(key(item))" (change)="confirm(item, $event.checked)" data-testid="install-confirm">
-              <ng-container i18n="@@recipe.install.confirm">Download {{ item.name }} from {{ item.host }}</ng-container>
-            </mat-checkbox>
-            @for (url of urls(item); track url) {
-              <span class="row__url mo-data">{{ url }}</span>
-            }
-            @if (given()[item.name]; as typed) {
-              <span class="row__why" data-testid="install-given" i18n="@@recipe.install.given">You gave this address: {{ typed }}</span>
-              <button mat-button type="button" class="mo-compact" [disabled]="planning()" (click)="takeBackAddress(item)" data-testid="install-given-takeback" i18n="@@recipe.install.givenTakeBack">Take the address back</button>
-            }
-            @if (problems()[item.name]; as why) {
-              <span class="row__warn" role="alert" data-testid="install-given-problem"><mat-icon aria-hidden="true">error</mat-icon>{{ why }}</span>
-            }
-            @if (item.unverified) {
-              <span class="row__warn" data-testid="install-unverified"><mat-icon aria-hidden="true">warning</mat-icon><ng-container i18n="@@recipe.install.unverified">Nothing says what this file should contain, so it cannot be checked.</ng-container></span>
-            } @else if (item.hash_from_host) {
-              <span class="row__why" i18n="@@recipe.install.hashFromHost">It is checked against the hash its host gives.</span>
-            }
+            <ng-container [ngTemplateOutlet]="licenceActions" [ngTemplateOutletContext]="{ $implicit: licence }" />
           </li>
         }
       </ul>
     </div>
   }
+  @if (failed(); as why) {
+    <p class="row__why" role="alert" data-testid="install-failed">{{ why }}</p>
+  }
 
-  @if (current().unresolved?.length) {
+  @if (current().unresolved?.length || outside().length) {
     <details class="decide mo-acc" open data-testid="install-unresolved-block">
       <summary>
         <mat-icon class="mo-acc__chevron" aria-hidden="true">chevron_right</mat-icon>
-        <h4 i18n="@@recipe.install.unresolved">What cannot be downloaded</h4>
-        <span class="mo-tag" data-testid="install-unresolved-count">{{ current().unresolved?.length }}</span>
+        <h4 i18n="@@recipe.install.unresolved">Missing files</h4>
+        <span class="mo-tag" data-testid="install-unresolved-count">{{ (current().unresolved?.length ?? 0) + outside().length }}</span>
       </summary>
       <app-install-drop
         [installId]="installId()"
         [entries]="current().unresolved ?? []"
+        [resolved]="outside()"
+        [order]="order()"
         [problems]="problems()"
         [planning]="planning()"
+        [found]="found()"
+        [finding]="finding()"
+        [findProblem]="findProblem()"
+        (search)="search($event)"
+        (leave)="leave.emit()"
+        (useInstalled)="useInstalled($event.file, $event.catalogId)"
         (addressed)="giveAddress($event.file, $event.url)"
         (given)="reread.emit()"
         (expired)="expired.set(true)"
-      />
+      >
+        <!-- A file that has its address stays in its card: where it comes from, its licence, Download with its progress, and Back to change the address. -->
+        <ng-template let-item>
+          <div class="card__head">
+            <mat-icon aria-hidden="true">deployed_code</mat-icon>
+            <div class="card__id">
+              <span class="card__file mo-data">{{ item.name }}</span>
+              <span class="card__tags">
+                @if (item.role) {
+                  <span class="mo-tag" data-testid="install-role">{{ item.role }}</span>
+                }
+                <span class="mo-tag mo-data">{{ bytes(item.size) }}</span>
+              </span>
+            </div>
+            @if (given()[item.name]) {
+              <button
+                mat-stroked-button
+                type="button"
+                class="mo-compact card__back"
+                [disabled]="planning() || downloading(item)"
+                (click)="takeBackAddress(item)"
+                matTooltip="Take the address back and choose again"
+                i18n-matTooltip="@@recipe.install.givenTakeBackTip"
+                data-testid="install-given-takeback"
+              >
+                <mat-icon>arrow_back</mat-icon>
+                <ng-container i18n="@@recipe.install.givenTakeBack">Back</ng-container>
+              </button>
+            }
+          </div>
+          @for (url of urls(item); track url) {
+            <span class="row__url mo-data" data-testid="install-given">{{ url }}</span>
+          }
+          @if (item.unverified) {
+            <span class="row__warn" data-testid="install-unverified"><mat-icon aria-hidden="true">warning</mat-icon><ng-container i18n="@@recipe.install.unverified">Nothing says what this file should contain, so it cannot be checked.</ng-container></span>
+          } @else if (item.hash_from_host) {
+            <span class="row__why" i18n="@@recipe.install.hashFromHost">It is checked against the hash its host gives.</span>
+          }
+          @if (licenceOf(item); as licence) {
+            <div class="card__licence" [attr.data-testid]="'install-licence-' + licence.id">
+              <mat-icon aria-hidden="true">gavel</mat-icon>
+              <span class="row__text"><ng-container i18n="@@recipe.install.licenceIs">Licence:</ng-container> {{ licence.terms?.name || licence.id }}</span>
+              <ng-container [ngTemplateOutlet]="licenceActions" [ngTemplateOutletContext]="{ $implicit: licence }" />
+            </div>
+          }
+          @if (problems()[item.name]; as why) {
+            <span class="row__warn" role="alert" data-testid="install-given-problem"><mat-icon aria-hidden="true">error</mat-icon>{{ why }}</span>
+          }
+          @if (rows()[key(item)]; as row) {
+            <app-item-download class="card__download" [row]="row" [host]="item.host" (go)="download(item)" (cancel)="cancel(item)" />
+          }
+        </ng-template>
+      </app-install-drop>
     </details>
   }
 
@@ -113,26 +147,7 @@
         <ng-container i18n="@@recipe.install.reopen">Open the file again</ng-container>
       </button>
     </div>
-  } @else if (started(); as answer) {
-    <div class="decide" data-testid="install-started">
-      <h4 i18n="@@recipe.install.started">Installing</h4>
-      <app-install-progress [started]="answer" [programs]="programs()" (leave)="leave.emit()" (ended)="finished($event)" />
-      @if (someFailed()) {
-        <p class="row__why" data-testid="install-some-failed" i18n="@@recipe.install.someFailed">Something did not install. The file was not read again; try again or read it again yourself.</p>
-      }
-    </div>
-  } @else {
-    <div class="install__go">
-      @if (installError(); as why) {
-        <p class="row__why" role="alert" data-testid="install-error">{{ why }}</p>
-      }
-      <button mat-flat-button type="button" (click)="install()" [disabled]="!installable() || installing()" data-testid="install-go">
-        <mat-icon>download</mat-icon>
-        <ng-container i18n="@@recipe.install.go">Install</ng-container>
-      </button>
-      @if (!installable() && current().fits === false) {
-        <span class="row__why" data-testid="install-go-why" i18n="@@recipe.install.goWhy">There is not enough room on the disk.</span>
-      }
-    </div>
+  } @else if (someFailed()) {
+    <p class="row__why" role="alert" data-testid="install-some-failed" i18n="@@recipe.install.someFailed">Something did not install. The file was not read again; try again or read it again yourself.</p>
   }
 </section>

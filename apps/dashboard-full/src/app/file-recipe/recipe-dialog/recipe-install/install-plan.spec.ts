@@ -1,5 +1,5 @@
 import { CatalogEntry, ImportInstallItem, ImportInstallPlan } from '../../../core/api.models';
-import { canInstall, entryOfLicence, entryOfTerms, installRequest, isHttpAddress, itemKey, needsConfirm, urlsOf, verdictView } from './install-plan';
+import { downloadView, entryOfLicence, entryOfTerms, installRequest, isHttpAddress, itemKey, needsConfirm, sourcesOf, urlsOf, verdictView } from './install-plan';
 
 const model = (over: Partial<ImportInstallItem> = {}): ImportInstallItem => ({ kind: 'model', action: 'install', id: 'wan5b', name: 'Wan 2.2 5B', size: 100, ...over });
 const outside = model({ id: '', name: 'detail.safetensors', outside: true, host: 'models.example.org', files: [{ name: 'detail.safetensors', url: 'https://models.example.org/detail.safetensors' }] });
@@ -43,11 +43,10 @@ describe('the install plan', () => {
     for (const bad of ['', 'models/ltx.safetensors', 'huggingface.co/acme/ltx', 'ftp://nas.lan/ltx.safetensors', 'file:///home/me/ltx.safetensors', 'https://']) expect(isHttpAddress(bad)).toBe(false);
   });
 
-  it('is installable when there is something to install and the disk is enough or unknown', () => {
-    expect(canInstall(plan())).toBe(true);
-    expect(canInstall(plan({ fits: false }))).toBe(false);
-    expect(canInstall(plan({ install: [] }))).toBe(false);
-    expect(canInstall({ ...plan(), fits: undefined as unknown as boolean })).toBe(true);
+  it('tells a download with an icon and a word, and one that has not begun as starting', () => {
+    expect(downloadView('running')).toEqual({ icon: 'downloading', text: 'Descargando' });
+    expect(downloadView('succeeded').icon).toBe('check_circle');
+    expect(downloadView(undefined).icon).toBe('hourglass_empty');
   });
 
   it('finds the catalog entry of a licence, preferring the item that is installed', () => {
@@ -73,5 +72,14 @@ describe('the install plan', () => {
     expect(verdictView('')).toBeNull();
     expect(verdictView(undefined)).toBeNull();
     expect(verdictView('maybe')?.text).toBe('maybe');
+  });
+});
+
+describe('where the search looks', () => {
+  it('sends no `sources` for Automatic, one site for a site and both in order for Both', () => {
+    expect(sourcesOf('auto')).toBeUndefined();
+    expect(sourcesOf('huggingface')).toEqual(['huggingface']);
+    expect(sourcesOf('civitai')).toEqual(['civitai']);
+    expect(sourcesOf('both')).toEqual(['huggingface', 'civitai']);
   });
 });

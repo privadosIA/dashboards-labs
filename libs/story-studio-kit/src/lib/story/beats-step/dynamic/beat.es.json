@@ -1,0 +1,47 @@
+{
+  "version": "1.0",
+  "id": "beat",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "action",
+      "type": "textarea",
+      "label": "Qué pasa",
+      "props": {
+        "rows": 2
+      },
+      "validation": {
+        "required": true,
+        "messages": {
+          "required": "Cuenta qué pasa en la escena."
+        }
+      }
+    },
+    {
+      "key": "place",
+      "type": "select",
+      "label": "Dónde",
+      "defaultValue": "0",
+      "options": []
+    },
+    {
+      "key": "who",
+      "type": "multiselect",
+      "label": "Quién sale (hasta cuatro)",
+      "options": []
+    },
+    {
+      "key": "seconds",
+      "type": "number",
+      "label": "Segundos (cuando nadie habla)",
+      "validation": {
+        "min": 1,
+        "messages": {
+          "min": "Al menos un segundo."
+        }
+      }
+    }
+  ]
+}

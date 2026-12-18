@@ -131,6 +131,15 @@
   gap: var(--lab-space-2);
 }
 
+// The imports, apart from what creates: at the end of the line of actions.
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+  margin-inline-start: auto;
+}
+
 // The actions of the page header, compact (32 px) and with a narrow label padding so that the five that create or import and the three links that
 // open a section in a new tab fit on one line at desktop widths.
 .mo-compact {

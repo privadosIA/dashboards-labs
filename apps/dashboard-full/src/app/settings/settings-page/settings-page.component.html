@@ -126,6 +126,7 @@
     <app-heartmula-card [heartmula]="heartmula()" (changed)="heartmula.set($event)" />
     <app-diffrhythm2-card [diffrhythm2]="diffrhythm2()" (changed)="diffrhythm2.set($event)" />
     <app-clap-card />
+    <app-chatbox-card />
   }
   @case ('video') {
     <app-video-vision-card />
@@ -138,7 +139,7 @@
     <app-browser-card [browser]="browser()" (changed)="browser.set($event)" />
     <app-monitoring-card />
     <app-metadata-card [metadata]="metadata()" (changed)="metadata.set($event)" />
-    <app-import-hosts-card [hosts]="importHosts()" (changed)="importHosts.set($event)" />
+    <app-import-hosts-card [hosts]="importHosts()" (changed)="importHosts.set($event)" [search]="importSearch()" (searchChanged)="importSearch.set($event)" />
     <mo-panel heading="Installation" i18n-heading="@@settings.installation.title" data-testid="settings-installation">
       <p class="note" i18n="@@settings.installation.desc">See what this installation holds and remove the models or everything. Nothing is removed until you confirm.</p>
       <a mat-stroked-button routerLink="/installation" data-testid="settings-installation-link" class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5">

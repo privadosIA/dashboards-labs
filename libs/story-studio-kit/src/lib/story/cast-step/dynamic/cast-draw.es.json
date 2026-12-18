@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "id": "cast-draw",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "Qué dibujar (vacío: la descripción)",
+      "props": {
+        "rows": 2
+      }
+    },
+    {
+      "key": "model",
+      "type": "select",
+      "label": "Modelo de imagen",
+      "defaultValue": "",
+      "options": []
+    },
+    {
+      "key": "seed",
+      "type": "text",
+      "label": "Semilla (vacía: una nueva cada vez)"
+    }
+  ]
+}
