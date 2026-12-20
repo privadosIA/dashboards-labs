@@ -1,0 +1,23 @@
+<ul class="sources" data-testid="recipe-sources">
+  @for (s of sources(); track $index) {
+    <li class="source" [attr.data-testid]="'recipe-source-' + $index">
+      <mat-icon aria-hidden="true">{{ s.kind === 'song' ? 'music_note' : s.kind === 'video' ? 'movie' : 'draft' }}</mat-icon>
+      <span class="source__title">{{ s.title || '—' }}</span>
+      @if (length(s.seconds); as len) {
+        <span class="source__meta mo-data">{{ len }}</span>
+      }
+      @if (short(s.sha256); as hash) {
+        <span class="source__meta mo-data" [attr.title]="s.sha256" data-testid="recipe-source-hash">{{ hash }}…</span>
+      }
+      <span class="source__why" data-testid="recipe-source-bring">
+        @if (s.kind === 'song') {
+          <ng-container i18n="@@recipe.sources.song">This song cannot be downloaded: bring it yourself. The code says whether it is the same one.</ng-container>
+        } @else if (s.kind === 'video') {
+          <ng-container i18n="@@recipe.sources.video">This video cannot be downloaded: bring it yourself. The code says whether it is the same one.</ng-container>
+        } @else {
+          <ng-container i18n="@@recipe.sources.other">This file cannot be downloaded: bring it yourself.</ng-container>
+        }
+      </span>
+    </li>
+  }
+</ul>

@@ -1,0 +1,46 @@
+<dialog
+  #dialog
+  class="modal"
+  data-testid="confirm-modal"
+  aria-labelledby="confirm-title"
+  aria-describedby="confirm-body"
+  (close)="closedNow()"
+  (pointerdown)="press($event)"
+  (click)="release($event)"
+>
+  <div class="box">
+    <h2 id="confirm-title" class="title" data-testid="confirm-title">{{ question() }}</h2>
+    <div id="confirm-body" class="body">
+      @if (request().detail; as detail) {
+        <p class="detail" data-testid="confirm-detail">{{ detail }}</p>
+      }
+      @if (request().lost?.length) {
+        <p class="lead">{{ t.alsoDeletes }}</p>
+        <ul class="list" data-testid="confirm-lost">
+          @for (item of request().lost; track $index) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      }
+      @if (request().kept?.length) {
+        <p class="lead">{{ t.doesNotDelete }}</p>
+        <ul class="list list--kept" data-testid="confirm-kept">
+          @for (item of request().kept; track $index) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      }
+      <p class="last" data-testid="confirm-last">{{ request().undo ? t.canUndo : t.cannotUndo }}</p>
+    </div>
+    @if (request().option; as label) {
+      <label class="option">
+        <input type="checkbox" data-testid="confirm-option" [checked]="option()" (change)="toggle($event)" />
+        <span>{{ label }}</span>
+      </label>
+    }
+    <div class="actions">
+      <button type="button" class="button transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" autofocus data-testid="confirm-no" (click)="say(false)">{{ t.cancel }}</button>
+      <button type="button" class="button button--danger transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="confirm-yes" (click)="say(true)">{{ confirmLabel() }}</button>
+    </div>
+  </div>
+</dialog>

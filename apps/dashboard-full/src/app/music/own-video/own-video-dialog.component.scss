@@ -1,0 +1,63 @@
+.own {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-field-gap);
+}
+
+.own__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-3);
+}
+
+.own__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lab-space-1);
+  color: var(--lab-ink);
+}
+
+.own__error {
+  display: flex;
+  align-items: center;
+  gap: var(--lab-space-2);
+  margin: 0;
+  color: var(--lab-danger, var(--lab-ink));
+}
+
+.own__field {
+  width: 100%;
+}
+
+.own__advanced {
+  margin-top: var(--lab-space-2);
+}
+
+.own__rights {
+  margin: var(--lab-space-3) 0 0;
+  padding: var(--lab-space-4) var(--lab-space-5) var(--lab-space-5);
+  border: 1px solid var(--lab-line, currentColor);
+  border-radius: var(--lab-radius-control);
+  background: var(--lab-surface-high, transparent);
+
+  legend {
+    padding: 0 var(--lab-space-2);
+    color: var(--lab-ink);
+    font-size: var(--lab-fs-meta);
+  }
+
+  // The notice, the statement of responsibility and the tick are three things: the text is apart from the tick.
+  p {
+    margin: 0 0 var(--lab-space-4);
+    font-size: var(--lab-fs-meta);
+  }
+}
+
+// The content scrolls, so the buttons are a footer of their own: a line above them and air around them, not glued to the last line that shows.
+mat-dialog-actions.mat-mdc-dialog-actions {
+  margin-top: var(--lab-space-2);
+  padding: var(--lab-space-3) var(--lab-space-5);
+  border-top: 1px solid var(--lab-line);
+  gap: var(--lab-space-2);
+}

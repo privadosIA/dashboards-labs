@@ -1,0 +1,10 @@
+<div class="forget" data-testid="usage-forget">
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label i18n="@@usage.forget.label">Forget the calls before…</mat-label>
+    <input matInput type="date" [value]="day()" (change)="day.set($any($event.target).value)" data-testid="usage-forget-day" />
+  </mat-form-field>
+  <button mat-stroked-button type="button" (click)="forget()" [disabled]="!day() || busy()" data-testid="usage-forget-button">
+    <mat-icon>delete_sweep</mat-icon>
+    <ng-container i18n="@@usage.forget.button">Forget</ng-container>
+  </button>
+</div>

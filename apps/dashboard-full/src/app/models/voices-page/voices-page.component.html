@@ -1,0 +1,212 @@
+<mo-page-header
+  title="Reference voices"
+  i18n-title="@@voices.title"
+  description="Voices cloned from a short clip, to speak the people of a story beside the Piper ones: give a clip of one person talking, say it is yours to use, and choose it in the step Voices."
+  i18n-description="@@voices.desc"
+>
+  <a data-keep moActions mat-stroked-button routerLink="/models" data-testid="voices-back">
+    <mat-icon>arrow_back</mat-icon>
+    <ng-container i18n="@@voices.back">AI models</ng-container>
+  </a>
+  <button data-keep moActions mat-stroked-button data-testid="voices-refresh" (click)="load()">
+    <mat-icon>refresh</mat-icon>
+    <ng-container i18n="@@voices.refresh">Refresh</ng-container>
+  </button>
+</mo-page-header>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="sections" appAutoAnimate>
+  @if (readError(); as why) {
+    <p class="error" role="alert" data-testid="voices-read-error">
+      <mat-icon inline>error</mat-icon>
+      <span class="mo-data">{{ why }}</span>
+    </p>
+  }
+
+  @if (library(); as lib) {
+    <mo-panel heading="The voice service" i18n-heading="@@voices.serviceTitle">
+      <p class="state" role="status" data-testid="voices-service-state" [attr.data-state]="serviceState()">
+        @switch (serviceState()) {
+          @case ('running') {
+            <mat-icon inline>check_circle</mat-icon>
+            <span i18n="@@voices.running">The voice service is running.</span>
+          }
+          @case ('starting') {
+            <mat-icon inline>hourglass_top</mat-icon>
+            <span i18n="@@voices.starting">The voice service is starting: it can take some seconds.</span>
+          }
+          @case ('blocked') {
+            <mat-icon inline>error</mat-icon>
+            <span class="mo-data" data-testid="voices-service-reason">{{ service()?.detail || service()?.reason }}</span>
+          }
+          @default {
+            <mat-icon inline>pause_circle</mat-icon>
+            <span i18n="@@voices.stopped">The voice service is stopped. Nothing starts it by itself: start it here, or from the Environment, to send or listen to a voice.</span>
+          }
+        }
+      </p>
+      <div class="actions">
+        @if (serviceState() === 'running' || serviceState() === 'starting') {
+          <button mat-stroked-button type="button" data-testid="voices-service-stop" (click)="stopService()">
+            <mat-icon>stop</mat-icon>
+            <ng-container i18n="@@voices.stop">Stop the voice service</ng-container>
+          </button>
+        } @else {
+          <button mat-flat-button type="button" data-testid="voices-service-start" [disabled]="!canStart()" (click)="startService()">
+            <mat-icon>play_arrow</mat-icon>
+            <ng-container i18n="@@voices.start">Start the voice service</ng-container>
+          </button>
+        }
+      </div>
+      @if (engineStore.callError(); as why) {
+        <p class="error" role="alert" data-testid="voices-service-error">
+          <mat-icon inline>error</mat-icon>
+          <span class="mo-data">{{ why }}</span>
+        </p>
+      }
+      <ul class="engines" data-testid="voices-engines">
+        @for (e of engines(); track e.name) {
+          <li class="engine" [attr.data-engine]="e.name" [class.engine--off]="!e.installed">
+            <span class="mo-data">{{ engineName(e.name) }}</span>
+            @if (e.installed) {
+              <span class="note" i18n="@@voices.engineOn">its models are installed</span>
+            } @else {
+              <span class="note" data-testid="voices-engine-missing" i18n="@@voices.engineOff">not installed</span>
+            }
+          </li>
+        }
+      </ul>
+      <p class="note" data-testid="voices-quality" i18n="@@voices.quality">
+        A cloned voice sounds like its clip: a real recording of one person talking, with no music or echo, sounds right; a flat or artificial clip sounds flat. The clip has to last 3 to 30 seconds.
+      </p>
+      @if (onProcessor()) {
+        <p class="note note--warn" data-testid="voices-slow" i18n="@@voices.slow">
+          The service runs on the processor: it is slow (2 to 3 seconds of computing for each second of speech).
+        </p>
+      }
+    </mo-panel>
+  }
+
+  <mo-panel heading="Add a voice" i18n-heading="@@voices.addTitle" id="voices-add">
+    <div class="clip">
+      <label class="file">
+        <input class="file__input" type="file" accept="audio/*" data-testid="voices-clip" [disabled]="sending()" (change)="pickClip($event)" />
+        <span class="file__button" role="button" i18n="@@voices.chooseClip">Choose a clip</span>
+      </label>
+      @if (clipText(); as text) {
+        <span class="mo-data" data-testid="voices-clip-name">{{ text }}</span>
+      } @else {
+        <span class="note" i18n="@@voices.noClip">A clip of 3 to 30 seconds, up to 32 MB: only the person talking.</span>
+      }
+    </div>
+    @if (tooBig()) {
+      <p class="error" role="alert" data-testid="voices-too-big">
+        <mat-icon inline>error</mat-icon>
+        <span i18n="@@voices.clipTooBig">That clip is over 32 MB: choose a shorter one.</span>
+      </p>
+    }
+
+    @if (library() && !running()) {
+      <p class="note" data-testid="voices-needs-service" i18n="@@voices.needsService">A voice can be sent only while the voice service runs: start it above.</p>
+    }
+
+    <dynamic-form [schema]="schema" [model]="form()" (modelChange)="onModel($any($event))" [showDefaultActions]="false" />
+
+    @if (replacing()) {
+      <p class="note" data-testid="voices-replacing" i18n="@@voices.replacing">This id is already in the library: sending it replaces that voice. Tick the consent again.</p>
+    }
+    @if (sendError(); as why) {
+      <p class="error" role="alert" data-testid="voices-send-error">
+        <mat-icon inline>error</mat-icon>
+        <span class="mo-data">{{ why }}</span>
+      </p>
+      @if (sendNeedsStart()) {
+        <div class="actions">
+          <button mat-stroked-button type="button" data-testid="voices-send-start" (click)="startService()">
+            <mat-icon>play_arrow</mat-icon>
+            <ng-container i18n="@@voices.startFromError">Start the voice service</ng-container>
+          </button>
+        </div>
+      }
+    }
+    @if (done(); as d) {
+      <p class="ok" role="status" data-testid="voices-done" [attr.data-kind]="d.kind">
+        <mat-icon inline>check_circle</mat-icon>
+        @if (d.kind === 'added') {
+          <span i18n="@@voices.added">The voice {{ d.name }} was added.</span>
+        } @else {
+          <span i18n="@@voices.replaced">The voice {{ d.name }} was replaced.</span>
+        }
+      </p>
+    }
+    <div class="actions">
+      <button
+        mat-flat-button
+        type="button"
+        class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        data-testid="voices-send"
+        [disabled]="!canSend()"
+        (click)="send()"
+      >
+        <mat-icon>upload</mat-icon>
+        @if (replacing()) {
+          <ng-container i18n="@@voices.replace">Replace the voice</ng-container>
+        } @else {
+          <ng-container i18n="@@voices.add">Add the voice</ng-container>
+        }
+      </button>
+    </div>
+  </mo-panel>
+
+  <mo-panel heading="The library" i18n-heading="@@voices.libraryTitle">
+    @if (deleteError(); as why) {
+      <p class="error" role="alert" data-testid="voices-delete-error">
+        <mat-icon inline>error</mat-icon>
+        <span class="mo-data">{{ why }}</span>
+      </p>
+    }
+    @if (voices().length === 0 && library()) {
+      <p class="note" data-testid="voices-empty" i18n="@@voices.empty">No voice yet. Add one above.</p>
+    }
+    <ul class="voices" data-testid="voices-list" appAutoAnimate>
+      @for (v of voices(); track v.id) {
+        <li class="voice" [attr.data-testid]="'voice-' + v.id" [class.voice--bad]="!v.valid">
+          <div class="voice__text">
+            <span class="voice__name">{{ v.name }}</span>
+            <span class="note mo-data">{{ v.id }} · {{ v.language }} · {{ engineName(v.engine) }}</span>
+            <span class="note">
+              @if (v.has_transcript) {
+                <ng-container i18n="@@voices.withTranscript">with its text</ng-container>
+              } @else {
+                <ng-container i18n="@@voices.noTranscript">without its text</ng-container>
+              }
+              @if (consentDay(v); as day) {
+                · <ng-container i18n="@@voices.consentOn">consent declared on {{ day }}</ng-container>
+              }
+            </span>
+            @if (!v.valid) {
+              <ul class="problems" role="alert" data-testid="voice-problems">
+                @for (p of v.problems ?? []; track $index) {
+                  <li>{{ p }}</li>
+                }
+              </ul>
+            }
+          </div>
+          <span class="voice__actions">
+            <button mat-button type="button" data-testid="voice-replace" (click)="replace(v)">
+              <mat-icon>swap_horiz</mat-icon>
+              <ng-container i18n="@@voices.replaceButton">Replace</ng-container>
+            </button>
+            <button mat-button type="button" class="danger" data-testid="voice-delete" [labConfirmDelete]="removeRequest(v)" (confirmed)="remove(v)">
+              <mat-icon>delete</mat-icon>
+              <ng-container i18n="@@voices.delete">Delete</ng-container>
+            </button>
+          </span>
+        </li>
+      }
+    </ul>
+  </mo-panel>
+</div>

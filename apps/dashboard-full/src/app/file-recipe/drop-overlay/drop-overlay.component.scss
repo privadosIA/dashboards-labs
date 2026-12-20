@@ -1,0 +1,48 @@
+:host {
+  display: contents;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: var(--lab-space-4);
+  background: color-mix(in srgb, var(--lab-bg) 78%, transparent);
+  backdrop-filter: blur(3px);
+  pointer-events: none;
+}
+
+.overlay__card {
+  display: grid;
+  justify-items: center;
+  gap: var(--lab-space-2);
+  max-width: 28rem;
+  padding: var(--lab-space-5) var(--lab-space-6);
+  border: 2px dashed var(--lab-accent);
+  border-radius: var(--lab-radius-panel);
+  background: var(--lab-surface);
+  box-shadow: var(--lab-elev-2);
+  text-align: center;
+
+  mat-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 2.5rem;
+    color: var(--lab-accent);
+  }
+}
+
+.overlay__title {
+  margin: 0;
+  font-family: var(--lab-font-display);
+  font-size: var(--lab-fs-section);
+  font-weight: 600;
+}
+
+.overlay__hint {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}

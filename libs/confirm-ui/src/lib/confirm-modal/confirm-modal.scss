@@ -1,0 +1,114 @@
+:host {
+  display: contents;
+}
+
+// A small centred modal in the dashboard's own look: only `--lab-*` tokens, so two dashboards show it each with theirs.
+.modal {
+  width: min(30rem, calc(100vw - 2 * var(--lab-space-4)));
+  max-height: calc(100dvh - 2 * var(--lab-space-4));
+  padding: 0;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel, var(--lab-radius));
+  background: var(--lab-surface-high);
+  color: var(--lab-ink);
+  box-shadow: 0 0.5rem 2rem color-mix(in srgb, var(--lab-ink) 22%, transparent);
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--lab-ink) 55%, transparent);
+  }
+}
+
+.box {
+  display: grid;
+  gap: var(--lab-space-3);
+  padding: var(--lab-space-5);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--lab-fs-title);
+  font-weight: var(--lab-fw-title);
+}
+
+.body {
+  display: grid;
+  gap: var(--lab-space-2);
+  overflow: auto;
+  color: var(--lab-ink);
+}
+
+.detail,
+.lead,
+.last {
+  margin: 0;
+}
+
+.lead {
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.list {
+  display: grid;
+  gap: var(--lab-space-1);
+  margin: 0;
+  padding-left: var(--lab-space-5);
+
+  &--kept {
+    color: var(--lab-ink-dim);
+  }
+}
+
+// What the thing is NOT: said in words, and the colour only helps.
+.last {
+  font-weight: var(--lab-fw-title);
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--lab-space-3);
+}
+
+.button {
+  min-height: var(--lab-control-h, 2.5rem);
+  padding: 0 var(--lab-space-4);
+  border: 1px solid var(--lab-control-line, var(--lab-line));
+  border-radius: var(--lab-radius-pill, var(--lab-radius));
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+  font: inherit;
+  font-weight: var(--lab-fw-control);
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: var(--lab-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-focus, var(--lab-accent));
+    outline-offset: 2px;
+  }
+
+  // The confirm is the colour of danger and apart from Cancel.
+  &--danger {
+    border-color: var(--lab-danger);
+    background: var(--lab-danger);
+    color: var(--lab-on-accent, var(--lab-surface));
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      border-color: var(--lab-danger);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--lab-danger) 35%, transparent);
+    }
+  }
+}

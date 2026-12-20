@@ -1,0 +1,46 @@
+{
+  "version": "1.0",
+  "id": "draw-picture",
+  "layout": { "columns": 2 },
+  "fields": [
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "Qué dibujar",
+      "placeholder": "Un gato gris dormido en el alféizar, luz suave de la mañana",
+      "layout": { "col": 12 },
+      "validation": {
+        "required": true,
+        "maxLength": 2000,
+        "messages": { "required": "Di qué dibujar.", "maxLength": "El prompt tiene más de 2000 caracteres." }
+      },
+      "props": { "rows": 3, "attributes": { "data-testid": "draw-prompt" } }
+    },
+    {
+      "key": "model",
+      "type": "select",
+      "label": "Modelo",
+      "defaultValue": "",
+      "options": { "source": "remote", "endpoint": "picture:models" },
+      "layout": { "col": 12 },
+      "props": { "attributes": { "data-testid": "draw-model" } }
+    },
+    {
+      "key": "width",
+      "type": "number",
+      "label": "Ancho",
+      "placeholder": "el del modelo",
+      "description": "Da el ancho y el alto, o ninguno. El servidor los lleva a lo que admite el modelo.",
+      "layout": { "col": 6 },
+      "props": { "attributes": { "data-testid": "draw-width", "min": 64, "max": 8192, "step": 16 } }
+    },
+    {
+      "key": "height",
+      "type": "number",
+      "label": "Alto",
+      "placeholder": "el del modelo",
+      "layout": { "col": 6 },
+      "props": { "attributes": { "data-testid": "draw-height", "min": 64, "max": 8192, "step": 16 } }
+    }
+  ]
+}

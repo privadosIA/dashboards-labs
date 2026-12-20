@@ -1,0 +1,59 @@
+:host {
+  display: block;
+}
+
+.draw {
+  display: grid;
+  gap: var(--lab-space-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--lab-space-3);
+}
+
+.status {
+  display: grid;
+  gap: var(--lab-space-1);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.problem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: 0;
+  color: var(--lab-danger);
+  font-size: var(--lab-fs-meta);
+
+  mat-icon {
+    flex: none;
+    font-size: 1.1rem;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
+
+.result {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: 0;
+
+  &__picture {
+    display: block;
+    max-width: 100%;
+    max-height: 20rem;
+    justify-self: start;
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius);
+    background: var(--lab-surface);
+  }
+
+  figcaption {
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+  }
+}

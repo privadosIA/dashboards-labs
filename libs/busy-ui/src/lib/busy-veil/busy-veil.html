@@ -1,0 +1,38 @@
+<div class="veil" [class.veil--leaving]="leaving()" [class.veil--page]="page()" data-testid="busy-veil">
+  <section class="card" tabindex="-1" [attr.aria-label]="t.veil" data-testid="busy-card">
+    <div class="bars" aria-hidden="true">
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <span class="bar"></span>
+    </div>
+    <p class="label" data-testid="busy-label">{{ job().label() }}</p>
+    @if (job().progress(); as p) {
+      <progress class="progress" data-testid="busy-progress" [max]="p.of" [value]="p.done" [attr.aria-label]="t.progress(p.done, p.of)"></progress>
+      <p class="note">{{ progressText() }}</p>
+    }
+    @if (job().slow()) {
+      <p class="note" data-testid="busy-slow">{{ t.slow }}</p>
+    }
+    @if (job().cancelFailure(); as why) {
+      <p class="problem" role="alert" data-testid="busy-cancel-failure">{{ t.cancelRefused }} {{ why }}</p>
+    }
+    @if (cancel(); as c) {
+      <div class="actions">
+        <button
+          type="button"
+          class="button transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+          data-testid="busy-cancel"
+          [attr.data-kind]="c.kind"
+          [disabled]="job().cancelling() || leaving()"
+          (click)="job().requestCancel()"
+        >
+          {{ c.kind === 'server' ? (job().cancelling() ? t.cancelling : t.cancel) : t.stopWaiting }}
+        </button>
+      </div>
+      @if (c.kind === 'abort') {
+        <p class="note" data-testid="busy-abort-hint">{{ t.stopWaitingHint }}</p>
+      }
+    }
+  </section>
+</div>

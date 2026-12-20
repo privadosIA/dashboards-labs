@@ -1,0 +1,30 @@
+<div class="box">
+  <img class="box__img" [src]="url()" [alt]="img().scene_id" />
+  <div class="box__caption">
+    <span class="mo-data"
+      >{{ img().scene_id }} · v{{ img().variant + 1 }} · seed {{ img().effective_seed }}</span
+    >
+    <span class="mo-data dim">{{ img().model }} · {{ img().sampler }} · {{ img().steps }} steps</span>
+    <p class="prompt mo-data">{{ img().prompt }}</p>
+    @if (img().negative_prompt) {
+      <p class="prompt mo-data dim">− {{ img().negative_prompt }}</p>
+    }
+  </div>
+</div>
+<div class="lab-window-actions">
+  <button mat-icon-button (click)="prev()" i18n-aria-label="@@lightbox.prev" aria-label="Previous">
+    <mat-icon>chevron_left</mat-icon>
+  </button>
+  <span class="mo-data">{{ index() + 1 }} / {{ data.images.length }}</span>
+  <button
+    mat-icon-button
+    (click)="next()"
+    i18n-aria-label="@@lightbox.next"
+    aria-label="Next"
+  >
+    <mat-icon>chevron_right</mat-icon>
+  </button>
+  <app-download-menu appearance="icon" [url]="url()" [name]="img().scene_id" testid="lightbox-download" />
+  <app-share-menu appearance="icon" [url]="url()" testid="lightbox-share" />
+  <button mat-button labWindowClose i18n="@@lightbox.close">Close</button>
+</div>

@@ -1,0 +1,106 @@
+{
+  "version": "1.0",
+  "id": "voice-add",
+  "layout": {
+    "columns": 2
+  },
+  "fields": [
+    {
+      "key": "name",
+      "type": "text",
+      "label": "Nombre",
+      "layout": {
+        "col": 6
+      },
+      "description": "Cómo se llama la voz en las listas.",
+      "props": {
+        "attributes": {
+          "data-testid": "voice-name"
+        }
+      }
+    },
+    {
+      "key": "id",
+      "type": "text",
+      "label": "Id",
+      "layout": {
+        "col": 6
+      },
+      "description": "El nombre con el que la voz sale en las películas: letras, cifras y «-».",
+      "props": {
+        "attributes": {
+          "data-testid": "voice-id"
+        }
+      }
+    },
+    {
+      "key": "language",
+      "type": "text",
+      "label": "Idioma",
+      "defaultValue": "",
+      "layout": {
+        "col": 6
+      },
+      "description": "El idioma en que habla la persona del clip: es, en…",
+      "props": {
+        "attributes": {
+          "data-testid": "voice-language"
+        }
+      }
+    },
+    {
+      "key": "engine",
+      "type": "select",
+      "label": "Motor",
+      "defaultValue": "chatterbox",
+      "options": [
+        {
+          "value": "chatterbox",
+          "label": "Chatterbox"
+        },
+        {
+          "value": "qwen3",
+          "label": "Qwen3-TTS"
+        }
+      ],
+      "layout": {
+        "col": 6
+      },
+      "description": "Qué motor la habla.",
+      "props": {
+        "attributes": {
+          "data-testid": "voice-engine"
+        }
+      }
+    },
+    {
+      "key": "transcript",
+      "type": "textarea",
+      "label": "Lo que dice el clip (opcional)",
+      "layout": {
+        "col": 12
+      },
+      "description": "Escribirlo ayuda a Chatterbox y a Qwen3-TTS a copiar mejor la voz.",
+      "props": {
+        "rows": 2,
+        "attributes": {
+          "data-testid": "voice-transcript"
+        }
+      }
+    },
+    {
+      "key": "consent",
+      "type": "checkbox",
+      "label": "Esta voz es mía o su dueño ha aceptado que se copie y se use en mis películas.",
+      "defaultValue": false,
+      "layout": {
+        "col": 12
+      },
+      "props": {
+        "attributes": {
+          "data-testid": "voice-consent"
+        }
+      }
+    }
+  ]
+}

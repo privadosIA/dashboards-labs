@@ -1,0 +1,106 @@
+{
+  "version": "1.0",
+  "id": "voice-add",
+  "layout": {
+    "columns": 2
+  },
+  "fields": [
+    {
+      "key": "name",
+      "type": "text",
+      "label": "Name",
+      "layout": {
+        "col": 6
+      },
+      "description": "What the voice is called in the lists.",
+      "props": {
+        "attributes": {
+          "data-testid": "voice-name"
+        }
+      }
+    },
+    {
+      "key": "id",
+      "type": "text",
+      "label": "Id",
+      "layout": {
+        "col": 6
+      },
+      "description": "The name the voice goes by in the films: letters, digits and \"-\".",
+      "props": {
+        "attributes": {
+          "data-testid": "voice-id"
+        }
+      }
+    },
+    {
+      "key": "language",
+      "type": "text",
+      "label": "Language",
+      "defaultValue": "",
+      "layout": {
+        "col": 6
+      },
+      "description": "The language the person speaks in the clip: es, en…",
+      "props": {
+        "attributes": {
+          "data-testid": "voice-language"
+        }
+      }
+    },
+    {
+      "key": "engine",
+      "type": "select",
+      "label": "Engine",
+      "defaultValue": "chatterbox",
+      "options": [
+        {
+          "value": "chatterbox",
+          "label": "Chatterbox"
+        },
+        {
+          "value": "qwen3",
+          "label": "Qwen3-TTS"
+        }
+      ],
+      "layout": {
+        "col": 6
+      },
+      "description": "Which engine speaks it.",
+      "props": {
+        "attributes": {
+          "data-testid": "voice-engine"
+        }
+      }
+    },
+    {
+      "key": "transcript",
+      "type": "textarea",
+      "label": "What the clip says (optional)",
+      "layout": {
+        "col": 12
+      },
+      "description": "Writing it down helps Chatterbox and Qwen3-TTS copy the voice better.",
+      "props": {
+        "rows": 2,
+        "attributes": {
+          "data-testid": "voice-transcript"
+        }
+      }
+    },
+    {
+      "key": "consent",
+      "type": "checkbox",
+      "label": "This voice is mine, or the person it belongs to has agreed to its being copied and used in my films.",
+      "defaultValue": false,
+      "layout": {
+        "col": 12
+      },
+      "props": {
+        "attributes": {
+          "data-testid": "voice-consent"
+        }
+      }
+    }
+  ]
+}

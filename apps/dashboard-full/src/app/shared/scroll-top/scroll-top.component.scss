@@ -1,0 +1,60 @@
+:host {
+  display: contents;
+}
+
+// Fixed to the window, so it stays in the corner while the page scrolls under it. On the phone's shell it clears the bar of tabs.
+.top {
+  position: fixed;
+  z-index: 5;
+  right: var(--lab-space-5);
+  bottom: calc(var(--app-tabbar-h, 0px) + var(--lab-space-5));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--lab-line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--lab-surface) 62%, transparent);
+  color: var(--lab-ink);
+  box-shadow: var(--lab-elev-1);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 var(--lab-space-3);
+  transition:
+    opacity var(--lab-dur) var(--lab-ease),
+    translate var(--lab-dur) var(--lab-ease),
+    background-color var(--lab-dur) var(--lab-ease);
+
+  &--shown {
+    opacity: 0.72;
+    pointer-events: auto;
+    translate: 0 0;
+  }
+
+  &--shown:hover,
+  &--shown:focus-visible {
+    opacity: 1;
+    background: color-mix(in srgb, var(--lab-surface) 88%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lab-accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 599px) {
+  .top {
+    right: var(--lab-space-4);
+    bottom: calc(var(--app-tabbar-h, 0px) + var(--lab-space-4));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top {
+    transition: none;
+  }
+}

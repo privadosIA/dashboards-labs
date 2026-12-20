@@ -1,0 +1,246 @@
+@if (waiting() > 0) {
+  <div class="find-all">
+    <mat-button-toggle-group
+      class="sites"
+      aria-label="Where to search"
+      i18n-aria-label="@@recipe.find.siteLabel"
+      [value]="site()"
+      (change)="site.set($event.value)"
+      data-testid="install-site"
+    >
+      <mat-button-toggle value="auto" data-testid="install-site-auto" i18n="@@recipe.find.siteAuto">Automatic</mat-button-toggle>
+      <mat-button-toggle value="huggingface" data-testid="install-site-huggingface" i18n="@@recipe.find.siteHf">Hugging Face</mat-button-toggle>
+      @if (civitaiOffered()) {
+        <mat-button-toggle value="civitai" data-testid="install-site-civitai" i18n="@@recipe.find.siteCivitai">Civitai</mat-button-toggle>
+        <mat-button-toggle value="both" data-testid="install-site-both" i18n="@@recipe.find.siteBoth">Both</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+    @if (waiting() > 1) {
+      <button
+        mat-stroked-button
+        type="button"
+        class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        [disabled]="finding() || planning()"
+        (click)="search.emit(site())"
+        data-testid="install-find-all"
+      >
+        <mat-icon>travel_explore</mat-icon>
+        <ng-container i18n="@@recipe.find.all">Search for all of them</ng-container>
+      </button>
+    }
+  </div>
+}
+@if (findProblem(); as why) {
+  <p class="entry__error" role="alert" data-testid="install-find-problem">
+    <mat-icon aria-hidden="true">error</mat-icon>
+    {{ why }}
+  </p>
+}
+<ul class="entries" appAutoAnimate data-testid="install-unresolved">
+  @for (card of cards(); track card.file) {
+    @if (card.item; as item) {
+      <li class="entry" [attr.data-testid]="'install-outside-' + item.name">
+        <ng-container [ngTemplateOutlet]="resolvedCard() ?? null" [ngTemplateOutletContext]="{ $implicit: item }" />
+      </li>
+    } @else if (card.entry; as entry) {
+      <li class="entry" [attr.data-testid]="'install-unresolved-' + entry.file" [attr.data-action]="entry.action">
+        <div class="entry__head">
+          <mat-icon aria-hidden="true">{{ entry.action === 'drop' ? 'upload_file' : 'block' }}</mat-icon>
+          <div class="entry__id">
+            <span class="entry__file mo-data">{{ entry.file }}</span>
+            @if (entry.role) {
+              <span class="mo-tag" data-testid="install-unresolved-role">{{ entry.role }}</span>
+            }
+          </div>
+        </div>
+        <p class="entry__why" data-testid="install-unresolved-reason">{{ entry.reason }}</p>
+        @if (entry.action === 'drop') {
+          <form class="address" novalidate (submit)="$event.preventDefault(); useAddress(entry.file)" [attr.data-testid]="'install-address-' + entry.file">
+            <mat-form-field class="address__field">
+              <mat-label i18n="@@recipe.address.label">Where is it?</mat-label>
+              <input
+                matInput
+                type="url"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="https://huggingface.co/…"
+                [value]="drafts()[entry.file] ?? ''"
+                (input)="typed(entry.file, $event)"
+                data-testid="install-address-input"
+              />
+            </mat-form-field>
+            <div class="address__row" data-testid="install-finder">
+              <button mat-stroked-button type="submit" class="mo-compact" [disabled]="planning() || !(drafts()[entry.file] ?? '').trim()" data-testid="install-address-use">
+                <mat-icon>link</mat-icon>
+                <ng-container i18n="@@recipe.address.use">Use this address</ng-container>
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+                [disabled]="finding() || planning()"
+                (click)="search.emit(site())"
+                data-testid="install-find"
+              >
+                <mat-icon>travel_explore</mat-icon>
+                <ng-container i18n="@@recipe.find.one">Search for it</ng-container>
+              </button>
+            </div>
+          </form>
+          <p class="entry__why" data-testid="install-address-hosts" i18n="@@recipe.address.hosts">
+            Veritmo follows an address on {{ hosts }} and on the hosts you added in Settings. You still read the licence and confirm the address before anything is downloaded.
+          </p>
+          @if (entry.alternatives?.length) {
+            <div class="finder">
+              @for (alt of entry.alternatives ?? []; track alt.catalog_id) {
+                <div class="alt" data-testid="install-alt">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+                    [disabled]="planning()"
+                    (click)="useInstalled.emit({ file: entry.file, catalogId: alt.catalog_id })"
+                    data-testid="install-alt-use"
+                  >
+                    <mat-icon>inventory_2</mat-icon>
+                    <ng-container i18n="@@recipe.alt.use">Use the one you have: {{ alt.name }}</ng-container>
+                  </button>
+                  @if (alt.note) {
+                    <p class="entry__why" data-testid="install-alt-note">{{ alt.note }}</p>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (found()[entry.file]; as need) {
+            <div class="found" data-testid="install-found">
+              @if (need.suggestions.length) {
+                <ul class="suggestions" appAutoAnimate data-testid="install-suggestions">
+                  @for (s of need.suggestions; track s.url) {
+                    <li class="suggestion" data-testid="install-suggestion" [attr.data-official]="s.official">
+                      <div class="suggestion__text">
+                        <span class="entry__file mo-data">{{ s.repo }}</span>
+                        @if (s.source === 'civitai') {
+                          <span class="mo-tag" data-testid="install-suggestion-source" i18n="@@recipe.find.siteCivitai">Civitai</span>
+                        } @else {
+                          <span class="mo-tag" data-testid="install-suggestion-source" i18n="@@recipe.find.siteHf">Hugging Face</span>
+                        }
+                        @if (s.source !== 'civitai') {
+                          @if (s.official) {
+                            <span class="mo-tag" data-testid="install-suggestion-official" i18n="@@recipe.find.official">Official</span>
+                          } @else {
+                            <span class="mo-tag" data-testid="install-suggestion-copy" i18n="@@recipe.find.copy">A copy by someone else</span>
+                          }
+                        }
+                        @if (s.source === 'civitai') {
+                          @if (s.type) {
+                            <span class="mo-tag" data-testid="install-suggestion-type">{{ s.type }}</span>
+                          }
+                          @if (s.adult) {
+                            <span class="mo-tag" data-testid="install-suggestion-adult" aria-label="For people over 18" i18n-aria-label="@@recipe.find.adultLabel">+18</span>
+                          }
+                        } @else if (s.licence) {
+                          <span class="mo-tag" data-testid="install-suggestion-licence">{{ s.licence }}</span>
+                        }
+                        @if (s.size) {
+                          <span class="mo-tag" data-testid="install-suggestion-size">{{ size(s.size) }}</span>
+                        }
+                        @if (s.sha256) {
+                          <span class="mo-tag mo-data" data-testid="install-suggestion-sha" [attr.aria-label]="s.sha256" [attr.title]="s.sha256">SHA-256 {{ shortHash(s.sha256) }}</span>
+                        }
+                        @if (s.gated) {
+                          <span class="mo-tag suggestion__gated" data-testid="install-suggestion-gated">
+                            <mat-icon aria-hidden="true">lock</mat-icon>
+                            <ng-container i18n="@@recipe.find.gated">Needs access on Hugging Face</ng-container>
+                          </span>
+                        }
+                        @if (s.page) {
+                          <a class="suggestion__page" [href]="s.page" target="_blank" rel="noopener noreferrer" data-testid="install-suggestion-page">
+                            <mat-icon aria-hidden="true">open_in_new</mat-icon>
+                            <ng-container i18n="@@recipe.find.page">See the model and its licence</ng-container>
+                          </a>
+                        }
+                        @if (s.needs_key) {
+                          <span class="suggestion__key" data-testid="install-suggestion-key">
+                            <mat-icon aria-hidden="true">key</mat-icon>
+                            @if (civitaiKey() === true) {
+                              <ng-container i18n="@@recipe.find.keySet">Needs your Civitai key: it is set.</ng-container>
+                            } @else {
+                              <ng-container i18n="@@recipe.find.keyNeeded">Needs your Civitai key.</ng-container>
+                              @if (civitaiKey() === false) {
+                                <a routerLink="/models" (click)="leave.emit()" data-testid="install-suggestion-key-link" i18n="@@recipe.find.keyLink">Set it in Models</a>
+                              }
+                            }
+                          </span>
+                        }
+                      </div>
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+                        [disabled]="planning()"
+                        (click)="choose(entry.file, s)"
+                        data-testid="install-suggestion-use"
+                      >
+                        <mat-icon>link</mat-icon>
+                        <ng-container i18n="@@recipe.find.use">Use this address</ng-container>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (need.note) {
+                <p class="entry__why" data-testid="install-find-note">{{ need.note }}</p>
+              }
+            </div>
+          }
+          @if (notAddress().has(entry.file)) {
+            <p class="entry__error" role="alert" data-testid="install-address-invalid">
+              <mat-icon aria-hidden="true">error</mat-icon>
+              <ng-container i18n="@@recipe.address.invalid">The address has to start with http:// or https://</ng-container>
+            </p>
+          } @else if (problems()[entry.file]; as why) {
+            <p class="entry__error" role="alert" data-testid="install-address-problem">
+              <mat-icon aria-hidden="true">error</mat-icon>
+              {{ why }}
+            </p>
+          }
+          @if (!entry.sha256) {
+            <p class="entry__why" data-testid="install-drop-nohash" i18n="@@recipe.drop.noHash">
+              The file recorded no hash for this model, so none can be compared: only a whole .safetensors or .gguf file is accepted, and it is not checked against anything else.
+            </p>
+          }
+          <div
+            class="zone"
+            [class.zone--over]="over() === entry.file"
+            (dragover)="hover($event, entry.file, true)"
+            (dragleave)="hover($event, entry.file, false)"
+            (drop)="dropped($event, entry)"
+            data-testid="install-drop-zone"
+          >
+            @if (sending(); as s) {
+              @if (s.file === entry.file) {
+                <mat-progress-bar [mode]="s.percent < 100 ? 'determinate' : 'indeterminate'" [value]="s.percent" data-testid="install-drop-progress" />
+              }
+            } @else {
+              <span i18n="@@recipe.dropzone.hint">Drop the file here, or</span>
+              <input #picker type="file" hidden (change)="chosen(picker, entry)" [attr.aria-label]="entry.file" data-testid="install-drop-input" />
+              <button mat-stroked-button type="button" class="mo-compact" (click)="picker.click()" data-testid="install-drop-choose">
+                <mat-icon>folder_open</mat-icon>
+                <ng-container i18n="@@recipe.dropzone.choose">Choose it</ng-container>
+              </button>
+            }
+          </div>
+          @if (errors()[entry.file]; as why) {
+            <p class="entry__error" role="alert" data-testid="install-drop-error">
+              <mat-icon aria-hidden="true">error</mat-icon>
+              {{ why }}
+            </p>
+          }
+        } @else {
+          <p class="entry__none" data-testid="install-unresolved-none"><ng-container i18n="@@recipe.drop.none">Nothing can be done about this one from here.</ng-container></p>
+        }
+      </li>
+    }
+  }
+</ul>

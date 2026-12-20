@@ -1,0 +1,29 @@
+.own-track {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-2);
+  padding: var(--lab-space-3) var(--lab-space-4);
+  border: 1px solid var(--lab-line, currentColor);
+  border-radius: var(--lab-radius-control);
+  background: var(--lab-surface-high, transparent);
+}
+
+.own-track__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+  margin: 0;
+  color: var(--lab-ink);
+}
+
+.own-track__note {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.own-track__lyrics pre {
+  margin: var(--lab-space-2) 0 0;
+  white-space: pre-wrap;
+}

@@ -1,0 +1,16 @@
+<section class="own-track" data-testid="own-track">
+  <p class="own-track__head">
+    <mat-icon inline>audio_file</mat-icon>
+    <span i18n="@@ownTrack.label">A song of your own</span>
+    <span class="mo-data" data-testid="own-track-file">{{ track().own_song }}</span>
+  </p>
+  <p class="own-track__note" i18n="@@ownTrack.note">It is copied as it came: nothing is generated, so there is nothing to describe here.</p>
+  @if (track().instrumental) {
+    <p class="own-track__note" i18n="@@ownTrack.instrumental">Instrumental: it has no lyrics.</p>
+  } @else if (track().lyrics) {
+    <details class="own-track__lyrics">
+      <summary i18n="@@ownTrack.lyrics">Lyrics</summary>
+      <pre class="mo-data" data-testid="own-track-lyrics">{{ track().lyrics }}</pre>
+    </details>
+  }
+</section>

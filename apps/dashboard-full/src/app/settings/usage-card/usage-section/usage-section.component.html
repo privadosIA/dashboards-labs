@@ -1,0 +1,20 @@
+<section class="section" [attr.data-testid]="'usage-section-' + key()">
+  <h3 class="head">
+    <button
+      type="button"
+      class="toggle transition-transform duration-200 ease-lab active:scale-[0.99]"
+      (click)="toggle()"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="'usage-section-body-' + key()"
+      [attr.data-testid]="'usage-section-toggle-' + key()"
+    >
+      <mat-icon class="chevron" [class.chevron--open]="open()">expand_more</mat-icon>
+      <span>{{ heading() }}</span>
+    </button>
+  </h3>
+  <div class="body" [class.body--open]="open()" [attr.id]="'usage-section-body-' + key()" [attr.data-testid]="'usage-section-body-' + key()">
+    <div class="inner" [attr.inert]="open() ? null : ''">
+      <ng-content />
+    </div>
+  </div>
+</section>

@@ -1,0 +1,60 @@
+@if (entry(); as e) {
+  <mo-panel heading="Reference voices (Chatbox)" i18n-heading="@@chatboxCard.title">
+    <p class="note" i18n="@@chatboxCard.intro">
+      Chatbox speaks the people of a story with a voice cloned from a short clip, with Chatterbox or Qwen3-TTS. It is optional, it starts and stops like the music generators and nothing starts it by itself.
+    </p>
+
+    <div class="run" data-testid="chatbox-run">
+      <span class="run__state" data-testid="chatbox-state">
+        @switch (state()) {
+          @case ('running') {
+            <mat-icon inline class="ok">check_circle</mat-icon>
+            <ng-container i18n="@@chatboxCard.running">Running</ng-container>
+            @if (e.container?.port; as port) {
+              <span class="mo-data">:{{ port }}</span>
+            }
+            @if (e.container?.gpu === -1) {
+              <span class="mo-data" data-testid="chatbox-cpu" i18n="@@chatboxCard.cpu">on the processor: slow</span>
+            }
+          }
+          @case ('starting') {
+            <mat-icon inline>hourglass_top</mat-icon>
+            <ng-container i18n="@@chatboxCard.starting">Starting…</ng-container>
+          }
+          @default {
+            <mat-icon inline>radio_button_unchecked</mat-icon>
+            <ng-container i18n="@@chatboxCard.stopped">Stopped</ng-container>
+          }
+        }
+      </span>
+      @if (running()) {
+        <button mat-stroked-button type="button" data-testid="chatbox-stop" (click)="stop()">
+          <mat-icon>stop</mat-icon>
+          <ng-container i18n="@@chatboxCard.stop">Stop</ng-container>
+        </button>
+      } @else {
+        <button mat-flat-button type="button" data-testid="chatbox-start" [disabled]="!canStart()" (click)="start()">
+          <mat-icon>play_arrow</mat-icon>
+          <ng-container i18n="@@chatboxCard.start">Start</ng-container>
+        </button>
+      }
+      <a mat-button routerLink="/models/voices" data-testid="chatbox-library">
+        <mat-icon>record_voice_over</mat-icon>
+        <ng-container i18n="@@chatboxCard.library">Reference voices</ng-container>
+      </a>
+    </div>
+
+    @if (blocked(); as b) {
+      <p class="warn" data-testid="chatbox-blocked">
+        <mat-icon inline>warning</mat-icon>
+        <span>{{ reasonText(b.reason!, b.detail) }}</span>
+      </p>
+    }
+    @if (engines.callError(); as err) {
+      <p class="error" role="alert" data-testid="chatbox-call-error">
+        <mat-icon inline>error</mat-icon>
+        <span class="mo-data">{{ err }}</span>
+      </p>
+    }
+  </mo-panel>
+}

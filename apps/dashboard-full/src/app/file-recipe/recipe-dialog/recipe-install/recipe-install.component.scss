@@ -1,0 +1,115 @@
+:host {
+  display: block;
+}
+
+.install {
+  display: grid;
+  gap: var(--lab-space-3);
+}
+
+// At the start of the line of what is already here and the disk; cut when it does not fit, told whole by its tooltip.
+.install__lead {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.decide {
+  display: grid;
+  gap: var(--lab-space-2);
+
+  h4 {
+    margin: 0;
+    font-family: var(--lab-font-display);
+  }
+}
+
+.decide__list {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+}
+
+.row--stack {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.row__text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.row__state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lab-space-1);
+  color: var(--lab-ink);
+}
+
+.row__why,
+.row__url,
+.row__warn {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.row__url {
+  overflow-wrap: anywhere;
+}
+
+.row__warn {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--lab-space-1);
+}
+
+// The card of a file that has its address: the file and what it is, with Back at the end of its line.
+.card__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--lab-space-2);
+}
+
+.card__id {
+  display: grid;
+  gap: var(--lab-space-1);
+  min-inline-size: 0;
+}
+
+.card__file {
+  overflow-wrap: anywhere;
+}
+
+.card__tags,
+.card__licence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+}
+
+// In the card, Download and its progress take the last line, across the card.
+.card__download {
+  flex: none;
+  inline-size: 100%;
+}

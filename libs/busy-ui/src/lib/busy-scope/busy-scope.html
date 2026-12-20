@@ -1,0 +1,7 @@
+<div class="content" [attr.inert]="blocking() ? '' : null" [attr.aria-busy]="blocking() ? 'true' : null" data-testid="busy-content">
+  <ng-content />
+</div>
+@if (drawn() && shown(); as job) {
+  <lab-busy-veil [job]="job" [leaving]="leaving()" [page]="page()" />
+}
+<div class="live" role="status" aria-live="polite" data-testid="busy-live">{{ announcement() }}</div>
