@@ -1,0 +1,146 @@
+{
+ "blocking": [],
+ "blocks": 4,
+ "clips": [
+  {
+   "scene": "s01",
+   "block": 1,
+   "start": 0,
+   "end": 4,
+   "seconds": 4.041666666666667,
+   "frames": 97,
+   "lines": [
+    "Primera emoción: orgullo"
+   ]
+  },
+  {
+   "scene": "s02",
+   "block": 1,
+   "start": 4,
+   "end": 7.5,
+   "seconds": 3.7083333333333335,
+   "frames": 89,
+   "lines": [
+    "It was you."
+   ]
+  },
+  {
+   "scene": "s03",
+   "block": 2,
+   "start": 7.5,
+   "end": 12.54,
+   "seconds": 5.041666666666667,
+   "frames": 121,
+   "lines": [
+    "Culpa",
+    "It was you."
+   ]
+  },
+  {
+   "scene": "s04",
+   "block": 2,
+   "start": 12.54,
+   "end": 15,
+   "seconds": 2.7083333333333335,
+   "frames": 65
+  },
+  {
+   "scene": "s05",
+   "block": 3,
+   "start": 15,
+   "end": 20.04,
+   "seconds": 5.041666666666667,
+   "frames": 121,
+   "lines": [
+    "Alivio",
+    "It was you."
+   ]
+  },
+  {
+   "scene": "s06",
+   "block": 3,
+   "start": 20.04,
+   "end": 22.5,
+   "seconds": 2.7083333333333335,
+   "frames": 65
+  },
+  {
+   "scene": "s07",
+   "block": 4,
+   "start": 22.5,
+   "end": 27.54,
+   "seconds": 5.041666666666667,
+   "frames": 121,
+   "lines": [
+    "Sospecha",
+    "It was you."
+   ]
+  },
+  {
+   "scene": "s08",
+   "block": 4,
+   "start": 27.54,
+   "end": 30,
+   "seconds": 2.7083333333333335,
+   "frames": 65
+  }
+ ],
+ "duration": 30,
+ "entries": [
+  [
+   "s01",
+   "Block 1 · Ella reacciona a la instrucción y expresa orgullo",
+   "",
+   "Redraw this person in this scene: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre. Fondo de estudio gris oscuro neutro, ligeramente desenfocado. Una sola luz principal grande y suave desde la izquierda de cámara, relleno tenue desde la derecha y una leve luz de contorno que separa el cabello del fondo. Textura natural de la piel con poros visibles, sin retoques. Gradación de color naturalista y sobria, con saturación de baja a moderada. Keep exactly the same face, hair, build and clothes as in the picture, with a calm neutral expression and the mouth closed.\nDuration: 4.04\nSeed: 4242\nNegative: mover la cámara ni hacer cortes, usar expresiones exageradas o teatrales, llorar con lágrimas que caen, cambiar el cabello, el maquillaje, los aretes ni la ropa entre emociones, transformar el rostro ni alterar la identidad, cambiar la iluminación, incluir texto en pantalla ni subtítulos, incluir música de fondo, agregar diálogos aparte de «It was you.»\nSpeech: model in English\nEdit from: subject.png\nEnds on: s02\nMotion: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre.\nOffscreen at 0 (radio, male): \"Primera emoción: orgullo\"\nAction at 1: Ella reacciona a la instrucción y expresa orgullo"
+  ],
+  [
+   "s02",
+   "Block 1 · Vuelve a una expresión neutral, de escucha",
+   "",
+   "Redraw this person in this scene: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre. Fondo de estudio gris oscuro neutro, ligeramente desenfocado. Una sola luz principal grande y suave desde la izquierda de cámara, relleno tenue desde la derecha y una leve luz de contorno que separa el cabello del fondo. Textura natural de la piel con poros visibles, sin retoques. Gradación de color naturalista y sobria, con saturación de baja a moderada. Keep exactly the same face, hair, build and clothes as in the picture, with a calm neutral expression and the mouth closed.\nDuration: 3.71\nSeed: 4242\nNegative: mover la cámara ni hacer cortes, usar expresiones exageradas o teatrales, llorar con lágrimas que caen, cambiar el cabello, el maquillaje, los aretes ni la ropa entre emociones, transformar el rostro ni alterar la identidad, cambiar la iluminación, incluir texto en pantalla ni subtítulos, incluir música de fondo, agregar diálogos aparte de «It was you.»\nSpeech: model in English\nEdit from: subject.png\nEnds on: s03\nMotion: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre.\nDialogue (The person) at 0: \"It was you.\"\nAction at 1: Vuelve a una expresión neutral, de escucha"
+  ],
+  [
+   "s03",
+   "Block 2 · Ella expresa culpa",
+   "",
+   "Redraw this person in this scene: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre. Fondo de estudio gris oscuro neutro, ligeramente desenfocado. Una sola luz principal grande y suave desde la izquierda de cámara, relleno tenue desde la derecha y una leve luz de contorno que separa el cabello del fondo. Textura natural de la piel con poros visibles, sin retoques. Gradación de color naturalista y sobria, con saturación de baja a moderada. Keep exactly the same face, hair, build and clothes as in the picture, with a calm neutral expression and the mouth closed.\nDuration: 5.04\nSeed: 4242\nNegative: mover la cámara ni hacer cortes, usar expresiones exageradas o teatrales, llorar con lágrimas que caen, cambiar el cabello, el maquillaje, los aretes ni la ropa entre emociones, transformar el rostro ni alterar la identidad, cambiar la iluminación, incluir texto en pantalla ni subtítulos, incluir música de fondo, agregar diálogos aparte de «It was you.»\nSpeech: model in English\nEdit from: subject.png\nEnds on: s04\nMotion: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre.\nOffscreen at 0 (radio, male): \"Culpa\"\nAction at 1: Ella expresa culpa\nDialogue (The person) at 3.5: \"It was you.\"\nAction at 4.5: Vuelve a una expresión neutral, de escucha"
+  ],
+  [
+   "s04",
+   "Block 2",
+   "",
+   "Redraw this person in this scene: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre. Fondo de estudio gris oscuro neutro, ligeramente desenfocado. Una sola luz principal grande y suave desde la izquierda de cámara, relleno tenue desde la derecha y una leve luz de contorno que separa el cabello del fondo. Textura natural de la piel con poros visibles, sin retoques. Gradación de color naturalista y sobria, con saturación de baja a moderada. Keep exactly the same face, hair, build and clothes as in the picture, with a calm neutral expression and the mouth closed.\nDuration: 2.71\nSeed: 4242\nNegative: mover la cámara ni hacer cortes, usar expresiones exageradas o teatrales, llorar con lágrimas que caen, cambiar el cabello, el maquillaje, los aretes ni la ropa entre emociones, transformar el rostro ni alterar la identidad, cambiar la iluminación, incluir texto en pantalla ni subtítulos, incluir música de fondo, agregar diálogos aparte de «It was you.»\nSpeech: model in English\nEdit from: subject.png\nEnds on: s05\nMotion: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre."
+  ],
+  [
+   "s05",
+   "Block 3 · Ella expresa alivio",
+   "",
+   "Redraw this person in this scene: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre. Fondo de estudio gris oscuro neutro, ligeramente desenfocado. Una sola luz principal grande y suave desde la izquierda de cámara, relleno tenue desde la derecha y una leve luz de contorno que separa el cabello del fondo. Textura natural de la piel con poros visibles, sin retoques. Gradación de color naturalista y sobria, con saturación de baja a moderada. Keep exactly the same face, hair, build and clothes as in the picture, with a calm neutral expression and the mouth closed.\nDuration: 5.04\nSeed: 4242\nNegative: mover la cámara ni hacer cortes, usar expresiones exageradas o teatrales, llorar con lágrimas que caen, cambiar el cabello, el maquillaje, los aretes ni la ropa entre emociones, transformar el rostro ni alterar la identidad, cambiar la iluminación, incluir texto en pantalla ni subtítulos, incluir música de fondo, agregar diálogos aparte de «It was you.»\nSpeech: model in English\nEdit from: subject.png\nEnds on: s06\nMotion: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre.\nOffscreen at 0 (radio, male): \"Alivio\"\nAction at 1: Ella expresa alivio\nDialogue (The person) at 3.5: \"It was you.\"\nAction at 4.5: Vuelve a una expresión neutral, de escucha"
+  ],
+  [
+   "s06",
+   "Block 3",
+   "",
+   "Redraw this person in this scene: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre. Fondo de estudio gris oscuro neutro, ligeramente desenfocado. Una sola luz principal grande y suave desde la izquierda de cámara, relleno tenue desde la derecha y una leve luz de contorno que separa el cabello del fondo. Textura natural de la piel con poros visibles, sin retoques. Gradación de color naturalista y sobria, con saturación de baja a moderada. Keep exactly the same face, hair, build and clothes as in the picture, with a calm neutral expression and the mouth closed.\nDuration: 2.71\nSeed: 4242\nNegative: mover la cámara ni hacer cortes, usar expresiones exageradas o teatrales, llorar con lágrimas que caen, cambiar el cabello, el maquillaje, los aretes ni la ropa entre emociones, transformar el rostro ni alterar la identidad, cambiar la iluminación, incluir texto en pantalla ni subtítulos, incluir música de fondo, agregar diálogos aparte de «It was you.»\nSpeech: model in English\nEdit from: subject.png\nEnds on: s07\nMotion: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre."
+  ],
+  [
+   "s07",
+   "Block 4 · Ella expresa sospecha",
+   "",
+   "Redraw this person in this scene: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre. Fondo de estudio gris oscuro neutro, ligeramente desenfocado. Una sola luz principal grande y suave desde la izquierda de cámara, relleno tenue desde la derecha y una leve luz de contorno que separa el cabello del fondo. Textura natural de la piel con poros visibles, sin retoques. Gradación de color naturalista y sobria, con saturación de baja a moderada. Keep exactly the same face, hair, build and clothes as in the picture, with a calm neutral expression and the mouth closed.\nDuration: 5.04\nSeed: 4242\nNegative: mover la cámara ni hacer cortes, usar expresiones exageradas o teatrales, llorar con lágrimas que caen, cambiar el cabello, el maquillaje, los aretes ni la ropa entre emociones, transformar el rostro ni alterar la identidad, cambiar la iluminación, incluir texto en pantalla ni subtítulos, incluir música de fondo, agregar diálogos aparte de «It was you.»\nSpeech: model in English\nEdit from: subject.png\nEnds on: s08\nMotion: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre.\nOffscreen at 0 (radio, male): \"Sospecha\"\nAction at 1: Ella expresa sospecha\nDialogue (The person) at 3.5: \"It was you.\"\nAction at 4.5: Vuelve a una expresión neutral, de escucha, hasta el final de la toma"
+  ],
+  [
+   "s08",
+   "Block 4",
+   "",
+   "Redraw this person in this scene: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre. Fondo de estudio gris oscuro neutro, ligeramente desenfocado. Una sola luz principal grande y suave desde la izquierda de cámara, relleno tenue desde la derecha y una leve luz de contorno que separa el cabello del fondo. Textura natural de la piel con poros visibles, sin retoques. Gradación de color naturalista y sobria, con saturación de baja a moderada. Keep exactly the same face, hair, build and clothes as in the picture, with a calm neutral expression and the mouth closed.\nDuration: 2.71\nSeed: 4242\nNegative: mover la cámara ni hacer cortes, usar expresiones exageradas o teatrales, llorar con lágrimas que caen, cambiar el cabello, el maquillaje, los aretes ni la ropa entre emociones, transformar el rostro ni alterar la identidad, cambiar la iluminación, incluir texto en pantalla ni subtítulos, incluir música de fondo, agregar diálogos aparte de «It was you.»\nSpeech: model in English\nEdit from: subject.png\nMotion: Primer plano fijo, solo el rostro, desde la barbilla hasta la parte superior de la frente, con los ojos en el tercio superior. A la altura de los ojos, de frente, ligeramente fuera del eje (inclinación de 3/4 de unos pocos grados). Equivalente a un lente de 85 mm en formato completo, poca profundidad de campo, ojos enfocados con nitidez. Cámara fija, sin movimiento, sin zoom, sin reencuadre."
+  ]
+ ],
+ "mode": "video",
+ "seconds": 31,
+ "used_model": false,
+ "warnings": [
+  "the subject is empty: describe it or give a picture of the person",
+  "the sequence says «Fuiste tú» (4 times) and the acting rules say the line is always «It was you.»: the rules win"
+ ]
+}

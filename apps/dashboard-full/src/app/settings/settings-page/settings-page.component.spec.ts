@@ -58,7 +58,7 @@ describe('SettingsPageComponent', () => {
     flushUsage();
     http.match('/api/settings/database').forEach((r) => r.flush({ saved: { driver: 'sqlite', password_set: false }, active: { driver: 'sqlite', password_set: false }, restart_required: false, source: 'default', server_name: 'x', servers: [] }));
     http.match('/api/data/status').forEach((r) => r.flush({ engine: 'sqlite', migrations: { applied: [], pending: [] }, tables: [], imports: [], legacy_files: [] }));
-    http.match('/api/routing').forEach((r) => r.flush({ routing: { assistant: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, describe_image: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, describe_video: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, quality: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, motion_graphics: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' } }, max_calls: 60 }));
+    http.match('/api/routing').forEach((r) => r.flush({ routing: { assistant: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, describe_image: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, describe_video: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, quality: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, motion_graphics: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' }, shot_prompt: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' } }, max_calls: 60 }));
     await settle();
   }
 
@@ -164,12 +164,12 @@ describe('SettingsPageComponent', () => {
   });
 
   describe('the sections', () => {
-    const cards = (el: HTMLElement) => [...el.querySelectorAll('app-providers-card, app-tasks-card, app-motion-model-card, app-heartmula-card, app-diffrhythm2-card, app-clap-card, app-chatbox-card, app-video-vision-card, app-database-card, app-data-card, app-browser-card, app-monitoring-card, app-metadata-card, app-import-hosts-card, app-usage-card')].map((c) => c.tagName.toLowerCase().replace('app-', '').replace('-card', ''));
+    const cards = (el: HTMLElement) => [...el.querySelectorAll('app-providers-card, app-tasks-card, app-motion-model-card, app-shot-prompt-model-card, app-heartmula-card, app-diffrhythm2-card, app-clap-card, app-chatbox-card, app-video-vision-card, app-database-card, app-data-card, app-browser-card, app-monitoring-card, app-metadata-card, app-import-hosts-card, app-usage-card')].map((c) => c.tagName.toLowerCase().replace('app-', '').replace('-card', ''));
 
-    it('draws only the cards of the section: Assistant has Ollama, Providers, Tasks and the motion model', async () => {
+    it('draws only the cards of the section: Assistant has Ollama, Providers, Tasks, the motion model and the shot prompt model', async () => {
       await open(LOCAL, 'assistant');
       expect(q('settings-input')).not.toBeNull();
-      expect(cards(el)).toEqual(['providers', 'tasks', 'motion-model']);
+      expect(cards(el)).toEqual(['providers', 'tasks', 'motion-model', 'shot-prompt-model']);
     });
 
     it.each([

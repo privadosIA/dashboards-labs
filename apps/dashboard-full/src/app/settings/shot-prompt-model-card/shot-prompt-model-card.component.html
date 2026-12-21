@@ -1,0 +1,63 @@
+@if (model(); as m) {
+  <mo-panel heading="Model for writing shot prompts" i18n-heading="@@shotPromptModel.title">
+    <p class="note" i18n="@@shotPromptModel.intro">
+      Writing a whole timed shot prompt from an idea needs a model that keeps to the steps and the lines you give it: the small ones repeat or invent. Here you choose the model for this only; the prompt assistant does not change.
+    </p>
+    <p class="current" data-testid="shot-prompt-model-current">
+      <span i18n="@@shotPromptModel.inUse">In use:</span>
+      <span class="mo-data">{{ m.saved || m.default }}</span>
+      @if (!m.saved) {
+        <span class="chip" i18n="@@shotPromptModel.isAssistant">the default</span>
+      }
+    </p>
+    @if (!m.saved && !m.preferred) {
+      <p class="note" role="status" data-testid="shot-prompt-model-missing" i18n="@@shotPromptModel.notInstalled">
+        gemma4:26b, the model that wrote shot prompts best, is not installed on this provider, so the assistant's model writes them. Install it (ollama pull gemma4:26b) or choose another one here.
+      </p>
+    }
+    <mat-form-field class="wide">
+      <mat-label i18n="@@shotPromptModel.label">Model</mat-label>
+      <input
+        matInput
+        list="shot-prompt-models"
+        data-testid="shot-prompt-model-input"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="gemma4:26b"
+        i18n-placeholder="@@shotPromptModel.placeholder"
+        [value]="input()"
+        (focus)="suggest()"
+        (input)="input.set($any($event.target).value)"
+      />
+      <datalist id="shot-prompt-models">
+        @for (n of installed(); track n) {
+          <option [value]="n"></option>
+        }
+      </datalist>
+      <mat-hint i18n="@@shotPromptModel.hint">Empty: gemma4:26b if it is installed, otherwise the assistant's. Pick an installed one or type the name of one your provider offers.</mat-hint>
+    </mat-form-field>
+    @if (error(); as e) {
+      <p class="error" role="alert" data-testid="shot-prompt-model-error">
+        <mat-icon inline>error</mat-icon>
+        <span class="mo-data">{{ e }}</span>
+      </p>
+    }
+    <div class="actions">
+      <button
+        mat-flat-button
+        type="button"
+        data-testid="shot-prompt-model-save"
+        [disabled]="saving() || input().trim() === m.saved"
+        (click)="save(input().trim())"
+        i18n="@@shotPromptModel.save"
+      >
+        Save
+      </button>
+      @if (m.saved) {
+        <button mat-button type="button" data-testid="shot-prompt-model-reset" [disabled]="saving()" (click)="save('')" i18n="@@shotPromptModel.reset">
+          Use the assistant's
+        </button>
+      }
+    </div>
+  </mo-panel>
+}

@@ -25,6 +25,8 @@ import { clientsHandlers } from './clients.mjs';
 import { installHandlers } from './install.mjs';
 import { configProblems, videoclipHandlers } from './videoclip.mjs';
 import { motionPageHandlers } from './motion-pages.mjs';
+import { shotPromptHandlers } from './shot-prompt.mjs';
+import { namedPictures, picturesProblem, storePictures } from './import-pictures.mjs';
 import { blenderDescriptionHandlers, descriptionProblems, filesOf, isSceneName } from './blender-descriptions.mjs';
 import { datasetAssistHandlers } from './dataset-assist.mjs';
 import { musicMotionHandlers, PARTS, SAMPLE_VIDEO_FILE, isSampleVideo, seedSample } from './music-motion.mjs';
@@ -132,6 +134,7 @@ function settingsBody() {
   }
   if (saved.browser) body.browser.saved = saved.browser;
   if (saved.motion_model) body.motion_model.saved = saved.motion_model;
+  if (saved.shot_prompt_model) body.shot_prompt_model.saved = saved.shot_prompt_model;
   if (typeof saved.music_motion?.review_drafts === 'boolean') body.music_motion = { review_drafts: saved.music_motion.review_drafts };
   // how TripoSR runs (the .NET service by default, or the Docker container): only a server with a 3D service has the block
   if (process.env.MOCK_MODEL3D === 'none') delete body.model3d;
@@ -597,12 +600,14 @@ const handlers = {
   'POST /api/import/preview': ({ body }) => {
     const bad = badDescriptions(body?.descriptions);
     if (bad) return bad;
+    const badPicture = picturesProblem(body?.pictures);
+    if (badPicture) return err(400, 'invalid_request', badPicture);
     if (body?.mode === 'models3d') {
       const models = readModelsDataset(String(body?.content ?? ''), { adultKept: process.env.MOCK_ADULT === '1' });
       if (models === null) return err(422, 'unprocessable', 'the file is not a JSON or HTML dataset');
       return models.refused ?? [200, models];
     }
-    const read = fx.readDataset(String(body?.content ?? ''), body?.mode === 'music' ? 'music' : body?.mode === 'motion' ? 'motion' : 'video', body?.descriptions ?? {});
+    const read = fx.readDataset(String(body?.content ?? ''), body?.mode === 'music' ? 'music' : body?.mode === 'motion' ? 'motion' : 'video', body?.descriptions ?? {}, body?.pictures ?? {});
     return read ? [200, read] : err(422, 'unprocessable', 'the file is not a JSON or HTML dataset');
   },
   'POST /api/import/confirm': ({ body }) => {
@@ -620,10 +625,18 @@ const handlers = {
     // a picture an entry names has to be in the project's sources, which an import cannot carry: a new project is refused with it
     const missingPicture = (imported?.models ?? []).findIndex((m) => typeof m?.image === 'string');
     if (missingPicture >= 0) return err(422, 'validation_failed', `config: models[${missingPicture}].image: "${imported.models[missingPicture].image}" is not in the project's sources`);
+    // the pictures the scenes start from (`image`, `retouch`, `refresh`): written to sources/ before the file is validated, so a scene that names one that is not there is a 422
+    const badPicture = picturesProblem(body.pictures);
+    if (badPicture) return err(400, 'invalid_request', badPicture);
+    const givenPictures = body.pictures ?? {};
+    for (const [name, scene] of namedPictures(Array.isArray(imported?.scenes) ? imported.scenes : [])) {
+      if (!(name in givenPictures)) return err(422, 'validation_failed', `config: scene "${scene}": "${name}" is not in the project's sources`);
+    }
     // the 3D scenes the YAML names: written to sources/ before it is validated, and nothing is created when one does not pass
     const badFiles = badDescriptions(body.descriptions) ?? unsatisfiedScenes(body.yaml, body.descriptions ?? {});
     if (badFiles) return badFiles;
     if (body.descriptions) Object.assign(filesOf(body.id), body.descriptions);
+    storePictures(body.id, givenPictures);
     db.projects[body.id] = body.client === undefined ? body.yaml : withClient(body.yaml, body.client);
     db.updated[body.id] = ts();
     save();
@@ -689,6 +702,7 @@ const handlers = {
   ...ideogramHandlers({ db, save, ts }).handlers,
   ...recipeHandlers({ db, readDataset: fx.readDataset, installPlan: importPlans.planFor }),
   ...importPlans.handlers,
+  ...shotPromptHandlers({ db }),
   'GET /api/projects/{id}/export': ({ params, query }) => {
     if (db.projects[params.id] === undefined) return err(404, 'not_found', `project "${params.id}" not found`);
     const format = query.get('format');

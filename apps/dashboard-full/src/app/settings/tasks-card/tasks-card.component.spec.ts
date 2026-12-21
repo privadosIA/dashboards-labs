@@ -16,7 +16,7 @@ const LAN: ProviderInfo = { id: 'lan', name: 'LAN', type: 'openai', base_url: 'h
 
 const local = (name = 'Ollama', provider = 'ollama', model = '') => ({ provider, name, remote: false, consented: true, model });
 const ROUTING: RoutingResponse = {
-  routing: { assistant: local(), describe_image: local(), describe_video: local(), quality: local(), motion_graphics: local() },
+  routing: { assistant: local(), describe_image: local(), describe_video: local(), quality: local(), motion_graphics: local(), shot_prompt: local() },
   max_calls: 60,
 };
 
@@ -70,7 +70,7 @@ describe('TasksCardComponent', () => {
   afterEach(() => http.verify());
 
   it('has a row per task, all on the built-in Ollama by default, with no badge', () => {
-    for (const t of ['assistant', 'describe_image', 'describe_video', 'quality', 'motion_graphics']) {
+    for (const t of ['assistant', 'describe_image', 'describe_video', 'quality', 'motion_graphics', 'shot_prompt']) {
       expect(q('task-' + t)).not.toBeNull();
     }
     expect(el.querySelectorAll('[data-testid="provider-badge"]').length).toBe(0);

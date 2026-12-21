@@ -345,7 +345,7 @@ MiniMax H3 es un tercer motor de animación que genera **vídeo y audio estéreo
 
 2. **Elígelo en el editor**: **Animación > Motor de animación > MiniMax H3**. De una vez rellena los cuatro archivos del paquete y los ajustes recomendados (864x480, 20 pasos, cfg 1), y el botón «Deshacer» devuelve lo que tenías. Si luego vuelves a Wan, elige sus archivos otra vez (Deshacer, justo después de cambiar, te los devuelve).
 
-   ![MiniMax H3 en la sección de animación](tutorial/es/44-editor-minimax-h3.png)
+   ![MiniMax H3 en el editor de escenas](tutorial/es/44-editor-minimax-h3.png)
 
 3. **Cuidado con la rejilla**: los lados de la resolución deben ser múltiplos de 32, los fotogramas de la forma 17k+5 (22, 39, **56**…) y los fps son siempre 24. Lo predeterminado, 864x480 y 56 fotogramas, da 2,3 s de vídeo con audio. Por defecto el audio que genera sd no se usa en el vídeo final: se usa el propio del proyecto (narración, música). Para conservar el sonido del modelo como ambiente suave, marca **Animación > Usar el sonido del modelo como ambiente**: suena una vez, a poco volumen, bajo la narración y la música, y nunca al revés.
 

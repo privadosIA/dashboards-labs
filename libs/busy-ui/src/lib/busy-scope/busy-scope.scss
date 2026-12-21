@@ -14,6 +14,9 @@
 // Said to a screen reader and never drawn.
 .live {
   position: absolute;
+  // pinned to a corner of the scope: left to its static place it sat under the content and made the page one pixel taller than the window (a second scrollbar)
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;

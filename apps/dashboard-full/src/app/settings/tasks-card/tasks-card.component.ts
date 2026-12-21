@@ -74,6 +74,8 @@ export class TasksCardComponent {
         return $localize`:@@tasks.describeVideo:Describe a clip`;
       case 'motion_graphics':
         return $localize`:@@tasks.motionGraphics:Motion graphics and overlays (writes the page)`;
+      case 'shot_prompt':
+        return $localize`:@@tasks.shotPrompt:Write shot prompts (from an idea)`;
       default:
         return $localize`:@@tasks.quality:Clip quality check`;
     }
@@ -83,6 +85,7 @@ export class TasksCardComponent {
     switch (task) {
       case 'assistant':
       case 'motion_graphics':
+      case 'shot_prompt':
         return $localize`:@@tasks.sendsTexts:the texts`;
       case 'quality':
         return $localize`:@@tasks.sendsFrames:frames of your clips`;
@@ -94,7 +97,7 @@ export class TasksCardComponent {
   /** The reason a provider cannot run the task, or '' when it can. Only OpenAI-compatible providers must declare the model. */
   protected unavailable(p: ProviderInfo, task: RoutingTask): string {
     if (p.builtin || p.type !== 'openai') return '';
-    if (task === 'assistant' || task === 'motion_graphics') return p.text_model ? '' : $localize`:@@tasks.noText:no text model`;
+    if (task === 'assistant' || task === 'motion_graphics' || task === 'shot_prompt') return p.text_model ? '' : $localize`:@@tasks.noText:no text model`;
     return p.vision_model ? '' : $localize`:@@tasks.noVision:no vision model`;
   }
 

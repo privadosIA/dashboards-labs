@@ -1,5 +1,6 @@
 // Realistic answers for the endpoints whose shape is free-form in openapi.yaml (the schema gives no fields to
 // generate from) and that the dashboard reads field by field. Sizes are in bytes; nothing here is a real file.
+import { pictureWarnings } from './import-pictures.mjs';
 import { descriptionProblems, isSceneName } from './blender-descriptions.mjs';
 
 /** The length a 3D scene of an imported dataset is checked against (the mock has no real scene length). */
@@ -129,6 +130,7 @@ export const settings = () => ({
   remote: { max_calls: 20 },
   browser: { saved: '', found: false },
   motion_model: { saved: '', default: 'gemma4:26b' },
+  shot_prompt_model: { saved: '', default: 'gemma4:26b', preferred: true },
   model3d: { backend: 'dotnet', backend_source: 'default' },
   music_motion: { review_drafts: false },
   metadata: { level: 'full', source: 'default' },
@@ -150,13 +152,14 @@ export const routing = () => ({
     describe_video: task('gemma4:26b'),
     quality: task('gemma4:26b'),
     motion_graphics: task('gemma4:26b'),
+    shot_prompt: task(''),
   },
   max_calls: 20,
 });
 
 export const availability = () => {
   const ok = { available: true, provider: { id: 'ollama', name: 'Ollama', type: 'ollama' } };
-  return { tasks: { assistant: ok, describe_image: ok, describe_video: ok, quality: ok, motion_graphics: ok } };
+  return { tasks: { assistant: ok, describe_image: ok, describe_video: ok, quality: ok, motion_graphics: ok, shot_prompt: ok } };
 };
 
 export const providers = () => ({
@@ -364,8 +367,8 @@ if (MODEL_MISSING) {
 
 export const generationOptions = () => ({ video: VIDEO_OPTIONS, image_models: IMAGE_MODELS, aspect_ratios: ASPECT_RATIOS, qualities: QUALITIES });
 
-// The vocabulary of `GET /api/assist/music-tags` (the song form's tag chips and combinations), the same as the one the studio kit keeps for its
-// in-memory adapter: without it the chips are empty and the form cannot be seen the way it looks against a real server.
+// The vocabulary of `GET /api/assist/music-tags` (the song form's tag chips and combinations): without it the chips are empty and the form cannot
+// be seen the way it looks against a real server.
 /** The recognisers of `GET /api/music/recognizers`: the words always, the sound when its service runs, the style by MuQ-MuLan only with its weights. */
 export const musicRecognizers = () => ({
   recognizers: [
@@ -424,6 +427,8 @@ export const musicTags = () => ({
 });
 
 /** The fields of `defaults.animate` the server writes for the installed animation engine, with the path it took each from. */
+/** The editing model the server writes into `defaults.retouch` of an import that redraws a picture. */
+const EDITING_MODEL = 'models/flux1-kontext-dev-Q4_K_M.gguf';
 const ANIMATE_DEFAULTS = { model: '/mock/models/video/ltx-2.3-22b-distilled-Q4_K_M.gguf', text_encoder: '/mock/models/text_encoders/gemma-3-12b-it-Q4_K_M.gguf' };
 
 /**
@@ -431,7 +436,7 @@ const ANIMATE_DEFAULTS = { model: '/mock/models/video/ltx-2.3-22b-distilled-Q4_K
  * full_prompt]` tuples of strings, where `full_prompt` is the description followed by marker lines (`Lyrics:`, `Language:`, `BPM:`, `Duration:` and
  * `Key:` for music; `Dialogue:`, `Motion:`, `Seed:` for video). Answers null for what is not that (the server answers 422).
  */
-export const readDataset = (content, mode, descriptions = {}) => {
+export const readDataset = (content, mode, descriptions = {}, pictures = {}) => {
   let rows;
   try {
     rows = JSON.parse(content);
@@ -439,14 +444,28 @@ export const readDataset = (content, mode, descriptions = {}) => {
     return null;
   }
   if (!Array.isArray(rows) || !rows.length || !rows.every((r) => Array.isArray(r) && r.length >= 4 && r.every((c) => typeof c === 'string'))) return null;
-  const MARK = /^(Lyrics|Tags|Language|BPM|Duration|Key|Dialogue|Motion|Seed|Negative|Speed|Silence|Variants|Blender):(.*)$/;
+  const MARK = /^(Lyrics|Tags|Language|BPM|Duration|Key|Dialogue|Motion|Seed|Negative|Speed|Silence|Variants|Blender|Image|Edit from|Ends on|After|Refresh|Speech):(.*)$/;
+  // the lines of a take at a time of the clip: `Action at 1.5:`, `Dialogue (Marta) at 2:`, `Offscreen at 3 (radio, female):`
+  const TIMED = /^(Action|Dialogue \([^)]*\)|Offscreen) at (\d+(?:\.\d+)?)\s*(?:\([^)]*\))?:\s*(.*)$/;
+  const TAKE = ['image', 'edit from', 'ends on', 'after', 'refresh', 'speech'];
   const read = rows.map(([id, , , full]) => {
     const lines = full.split('\n');
     const marks = {};
     const text = [];
+    const timed = [];
     let blenderLines = 0;
     for (const l of lines) {
+      const at = mode === 'video' ? TIMED.exec(l.trim()) : null;
+      if (at) {
+        timed.push({ at: Number(at[2]), kind: at[1].split(' ')[0].toLowerCase(), line: at[3].trim() });
+        continue;
+      }
       const m = MARK.exec(l.trim());
+      // the lines of a take are markers of a video dataset only (in the other modes they stay as text)
+      if (m && TAKE.includes(m[1].toLowerCase()) && mode !== 'video') {
+        if (l.trim()) text.push(l.trim());
+        continue;
+      }
       // a `Blender:` line is a marker of a storyboard and of graphics (in a songs dataset it stays as text)
       if (m && (m[1] !== 'Blender' || mode === 'video' || mode === 'motion')) {
         if (m[1] === 'Blender') blenderLines += 1;
@@ -466,7 +485,7 @@ export const readDataset = (content, mode, descriptions = {}) => {
           : mode === 'video' && marks.dialogue !== undefined && !/"[^"]+"/.test(marks.dialogue)
             ? 'Dialogue line without quoted text'
             : null;
-    return { id, description, marks, reject, discarded };
+    return { id, description, marks, reject, discarded, timed, take: mode === 'video' && (timed.length > 0 || TAKE.some((k) => marks[k] !== undefined)) };
   });
   const usable = read.filter((r) => !r.reject);
   const quiet = usable.filter((r) => !(mode === 'music' ? r.marks.lyrics : r.marks.dialogue)).length;
@@ -481,14 +500,21 @@ export const readDataset = (content, mode, descriptions = {}) => {
           ...Object.keys(descriptions).filter((name) => !named.includes(name)).map((name) => `description ${name} is not named by any scene`),
           ...Object.entries(descriptions).filter(([name]) => named.includes(name)).flatMap(([name, d]) => descriptionProblems(d, SCENE_SECONDS).map((p) => `description ${name} does not pass: ${p}`)),
         ];
+  // the pictures a take starts from: the ones the entries name against the ones given (video only)
+  if (mode === 'video') warnings.push(...pictureWarnings(usable.map((r) => ({ id: r.id, image: r.marks.image, retouch: r.marks['edit from'], refresh: r.marks.refresh })), pictures));
   const key = mode === 'music' ? 'tracks' : mode === 'motion' ? 'graphics' : 'scenes';
   // a scene that asks to animate (`Motion:`) needs `defaults.animate`: the server writes it with the animation engine installed on this machine and says which fields it wrote
   // (`MOCK_ANIMATION_ENGINE=none`: no engine, the draft stays for the person to fill in)
-  const animates = mode === 'video' && usable.some((r) => r.marks.motion);
+  const animates = mode === 'video' && usable.some((r) => r.marks.motion || r.take);
   const engine = animates && process.env.MOCK_ANIMATION_ENGINE !== 'none' ? ANIMATE_DEFAULTS : null;
   if (engine) warnings.push(...Object.entries(engine).map(([field, path]) => `defaults.animate.${field} was not set: ${path}`));
-  const defaults = engine ? `defaults:\n  animate:\n${Object.entries(engine).map(([field, path]) => `    ${field}: ${path}`).join('\n')}\n\n` : '';
-  const yamlOf = (r) => `  - id: ${JSON.stringify(r.id)}\n    prompt: ${r.description}${mode === 'music' && r.marks.lyrics ? `\n    lyrics: ${r.marks.lyrics}` : ''}${mode === 'music' && r.marks.tags ? `\n    tags: ${r.marks.tags.split(',').map((t) => t.trim()).join(',')}` : ''}${mode === 'video' && r.marks.motion ? `\n    animate: true\n    motion_prompt: ${r.marks.motion}` : ''}${mode === 'video' && r.marks.dialogue ? `\n    tts_text: ${/"([^"]+)"/.exec(r.marks.dialogue)[1]}` : ''}${mode === 'motion' && r.marks.duration ? `\n    duration: ${r.marks.duration}` : ''}${(mode === 'video' || mode === 'motion') && r.marks.blender ? `\n    blender:\n      build: ${r.marks.blender}` : ''}`;
+  // a scene that redraws a picture (`Edit from:`) needs the editing model of the machine, which the draft of an import gets from the server too
+  const edits = mode === 'video' && usable.some((r) => r.marks['edit from']);
+  if (edits) warnings.push(`defaults.retouch was not set: the editing model of this machine (${EDITING_MODEL})`);
+  const defaults = engine || edits ? `defaults:\n${engine ? `  animate:\n${Object.entries(engine).map(([field, path]) => `    ${field}: ${path}`).join('\n')}\n` : ''}${edits ? `  retouch:\n    model_set:\n      diffusion_model: ${EDITING_MODEL}\n      edit: true\n` : ''}\n` : '';
+  // the movement prompt of a clip: its `Motion:` and then what happens at each time, in order
+  const motionOf = (r) => [r.marks.motion, ...r.timed.slice().sort((a, b) => a.at - b.at).map((t) => t.line)].filter(Boolean).join('. Then ');
+  const yamlOf = (r) => `  - id: ${JSON.stringify(r.id)}\n    prompt: ${r.description}${mode === 'music' && r.marks.lyrics ? `\n    lyrics: ${r.marks.lyrics}` : ''}${mode === 'music' && r.marks.tags ? `\n    tags: ${r.marks.tags.split(',').map((t) => t.trim()).join(',')}` : ''}${mode === 'video' && (r.marks.motion || r.take) ? `\n    animate: true${motionOf(r) ? `\n    motion_prompt: ${motionOf(r)}` : ''}` : ''}${mode === 'video' && r.take && r.marks.duration ? `\n    animation:\n      frames: ${Math.max(9, Math.round((Number(r.marks.duration) * 24 - 1) / 8) * 8 + 1)}` : ''}${mode === 'video' && r.marks.image ? `\n    image: ${r.marks.image}` : ''}${mode === 'video' && r.marks['edit from'] ? `\n    retouch: ${r.marks['edit from']}` : ''}${mode === 'video' && r.marks.refresh ? `\n    refresh: ${r.marks.refresh}` : ''}${mode === 'video' && r.marks.after ? `\n    depends_on: ${r.marks.after}` : ''}${mode === 'video' && r.marks['ends on'] ? `\n    end_from: ${r.marks['ends on']}` : ''}${mode === 'video' && r.marks.dialogue ? `\n    tts_text: ${/"([^"]+)"/.exec(r.marks.dialogue)[1]}` : ''}${mode === 'motion' && r.marks.duration ? `\n    duration: ${r.marks.duration}` : ''}${(mode === 'video' || mode === 'motion') && r.marks.blender ? `\n    blender:\n      build: ${r.marks.blender}` : ''}`;
   return {
     yaml: `# Generated by \`veritmo import --mode ${mode}\`.\n\nproject: imported\n\noutput:\n  mode: ${mode}\n\n${defaults}${key}:\n${usable.map(yamlOf).join('\n')}\n`,
     report: `${read.map((r) => (r.reject ? `[${r.id}]\n  rejected: ${r.reject}` : `[${r.id}]\n${mapped(r).map((m) => `  mapped: ${m}`).join('\n')}`)).join('\n')}\nimported ${usable.length}, ${mode === 'music' ? 'instrumental' : 'silent'} ${quiet}, rejected ${read.length - usable.length}\n`,

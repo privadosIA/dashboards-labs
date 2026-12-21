@@ -118,6 +118,7 @@
     <app-providers-card (changed)="providersVersion.set(providersVersion() + 1)" />
     <app-tasks-card [version]="providersVersion()" />
     <app-motion-model-card [model]="motionModel()" (changed)="motionModel.set($event); providersVersion.set(providersVersion() + 1)" />
+    <app-shot-prompt-model-card [model]="shotPromptModel()" (changed)="shotPromptModel.set($event); providersVersion.set(providersVersion() + 1)" />
   }
   @case ('costs') {
     <app-usage-card />

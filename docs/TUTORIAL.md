@@ -316,7 +316,7 @@ MiniMax H3 is a third animation engine that generates **video and stereo audio t
 
 2. **Choose it in the editor**: **Animation > Animation engine > MiniMax H3**. In one go it fills the four files of the bundle and the recommended settings (864x480, 20 steps, cfg 1), and the "Undo" button brings back what you had. If you go back to Wan afterwards, choose its files again (Undo, right after changing, gives them back).
 
-   ![MiniMax H3 in the animation section](tutorial/en/44-editor-minimax-h3.png)
+   ![MiniMax H3 in the scene editor](tutorial/en/44-editor-minimax-h3.png)
 
 3. **Mind the grid**: the resolution sides must be multiples of 32, the frames of the form 17k+5 (22, 39, **56**…) and the frame rate is always 24. The default, 864x480 and 56 frames, gives 2.3 s of video with audio. By default the audio sd generates is not used in the final video: the project's own audio (narration, music) is. To keep the model's sound as quiet ambience, tick **Animation > Use the model's sound as ambience**: it plays once, at low volume, under the narration and the music, and never reversed.
 

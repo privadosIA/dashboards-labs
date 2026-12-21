@@ -11,7 +11,7 @@ import { chromium } from '@playwright/test';
 // AUDIT_REPO points the audits at another checkout of the workspace (a worktree of an older commit, to compare before and after).
 export const repo = process.env.AUDIT_REPO ? resolve(process.env.AUDIT_REPO) : resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// The audits of the other dashboards of a full checkout live in `audit-screens.apps.mjs`; a checkout without it audits the full alone.
+// Further audits can come from an optional module; without it the full alone is audited.
 const apps = await import('./audit-screens.apps.mjs').catch(() => ({}));
 
 /** What to open on each dashboard: a path and, where the screen needs something done first, the steps (clicks by selector). */

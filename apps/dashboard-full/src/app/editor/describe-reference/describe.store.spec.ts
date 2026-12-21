@@ -219,6 +219,7 @@ describe('DescribeStore', () => {
         describe_video: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' },
         quality: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' },
         motion_graphics: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' },
+        shot_prompt: { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' },
       },
       max_calls: 60,
     });

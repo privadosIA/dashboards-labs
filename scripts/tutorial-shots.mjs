@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..');
 
-// The figures of the other dashboards of a full checkout are listed in `tutorial/apps.mjs`; a checkout without it takes the full's alone.
+// Further figures can be listed by an optional module; without it the full's alone are taken.
 const apps = await import('./tutorial/apps.mjs').catch(() => ({}));
 
 /** The folder of a dashboard's figures inside docs/tutorial/ (the full's are flat). */

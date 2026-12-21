@@ -877,6 +877,11 @@ export class ApiService {
     return this.http.put<SettingsResponse>(`${this.base}/settings`, { browser }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
   }
 
+  /** Saves the model that writes timed shot prompts ('' goes back to gemma4:26b when installed, else the assistant's). The caller explains a 400. */
+  putShotPromptModel(model: string): Observable<SettingsResponse> {
+    return this.http.put<SettingsResponse>(`${this.base}/settings`, { shot_prompt_model: model }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
   /** Saves the model that writes motion-graphic pages ('' goes back to the assistant's). The caller explains a 400. */
   putMotionModel(model: string): Observable<SettingsResponse> {
     return this.http.put<SettingsResponse>(`${this.base}/settings`, { motion_model: model }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });

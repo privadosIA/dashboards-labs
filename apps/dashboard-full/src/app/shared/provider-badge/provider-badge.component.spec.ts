@@ -12,7 +12,7 @@ const remote = (name: string) => ({ provider: name.toLowerCase(), name, remote: 
 describe('ProviderBadgeComponent', () => {
   function setup(routing: Partial<RoutingResponse['routing']>, tasks: unknown) {
     TestBed.configureTestingModule({ imports: [ProviderBadgeComponent], providers: [provideHttpClient(), provideHttpClientTesting()] });
-    TestBed.inject(RoutingStore).set({ routing: { assistant: local, describe_image: local, describe_video: local, quality: local, motion_graphics: local, ...routing }, max_calls: 60 });
+    TestBed.inject(RoutingStore).set({ routing: { assistant: local, describe_image: local, describe_video: local, quality: local, motion_graphics: local, shot_prompt: local, ...routing }, max_calls: 60 });
     const fixture = TestBed.createComponent(ProviderBadgeComponent);
     fixture.componentRef.setInput('tasks', tasks);
     fixture.detectChanges();

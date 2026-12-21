@@ -3,7 +3,7 @@ import { AvailabilityResponse, RoutingTask } from './api.models';
 /** A answer of `GET /api/models/availability` in which every model task can run (for tests of the controls). */
 export const ALL_AVAILABLE: AvailabilityResponse = {
   tasks: Object.fromEntries(
-    (['assistant', 'describe_image', 'describe_video', 'quality', 'motion_graphics'] as RoutingTask[]).map((t) => [t, { available: true, provider: { id: 'ollama', name: 'Ollama', type: 'ollama' } }]),
+    (['assistant', 'describe_image', 'describe_video', 'quality', 'motion_graphics', 'shot_prompt'] as RoutingTask[]).map((t) => [t, { available: true, provider: { id: 'ollama', name: 'Ollama', type: 'ollama' } }]),
   ) as AvailabilityResponse['tasks'],
 };
 

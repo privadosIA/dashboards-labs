@@ -13,6 +13,7 @@ const ROUTING: RoutingResponse = {
     describe_video: local,
     quality: local,
     motion_graphics: local,
+    shot_prompt: local,
   },
   max_calls: 30,
 };

@@ -349,7 +349,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1551</context>
+          <context context-type="linenumber">1556</context>
         </context-group>
       </trans-unit>
       <trans-unit id="busy.deletePack" datatype="html">
@@ -391,78 +391,78 @@
         <source>Deleting the provider…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">914</context>
+          <context context-type="linenumber">919</context>
         </context-group>
       </trans-unit>
       <trans-unit id="busy.importData" datatype="html">
         <source>Importing the data…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1031</context>
+          <context context-type="linenumber">1036</context>
         </context-group>
       </trans-unit>
       <trans-unit id="busy.cleanData" datatype="html">
         <source>Cleaning the old data…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1036</context>
+          <context context-type="linenumber">1041</context>
         </context-group>
       </trans-unit>
       <trans-unit id="busy.deleteRuns" datatype="html">
         <source>Deleting from the history…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1291</context>
+          <context context-type="linenumber">1296</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1296</context>
+          <context context-type="linenumber">1301</context>
         </context-group>
       </trans-unit>
       <trans-unit id="busy.cleanStorage" datatype="html">
         <source>Cleaning the storage of the project…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1314</context>
+          <context context-type="linenumber">1319</context>
         </context-group>
       </trans-unit>
       <trans-unit id="busy.deleteReview" datatype="html">
         <source>Deleting the review…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1337</context>
+          <context context-type="linenumber">1342</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1341</context>
+          <context context-type="linenumber">1346</context>
         </context-group>
       </trans-unit>
       <trans-unit id="busy.rescan" datatype="html">
         <source>Scanning the library…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1419</context>
+          <context context-type="linenumber">1424</context>
         </context-group>
       </trans-unit>
       <trans-unit id="busy.deleteList" datatype="html">
         <source>Deleting the list…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1442</context>
+          <context context-type="linenumber">1447</context>
         </context-group>
       </trans-unit>
       <trans-unit id="busy.saveToken" datatype="html">
         <source>Saving the token…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1539</context>
+          <context context-type="linenumber">1544</context>
         </context-group>
       </trans-unit>
       <trans-unit id="busy.removeToken" datatype="html">
         <source>Removing the token…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/core/api.service.ts</context>
-          <context context-type="linenumber">1545</context>
+          <context context-type="linenumber">1550</context>
         </context-group>
       </trans-unit>
       <trans-unit id="paginator.itemsPerPage" datatype="html">
@@ -19705,91 +19705,168 @@ Vuelvo a casa, vuelvo a ti</source>
         <source>Installation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.html</context>
-          <context context-type="linenumber">143,144</context>
+          <context context-type="linenumber">144,145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.installation.desc" datatype="html">
         <source>See what this installation holds and remove the models or everything. Nothing is removed until you confirm.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.html</context>
-          <context context-type="linenumber">144,145</context>
+          <context context-type="linenumber">145,146</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.installation.manage" datatype="html">
         <source>Manage the installation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.html</context>
-          <context context-type="linenumber">147,152</context>
+          <context context-type="linenumber">148,153</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.section.assistant" datatype="html">
         <source>Assistant</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.section.costs" datatype="html">
         <source>Costs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.section.music" datatype="html">
         <source>Music</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.section.video" datatype="html">
         <source>Video</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.section.data" datatype="html">
         <source>Data</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.section.system" datatype="html">
         <source>System</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.sourceSetting" datatype="html">
         <source>setting saved here</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">124</context>
+          <context context-type="linenumber">127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.sourceEnv" datatype="html">
         <source>OLLAMA_HOST variable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">126</context>
+          <context context-type="linenumber">129</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.sourceDefault" datatype="html">
         <source>default</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">128</context>
+          <context context-type="linenumber">131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.errorGeneric" datatype="html">
         <source>The operation could not be completed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/settings-page/settings-page.component.ts</context>
-          <context context-type="linenumber">186</context>
+          <context context-type="linenumber">189</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shotPromptModel.title" datatype="html">
+        <source>Model for writing shot prompts</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/shot-prompt-model-card/shot-prompt-model-card.component.html</context>
+          <context context-type="linenumber">2,4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shotPromptModel.intro" datatype="html">
+        <source> Writing a whole timed shot prompt from an idea needs a model that keeps to the steps and the lines you give it: the small ones repeat or invent. Here you choose the model for this only; the prompt assistant does not change. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/shot-prompt-model-card/shot-prompt-model-card.component.html</context>
+          <context context-type="linenumber">4,7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shotPromptModel.inUse" datatype="html">
+        <source>In use:</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/shot-prompt-model-card/shot-prompt-model-card.component.html</context>
+          <context context-type="linenumber">7,10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shotPromptModel.isAssistant" datatype="html">
+        <source>the default</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/shot-prompt-model-card/shot-prompt-model-card.component.html</context>
+          <context context-type="linenumber">10,14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shotPromptModel.notInstalled" datatype="html">
+        <source> gemma4:26b, the model that wrote shot prompts best, is not installed on this provider, so the assistant&apos;s model writes them. Install it (ollama pull gemma4:26b) or choose another one here. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/shot-prompt-model-card/shot-prompt-model-card.component.html</context>
+          <context context-type="linenumber">15,19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shotPromptModel.label" datatype="html">
+        <source>Model</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/shot-prompt-model-card/shot-prompt-model-card.component.html</context>
+          <context context-type="linenumber">19,23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shotPromptModel.placeholder" datatype="html">
+        <source>gemma4:26b</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/shot-prompt-model-card/shot-prompt-model-card.component.html</context>
+          <context context-type="linenumber">26,29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shotPromptModel.hint" datatype="html">
+        <source>Empty: gemma4:26b if it is installed, otherwise the assistant&apos;s. Pick an installed one or type the name of one your provider offers.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/shot-prompt-model-card/shot-prompt-model-card.component.html</context>
+          <context context-type="linenumber">37,40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shotPromptModel.save" datatype="html">
+        <source> Save </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/shot-prompt-model-card/shot-prompt-model-card.component.html</context>
+          <context context-type="linenumber">54,57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shotPromptModel.reset" datatype="html">
+        <source> Use the assistant&apos;s </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/shot-prompt-model-card/shot-prompt-model-card.component.html</context>
+          <context context-type="linenumber">58,64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shotPromptModel.saveFailed" datatype="html">
+        <source>The model could not be saved.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/shot-prompt-model-card/shot-prompt-model-card.component.ts</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.title" datatype="html">
@@ -19855,81 +19932,88 @@ Vuelvo a casa, vuelvo a ti</source>
           <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="tasks.shotPrompt" datatype="html">
+        <source>Write shot prompts (from an idea)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="tasks.quality" datatype="html">
         <source>Clip quality check</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.sendsTexts" datatype="html">
         <source>the texts</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
-          <context context-type="linenumber">86</context>
+          <context context-type="linenumber">89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.sendsFrames" datatype="html">
         <source>frames of your clips</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
-          <context context-type="linenumber">88</context>
+          <context context-type="linenumber">91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.sendsFiles" datatype="html">
         <source>the pictures and clips</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
-          <context context-type="linenumber">90</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.noText" datatype="html">
         <source>no text model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.noVision" datatype="html">
         <source>no vision model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
-          <context context-type="linenumber">98</context>
+          <context context-type="linenumber">101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.consentTitle" datatype="html">
         <source>Send data outside this computer</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
-          <context context-type="linenumber">116</context>
+          <context context-type="linenumber">119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.consentMessage" datatype="html">
         <source>This task will send <x id="what" equiv-text="this.sends(task)"/> to <x id="name" equiv-text="p.name"/> (<x id="address" equiv-text="p.base_url"/>), which is not this computer. Use it only if you trust that provider.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
-          <context context-type="linenumber">117</context>
+          <context context-type="linenumber">120</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.consentConfirm" datatype="html">
         <source>Accept and use <x id="name" equiv-text="p.name"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
-          <context context-type="linenumber">118</context>
+          <context context-type="linenumber">121</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.capInvalid" datatype="html">
         <source>The cap must be a whole number of 1 or more.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
-          <context context-type="linenumber">148</context>
+          <context context-type="linenumber">151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tasks.errorGeneric" datatype="html">
         <source>The operation could not be completed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/settings/tasks-card/tasks-card.component.ts</context>
-          <context context-type="linenumber">166</context>
+          <context context-type="linenumber">169</context>
         </context-group>
       </trans-unit>
       <trans-unit id="usage.title" datatype="html">

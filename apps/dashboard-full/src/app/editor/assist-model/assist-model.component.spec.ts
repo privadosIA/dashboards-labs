@@ -39,7 +39,7 @@ describe('AssistModelComponent', () => {
     TestBed.configureTestingModule({ imports: [AssistModelComponent], providers: [provideHttpClient(), provideHttpClientTesting()] });
     const local = { provider: 'ollama', name: 'Ollama', remote: false, consented: true, model: '' };
     TestBed.inject(RoutingStore).set({
-      routing: { assistant: { provider: 'cloud', name: 'Cloud', remote: true, consented: true, model: 'gpt-mini' }, describe_image: local, describe_video: local, quality: local, motion_graphics: local },
+      routing: { assistant: { provider: 'cloud', name: 'Cloud', remote: true, consented: true, model: 'gpt-mini' }, describe_image: local, describe_video: local, quality: local, motion_graphics: local, shot_prompt: local },
       max_calls: 60,
     });
     const fixture = TestBed.createComponent(AssistModelComponent);

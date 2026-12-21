@@ -10,8 +10,10 @@ const err = (status, code, message) => [status, { error: { code, message } }];
 const slug = (text, max) => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, max);
 const isRemote = (url) => !/^https?:\/\/(localhost|127\.[\d.]+|\[?::1\]?)(:|\/|$)/.test(url);
 
-const KINDS = ['image', 'video', 'motion', 'music', 'animation', 'model3d'];
+const KINDS = ['image', 'video', 'motion', 'music', 'animation', 'model3d', 'shot'];
 const MAX_PROMPT = 2000;
+/** A timed shot prompt is a whole page, so a preset of that kind takes more. */
+const MAX_SHOT_PROMPT = 6000;
 const MAX_TAGS = 20;
 
 const SEED_PROMPTS = [
@@ -49,7 +51,8 @@ export function catalogHandlers({ db, save, ts }) {
     if (!KINDS.includes(kind)) return { error: err(400, 'invalid_request', `kind: one of ${KINDS.join(', ')}`) };
     if (current && body.kind !== undefined && body.kind !== current.kind) return { error: err(400, 'invalid_request', 'kind cannot be changed') };
     if (typeof body.prompt !== 'string' || !body.prompt.trim()) return { error: err(400, 'invalid_request', 'prompt is required') };
-    if (body.prompt.length > MAX_PROMPT) return { error: err(400, 'invalid_request', `prompt: up to ${MAX_PROMPT} characters`) };
+    const most = kind === 'shot' ? MAX_SHOT_PROMPT : MAX_PROMPT;
+    if (body.prompt.length > most) return { error: err(400, 'invalid_request', `prompt: up to ${most} characters`) };
     if (body.title !== undefined && (typeof body.title !== 'string' || body.title.length > 200)) return { error: err(400, 'invalid_request', 'title: up to 200 characters') };
     const tags = body.tags ?? [];
     if (!Array.isArray(tags) || tags.length > MAX_TAGS || tags.some((t) => typeof t !== 'string')) return { error: err(400, 'invalid_request', `tags: up to ${MAX_TAGS} texts`) };

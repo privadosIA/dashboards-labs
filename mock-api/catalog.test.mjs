@@ -39,6 +39,10 @@ test('a prompt of the person is made, read, replaced and deleted; a bundled one 
 
     assert.equal((await mock.json('POST', '/api/prompts', { kind: 'image' })).status, 400);
     assert.equal((await mock.json('POST', '/api/prompts', { kind: 'image', prompt: 'x'.repeat(2001) })).status, 400);
+    // a shot prompt is a whole page: up to 6000 characters, and only of its own kind
+    assert.equal((await mock.json('POST', '/api/prompts', { kind: 'shot', prompt: 'x'.repeat(6000) })).status, 201);
+    assert.equal((await mock.json('POST', '/api/prompts', { kind: 'shot', prompt: 'x'.repeat(6001) })).status, 400);
+    assert.ok((await mock.json('GET', '/api/prompts?kind=shot')).body.items.every((p) => p.kind === 'shot'));
 
     const replaced = await mock.json('PUT', `/api/prompts/${id}`, { prompt: 'a dog on a roof', title: 'A dog' });
     assert.equal(replaced.status, 200);
@@ -194,5 +198,29 @@ test('testing a provider answers with one short chat and the models it lists, re
     assert.equal(read.test_ok, false);
   } finally {
     mock.stop();
+  }
+});
+
+test('writing a shot prompt is a task of the routing, listed and routable, and its model is a setting', async () => {
+  const mock = await startMock();
+  try {
+    const routing = await mock.json('GET', '/api/routing');
+    assert.ok('shot_prompt' in routing.body.routing, 'the routing lists the task');
+    assert.equal(routing.body.routing.shot_prompt.provider, 'ollama');
+    assert.ok('shot_prompt' in (await mock.json('GET', '/api/models/availability')).body.tasks, 'and so does the availability');
+    // routed like any other task, and back to the built-in provider
+    const added = await mock.json('POST', '/api/providers', { preset: 'openrouter', key: 'sk-test' });
+    assert.equal(added.status, 201);
+    const id = added.body.id;
+    assert.equal((await mock.json('PUT', '/api/routing', { routing: { shot_prompt: id }, acknowledge_remote: true })).status, 200);
+    assert.equal((await mock.json('GET', '/api/routing')).body.routing.shot_prompt.provider, id);
+    assert.equal((await mock.json('PUT', '/api/routing', { routing: { shot_prompt: 'ollama' } })).status, 200);
+
+    // the model of the task: gemma4:26b is the default when the provider has it
+    assert.deepEqual((await mock.json('GET', '/api/settings')).body.shot_prompt_model, { saved: '', default: 'gemma4:26b', preferred: true });
+    assert.equal((await mock.json('PUT', '/api/settings', { shot_prompt_model: 'qwen3.8:27b' })).body.shot_prompt_model.saved, 'qwen3.8:27b');
+    assert.equal((await mock.json('PUT', '/api/settings', { shot_prompt_model: '' })).body.shot_prompt_model.saved, '');
+  } finally {
+    await mock.stop();
   }
 });

@@ -5,7 +5,7 @@
 const err = (status, code, message) => [status, { error: { code, message } }];
 
 const DAY = 86_400_000;
-const TASKS = ['assistant', 'describe_image', 'describe_video', 'quality', 'motion_graphics', 'provider_test', 'other'];
+const TASKS = ['assistant', 'describe_image', 'describe_video', 'quality', 'motion_graphics', 'shot_prompt', 'provider_test', 'other'];
 const GROUPS = ['day', 'provider', 'model', 'task', 'project'];
 const RESULTS = ['shrunk', 'not_shrunk', 'down', 'refused', 'too_large'];
 const PROVIDERS = { ollama: 'Ollama', openai: 'OpenAI', anthropic: 'Anthropic' };

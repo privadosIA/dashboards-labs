@@ -475,7 +475,7 @@ export interface paths {
         };
         /**
          * Downloads the project (dataset or package)
-         * @description `format=dataset` (the default) writes the scenes (video or images) or the songs (music) in the format the import reads: a JSON of `[id, title, lora_info, full_prompt]` tuples, where `full_prompt` carries the scene text and the `Dialogue:`, `Negative:` (the scene's and the project's), `Motion:`, `Seed:`, `Speed:`, `Silence:` and `Variants:` lines (for music, `Lyrics:`, `Language:`, `BPM:`, `Duration:`, `Key:`, `Time signature:`, `Seed:` and `Variants:`). The project's subject prompt is prepended to each scene, and the style prefix and the voice are merged into each song. What the format cannot carry (models, voice, resolution, animation, camera and look, own images, mixes, favorites, songs made from other songs, the story of a film made from a story) is listed in the `X-Export-Notes` header (URL-encoded JSON); `X-Export-Count` says how many entries were written. `format=zip` downloads the complete package: `scenes.yaml` (all settings), the `sources/` files, the pages of motion graphics, the story of a film made from a story (`story/story.json` and the pictures of its cast and costumes, not the spoken lines), a README (`README.txt`) and the recipe (`RECIPE.md` to read and `recipe.json` for the program: the models, voice and LoRA it uses with their catalog and download link, the settings it generates with, and whether they still follow the catalog's recommended ones), without the models or the generated output (`out/`, `tmp/`). It is imported with `/api/import/package/preview` and `/confirm`. An unknown format answers 400; a project with no scenes or songs cannot be exported as a dataset (422).
+         * @description `format=dataset` (the default) writes the scenes (video or images) or the songs (music) in the format the import reads: a JSON of `[id, title, lora_info, full_prompt]` tuples, where `full_prompt` carries the scene text and the `Dialogue:`, `Negative:` (the scene's and the project's), `Motion:`, `Seed:`, `Speed:`, `Silence:` and `Variants:` lines, and the lines of a take for a scene that has them (`Duration:`, `Image:`, `Edit from:`, `Ends on:`, `After:`, `Refresh:`, `Speech: model`, `Offscreen at`) (for music, `Lyrics:`, `Language:`, `BPM:`, `Duration:`, `Key:`, `Time signature:`, `Seed:` and `Variants:`). The project's subject prompt is prepended to each scene, and the style prefix and the voice are merged into each song. What the format cannot carry (models, voice, resolution, animation, camera and look, own images, mixes, favorites, songs made from other songs, the story of a film made from a story) is listed in the `X-Export-Notes` header (URL-encoded JSON); `X-Export-Count` says how many entries were written. `format=zip` downloads the complete package: `scenes.yaml` (all settings), the `sources/` files, the pages of motion graphics, the story of a film made from a story (`story/story.json` and the pictures of its cast and costumes, not the spoken lines), a README (`README.txt`) and the recipe (`RECIPE.md` to read and `recipe.json` for the program: the models, voice and LoRA it uses with their catalog and download link, the settings it generates with, and whether they still follow the catalog's recommended ones), without the models or the generated output (`out/`, `tmp/`). It is imported with `/api/import/package/preview` and `/confirm`. An unknown format answers 400; a project with no scenes or songs cannot be exported as a dataset (422).
          */
         get: {
             parameters: {
@@ -1521,6 +1521,70 @@ export interface paths {
                 };
                 /** @description Took more than 10 minutes. */
                 504: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/shot-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checks that each clip of a shot-prompt project says its lines whole
+         * @description The length of a line of an imported shot prompt is an estimate (2.5 words a second), so once the clips are made this reads each scene that has lines the video model says (`says: "…"` in its `motion_prompt`) from its kept clip (`out/clips/<scene>.mp4`, the clip with its audio, limited to the scene's length) with Whisper, and lists the lines that were **cut at their end** (the clip ended before the line did) or **not heard**. Whisper reads one language to a clip, so a clip that mixes two languages may report the minority one. A scene with no clip yet is in `no_clip`. It changes nothing: the person regenerates that clip or moves the cut. Whisper needs memory, so it answers `409` while a run is queued or active and `503` without `whisper-cli` and its model.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Project identifier. */
+                    id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What each clip said. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The clips that were read. */
+                            checked?: number;
+                            clips?: {
+                                scene?: string;
+                                expected?: string[];
+                                heard?: string;
+                                problems?: string[];
+                            }[];
+                            /** @description Every problem of every clip, one sentence each, naming the scene and the line. */
+                            problems?: string[];
+                            no_clip?: string[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                /** @description whisper-cli or its model is not installed. */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4902,7 +4966,7 @@ export interface paths {
                         project?: string;
                         silence_seconds?: number;
                         /**
-                         * @description video (default) writes scenes; motion writes motion graphics scenes (description + Duration:, Overlay: and other markers); music writes tracks (style + Lyrics: + markers); models3d writes the models of a project of that mode (the lines before the first marker are the prompt of one object; `Engine:`, `Detail:`, `Variants:`, `Seed:`, `Image:` (a file of the sources) and `Adult:` set one field each; an id is made plain and unique with a warning; `output_mode` does not apply). A censored server refuses a dataset with `Adult: true` with `content_not_allowed` (`422`).
+                         * @description video (default) writes scenes (besides the text, `Dialogue:`, `Motion:`, `Seed:`, `Silence:`, `Negative:`… the lines of a take: `Duration:` the clip's length in whole frames of the engine, `Image:`, `Edit from:` and `Refresh:` a picture of the sources, `Ends on:` and `After:` the clip it joins, `Speech: model` the video model saying the lines, and `Dialogue (<who>) at <s>:`, `Offscreen at <s> (<effect>):` and `Action at <s>:` lines at a time of the clip; see `docs/IMPORT.md`); motion writes motion graphics scenes (description + Duration:, Overlay: and other markers); music writes tracks (style + Lyrics: + markers); models3d writes the models of a project of that mode (the lines before the first marker are the prompt of one object; `Engine:`, `Detail:`, `Variants:`, `Seed:`, `Image:` (a file of the sources) and `Adult:` set one field each; an id is made plain and unique with a warning; `output_mode` does not apply). A censored server refuses a dataset with `Adult: true` with `content_not_allowed` (`422`).
                          * @enum {string}
                          */
                         mode?: "video" | "motion" | "music" | "models3d";
@@ -4912,6 +4976,10 @@ export interface paths {
                          * @enum {string}
                          */
                         output_mode?: "video" | "images";
+                        /** @description The pictures the entries name with `Image:`, `Edit from:` and `Refresh:` lines (mode `video`), by file name (`.png`, `.jpg`, `.jpeg` or `.webp`), in base64. The preview checks the names and says in `warnings` which picture a scene names that is not here (the confirmation refuses it) and which one no scene names; a bad name or base64 is `400`. The same object goes with the confirmation, which writes them to the project's `sources/`. */
+                        pictures?: {
+                            [key: string]: string;
+                        };
                         /** @description The files of the 3D scenes the entries name with a `Blender: <name>.scene.json` line (modes `video` and `motion`), by name (a plain `.scene.json` name; at most 20 files and 1 MB in all). Each is checked as a hand-written description is; a bad name is `400`. What is wrong with them comes back in `warnings`. */
                         descriptions?: {
                             [key: string]: {
@@ -5659,6 +5727,10 @@ export interface paths {
                     "application/json": {
                         id: string;
                         yaml: string;
+                        /** @description The pictures the scenes start from (`image`, `retouch`, `refresh`), by file name, in base64: written to the project's `sources/` before it is validated, so a scene that names one that is not here is `422` and nothing is created. */
+                        pictures?: {
+                            [key: string]: string;
+                        };
                         /** @description The files of the 3D scenes the YAML names with `blender.build`, by name (at most 20 files and 1 MB in all). */
                         descriptions?: {
                             [key: string]: {
@@ -5678,6 +5750,100 @@ export interface paths {
             };
             responses: {
                 201: components["responses"]["CreatedId"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Unprocessable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import/shot-prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Converts a timed shot prompt into a video dataset (creates nothing)
+         * @description A timed shot prompt is the text written for the big video services: one continuous take with a subject, framing and camera, lighting, audio, a timed sequence, acting rules and restrictions, in Spanish or English (or its JSON form, or free text that the assistant puts in that form: `used_model` says it did). It is read and cut into clips of at most 5 s (the longest clip with speech that a 12 GB card makes, measured), cut between two lines and never inside one. What comes back is a **dataset**: one entry for each clip, in the tuple shape of `POST /api/assist/dataset` (`[id, title, lora_info, full_prompt]`), whose `full_prompt` carries the lines of a take that the import reads (`Duration:`, `Seed:`, `Negative:`, `Speech: model`, `Edit from:` or `Image:`, `Ends on:` or `After:` and `Refresh:`, `Motion:`, and the lines at a time `Action at`, `Dialogue (<who>) at` and `Offscreen at`), so it can be seen, edited and exported like any other. The clips are joined by **keyframes** by default (each clip starts from its own picture, the subject redrawn by the editing model, and ends on the first picture of the next: `continuity`) or chained from the last frame; the video model (LTX 2.3) says every line. The dataset becomes a project through `POST /api/import/preview` and `/confirm` (`mode` `video`), with the picture of the subject in `pictures`. This call creates nothing. A line longer than a clip is in `blocking`; the entries still come, so it can be fixed in the dataset.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The prompt (at most 8000 characters when it is free text). */
+                        text: string;
+                        /** @description The name the picture of the subject will have in the project (a .png, .jpg, .jpeg or .webp); the picture goes in `pictures` of the import. Empty draws the first picture from the text. */
+                        subject_image?: string;
+                        /**
+                         * @description `model`: the video model says the off-screen lines too. `separate`: a Chatbox voice (`offscreen_voice`) says them, mixed over the clip with the effect the prompt asks (radio, phone, megaphone).
+                         * @default model
+                         * @enum {string}
+                         */
+                        offscreen?: "model" | "separate";
+                        /** @description A Chatbox voice (`chatbox:<id>`); needed with `separate`. */
+                        offscreen_voice?: string;
+                        /**
+                         * @description The language of the subject's lines; it is read from them when absent.
+                         * @enum {string}
+                         */
+                        language?: "es" | "en";
+                        /**
+                         * @description How the clips join. `keyframes`: every entry has `Edit from:` the subject picture (the editing model redraws it with the entry's text as the instruction, one seed for all) and `Ends on:` the next entry, so a join is the same picture on both sides. It needs `subject_image` and an editing model: without them the clips are chained, with a warning. `chain`: each entry goes on `After:` the one before, with `Refresh:` from the subject picture.
+                         * @default keyframes
+                         * @enum {string}
+                         */
+                        continuity?: "keyframes" | "chain";
+                    };
+                };
+            };
+            responses: {
+                /** @description The dataset. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description One `[id, title, lora_info, full_prompt]` for each clip: the dataset to send as `content` of `POST /api/import/preview`. */
+                            entries?: string[][];
+                            /** @enum {string} */
+                            mode?: "video";
+                            /** @description The clips for a timeline: where each is in the take and how long it lasts (whole frames of the engine). */
+                            clips?: {
+                                scene?: string;
+                                block?: number;
+                                start?: number;
+                                end?: number;
+                                seconds?: number;
+                                frames?: number;
+                                lines?: string[];
+                            }[];
+                            /** @description What the clips add up to. */
+                            seconds?: number;
+                            /** @description The length of the take the prompt asks for. */
+                            duration?: number;
+                            blocks?: number;
+                            used_model?: boolean;
+                            warnings?: string[];
+                            blocking?: string[];
+                        };
+                    };
+                };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 409: components["responses"]["Conflict"];
@@ -8292,6 +8458,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assist/shot-prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a timed shot prompt from an idea
+         * @description The assistant writes a whole **timed shot prompt** (one continuous take: `DURACIÓN`/`DURATION`, `SUJETO`/`SUBJECT`, `ENCUADRE Y CÁMARA`/`FRAMING AND CAMERA`, `ILUMINACIÓN Y ASPECTO`/`LIGHTING AND LOOK`, `AUDIO`, `SECUENCIA`/`SEQUENCE` with block headers `[a–b s]` and timed lines `mm:ss — text`, `REGLAS DE ACTUACIÓN`/`ACTING RULES` and `RESTRICCIONES`/`RESTRICTIONS`) from an idea, **as text in the headings format** that `POST /api/import/shot-prompt` reads, in Spanish or English, so the person reads and edits it before converting it. The text is checked with that reader before it is returned: it must parse, its blocks must add up to its duration with no gap, and every line must fit a clip (at most 5 s, about 2.5 words a second); what fails is sent back to the model once with the reader's errors, and a second failure is `422` `validation_failed` with them. `examples` are up to 3 shot prompts of the house style (each up to 6000 characters, for instance the presets of kind `shot` of `GET /api/prompts`), put in the model's context to follow and never to copy. It is a job of its own in the routing, the task `shot_prompt` (`GET /api/routing`): its provider and its model are chosen apart from the assistant's. The model is, in this order: the `model` of the request, the one saved with `PUT /api/settings {shot_prompt_model}`, `gemma4:26b` when the provider (an Ollama) has it installed, else the assistant's model, and then `warnings` says that the preferred one is not installed. It has the guards of every task of the assistant: routing and consent for a remote provider, the wait for a run in progress (`409`), the memory rule, CPU only for a local model, and the model's refusal (`422` `assist_refused`). The system prompt carries a minimal example of the format (an invented take of 10 s). A server that has it lists `shot_prompt_writer` in the `features` of `GET /api/music-motion/catalog`. This call creates nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description What the take is: who, where, what happens and what is said, in any language. */
+                        idea: string;
+                        /**
+                         * @description The language of the headings and of the lines the subject says; without it, the language of the idea.
+                         * @enum {string}
+                         */
+                        language?: "es" | "en";
+                        /** @description The length of the take. Without it the model picks the one that fits the idea (30 s when the idea does not say). */
+                        seconds?: number;
+                        /** @description Shot prompts of the house style, each up to 6000 characters, put in the model's context as examples to follow and never to copy. */
+                        examples?: {
+                            prompt: string;
+                        }[];
+                        /** @description An installed model (see `GET /api/assist/models`); without it, the usual routing. */
+                        model?: string;
+                        /** @description A saved provider that replaces the routing for this call only; a remote one needs consent (`consent_required`). */
+                        provider?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The text. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The shot prompt, in the headings format. Send it as `text` of `POST /api/import/shot-prompt`, or edit it first. */
+                            text: string;
+                            /** @description The blocks of its sequence. */
+                            blocks: number;
+                            /** @description What it lasts: the end of its last block. */
+                            seconds: number;
+                            /** @description The model that wrote the text. */
+                            model: string;
+                            /** @description For example, when the length is not the one asked for. */
+                            warnings: string[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                409: components["responses"]["Conflict"];
+                /** @description The model refused (`assist_refused`) or wrote twice a text the reader does not accept (`validation_failed`, with the reader's errors). */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Ollama is not responding, the model is missing or there is not enough memory. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/prompts": {
         parameters: {
             query?: never;
@@ -8306,7 +8561,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    kind?: "image" | "video" | "motion" | "music" | "animation" | "model3d";
+                    kind?: "image" | "video" | "motion" | "music" | "animation" | "model3d" | "shot";
                     q?: string;
                     /** @description Comma-separated. */
                     tags?: string;
@@ -8344,7 +8599,7 @@ export interface paths {
         put?: never;
         /**
          * Save a preset of the person's own
-         * @description Created with `own: true` and `source: "user"`; `kind` and `prompt` (up to 2000 characters) are required.
+         * @description Created with `own: true` and `source: "user"`; `kind` and `prompt` (up to 2000 characters, 6000 for the kind `shot`, a timed shot prompt) are required.
          */
         post: {
             parameters: {
@@ -8357,7 +8612,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        kind: "image" | "video" | "motion" | "music" | "animation" | "model3d";
+                        kind: "image" | "video" | "motion" | "music" | "animation" | "model3d" | "shot";
                         title?: string;
                         prompt: string;
                         negative?: string;
@@ -8422,7 +8677,7 @@ export interface paths {
         };
         /**
          * Change a preset of the person's own
-         * @description Replaces the fields of a preset with `own: true`, with the validation a new preset passes (`prompt` up to 2000 characters, `title` up to 200, up to 20 tags); its id, origin and date stay. `kind` may be left out or repeated, not changed. A preset that is not the person's own (`own: false`) is `403` and stays as it was.
+         * @description Replaces the fields of a preset with `own: true`, with the validation a new preset passes (`prompt` up to 2000 characters, 6000 for the kind `shot`; `title` up to 200, up to 20 tags); its id, origin and date stay. `kind` may be left out or repeated, not changed. A preset that is not the person's own (`own: false`) is `403` and stays as it was.
          */
         put: {
             parameters: {
@@ -8437,7 +8692,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        kind?: "image" | "video" | "motion" | "music" | "animation" | "model3d";
+                        kind?: "image" | "video" | "motion" | "music" | "animation" | "model3d" | "shot";
                         title?: string;
                         prompt: string;
                         negative?: string;
@@ -8517,7 +8772,7 @@ export interface paths {
         put?: never;
         /**
          * Import a bundle of presets
-         * @description A bundle is `{format: "prompt-presets", version: 1, items: [...]}` (at most 20000 items, 32 MiB). An item with the same `kind`, `source` and `source_id` as one already kept counts in `already`; one without `source` or `licence`, with an invalid `kind`, an empty prompt or one over 2000 characters is in `refused` with its `index` and the `reason`, and the rest is still added (as bundled, read-only presets).
+         * @description A bundle is `{format: "prompt-presets", version: 1, items: [...]}` (at most 20000 items, 32 MiB). An item with the same `kind`, `source` and `source_id` as one already kept counts in `already`; one without `source` or `licence`, with an invalid `kind`, an empty prompt or one over 2000 characters (6000 for the kind `shot`) is in `refused` with its `index` and the `reason`, and the rest is still added (as bundled, read-only presets).
          */
         post: {
             parameters: {
@@ -8996,7 +9251,7 @@ export interface paths {
         };
         /**
          * Server settings
-         * @description Six blocks: `ollama`, `heartmula`, `diffrhythm2`, `remote`, `browser` and `motion_model`. `ollama.host` is the address in use and `source` where it comes from: `setting` (saved here), `env` (`OLLAMA_HOST`) or `default` (`http://127.0.0.1:11434`). `remote` is `true` when the address is not this machine (neither `localhost`, nor `127.0.0.0/8`, nor `::1`): what the assistant, «describe a reference» and the quality review send to Ollama then leaves this computer. `saved` is the saved value, or empty.
+         * @description Blocks: `ollama`, `heartmula`, `diffrhythm2`, `remote`, `browser`, `motion_model` and `shot_prompt_model`. `ollama.host` is the address in use and `source` where it comes from: `setting` (saved here), `env` (`OLLAMA_HOST`) or `default` (`http://127.0.0.1:11434`). `remote` is `true` when the address is not this machine (neither `localhost`, nor `127.0.0.0/8`, nor `::1`): what the assistant, «describe a reference» and the quality review send to Ollama then leaves this computer. `saved` is the saved value, or empty.
          */
         get: {
             parameters: {
@@ -9035,6 +9290,10 @@ export interface paths {
                     "application/json": {
                         /** @description Address, like `192.168.1.50:11434`; empty = remove the setting. */
                         ollama_host?: string;
+                        /** @description The model that writes the pages of motion graphics and overlays (no spaces, up to 120 characters); empty = remove the setting. */
+                        motion_model?: string;
+                        /** @description The model that writes timed shot prompts (no spaces, up to 120 characters), on whichever provider the task `shot_prompt` is routed to; empty = remove the setting (`gemma4:26b` when the provider has it installed, else the assistant's model). */
+                        shot_prompt_model?: string;
                         /** @description Host names (models.example.org, no scheme or path) the models of an opened file may be downloaded from, besides huggingface.co, civitai.com and github.com; replaces the list, `[]` removes it. `400` for anything that is not a host name. */
                         import_hosts?: string[];
                         /** @description Whether `POST /api/import/find` may ask Hugging Face where a file an import needs is (on by default; false turns the lookup off). */
@@ -10524,7 +10783,7 @@ export interface paths {
         };
         /**
          * Which provider runs each task
-         * @description Five tasks: `assistant` (prompt assistant: image, motion, song and music-video storyboard), `describe_image`, `describe_video`, `quality` (clip quality review) and `motion_graphics` (writing the HTML page of a motion graphic or overlay, text model). By default all go to the built-in Ollama. `model` is the provider's text model for `assistant` and the vision model for the others (empty on an Ollama with no declared model). `remote` says whether the provider is not this machine and `consented` whether the user agreed to send data to its current address. `max_calls` is the cap on calls from one job to a remote provider.
+         * @description Six tasks: `assistant` (prompt assistant: image, motion, song and music-video storyboard), `describe_image`, `describe_video`, `quality` (clip quality review), `motion_graphics` (writing the HTML page of a motion graphic or overlay, text model) and `shot_prompt` (writing a timed shot prompt from an idea, text model: `POST /api/assist/shot-prompt`). By default all go to the built-in Ollama. `model` is the provider's text model for `assistant` and the vision model for the others (empty on an Ollama with no declared model); for `motion_graphics` and `shot_prompt` it is the model saved for the task, if any. `remote` says whether the provider is not this machine and `consented` whether the user agreed to send data to its current address. `max_calls` is the cap on calls from one job to a remote provider.
          */
         get: {
             parameters: {
@@ -15757,7 +16016,7 @@ export interface paths {
         };
         /**
          * Which model tasks can run now
-         * @description For each routed task (`assistant`, `describe_image`, `describe_video`, `quality`, `motion_graphics`) it resolves the provider and says whether it can be used now: `{available, provider: {id, name, type}, reason?}`. `reason`: `unreachable` (no answer in 3 s), `no_models` (an Ollama with no chat model; embedding and reranker models do not count), `no_vision_model` (no model that reads images), `no_model` (an OpenAI-compatible provider without the task's model), `no_consent` (remote not accepted: it is not contacted) or `key_rejected` (its model list answers 401 or 403). It sends nothing from the user and loads no model. It is cached for 30 s on the server and discarded when settings, providers, keys or routing change. The interface hides the controls of an unavailable task.
+         * @description For each routed task (`assistant`, `describe_image`, `describe_video`, `quality`, `motion_graphics`, `shot_prompt`) it resolves the provider and says whether it can be used now: `{available, provider: {id, name, type}, reason?}`. `reason`: `unreachable` (no answer in 3 s), `no_models` (an Ollama with no chat model; embedding and reranker models do not count), `no_vision_model` (no model that reads images), `no_model` (an OpenAI-compatible provider without the task's model), `no_consent` (remote not accepted: it is not contacted) or `key_rejected` (its model list answers 401 or 403). It sends nothing from the user and loads no model. It is cached for 30 s on the server and discarded when settings, providers, keys or routing change. The interface hides the controls of an unavailable task.
          */
         get: {
             parameters: {
@@ -17635,7 +17894,7 @@ export interface paths {
                     /** @description `true`: only remote providers; `false`: only this machine's. */
                     remote?: boolean;
                     model?: string;
-                    /** @description `assistant`, `describe_image`, `describe_video`, `quality`, `motion_graphics`, `provider_test` or `other`. */
+                    /** @description `assistant`, `describe_image`, `describe_video`, `quality`, `motion_graphics`, `shot_prompt`, `provider_test` or `other`. */
                     task?: string;
                     group?: "day" | "provider" | "model" | "task" | "project";
                 };
@@ -19548,7 +19807,7 @@ export interface components {
             /** @description Given by the server. */
             id?: string;
             /** @enum {string} */
-            kind: "image" | "video" | "motion" | "music" | "animation" | "model3d";
+            kind: "image" | "video" | "motion" | "music" | "animation" | "model3d" | "shot";
             title?: string;
             prompt: string;
             negative?: string;
@@ -19926,6 +20185,7 @@ export interface components {
             };
             browser: components["schemas"]["BrowserSetting"];
             motion_model: components["schemas"]["MotionModelSetting"];
+            shot_prompt_model: components["schemas"]["ShotPromptModelSetting"];
             /** @description The settings of the music-motion pieces. */
             music_motion: {
                 /** @description When true every part draft is graded by the vision model of the `check` task after its previews are drawn (a request's own `review` wins). Off by default. Saved with `PUT /api/settings {music_motion: {review_drafts}}`. */
@@ -19985,6 +20245,15 @@ export interface components {
             saved: string;
             /** @description The one used if none is saved. */
             default: string;
+        };
+        /** @description The model that writes timed shot prompts (`POST /api/assist/shot-prompt`, the task `shot_prompt`). */
+        ShotPromptModelSetting: {
+            /** @description The saved model, or empty. */
+            saved: string;
+            /** @description The one used if none is saved: `gemma4:26b` when the provider has it installed, else the model of the assistant. */
+            default: string;
+            /** @description False when `default` is the fall-back (`gemma4:26b` is not installed): a shot prompt is then written with a warning in its answer. */
+            preferred: boolean;
         };
         Error: {
             error: {

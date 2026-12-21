@@ -9,11 +9,12 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 
-import { ApiErrorBody, BrowserSettings, DiffRhythm2Settings, HeartMulaSettings, MetadataSetting, MotionModelSettings, OllamaSettings, OllamaTestResult } from '../../core/api.models';
+import { ApiErrorBody, BrowserSettings, DiffRhythm2Settings, HeartMulaSettings, MetadataSetting, MotionModelSettings, OllamaSettings, OllamaTestResult, ShotPromptModelSettings } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PanelComponent } from '../../shared/panel/panel.component';
 import { MotionModelCardComponent } from '../motion-model-card/motion-model-card.component';
+import { ShotPromptModelCardComponent } from '../shot-prompt-model-card/shot-prompt-model-card.component';
 import { ChatboxCardComponent } from '../chatbox-card/chatbox-card.component';
 import { ClapCardComponent } from '../clap-card/clap-card.component';
 import { VideoVisionCardComponent } from '../video-vision-card/video-vision-card.component';
@@ -53,7 +54,7 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['key'];
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ClapCardComponent, ChatboxCardComponent, VideoVisionCardComponent, PanelComponent, PageHeaderComponent, DatabaseCardComponent, DataCardComponent, MonitoringCardComponent, BrowserCardComponent, MetadataCardComponent, ImportHostsCardComponent, HeartMulaCardComponent, DiffRhythm2CardComponent, MotionModelCardComponent, ProvidersCardComponent, UsageCardComponent, TasksCardComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
+  imports: [RouterLink, ClapCardComponent, ChatboxCardComponent, VideoVisionCardComponent, PanelComponent, PageHeaderComponent, DatabaseCardComponent, DataCardComponent, MonitoringCardComponent, BrowserCardComponent, MetadataCardComponent, ImportHostsCardComponent, HeartMulaCardComponent, DiffRhythm2CardComponent, MotionModelCardComponent, ShotPromptModelCardComponent, ProvidersCardComponent, UsageCardComponent, TasksCardComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
 })
@@ -86,6 +87,7 @@ export class SettingsPageComponent implements OnInit {
   protected readonly heartmula = signal<HeartMulaSettings | null>(null);
   protected readonly diffrhythm2 = signal<DiffRhythm2Settings | null>(null);
   protected readonly motionModel = signal<MotionModelSettings | null>(null);
+  protected readonly shotPromptModel = signal<ShotPromptModelSettings | null>(null);
   protected readonly input = signal('');
   protected readonly test = signal<OllamaTestResult | null>(null);
   protected readonly testing = signal(false);
@@ -113,6 +115,7 @@ export class SettingsPageComponent implements OnInit {
       this.heartmula.set(res.heartmula ?? null);
       this.diffrhythm2.set(res.diffrhythm2 ?? null);
       this.motionModel.set(res.motion_model ?? null);
+      this.shotPromptModel.set(res.shot_prompt_model ?? null);
     } catch {
       this.loadFailed.set(true);
     }

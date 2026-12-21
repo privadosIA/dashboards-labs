@@ -708,6 +708,16 @@ export interface MotionModelSettings {
   default: string;
 }
 
+/** The model that writes timed shot prompts (`POST /api/assist/shot-prompt`). */
+export interface ShotPromptModelSettings {
+  /** The model saved in the settings; '' = none. */
+  saved: string;
+  /** The one used when none is saved: `gemma4:26b` when the provider has it, else the assistant's. */
+  default: string;
+  /** False when `gemma4:26b`, the model that wrote best in the measurements, is not installed on the provider. */
+  preferred: boolean;
+}
+
 /** The optional HeartMuLa music service: where an external one is, never its token. */
 /** Where a setting's value comes from: saved here, the environment's variable, or the default. */
 export type SettingSource = 'setting' | 'env' | 'default';
@@ -961,6 +971,7 @@ export interface SettingsResponse {
   remote?: { max_calls: number };
   browser?: BrowserSettings;
   motion_model?: MotionModelSettings;
+  shot_prompt_model?: ShotPromptModelSettings;
   /** How the 3D generator runs; an older server sends no block. */
   model3d?: Model3dSettings;
   /** How much each file made from now on carries; an older server sends no block (it is `full`). */
@@ -1261,9 +1272,9 @@ export interface OllamaTestResult {
 }
 
 /** The tasks that can be routed to a provider. */
-export type RoutingTask = 'assistant' | 'describe_image' | 'describe_video' | 'quality' | 'motion_graphics';
+export type RoutingTask = 'assistant' | 'describe_image' | 'describe_video' | 'quality' | 'motion_graphics' | 'shot_prompt';
 
-export const ROUTING_TASKS: readonly RoutingTask[] = ['assistant', 'describe_image', 'describe_video', 'quality', 'motion_graphics'];
+export const ROUTING_TASKS: readonly RoutingTask[] = ['assistant', 'describe_image', 'describe_video', 'quality', 'motion_graphics', 'shot_prompt'];
 
 /** The provider a task runs on. */
 export interface RoutedTask {
