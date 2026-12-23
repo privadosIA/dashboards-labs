@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Opens the API page of a dashboard in a browser and checks that the whole list of operations is drawn: with every category open, at 2, 30, 60 and 95 %
 // of the scroll there are operations in view, the last operation of the contract can be opened, and the page itself has no scroll of its own (the box
-// of Swagger UI is the one scroll, on a phone as well). Swagger UI keeps only the rows in view from 150 on, and if it cannot find the box that scrolls
+// of Swagger UI is the one scroll, on a phone as well), and nothing goes out sideways. Swagger UI keeps only the rows in view from 150 on, and if it cannot find the box that scrolls
 // the rest of the list stays blank: that is what this guards against.
 //
-//   node scripts/api-docs-scroll.mjs <url of the API page> [--widths 1440,600]
+//   node scripts/api-docs-scroll.mjs <url of the API page> [--widths 1440,600,390]
 //   node scripts/api-docs-scroll.mjs http://localhost:4300/api-docs
 //   node scripts/api-docs-scroll.mjs https://demo.xuxo.net/api-docs
 import { chromium } from '@playwright/test';
@@ -12,12 +12,13 @@ import { chromium } from '@playwright/test';
 const argv = process.argv.slice(2);
 const url = argv.find((a) => /^https?:/.test(a));
 if (!url) {
-  console.error('usage: node scripts/api-docs-scroll.mjs <url of the API page> [--widths 1440,600]');
+  console.error('usage: node scripts/api-docs-scroll.mjs <url of the API page> [--widths 1440,600,390]');
   process.exit(2);
 }
-const widths = (argv.includes('--widths') ? argv[argv.indexOf('--widths') + 1] : '1440,600').split(',').map(Number);
-// A phone (under 600 px) never opens the API page, by design (NEVER_ON_PHONE in simple-mode.store.ts): the app sends it back to Create. 600 px, the narrowest
-// window that opens it (the drawer shell with its top bar, one column), is the narrow case; a width under 600 is asked for, it is sent to Create and the check says so.
+const widths = (argv.includes('--widths') ? argv[argv.indexOf('--widths') + 1] : '1440,600,390').split(',').map(Number);
+// The open demo opens its API page on a phone (under 600 px) and in the simple version, which is where a window is 390 px wide and starts in it; the full
+// dashboard does not (NEVER_ON_PHONE in simple-mode.store.ts sends a phone to Create), so against the full only widths from 600 up can open it, and a narrower
+// one reports that the page did not open. A window under 600 px is left in the simple version, as a phone starts; the others are put in the advanced one.
 const PERCENTS = [2, 30, 60, 95];
 
 let failed = 0;
@@ -29,15 +30,10 @@ const check = (ok, text) => {
 const browser = await chromium.launch();
 try {
   for (const width of widths) {
-    if (width < 600) {
-      check(false, `${width}px: a phone never opens the API page (the app sends it to Create): ask for 600 or more`);
-      continue;
-    }
     const page = await browser.newPage({ viewport: { width, height: width < 600 ? 844 : 900 } });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    // the narrow screen starts in the simple version, which has no API page: the visitor who opens it has chosen the advanced one
-    await page.addInitScript(() => localStorage.setItem('mo.simple', 'advanced'));
+    if (width >= 600) await page.addInitScript(() => localStorage.setItem('mo.simple', 'advanced')); // from 600 up the visitor has chosen the advanced version; under it, the simple one is what a phone starts in
     await page.goto(url);
     // a dev server hands /api-docs to the API proxy (it starts with /api): then the page is reached from inside the app, as a click on its menu would
     if (!(await page.waitForSelector('app-swagger-host', { timeout: 8000 }).catch(() => null))) {
@@ -46,8 +42,15 @@ try {
       await page.waitForSelector('mat-sidenav-content', { timeout: 30000 });
       await page.evaluate((path) => { history.pushState({}, '', path); dispatchEvent(new PopStateEvent('popstate')); }, target.pathname);
     }
-    await page.waitForFunction(() => document.querySelector('app-swagger-host')?.shadowRoot?.querySelector('.opblock-tag'), null, { timeout: 60000 });
     const tag = `${width}px`;
+    const shown = await page
+      .waitForFunction(() => document.querySelector('app-swagger-host')?.shadowRoot?.querySelector('.opblock-tag'), null, { timeout: 60000 })
+      .then(() => true, () => false);
+    check(shown, `${tag}: the API page opens${shown ? '' : ` (it ended at ${new URL(page.url()).pathname})`}`);
+    if (!shown) {
+      await page.close();
+      continue;
+    }
 
     // every category open (Swagger UI redraws after each click, so ask again until none is shut)
     for (let round = 0; round < 12; round++) {
@@ -69,11 +72,17 @@ try {
         sections: root.querySelectorAll('.opblock-tag').length,
         shut: root.querySelectorAll('.opblock-tag[data-is-open="false"]').length,
         scrollHeight: box.scrollHeight, clientHeight: box.clientHeight,
+        sideways: [
+          ['the page', document.documentElement.scrollWidth - innerWidth],
+          ['the content area', area ? area.scrollWidth - area.clientWidth : 0],
+          ['the box of Swagger UI', box.scrollWidth - box.clientWidth],
+        ].filter(([, over]) => over > 1).map(([name, over]) => `${name} by ${over} px`),
         pageOverflow: area ? area.scrollHeight - area.clientHeight : document.documentElement.scrollHeight - innerHeight,
       };
     });
     check(info.shut === 0, `${tag}: every category drawn is open (${info.sections} in view at the top)`);
     check(info.scrollHeight > info.clientHeight * 4, `${tag}: the box scrolls (${info.scrollHeight} px of list in a box of ${info.clientHeight})`);
+    check(info.sideways.length === 0, `${tag}: nothing goes out sideways${info.sideways.length ? ` (${info.sideways.join(', ')})` : ''}`);
     check(info.pageOverflow <= 2, `${tag}: the page has no scroll of its own (it overflows by ${info.pageOverflow} px)`);
 
     for (const percent of PERCENTS) {
@@ -85,12 +94,13 @@ try {
       const seen = await page.evaluate(() => {
         const box = document.querySelector('app-swagger-host').shadowRoot.querySelector('.scroll');
         const frame = box.getBoundingClientRect();
-        return [...box.querySelectorAll('.opblock-summary')].filter((s) => {
+        // the list ends with the Schemas section, which is rows of its own: at the very end the view holds those, not operations
+        return [...box.querySelectorAll('.opblock-summary, .model-container')].filter((s) => {
           const r = s.getBoundingClientRect();
           return r.height > 0 && r.bottom > frame.top + 4 && r.top < frame.bottom - 4 && (s.textContent || '').trim().length > 3;
         }).length;
       });
-      check(seen > 0, `${tag}: at ${percent} % of the scroll ${seen} operations are in view`);
+      check(seen > 0, `${tag}: at ${percent} % of the scroll ${seen} rows (operations or schemas) are in view`);
     }
 
     // walking the whole list, every operation and every category of the contract is drawn at some point (nothing is left blank)

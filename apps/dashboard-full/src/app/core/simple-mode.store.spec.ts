@@ -48,3 +48,18 @@ describe('allowedOnScreen', () => {
     for (const url of urls) expect(allowedOnScreen(url), url).toBe(true);
   });
 });
+
+describe('the API reference in the open demo', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is open on a phone and in the simple version, and in the full dashboard it is neither', () => {
+    matchMedia(true);
+    expect(allowedOnScreen('/api-docs', true)).toBe(true);
+    expect(allowedInSimple('/api-docs', true)).toBe(true);
+    expect(allowedOnScreen('/api-docs', false)).toBe(false);
+    expect(allowedInSimple('/api-docs', false)).toBe(false);
+    // the rest of what a phone never opens stays shut, in the demo too
+    for (const url of ['/settings', '/installation']) expect(allowedOnScreen(url, true), url).toBe(false);
+    expect(allowedInSimple('/projects', true)).toBe(false);
+  });
+});

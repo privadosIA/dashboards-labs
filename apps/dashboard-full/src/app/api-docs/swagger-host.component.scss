@@ -7,3 +7,11 @@
   min-height: 20rem;
   overscroll-behavior: contain;
 }
+
+// Swagger UI draws a sheet of icon symbols (`svg.svg-assets`) that nothing sees; its stylesheet takes it out of the flow, and without that the svg is the
+// browser's default 300 px wide and pushes the box sideways on a narrow screen.
+.svg-assets {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
