@@ -25,6 +25,7 @@ import { clientsHandlers } from './clients.mjs';
 import { installHandlers } from './install.mjs';
 import { configProblems, videoclipHandlers } from './videoclip.mjs';
 import { motionPageHandlers } from './motion-pages.mjs';
+import { ageModelHandlers } from './age-models.mjs';
 import { shotPromptHandlers } from './shot-prompt.mjs';
 import { namedPictures, picturesProblem, storePictures } from './import-pictures.mjs';
 import { blenderDescriptionHandlers, descriptionProblems, filesOf, isSceneName } from './blender-descriptions.mjs';
@@ -109,6 +110,7 @@ if (process.env.MOCK_CLIENT_LABELS === '1') {
   db.clientColors = { 'claude-test': '#d9822b', ...db.clientColors };
 }
 const save = () => PERSIST && writeFileSync(PERSIST, JSON.stringify(db, null, 2));
+const ageModels = ageModelHandlers({ db, save });
 
 const parse = (text) => {
   try {
@@ -135,6 +137,7 @@ function settingsBody() {
   if (saved.browser) body.browser.saved = saved.browser;
   if (saved.motion_model) body.motion_model.saved = saved.motion_model;
   if (saved.shot_prompt_model) body.shot_prompt_model.saved = saved.shot_prompt_model;
+  body.age_check_model = ageModels.block();
   if (typeof saved.music_motion?.review_drafts === 'boolean') body.music_motion = { review_drafts: saved.music_motion.review_drafts };
   // how TripoSR runs (the .NET service by default, or the Docker container): only a server with a 3D service has the block
   if (process.env.MOCK_MODEL3D === 'none') delete body.model3d;
@@ -537,11 +540,13 @@ const handlers = {
   'PUT /api/settings': ({ body }) => {
     // db.settings keeps what the person saved, under the names of the request; the answer is built from it.
     // An empty text removes a setting, as on the server.
-    const refused = musicBackend.checkSettings(body) ?? models3d.checkSettings(body) ?? checkMetadata(body) ?? checkImportHosts(body) ?? checkImportSearch(body);
+    const refused = musicBackend.checkSettings(body) ?? models3d.checkSettings(body) ?? checkMetadata(body) ?? checkImportHosts(body) ?? checkImportSearch(body) ?? ageModels.checkSetting(body);
     if (refused) return refused;
     const before = musicBackend.backendsBefore();
     const modelBackendBefore = db.settings.model3d_backend;
+    ageModels.applySetting(body);
     for (const [key, value] of Object.entries(body ?? {})) {
+      if (key === 'age_check_model') continue;
       if (value === '' || value === null) delete db.settings[key];
       else db.settings[key] = value;
     }
@@ -568,6 +573,9 @@ const handlers = {
     for (const engine of musicBackend.ENGINES) base.engines[engine] = musicBackend.engineEntry(engine);
     base.engines.clap = musicBackend.clapEntry();
     base.engines.chatbox = chatbox.serviceOf(db);
+    // the parts a split of the songs of each generator gives: only ACE-Step's give guitar and keyboard too
+    const four = ['vocals', 'drums', 'bass', 'other'];
+    base.split_parts = { 'ace-step': [...four, 'guitar', 'keyboard'], heartmula: four, diffrhythm2: four, 'ace-music': four, yue2: four, 'stable-audio': four };
     return [200, base];
   },
   ...musicBackend.handlers,
@@ -703,6 +711,7 @@ const handlers = {
   ...recipeHandlers({ db, readDataset: fx.readDataset, installPlan: importPlans.planFor }),
   ...importPlans.handlers,
   ...shotPromptHandlers({ db }),
+  ...ageModels.handlers,
   'GET /api/projects/{id}/export': ({ params, query }) => {
     if (db.projects[params.id] === undefined) return err(404, 'not_found', `project "${params.id}" not found`);
     const format = query.get('format');
@@ -898,6 +907,29 @@ const readBody = (req) =>
   });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * The only GET routes that accept `?ticket=` in place of the token (media elements and event streams cannot send a header): the list of `ticketRoutes` of veritmo's internal/server/core_auth.go, plus the audio of a
+ * sound of a kit (the one that is being added there). Any other route answers 401 with a ticket and no token. Keep it equal to the server's.
+ */
+const TICKET_ROUTES = [
+  /^\/api\/runs\/[^/]+\/events$/,
+  /^\/api\/downloads\/[^/]+\/events$/,
+  /^\/api\/music\/installs\/[^/]+\/events$/,
+  /^\/api\/projects\/[^/]+\/artifacts\/.+$/,
+  /^\/api\/reviews\/[^/]+\/findings\/[^/]+\/frame$/,
+  /^\/api\/motions\/[^/]+\/preview$/,
+  /^\/api\/music-motion\/references\/[^/]+\/frames\/[^/]+$/,
+  /^\/api\/music-motion\/part-drafts\/[^/]+\/preview\/[^/]+$/,
+  /^\/api\/models3d\/models\/[^/]+\/[^/]+\/thumbnail$/,
+  /^\/api\/music-motion\/pieces\/[^/]+\/backgrounds\/[^/]+\/file$/,
+  /^\/api\/music-motion\/pieces\/[^/]+\/backgrounds\/[^/]+\/frame$/,
+  /^\/api\/music-motion\/pieces\/[^/]+\/backgrounds\/[^/]+\/thumbs$/,
+  /^\/api\/models3d\/models\/[^/]+\/[^/]+\/file$/,
+  /^\/api\/music\/kits\/[^/]+\/sounds\/[^/]+\/audio$/,
+  /^\/api\/usage\/export\.csv$/,
+];
+const takesTicket = (method, path) => method === 'GET' && TICKET_ROUTES.some((re) => re.test(path));
+
 createServer(async (req, res) => {
   cors(res);
   if (req.method === 'OPTIONS') return res.writeHead(204).end();
@@ -920,8 +952,8 @@ createServer(async (req, res) => {
 
   const open = url.pathname === '/api/health' || (op.security && op.security.length === 0);
   if (TOKEN && !open) {
-    // a ticket replaces the token only on the routes whose contract lists it (`security: - ticket: []`), as the real server does
-    const ticketOk = !!url.searchParams.get('ticket') && (op.security ?? []).some((s) => 'ticket' in s);
+    // a ticket replaces the token only on the GET routes the real server takes it on (`ticketRoutes` of veritmo's internal/server/core_auth.go), not on whatever the contract lists
+    const ticketOk = !!url.searchParams.get('ticket') && takesTicket(req.method, url.pathname);
     const ok = req.headers.authorization === `Bearer ${TOKEN}` || ticketOk;
     if (!ok) return send(...err(401, 'unauthorized', 'missing or invalid token'));
   }

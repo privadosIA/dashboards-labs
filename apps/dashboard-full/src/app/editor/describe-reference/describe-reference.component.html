@@ -145,6 +145,9 @@
           }
         </button>
       }
+      @if (f.kind === 'age') {
+        <a mat-stroked-button routerLink="/settings/assistant" fragment="age-model" data-testid="describe-age-link" i18n="@@describe.chooseAge">Choose who checks the age</a>
+      }
       <button mat-button type="button" data-testid="describe-dismiss" (click)="store.dismissFailure()" i18n="@@describe.dismiss">
         Close
       </button>

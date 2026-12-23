@@ -4,7 +4,7 @@
 
   @switch (store.status()) {
     @case ('loading') {
-      <p class="note" role="status" data-testid="catalog-loading">{{ t.loading }}</p>
+      <lab-loading data-testid="catalog-loading" [label]="t.loading" />
     }
     @case ('unavailable') {
       <p class="note" data-testid="catalog-unavailable">{{ t.noPacks }}</p>

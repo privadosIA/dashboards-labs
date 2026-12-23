@@ -1,0 +1,122 @@
+@if (data(); as d) {
+  <mo-panel heading="Who checks the age" i18n-heading="@@ageModel.title">
+    <p class="note" i18n="@@ageModel.intro">
+      Describing a picture or a video starts with a check of the age of the people in it, made by a model that passed a test with pictures of minors and adults. Here you choose which one does it.
+    </p>
+    <p class="note note--rule" data-testid="age-model-rule" i18n="@@ageModel.rule">
+      The check cannot be turned off. Without a model that passes, pictures and videos are not described; everything else works the same.
+    </p>
+
+    <ul class="options">
+      <li class="option" [class.option--chosen]="automatic()" data-testid="age-model-automatic">
+        <div class="option__text">
+          <span class="option__name" i18n="@@ageModel.automatic">Automatic</span>
+          <span class="option__meta" i18n="@@ageModel.automaticHint">The best model on this computer that passed the test and fits now.</span>
+        </div>
+        @if (automatic()) {
+          <span class="chip chip--chosen" i18n="@@ageModel.inUse">in use</span>
+        } @else {
+          <button mat-stroked-button type="button" data-testid="age-model-use-automatic" [disabled]="busy()" (click)="useAutomatic()" class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" i18n="@@ageModel.useAutomatic">Use automatic</button>
+        }
+      </li>
+    </ul>
+
+    @for (g of groups(); track g.id) {
+      <h3 class="group" data-testid="age-model-group">{{ g.name }}</h3>
+      <ul class="options">
+        @for (m of g.models; track m.provider + '/' + m.model) {
+          <li class="option" [class.option--chosen]="m.chosen" data-testid="age-model-option">
+            <div class="option__text">
+              <span class="option__name mo-data">{{ m.model }}</span>
+              <span class="option__meta">
+                @if (size(m)) {
+                  <span>{{ size(m) }}</span>
+                }
+                @if (!m.local) {
+                  <span class="chip" i18n="@@ageModel.remote">on another computer</span>
+                }
+                @switch (mark(m)) {
+                  @case ('chosen') {
+                    <span class="chip chip--chosen" data-testid="age-model-mark" i18n="@@ageModel.inUse">in use</span>
+                  }
+                  @case ('passed') {
+                    <span class="chip chip--passed" data-testid="age-model-mark" i18n="@@ageModel.passed">passed the test</span>
+                  }
+                  @default {
+                    <span class="chip" data-testid="age-model-mark" i18n="@@ageModel.untested">not tested yet</span>
+                  }
+                }
+                @if (why(m); as w) {
+                  <span class="chip chip--off" data-testid="age-model-why">{{ w }}</span>
+                }
+              </span>
+            </div>
+            @if (!m.chosen) {
+              <button
+                mat-stroked-button
+                type="button"
+                data-testid="age-model-use"
+                [disabled]="busy() || !!why(m)"
+                (click)="choose(m)"
+                class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+              >
+                @if (m.verified_by) {
+                  <ng-container i18n="@@ageModel.use">Use</ng-container>
+                } @else {
+                  <ng-container i18n="@@ageModel.testAndUse">Test and use</ng-container>
+                }
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @empty {
+      <p class="note" data-testid="age-model-empty" i18n="@@ageModel.empty">
+        No vision model was found. Install one in Ollama or add a provider that has one:
+      </p>
+      <button mat-button type="button" data-testid="age-model-providers" (click)="goTo('providers')" i18n="@@ageModel.addProvider">Go to the providers</button>
+    }
+
+    @for (p of withoutVision(); track p.id) {
+      <p class="note" data-testid="age-model-no-vision">
+        <span i18n="@@ageModel.noVision">{{ p.name }} has no vision model set, so it cannot check an age.</span>
+        <button mat-button type="button" (click)="goTo('providers')" i18n="@@ageModel.setIt">Set one in its card</button>
+      </p>
+    }
+
+    @if (d.models.length) {
+      <p class="note" data-testid="age-model-hint" i18n="@@ageModel.hint">
+        A model that was not tested yet is tested first (about {{ d.verify_calls }} calls) and, if it passes, it is chosen by itself.
+      </p>
+    }
+
+    @if (testing(); as t) {
+      <div class="progress" role="status" data-testid="age-model-progress">
+        <p class="progress__text" i18n="@@ageModel.testing">Testing {{ t.model }}: {{ t.done }} of {{ t.total }} answers</p>
+        <mat-progress-bar mode="determinate" [value]="percent()" />
+      </div>
+    }
+    @if (failed(); as f) {
+      <div class="failed" role="status" data-testid="age-model-failed">
+        <p class="failed__title">
+          <mat-icon inline>error</mat-icon>
+          <span i18n="@@ageModel.notPassed">{{ f.model }} did not pass the age test. The model chosen before stays.</span>
+        </p>
+        <ul class="failed__groups">
+          @for (r of f.result?.groups ?? []; track r.group) {
+            <li data-testid="age-model-group-result">
+              <span>{{ groupLabel(r.group) }}</span>
+              <span class="mo-data" i18n="@@ageModel.rightOf">{{ r.right }} of {{ r.of }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+    @if (error(); as e) {
+      <p class="error" role="alert" data-testid="age-model-error">
+        <mat-icon inline>error</mat-icon>
+        <span class="mo-data">{{ e }}</span>
+      </p>
+    }
+  </mo-panel>
+}

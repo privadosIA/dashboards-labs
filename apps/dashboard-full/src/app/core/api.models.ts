@@ -972,6 +972,8 @@ export interface SettingsResponse {
   browser?: BrowserSettings;
   motion_model?: MotionModelSettings;
   shot_prompt_model?: ShotPromptModelSettings;
+  /** The model chosen to check ages in the descriptions; null or absent when it is automatic (and on an older server). */
+  age_check_model?: AgeModelRef | null;
   /** How the 3D generator runs; an older server sends no block. */
   model3d?: Model3dSettings;
   /** How much each file made from now on carries; an older server sends no block (it is `full`). */
@@ -1312,6 +1314,56 @@ export interface TaskAvailability {
 
 export interface AvailabilityResponse {
   tasks: Record<RoutingTask, TaskAvailability>;
+}
+
+// --- who checks the age (GET /api/assist/age-models) ---------------------
+
+/** A model that checks ages in the descriptions: `provider` empty or `ollama` is the built-in Ollama; an empty `model` is the automatic choice. */
+export interface AgeModelRef {
+  provider?: string;
+  model: string;
+}
+
+/** One vision model of some provider. Without `verified_by` it has not passed the age test and cannot be chosen until it does. */
+export interface AgeModel {
+  provider: string;
+  provider_name: string;
+  model: string;
+  size_bytes?: number;
+  installed: boolean;
+  /** Whether it can be loaded with the memory free now (always true on another computer). */
+  fits: boolean;
+  /** On this computer: the automatic choice takes only these. */
+  local: boolean;
+  verified_by?: 'project' | 'here';
+  verified_at?: string;
+  right?: number;
+  of?: number;
+  chosen: boolean;
+}
+
+export type AgeGroup = 'child' | 'teen' | 'drawn' | 'framed' | 'adult' | 'unjudged';
+
+/** The age test, running or finished. */
+export interface AgeVerificationJob {
+  provider: string;
+  model: string;
+  state: 'running' | 'done' | 'failed';
+  /** Answers so far, out of `total`. */
+  done: number;
+  total: number;
+  /** Why the test could not run (`failed`). */
+  error?: string;
+  result?: { provider: string; model: string; passed: boolean; groups: { group: AgeGroup; right: number; of: number }[] };
+}
+
+export interface AgeModelsResponse {
+  models: AgeModel[];
+  chosen: AgeModelRef | null;
+  /** The test running or run last; null when none has run since the server started. */
+  verification: AgeVerificationJob | null;
+  /** About how many calls a test makes: said before testing a paid model. */
+  verify_calls: number;
 }
 
 /** A model provider as the API describes it: never its key, only whether one is saved. */

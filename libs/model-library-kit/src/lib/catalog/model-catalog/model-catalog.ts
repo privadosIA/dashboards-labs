@@ -10,6 +10,7 @@ import type { LibraryModel, ModelSource } from '../../port';
 import { CATALOG_LIST_ID, CatalogStore } from '../catalog.store';
 import { ModelCard } from '../model-card/model-card';
 import { Thumbnails } from '../thumbnails';
+import { LabLoading } from '@lab/busy-ui';
 
 /** How long a typist pauses before the catalog is asked (milliseconds). */
 const TYPING_MS = 250;
@@ -18,7 +19,7 @@ const TYPING_MS = 250;
 @Component({
   selector: 'lab-model-catalog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModelCard, MatCheckboxModule, MatIconModule, AutoAnimateDirective, PagedList],
+  imports: [LabLoading, ModelCard, MatCheckboxModule, MatIconModule, AutoAnimateDirective, PagedList],
   providers: [CatalogStore, Thumbnails],
   templateUrl: './model-catalog.html',
   styleUrl: './model-catalog.scss',

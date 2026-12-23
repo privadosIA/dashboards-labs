@@ -53,6 +53,8 @@ describe('SettingsPageComponent', () => {
     http.expectOne('/api/settings').flush(initial);
     // the providers and tasks cards have their own specs
     http.match('/api/providers').forEach((r) => r.flush({ providers: [] }));
+    // the age card has its own spec: a server without its route hides it
+    http.match('/api/assist/age-models').forEach((r) => r.flush({ error: { code: 'not_found', message: 'x' } }, { status: 404, statusText: 'Not Found' }));
     http.match('/api/settings/monitoring').forEach((r) => r.flush({ tools: [] }));
     // the Costs section reads its report when it opens; its own specs cover what it draws
     flushUsage();

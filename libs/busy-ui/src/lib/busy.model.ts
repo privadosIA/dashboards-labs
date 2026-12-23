@@ -52,8 +52,10 @@ export interface BusyActive {
   readonly cancelling: () => boolean;
   readonly cancelFailure: () => string | null;
   readonly cancel: BusyCancel | undefined;
-  /** The owner ends it (it finished, failed or was unsubscribed). */
-  end(): void;
+  /** The owner ends it (it finished, failed or was unsubscribed). `said` is what the live region says then instead of "Done.": a job that failed or was cancelled is not done. */
+  end(said?: string): void;
+  /** What the owner said the job ended as, if it said it. */
+  readonly said?: () => string | null;
   /** Says a new sentence or a new progress. */
   update(patch: { label?: string; progress?: BusyProgress | null }): void;
   /** The person pressed the button. */

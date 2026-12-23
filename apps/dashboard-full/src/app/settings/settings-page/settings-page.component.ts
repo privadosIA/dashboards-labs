@@ -13,6 +13,7 @@ import { ApiErrorBody, BrowserSettings, DiffRhythm2Settings, HeartMulaSettings, 
 import { ApiService } from '../../core/api.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PanelComponent } from '../../shared/panel/panel.component';
+import { AgeModelCardComponent } from '../age-model-card/age-model-card.component';
 import { MotionModelCardComponent } from '../motion-model-card/motion-model-card.component';
 import { ShotPromptModelCardComponent } from '../shot-prompt-model-card/shot-prompt-model-card.component';
 import { ChatboxCardComponent } from '../chatbox-card/chatbox-card.component';
@@ -54,7 +55,7 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['key'];
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ClapCardComponent, ChatboxCardComponent, VideoVisionCardComponent, PanelComponent, PageHeaderComponent, DatabaseCardComponent, DataCardComponent, MonitoringCardComponent, BrowserCardComponent, MetadataCardComponent, ImportHostsCardComponent, HeartMulaCardComponent, DiffRhythm2CardComponent, MotionModelCardComponent, ShotPromptModelCardComponent, ProvidersCardComponent, UsageCardComponent, TasksCardComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
+  imports: [RouterLink, ClapCardComponent, ChatboxCardComponent, VideoVisionCardComponent, PanelComponent, PageHeaderComponent, DatabaseCardComponent, DataCardComponent, MonitoringCardComponent, BrowserCardComponent, MetadataCardComponent, ImportHostsCardComponent, HeartMulaCardComponent, DiffRhythm2CardComponent, MotionModelCardComponent, ShotPromptModelCardComponent, AgeModelCardComponent, ProvidersCardComponent, UsageCardComponent, TasksCardComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
 })

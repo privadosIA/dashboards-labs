@@ -11,6 +11,8 @@ export class ApiError extends Error {
     readonly code: ApiErrorCode,
     message: string,
     readonly reason?: string,
+    /** The seconds of a video the error is about (`describe_minor` of a video). */
+    readonly ranges?: readonly { readonly start: number; readonly end: number }[],
   ) {
     super(message);
     this.name = 'ApiError';
@@ -20,7 +22,7 @@ export class ApiError extends Error {
   static from(status: number, body: unknown, fallbackMessage: string): ApiError {
     const e = (body as ErrorBody | null | undefined)?.error;
     if (e && typeof e.message === 'string') {
-      return new ApiError(status, (e.code ?? 'unknown') as ApiErrorCode, e.message, e.reason);
+      return new ApiError(status, (e.code ?? 'unknown') as ApiErrorCode, e.message, e.reason, (e as { ranges?: ApiError['ranges'] }).ranges);
     }
     return new ApiError(status, 'unknown', fallbackMessage);
   }

@@ -10,8 +10,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Title } from '@angular/platform-browser';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { BusyScope } from '@lab/busy-ui';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { BusyScope, LabLoading } from '@lab/busy-ui';
 import { ConnectionDialogService, ConnectionService } from '@lab/server-connection';
 
 import { environment } from '../environments/environment';
@@ -27,7 +27,6 @@ import { ThemeService } from './core/theme.service';
 import { AssistantStore } from './editor/assistant.store';
 import { DescribeStore } from './editor/describe-reference/describe.store';
 import { MusicAssistStore } from './music/music-assist.store';
-import { DropOverlayComponent } from './file-recipe/drop-overlay/drop-overlay.component';
 import { FileDropService } from './file-recipe/file-drop.service';
 import { FileRecipeService } from './file-recipe/file-recipe.service';
 import { OpenFileButtonComponent } from './file-recipe/open-file-button/open-file-button.component';
@@ -75,9 +74,9 @@ function readRailOpen(): boolean {
     ScrollTopComponent,
     DemoNoticeComponent,
     TabBarComponent,
-    DropOverlayComponent,
     OpenFileButtonComponent,
     BusyScope,
+    LabLoading,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -160,6 +159,13 @@ export class App implements OnInit {
   protected readonly mobileShell = computed(() => this.phone() && this.simpleMode.simple());
   protected readonly tabs = computed<Tab[]>(() => this.visibleNav().map(({ path, icon, label }) => ({ path, icon, label })));
   protected readonly moreLabel = $localize`:@@shell.more:More`;
+  protected readonly loadingLabel = $localize`:@@shell.navigating:Loading…`;
+  /**
+   * The page asked for is not on screen yet and it is taking a moment: its code is being fetched, or a guard is asking the server (the 3D screens wait for the environment report).
+   * The shell says so instead of showing nothing; a navigation that ends at once never shows it.
+   */
+  protected readonly navigating = signal(false);
+  private navigatingSoon: ReturnType<typeof setTimeout> | undefined;
   private readonly sheet = inject(ActionSheetService);
 
   /** The sheet of the "More" tab: what the drawer keeps at its foot (connection, language, theme, advanced version). */
@@ -194,6 +200,13 @@ export class App implements OnInit {
     inject(AppUpdateService).watch(); // offers the new build when the server has one
     // The page title is the page's own header; the browser tab carries it too.
     this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
+      if (e instanceof NavigationStart) {
+        clearTimeout(this.navigatingSoon);
+        this.navigatingSoon = setTimeout(() => this.navigating.set(true), 150);
+      } else if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) {
+        clearTimeout(this.navigatingSoon);
+        this.navigating.set(false);
+      }
       if (e instanceof NavigationEnd) {
         this.url.set(this.router.url);
         this.section.set(sectionWindowFor(this.router.url));
@@ -205,7 +218,7 @@ export class App implements OnInit {
   ngOnInit(): void {
     void this.routing.load(); // which tasks run on a remote provider, for the badges
     void this.availability.load(); // which model tasks can run now, so the controls that cannot work are not offered
-    this.fileDrop.start(); // a PNG or an MP4 dropped anywhere opens its recipe
+    this.fileDrop.start(); // a file dropped on the window opens nothing (files are opened from their button) and the browser does not leave to show it
   }
 
   private currentTitle(): string {

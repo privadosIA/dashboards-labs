@@ -49,7 +49,11 @@ class ActiveJob implements BusyActive {
   readonly cancelling = (): boolean => this.cancellingSignal();
   readonly cancelFailure = (): string | null => this.failureSignal();
 
-  end(): void {
+  private saidAtEnd: string | null = null;
+  readonly said = (): string | null => this.saidAtEnd;
+
+  end(said?: string): void {
+    if (said && this.stateSignal() === 'running') this.saidAtEnd = said;
     this.finish('ended');
   }
 

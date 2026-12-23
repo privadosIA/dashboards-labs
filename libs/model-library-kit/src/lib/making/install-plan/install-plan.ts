@@ -8,6 +8,7 @@ import { LanguageService } from '../../core/language';
 import { textsFor } from '../../core/texts';
 import type { BackendId, InstallOptions, InstallPlan, PartId } from '../../port';
 import type { MakingStore } from '../making.store';
+import { LabLoading } from '@lab/busy-ui';
 
 export interface InstallPlanData {
   store: MakingStore;
@@ -26,7 +27,7 @@ export interface InstallPlanData {
 @Component({
   selector: 'lab-install-plan',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LabWindowClose, MatButtonModule, MatCheckboxModule, MatIconModule],
+  imports: [LabLoading, LabWindowClose, MatButtonModule, MatCheckboxModule, MatIconModule],
   templateUrl: './install-plan.html',
   styleUrl: './install-plan.scss',
 })

@@ -147,6 +147,20 @@ describe('lab-busy-scope', () => {
     expect(live.textContent).toBe('Done.');
   });
 
+  it('says how a job ended when its owner says it, instead of "Done.": a job that failed or was cancelled is not done', async () => {
+    mount();
+    const live = Array.from(root.querySelectorAll<HTMLElement>('[data-testid="busy-live"]')).at(-1)!;
+    const job = busy.start({ label: 'Making the song…' });
+    await settle();
+    job.end('Morning failed: out of memory.');
+    await settle();
+    expect(live.textContent).toBe('Morning failed: out of memory.');
+    // the next job that ends with nothing to say is done again
+    busy.start({ label: 'Mixing…' }).end();
+    await settle();
+    expect(live.textContent).toBe('Done.');
+  });
+
   it('shows Cancel for a job the server can stop, and asks the server when it is pressed', async () => {
     mount();
     const ask = vi.fn(() => new Promise<void>(() => undefined));

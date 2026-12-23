@@ -64,6 +64,8 @@ export const ENTRIES = [
   entry('music-stable-audio-3-medium', 'stable-audio', 'Stable Audio 3 medium', 3.6, 'stability-community', 'conditions', { file: 'stable-audio-3-medium-q8_0.gguf' }),
   // the SFT model of ACE-Step, which the parts of a song need; it has no licence to accept
   entry('music-acestep-sft', 'ace-step', 'ACE-Step 1.5 (DiT SFT, maximum quality)', 4.2, null, 'yes', { file: 'acestep-v15-sft-Q8_0.gguf' }),
+  // the base model of ACE-Step, the only one that makes a new part alone: changing and adding a part need it
+  entry('music-acestep-base', 'ace-step', 'ACE-Step 1.5 (DiT base, to change and add parts)', 5.3, null, 'yes', { file: 'acestep-v15-base-Q8_0.gguf' }),
 ].map(({ engine: _engine, ...rest }) => rest);
 
 /** The engine each entry belongs to, by its id. */

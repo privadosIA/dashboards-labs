@@ -10,6 +10,9 @@ import { ConnectionService } from '@lab/server-connection';
 import { activeLang } from './language';
 import { TicketService } from '@lab/server-connection';
 import {
+  AgeModelRef,
+  AgeModelsResponse,
+  AgeVerificationJob,
   AssetKind,
   MotionCatalogJson,
   ProjectEstimate,
@@ -885,6 +888,26 @@ export class ApiService {
   /** Saves the model that writes motion-graphic pages ('' goes back to the assistant's). The caller explains a 400. */
   putMotionModel(model: string): Observable<SettingsResponse> {
     return this.http.put<SettingsResponse>(`${this.base}/settings`, { motion_model: model }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** The vision models of every provider that answers that can check ages, the choice and the test that runs or ran last. A server without the route answers 404. */
+  ageModels(): Observable<AgeModelsResponse> {
+    return this.http.get<AgeModelsResponse>(`${this.base}/assist/age-models`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** Starts the age test on a model (a job: `ageModels()` gives its progress and result). The caller explains a 400 or a 409. */
+  verifyAgeModel(provider: string, model: string): Observable<AgeVerificationJob> {
+    return this.http.post<AgeVerificationJob>(`${this.base}/assist/age-models/verify`, { provider, model }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** Chooses the model that checks ages (null goes back to automatic). A model that did not pass is a 422 and a remote one that was not accepted a 400 `consent_required`; the caller explains them. */
+  putAgeModel(ref: AgeModelRef | null): Observable<SettingsResponse> {
+    return this.http.put<SettingsResponse>(`${this.base}/settings`, { age_check_model: ref ?? { model: '' } }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
+  }
+
+  /** The person accepted that pictures go to a provider on another computer, at its current address. */
+  acknowledgeProvider(id: string): Observable<ProviderInfo> {
+    return this.http.post<ProviderInfo>(`${this.base}/providers/${encodeURIComponent(id)}/acknowledge`, {}, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
   }
 
   /** Asks the Ollama at `host` (default: the one in use) for its version and models; saves nothing. */

@@ -1,6 +1,6 @@
 <div class="content">
   @if (loading()) {
-    <p class="note" role="status" data-testid="plan-loading">{{ t.loading }}</p>
+    <lab-loading data-testid="plan-loading" [label]="t.loading" [compact]="true" />
   }
   @if (plan(); as p) {
     <section class="plan" data-testid="install-plan">

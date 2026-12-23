@@ -9,12 +9,13 @@ import { textsFor } from '../../core/texts';
 import { ImportPack } from '../import-pack/import-pack';
 import { PackCard } from '../pack-card/pack-card';
 import { PacksStore } from '../packs.store';
+import { LabLoading } from '@lab/busy-ui';
 
 /** The packs of the library: the server's list and the imported ones, with install (and its progress), cancel, remove and the import of a zip. `changed` tells the host that the models of the library are others now: a pack finished installing, was removed or was imported. */
 @Component({
   selector: 'lab-model-packs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PackCard, MatButtonModule, MatIconModule, AutoAnimateDirective],
+  imports: [LabLoading, PackCard, MatButtonModule, MatIconModule, AutoAnimateDirective],
   providers: [PacksStore],
   templateUrl: './model-packs.html',
   styleUrl: './model-packs.scss',

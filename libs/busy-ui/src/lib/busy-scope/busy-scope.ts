@@ -66,7 +66,7 @@ export class BusyScope implements BusyScopeRef, OnDestroy {
     const left = this.jobs().filter((j) => j.id !== job.id);
     this.jobs.set(left);
     if (left.length > 0) this.shown.set(left[left.length - 1]);
-    if (job.state() === 'ended') this.announcement.set(this.t.done);
+    if (job.state() === 'ended') this.announcement.set(job.said?.() ?? this.t.done);
     if (left.length === 0) this.restoreFocus();
   }
 

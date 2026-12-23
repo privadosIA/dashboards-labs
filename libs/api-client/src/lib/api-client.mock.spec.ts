@@ -19,7 +19,7 @@ describe('ApiClient against the mock of the API', () => {
 
   it('reads the settings with the blocks the contract describes, field by field', async () => {
     const s = await firstValueFrom(api.get('/api/settings'));
-    expect(keys(s)).toEqual(['browser', 'diffrhythm2', 'heartmula', 'import_hosts', 'import_search', 'metadata', 'model3d', 'motion_model', 'music_motion', 'ollama', 'remote', 'shot_prompt_model']);
+    expect(keys(s)).toEqual(['age_check_model', 'browser', 'diffrhythm2', 'heartmula', 'import_hosts', 'import_search', 'metadata', 'model3d', 'motion_model', 'music_motion', 'ollama', 'remote', 'shot_prompt_model']);
     expect(s.model3d).toEqual({ backend: 'dotnet', backend_source: 'default' });
     expect(keys(s.ollama)).toEqual(['host', 'remote', 'saved', 'source']);
     expect(keys(s.heartmula)).toEqual(['backend', 'backend_source', 'consented', 'remote', 'saved', 'source', 'token_set']);

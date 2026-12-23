@@ -39,7 +39,7 @@ export interface DescribeProposal {
   noCuts?: boolean;
 }
 
-export type DescribeFailureKind = 'refused' | 'minor' | 'busy' | 'other';
+export type DescribeFailureKind = 'refused' | 'minor' | 'busy' | 'age' | 'other';
 
 export interface DescribeFailure {
   sceneId: string;
@@ -248,7 +248,7 @@ export function describeFailure(sceneId: string, err: unknown, model: string): D
       sceneId,
       kind: 'minor',
       model,
-      message: $localize`:@@describe.errorMinor:Not described: someone in the picture is or looks under 18, or their age could not be confirmed. The file has been deleted.`,
+      message: $localize`:@@describe.errorMinor:Not described: someone in the picture is or looks under 18 (people who appear in photos, paintings or screens count too), or their age could not be judged and there is nudity. The file has been deleted.`,
     };
   }
   if (err.status === 422 && code === 'describe_refused') {
@@ -270,5 +270,7 @@ export function describeFailure(sceneId: string, err: unknown, model: string): D
     };
   }
   const msg = body?.error?.message;
+  // No model that passed the age test can run: the server answers 503 and says so in these words (it has no code of its own for it). Nothing was described.
+  if (err.status === 503 && msg?.includes('age of the people cannot be checked')) return { sceneId, kind: 'age', model, message: msg };
   return { sceneId, kind: 'other', model, message: msg && err.status !== 401 ? msg : describeError(err) };
 }

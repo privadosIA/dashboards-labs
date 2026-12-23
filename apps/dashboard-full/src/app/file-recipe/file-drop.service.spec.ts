@@ -1,22 +1,19 @@
 import { TestBed } from '@angular/core/testing';
 
 import { FileDropService } from './file-drop.service';
-import { FileRecipeService } from './file-recipe.service';
 
 describe('FileDropService', () => {
-  const open = vi.fn();
   let drop: FileDropService;
 
   beforeEach(() => {
-    open.mockClear();
-    TestBed.configureTestingModule({ providers: [{ provide: FileRecipeService, useValue: { open } }] });
+    TestBed.configureTestingModule({});
     drop = TestBed.inject(FileDropService);
     drop.start();
     drop.start(); // starting twice listens once
   });
 
   const event = (type: string, files: File[] | null, target: EventTarget = window) => {
-    const transfer = { types: files ? ['Files'] : ['text/plain'], files, dropEffect: 'none' } as unknown as DataTransfer;
+    const transfer = { types: files ? ['Files'] : ['text/plain'], files, dropEffect: 'copy' } as unknown as DataTransfer;
     const e = new Event(type, { bubbles: true, cancelable: true }) as DragEvent;
     Object.defineProperty(e, 'dataTransfer', { value: transfer });
     target.dispatchEvent(e);
@@ -24,40 +21,22 @@ describe('FileDropService', () => {
   };
   const picture = new File([new Uint8Array([1])], 'cat.png', { type: 'image/png' });
 
-  it('shows the overlay while a file is dragged over the window, and opens the first file that is dropped', () => {
+  it('a file dropped on the window opens nothing: the browser is kept from showing it and the pointer says it cannot be dropped', () => {
     const over = event('dragover', [picture]);
-    expect(over.defaultPrevented).toBe(true);
-    expect(drop.dragging()).toBe(true);
-    const second = new File([new Uint8Array([2])], 'dog.png');
-    event('drop', [picture, second]);
-    expect(drop.dragging()).toBe(false);
-    expect(open).toHaveBeenCalledTimes(1);
-    expect(open).toHaveBeenCalledWith(picture, 1);
-  });
-
-  it('opens a ComfyUI workflow .json dropped on the window like any other file', () => {
-    const workflow = new File(['{}'], 'workflow.json', { type: 'application/json' });
-    event('drop', [workflow]);
-    expect(open).toHaveBeenCalledWith(workflow, 0);
+    expect([over.defaultPrevented, over.dataTransfer?.dropEffect]).toEqual([true, 'none']);
+    expect(event('drop', [picture]).defaultPrevented).toBe(true);
   });
 
   it('ignores a drag that carries no file', () => {
-    const over = event('dragover', null);
-    expect(over.defaultPrevented).toBe(false);
-    expect(drop.dragging()).toBe(false);
-    event('drop', null);
-    expect(open).not.toHaveBeenCalled();
+    expect(event('dragover', null).defaultPrevented).toBe(false);
+    expect(event('drop', null).defaultPrevented).toBe(false);
   });
 
-  it('leaves a drop to the zone that took it', () => {
+  it('leaves a drop to the zone that took it, with the effect the zone chose', () => {
     const zone = document.createElement('div');
     zone.addEventListener('dragover', (e) => e.preventDefault());
-    zone.addEventListener('drop', (e) => e.preventDefault());
     document.body.appendChild(zone);
-    event('dragover', [picture], zone);
-    expect(drop.dragging()).toBe(false);
-    event('drop', [picture], zone);
-    expect(open).not.toHaveBeenCalled();
+    expect(event('dragover', [picture], zone).dataTransfer?.dropEffect).toBe('copy');
     zone.remove();
   });
 
@@ -65,17 +44,12 @@ describe('FileDropService', () => {
     const input = document.createElement('input');
     input.type = 'file';
     document.body.appendChild(input);
-    event('drop', [picture], input);
-    expect(open).not.toHaveBeenCalled();
+    expect(event('drop', [picture], input).defaultPrevented).toBe(false);
     input.remove();
   });
 
-  it('hides the overlay when the pointer leaves the window', () => {
-    event('dragover', [picture]);
-    expect(drop.dragging()).toBe(true);
-    const leave = new Event('dragleave') as DragEvent;
-    Object.defineProperty(leave, 'relatedTarget', { value: null });
-    window.dispatchEvent(leave);
-    expect(drop.dragging()).toBe(false);
+  it('stops listening when it is destroyed', () => {
+    drop.ngOnDestroy();
+    expect(event('drop', [picture]).defaultPrevented).toBe(false);
   });
 });

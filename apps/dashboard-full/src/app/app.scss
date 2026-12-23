@@ -258,6 +258,11 @@ mat-sidenav-content {
   max-width: 1280px;
 }
 
+// While the page asked for is on its way, the one that was there steps aside for the loading mark.
+.content--navigating > :not(lab-loading) {
+  display: none;
+}
+
 // A section window has no side navigation, so its page is centred under the header like the same dashboard on its own; the pages with the side navigation stay beside it.
 .content--section {
   margin-inline: auto;

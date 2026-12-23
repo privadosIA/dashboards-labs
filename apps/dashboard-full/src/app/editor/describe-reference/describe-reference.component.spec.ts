@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
@@ -8,6 +8,7 @@ import { ALL_AVAILABLE, missing } from '../../core/availability.fake';
 import { AvailabilityStore } from '../../core/availability.store';
 import { EditorStore } from '../editor.store';
 import { DescribeReferenceComponent } from './describe-reference.component';
+import { DescribeStore } from './describe.store';
 
 /** Both describe tasks lack the model (they share a provider in practice). */
 function bothMissing(reason: 'no_vision_model' | 'unreachable'): ReturnType<typeof missing> {
@@ -35,6 +36,18 @@ describe('DescribeReferenceComponent: availability', () => {
   }
   const pick = (el: HTMLElement) => el.querySelector('[data-testid="describe-pick"]');
   const notice = (el: HTMLElement) => el.querySelector('[data-testid="model-notice"]');
+
+  it('links a refusal because no model can check the age to the card that chooses it, and no other failure does', () => {
+    const el = mount(ALL_AVAILABLE as never);
+    const store = TestBed.inject(DescribeStore);
+    const link = () => el.querySelector('[data-testid="describe-age-link"]') as HTMLAnchorElement | null;
+    store.failure.set({ sceneId: 's1', kind: 'age', model: '', message: 'the age of the people cannot be checked' });
+    TestBed.inject(ApplicationRef).tick();
+    expect(link()?.getAttribute('href')).toBe('/settings/assistant#age-model');
+    store.failure.set({ sceneId: 's1', kind: 'other', model: '', message: 'x' });
+    TestBed.inject(ApplicationRef).tick();
+    expect(link()).toBeNull();
+  });
 
   it('shows its controls when a picture or a clip can be described', () => {
     const el = mount(ALL_AVAILABLE as never);

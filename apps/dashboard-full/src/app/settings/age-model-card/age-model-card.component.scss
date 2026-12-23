@@ -1,0 +1,127 @@
+:host {
+  display: block;
+  margin-top: var(--lab-space-4);
+}
+
+.note {
+  margin: 0 0 var(--lab-space-3);
+  max-width: 80ch;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.note--rule {
+  color: var(--lab-ink);
+}
+
+.group {
+  margin: var(--lab-space-4) 0 var(--lab-space-2);
+  font-size: var(--lab-fs-meta);
+  font-weight: 600;
+  color: var(--lab-ink-dim);
+}
+
+.options {
+  list-style: none;
+  margin: 0 0 var(--lab-space-3);
+  padding: 0;
+  display: grid;
+  gap: var(--lab-space-2);
+}
+
+.option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lab-space-2) var(--lab-space-3);
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-control);
+}
+
+.option--chosen {
+  border-color: var(--lab-accent);
+}
+
+.option__text {
+  display: grid;
+  gap: var(--lab-space-1);
+  min-width: 0;
+}
+
+.option__name {
+  overflow-wrap: anywhere;
+}
+
+.option__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.chip {
+  padding: 0 var(--lab-space-2);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-control);
+}
+
+.chip--chosen {
+  color: var(--lab-ink);
+  border-color: var(--lab-accent);
+}
+
+.chip--passed {
+  color: var(--lab-success);
+}
+
+.chip--off {
+  color: var(--lab-warn);
+}
+
+.progress {
+  margin: 0 0 var(--lab-space-3);
+}
+
+.progress__text {
+  margin: 0 0 var(--lab-space-2);
+  font-size: var(--lab-fs-meta);
+}
+
+.failed {
+  margin: 0 0 var(--lab-space-3);
+  font-size: var(--lab-fs-meta);
+}
+
+.failed__title,
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: 0 0 var(--lab-space-2);
+  color: var(--lab-danger);
+}
+
+.failed__groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--lab-space-1);
+  max-width: 420px;
+}
+
+.failed__groups li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lab-space-3);
+}
+
+.error {
+  margin: 0 0 var(--lab-space-3);
+}

@@ -4,6 +4,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { RouterLink } from '@angular/router';
 
 import { DescribeAlternative } from '../../core/api.models';
 import { AvailabilityStore } from '../../core/availability.store';
@@ -23,7 +24,7 @@ import { DESCRIBE_ACCEPT, DescribeProposal, DescribeStore } from './describe.sto
 @Component({
   selector: 'app-describe-reference',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatIconModule, MatProgressSpinnerModule, ModelNoticeComponent, ProviderBadgeComponent],
+  imports: [MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatIconModule, MatProgressSpinnerModule, ModelNoticeComponent, ProviderBadgeComponent, RouterLink],
   templateUrl: './describe-reference.component.html',
   styleUrl: './describe-reference.component.scss',
 })

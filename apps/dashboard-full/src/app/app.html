@@ -119,7 +119,10 @@
       </mat-toolbar>
     }
     <app-status-banner />
-    <main class="content" [class.content--tabs]="mobileShell()" [class.content--section]="!!section()" [class.content--wide]="wide()">
+    <main class="content" [class.content--tabs]="mobileShell()" [class.content--section]="!!section()" [class.content--wide]="wide()" [class.content--navigating]="navigating()">
+      @if (navigating()) {
+        <lab-loading [label]="loadingLabel" data-testid="shell-navigating" />
+      }
       <router-outlet />
     </main>
     <app-scroll-top />
@@ -129,4 +132,3 @@
   </mat-sidenav-content>
 </mat-sidenav-container>
 </lab-busy-scope>
-<app-drop-overlay />

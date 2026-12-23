@@ -1,32 +1,24 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, OnDestroy, inject, signal } from '@angular/core';
-
-import { FileRecipeService } from './file-recipe.service';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 
 /**
- * A file dropped anywhere on the window opens its recipe. A zone that takes files itself (the dataset upload, a picture upload) calls `preventDefault`
- * on its drag and drop events: this one sees the event after it, finds it `defaultPrevented` and leaves it alone, and so does a native file input.
+ * A file dropped on the window does nothing: a file is opened from its button ("Open a file"), never by dropping it anywhere (owner, 2026-12-22: a drop meant for a
+ * screen was taken as an import by the whole application). This only keeps the browser from leaving the application to show the dropped file. A zone that takes files
+ * itself (a picture upload, the video of a shot) calls `preventDefault` on its drag and drop events: this one sees the event after it, finds it `defaultPrevented` and
+ * leaves it alone, and so does a native file input.
  */
 @Injectable({ providedIn: 'root' })
 export class FileDropService implements OnDestroy {
   private readonly win = inject(DOCUMENT).defaultView;
-  private readonly recipes = inject(FileRecipeService);
   private started = false;
   private readonly listeners: [string, (e: Event) => void][] = [];
-  /** A file is being dragged over the window and nobody else takes it. */
-  readonly dragging = signal(false);
 
   /** Starts listening; calling it again does nothing. */
   start(): void {
     if (this.started || !this.win) return;
     this.started = true;
-    this.listen('dragover', (e) => this.over(e as DragEvent));
-    // the pointer left the window: relatedTarget is null
-    this.listen('dragleave', (e) => {
-      if (!(e as DragEvent).relatedTarget) this.dragging.set(false);
-    });
-    this.listen('drop', (e) => this.drop(e as DragEvent));
-    this.listen('dragend', () => this.dragging.set(false));
+    this.listen('dragover', (e) => this.refuse(e as DragEvent));
+    this.listen('drop', (e) => this.refuse(e as DragEvent));
   }
 
   ngOnDestroy(): void {
@@ -39,30 +31,12 @@ export class FileDropService implements OnDestroy {
     this.listeners.push([type, fn]);
   }
 
-  private hasFiles(e: DragEvent): boolean {
-    return Array.from(e.dataTransfer?.types ?? []).includes('Files');
-  }
-
-  private taken(e: DragEvent): boolean {
+  /** A file over the window that no zone took: the pointer says it cannot be dropped here, and the browser does not open it. */
+  private refuse(e: DragEvent): void {
     const target = e.target as Element | null;
-    return e.defaultPrevented || (target instanceof HTMLInputElement && target.type === 'file');
-  }
-
-  private over(e: DragEvent): void {
-    if (!this.hasFiles(e) || this.taken(e)) {
-      this.dragging.set(false);
-      return;
-    }
+    const hasFiles = Array.from(e.dataTransfer?.types ?? []).includes('Files');
+    if (!hasFiles || e.defaultPrevented || (target instanceof HTMLInputElement && target.type === 'file')) return;
     e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-    this.dragging.set(true);
-  }
-
-  private drop(e: DragEvent): void {
-    this.dragging.set(false);
-    if (!this.hasFiles(e) || this.taken(e)) return;
-    e.preventDefault();
-    const files = Array.from(e.dataTransfer?.files ?? []);
-    if (files.length) this.recipes.open(files[0], files.length - 1);
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
   }
 }

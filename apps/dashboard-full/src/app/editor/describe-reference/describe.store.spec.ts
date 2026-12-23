@@ -305,6 +305,12 @@ describe('describeFailure', () => {
     expect(describeFailure('s', err(503, 'unavailable'), 'm')).toMatchObject({ kind: 'other', message: 'server text' });
   });
 
+  it('tells the case where no model can check the age, keeping the server\'s words (they name the ways to fix it)', () => {
+    const said = 'the age of the people cannot be checked, so nothing was described: only a model that passed the age test may check it: install one';
+    const e = new HttpErrorResponse({ status: 503, error: { error: { code: 'unavailable', message: said } } });
+    expect(describeFailure('s', e, 'm')).toMatchObject({ kind: 'age', message: said });
+  });
+
   it('names the model that refused', () => {
     expect(describeFailure('s', err(422, 'describe_refused'), 'gemma4:26b').message).toContain('gemma4:26b');
   });
