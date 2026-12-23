@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   ViewEncapsulation,
   effect,
@@ -11,17 +12,25 @@ import {
 
 import { ConnectionService } from '@lab/server-connection';
 
+/** The least height of the scrolling box, so that a tiny window still shows something to read. */
+const MIN_HEIGHT = 320;
+
 /**
  * Hosts Swagger UI exactly as it ships. It lives in a shadow root so its
  * stock stylesheet cannot reach the rest of the app (and the app's styles do
  * not reach it): no restyling, no leaks. The bundle is loaded on demand, so
  * it only costs anything when the API page is opened.
+ *
+ * The box it is drawn in scrolls, and takes the height the screen has left
+ * (the page itself does not scroll, on a phone either): Swagger UI virtualises
+ * a long list and needs a scrolling ancestor inside the shadow root.
  */
 @Component({
   selector: 'app-swagger-host',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.ShadowDom,
   templateUrl: './swagger-host.component.html',
+  styleUrl: './swagger-host.component.scss',
 })
 export class SwaggerHostComponent {
   /** The OpenAPI document to render. */
@@ -29,6 +38,8 @@ export class SwaggerHostComponent {
 
   private readonly conn = inject(ConnectionService);
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
+  private readonly destroyed = inject(DestroyRef);
+  private watching = false;
 
   constructor() {
     effect(() => {
@@ -56,6 +67,7 @@ export class SwaggerHostComponent {
       shadow.insertBefore(canvas, shadow.firstChild);
       shadow.insertBefore(link, shadow.firstChild);
     }
+    this.keepToTheFreeHeight(node);
     const apiBase = `${this.conn.server()}/api`;
     SwaggerUIBundle({
       spec,
@@ -73,6 +85,36 @@ export class SwaggerHostComponent {
         }
         return req;
       },
+    });
+  }
+
+  /**
+   * The box is as tall as what the screen has left under what comes above it
+   * (the page's header and notice) and above the padding the content area
+   * keeps below (on a phone, the bar of tabs is in it), so the page has a
+   * single scroll: this one. It is worked out again when the window or what
+   * is above it changes size.
+   */
+  private keepToTheFreeHeight(node: HTMLElement): void {
+    if (this.watching) return;
+    this.watching = true;
+    const host = (node.getRootNode() as ShadowRoot).host as HTMLElement;
+    const fit = (): void => {
+      const area = host.closest('mat-sidenav-content') as HTMLElement | null;
+      const main = host.closest('main');
+      const below = (main ? parseFloat(getComputedStyle(main).paddingBottom) : 0) + parseFloat(getComputedStyle(host).paddingBottom || '0');
+      const visible = area ? area.clientHeight : window.innerHeight;
+      const top = node.getBoundingClientRect().top - (area ? area.getBoundingClientRect().top - area.scrollTop : 0);
+      const height = `${Math.max(MIN_HEIGHT, Math.floor(visible - top - below))}px`;
+      if (node.style.height !== height) node.style.height = height;
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    const above = typeof ResizeObserver === 'undefined' || !host.parentElement ? null : new ResizeObserver(fit);
+    above?.observe(host.parentElement as HTMLElement);
+    this.destroyed.onDestroy(() => {
+      window.removeEventListener('resize', fit);
+      above?.disconnect();
     });
   }
 }

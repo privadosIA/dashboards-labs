@@ -62,4 +62,12 @@ describe('SwaggerHostComponent', () => {
     await render({ openapi: '3.0.3' });
     expect(intercept({ url: '/api/projects', headers: {} }).headers['Authorization']).toBeUndefined();
   });
+
+  it('draws Swagger UI in a box that scrolls and has a height of its own, so a long list is not left blank', async () => {
+    const fixture = await render({ openapi: '3.0.3', paths: {} });
+    const box = (fixture.nativeElement as HTMLElement).shadowRoot!.querySelector('.scroll') as HTMLElement;
+    expect(swagger.options!['domNode']).toBe(box);
+    expect(box.style.height).toMatch(/^\d+px$/);
+    expect(parseInt(box.style.height, 10)).toBeGreaterThanOrEqual(320);
+  });
 });

@@ -16,39 +16,46 @@
           <context context-type="linenumber">4,9</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="api.noticeDemo" datatype="html">
+        <source> “Try it out” acts on simulated data: nothing you create or delete from here is real. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/dashboard-full/src/app/api-docs/api-docs-page.component.html</context>
+          <context context-type="linenumber">24,28</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="api.notice" datatype="html">
         <source> “Try it out” acts on the real server, with your token: whatever you create or delete from here is done for good. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/api-docs/api-docs-page.component.html</context>
-          <context context-type="linenumber">23,28</context>
+          <context context-type="linenumber">28,34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="api.err.unauthorized" datatype="html">
         <source>The server rejected the request: the token is missing or incorrect. Enter it under “Connection” (side menu) and reload this page.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/api-docs/api-docs-page.component.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="api.err.unreachable" datatype="html">
         <source>Cannot connect to the server. Check the address under “Connection” and that “veritmo serve” is running.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/api-docs/api-docs-page.component.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="api.err.notFound" datatype="html">
         <source>This server does not publish the API description. Update the server to a version that includes /api/openapi.json.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/api-docs/api-docs-page.component.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="api.err.other" datatype="html">
         <source>Could not load the API description.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/dashboard-full/src/app/api-docs/api-docs-page.component.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.sections" datatype="html">

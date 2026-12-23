@@ -5,6 +5,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { ApiService } from '../core/api.service';
 import { ConnectionService } from '@lab/server-connection';
+import { environment } from '../../environments/environment';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { SwaggerHostComponent } from './swagger-host.component';
 
@@ -27,6 +28,8 @@ export class ApiDocsPageComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly conn = inject(ConnectionService);
 
+  /** The open demo runs on simulated data: its notice must not say «the real server». */
+  protected readonly demo = environment.demoNotice;
   protected readonly loading = signal(true);
   protected readonly spec = signal<Doc | null>(null);
   protected readonly error = signal<string | null>(null);

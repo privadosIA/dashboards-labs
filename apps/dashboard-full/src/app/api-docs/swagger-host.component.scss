@@ -1,0 +1,9 @@
+// The box Swagger UI is drawn in is the one that scrolls. Swagger UI 5.34 keeps only the rows in view once the list passes 150 of them, and it looks for
+// the scrolling ancestor by going up parentElement; inside a shadow root that never reaches the app's own scroll area, so it listens to `window`, which
+// never moves, and everything below the first rows stays blank. Its height (the free height of the screen) is set by the component.
+.scroll {
+  position: relative;
+  overflow: auto;
+  min-height: 20rem;
+  overscroll-behavior: contain;
+}

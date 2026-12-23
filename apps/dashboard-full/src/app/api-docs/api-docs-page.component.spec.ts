@@ -27,7 +27,7 @@ describe('ApiDocsPageComponent', () => {
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
   const host = () => fixture.debugElement.children.map((c) => c.componentInstance).find((c) => c instanceof StubHostComponent) as StubHostComponent | undefined;
 
-  async function open(server = '') {
+  async function open(server = '', demo = false) {
     await TestBed.configureTestingModule({
       imports: [ApiDocsPageComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -40,6 +40,7 @@ describe('ApiDocsPageComponent', () => {
     if (server) TestBed.inject(ConnectionService).save({ server, token: '' }, false);
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ApiDocsPageComponent);
+    Object.assign(fixture.componentInstance, { demo });
     fixture.detectChanges();
   }
 
@@ -57,6 +58,23 @@ describe('ApiDocsPageComponent', () => {
     expect((spec['components'] as Record<string, unknown>)['securitySchemes']).toBeUndefined();
     expect(spec['paths']).toEqual(DOC.paths);
     expect(text()).toContain('actúa sobre el servidor real');
+  });
+
+  it('says «Try it out» acts on the real server, and in the open demo that it acts on simulated data', async () => {
+    await open();
+    http.expectOne('/api/openapi.json').flush(DOC);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(text()).toContain('actúa sobre el servidor real');
+    expect(text()).not.toContain('datos simulados');
+    TestBed.resetTestingModule();
+
+    await open('', true);
+    http.expectOne('/api/openapi.json').flush(DOC);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(text()).toContain('actúa sobre datos simulados');
+    expect(text()).not.toContain('servidor real');
   });
 
   it('aims «Try it out» at the connected server', async () => {

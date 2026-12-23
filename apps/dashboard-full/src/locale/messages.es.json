@@ -1,6 +1,7 @@
 {
   "api.title": "API",
   "api.desc": "Los endpoints del servidor, con sus parámetros y respuestas. Puedes probarlos desde aquí.",
+  "api.noticeDemo": " «Try it out» actúa sobre datos simulados: nada de lo que crees o borres desde aquí es real. ",
   "api.notice": " «Try it out» actúa sobre el servidor real, con tu token: lo que crees o borres desde aquí queda hecho. ",
   "api.err.unauthorized": "El servidor rechazó la petición: el token falta o es incorrecto. Introdúcelo en «Conexión» (menú lateral) y recarga esta página.",
   "api.err.unreachable": "No se puede conectar con el servidor. Comprueba la dirección en «Conexión» y que «veritmo serve» esté en marcha.",
