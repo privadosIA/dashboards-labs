@@ -1,0 +1,68 @@
+<details class="mo-acc" open data-testid="recipe-inputs">
+  <summary>
+    <mat-icon class="mo-acc__chevron" aria-hidden="true">chevron_right</mat-icon>
+    <h3 i18n="@@recipe.notes.inputs">Pictures you have to give</h3>
+    <span class="mo-tag">{{ inputs().length }}</span>
+  </summary>
+  <p class="hint" i18n="@@recipe.notes.inputsHint">The file was made from these pictures and does not carry them. Give each one here: it goes to the project that is made. Without them the result differs.</p>
+  <ul class="cards">
+    @for (input of inputs(); track $index) {
+      <li class="card" [attr.data-testid]="'recipe-input-' + $index" [attr.data-role]="input.role">
+        <div class="card__head">
+          <mat-icon aria-hidden="true">upload_file</mat-icon>
+          <div class="card__id">
+            <span class="card__file mo-data">{{ input.name || roleName(input.role) }}</span>
+            <span class="mo-tag" data-testid="recipe-input-role">{{ roleName(input.role) }}</span>
+          </div>
+        </div>
+        @if (!placed(input.role)) {
+          <p class="card__why" data-testid="recipe-input-unplaced" i18n="@@recipe.inputs.unplacedHint">A scene has no single field for this one: it is uploaded to the project and you place it there.</p>
+        }
+        <div class="card__body" appAutoAnimate>
+          @if (pictures()[$index]; as file) {
+            <div class="given" data-testid="recipe-input-given">
+              <img class="given__thumb" [src]="preview(file)" alt="" />
+              <span class="given__name mo-data">{{ file.name }}</span>
+              <button
+                mat-stroked-button
+                type="button"
+                class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+                (click)="takeAway($index)"
+                data-testid="recipe-input-remove"
+              >
+                <mat-icon>close</mat-icon>
+                <ng-container i18n="@@recipe.inputs.remove">Take it away</ng-container>
+              </button>
+            </div>
+          } @else {
+            <div
+              class="zone"
+              [class.zone--over]="over() === $index"
+              (dragover)="hover($event, $index, true)"
+              (dragleave)="hover($event, $index, false)"
+              (drop)="dropped($event, $index)"
+              data-testid="recipe-input-zone"
+            >
+              <span i18n="@@recipe.inputs.drop">Drop the picture here, or</span>
+              <input #picker type="file" hidden [accept]="accept" (change)="chosen(picker, $index)" [attr.aria-label]="roleName(input.role)" data-testid="recipe-input-file" />
+              <button
+                mat-stroked-button
+                type="button"
+                class="mo-compact transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+                (click)="picker.click()"
+                data-testid="recipe-input-choose"
+              >
+                <mat-icon>folder_open</mat-icon>
+                <ng-container i18n="@@recipe.inputs.choose">Choose it</ng-container>
+              </button>
+            </div>
+            <app-draw-picture [role]="input.role" (drawn)="give($index, $event)" />
+          }
+        </div>
+        @if (errors()[$index]; as why) {
+          <p class="card__error" role="alert" data-testid="recipe-input-error"><mat-icon aria-hidden="true">error</mat-icon>{{ why }}</p>
+        }
+      </li>
+    }
+  </ul>
+</details>

@@ -1,0 +1,19 @@
+// Over what is scrolled, so that it is seen beside the dimmed buttons wherever they are on a long page.
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: block;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: var(--lab-space-2) var(--lab-space-4);
+  border-bottom: 1px solid var(--lab-line);
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+}

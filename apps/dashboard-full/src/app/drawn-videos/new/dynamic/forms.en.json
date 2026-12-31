@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "id": "drawn-direction",
+  "layout": { "columns": 1 },
+  "fields": [
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "Direction (optional)",
+      "placeholder": "At night, in a rainy city, and let it end on the beach",
+      "props": { "attributes": { "data-testid": "drawn-direction", "maxlength": 2000, "rows": 2 } }
+    },
+    { "key": "silent", "type": "checkbox", "label": "No lyrics on screen", "props": { "attributes": { "data-testid": "drawn-silent" } } }
+  ]
+}

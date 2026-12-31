@@ -1,0 +1,155 @@
+@use '../window-panel';
+
+@include window-panel.frame;
+
+// the blocks of choices: one under the other, and side by side when there is room
+.side,
+.things {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-3);
+  min-width: 0;
+}
+
+.gesture-waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-accent);
+  border-radius: var(--lab-radius);
+
+  p {
+    margin: 0;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-2);
+  }
+}
+
+.more {
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-2);
+    min-height: var(--lab-space-6);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &[open] summary mat-icon {
+    rotate: 180deg;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lab-space-3);
+    // the floating label of the first field is not cut
+    padding-top: var(--lab-space-2);
+  }
+}
+
+// hidden while a movement is written: what was chosen is there on the way back
+app-drawn-preview-picture[hidden],
+app-drawn-say[hidden],
+.body[hidden],
+.foot[hidden] {
+  display: none;
+}
+
+// a movement being written has no picture of the scene and takes the window, at a width where the large attempt is seen whole
+:host.writing {
+  display: flex;
+
+  .head {
+    display: none;
+  }
+
+  app-drawn-write-gesture {
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+  }
+}
+
+// in a wide window the sentence goes under the picture, where there is room, and the choices keep the whole right side
+@container (min-width: 46rem) {
+  :host:not(.writing) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head choices'
+      'say choices'
+      'foot foot';
+
+    .head {
+      border-right: 0;
+
+      app-drawn-preview-picture {
+        // leaves room below for the sentence
+        max-width: calc((100dvh - 24rem) * var(--drawn-shape, 16 / 9));
+      }
+    }
+
+    // its two children take their own places in the grid
+    .scroll {
+      display: contents;
+    }
+
+    app-drawn-say {
+      grid-area: say;
+      min-height: 0;
+      padding: var(--lab-space-5) var(--lab-space-4) var(--lab-space-4);
+      border-bottom: 0;
+      overflow-y: auto;
+    }
+
+    .body {
+      grid-area: choices;
+      // the blocks breathe: the sentence is no longer on this side
+      gap: var(--lab-space-4);
+      min-height: 0;
+      padding: var(--lab-space-3) var(--lab-space-4) var(--lab-space-4);
+      border-left: 1px solid var(--lab-line);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+}
+
+// with the screen to itself (it opens maximized) the things of the scene, which can be many, have a column of their own
+@container (min-width: 72rem) {
+  :host:not(.writing) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+
+    .body {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr);
+      gap: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .side,
+    .things {
+      min-height: 0;
+      gap: var(--lab-space-4);
+      padding: var(--lab-space-4) var(--lab-space-5) var(--lab-space-5);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .things {
+      border-left: 1px solid var(--lab-line);
+    }
+  }
+}

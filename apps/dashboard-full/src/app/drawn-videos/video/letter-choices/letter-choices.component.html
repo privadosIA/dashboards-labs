@@ -1,0 +1,40 @@
+<fieldset>
+  <legend i18n="@@drawn.letter.font">Typeface</legend>
+  <div class="fonts">
+    @for (font of fonts(); track font.name) {
+      <button
+        type="button"
+        class="choice font transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        [class.on]="font.on"
+        [attr.aria-pressed]="font.on"
+        [style.font-family]="font.family"
+        (click)="pick('font', font.name)"
+        [attr.data-testid]="'font-' + font.name"
+      >
+        {{ font.title }}
+      </button>
+    }
+  </div>
+</fieldset>
+@for (row of colorRows(); track row.key) {
+  <fieldset [attr.data-testid]="'letter-' + row.key">
+    <legend>{{ row.label }}: {{ row.chosen }}</legend>
+    <div class="swatches">
+      @for (swatch of row.swatches; track swatch.name) {
+        <button
+          type="button"
+          class="choice swatch transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+          [class.on]="swatch.on"
+          [attr.aria-pressed]="swatch.on"
+          [attr.aria-label]="swatch.title"
+          [title]="swatch.title"
+          (click)="pick(row.key, swatch.name)"
+          [attr.data-testid]="row.key + '-' + swatch.name"
+        >
+          <span [style.background-color]="swatch.hex"></span>
+        </button>
+      }
+    </div>
+  </fieldset>
+}
+<dynamic-form [schema]="schema()" [model]="$any(model())" (modelChange)="changed($any($event))" [showDefaultActions]="false" />

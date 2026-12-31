@@ -1,0 +1,124 @@
+@if (excerpt && data.video) {
+  <div class="head">
+    <video #player controls playsinline preload="metadata" [src]="data.video" (timeupdate)="heard()" (pause)="paused()" (ended)="paused()" data-testid="version-player"></video>
+  </div>
+}
+
+<div class="scroll">
+  <div class="body" appAutoAnimate>
+    @if (moved(); as cut) {
+      <p class="told" role="status" data-testid="version-moved" i18n="@@drawn.version.moved">The cut was moved so that no line is split: the new video goes from {{ cut.from }} to {{ cut.to }} of the song.</p>
+    } @else {
+      @if (data.pending) {
+        <div class="pending" role="alert" data-testid="version-pending">
+          <p i18n="@@drawn.version.pending">Some changes are not applied: the new video would not have them.</p>
+          <button mat-stroked-button type="button" (click)="applyFirst()" data-testid="version-apply" i18n="@@drawn.version.applyFirst">Apply them first</button>
+        </div>
+      }
+
+      @if (!excerpt) {
+        @if (upright) {
+          <p class="told" i18n="@@drawn.version.againHorizontal">It is drawn again in horizontal, with the scenes as they are now. This video stays as it is.</p>
+        } @else {
+          <p class="told" i18n="@@drawn.version.againVertical">It is drawn again in vertical, with the scenes as they are now. This video stays as it is.</p>
+        }
+      } @else if (tooShort) {
+        <p class="told" data-testid="version-short" i18n="@@drawn.version.tooShort">This song is shorter than 15 seconds: there is no excerpt to make of it.</p>
+      } @else {
+        <p class="note" i18n="@@drawn.version.stays">A new video is drawn from a part of the song. This video stays as it is.</p>
+        <dynamic-form [schema]="schema" [model]="$any(lengthModel())" (modelChange)="length($any($event))" [showDefaultActions]="false" />
+
+        @if (loading()) {
+          <mat-progress-bar mode="indeterminate" aria-label="Looking for the best parts" i18n-aria-label="@@drawn.version.looking" />
+        } @else {
+          <ul class="parts">
+            @for (c of cards(); track c.index) {
+              <li class="part" [class.part--on]="chosen() === c.index">
+                <button type="button" class="part__pick transition-transform duration-200 ease-lab active:scale-[0.98]" [attr.aria-pressed]="chosen() === c.index" (click)="choose(c.index)" [attr.data-testid]="'excerpt-' + c.index">
+                  <span class="part__why">{{ c.why }} · <span class="mo-data">{{ c.span }}</span></span>
+                  @if (c.line) {
+                    <span class="part__line">“{{ c.line }}”</span>
+                  }
+                </button>
+                @if (data.video) {
+                  @let on = playing() === c.index;
+                  <button mat-icon-button type="button" (click)="listen(c.index, c.from, c.to)" [attr.aria-label]="on ? stopText : c.listen" [title]="on ? stopText : c.listen" [attr.data-testid]="'listen-' + c.index">
+                    <mat-icon>{{ on ? 'stop' : 'play_arrow' }}</mat-icon>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+          @if (estimated()) {
+            <p class="note" data-testid="version-estimated" i18n="@@drawn.version.estimated">The times of the words are estimated: a cut may fall inside a word.</p>
+          }
+        }
+
+        <div class="mine" [class.part--on]="chosen() === 'mine'">
+          <button type="button" class="part__pick transition-transform duration-200 ease-lab active:scale-[0.98]" [attr.aria-pressed]="chosen() === 'mine'" (click)="chooseMine()" data-testid="excerpt-mine">
+            <span class="part__why" i18n="@@drawn.version.mine">Choose it myself</span>
+          </button>
+          @if (chosen() === 'mine') {
+            <!-- no labels over the thumbs: close together they cover each other, and the line below says both times -->
+            <mat-slider class="mine__bar" [min]="0" [max]="data.duration" [step]="0.5" [displayWith]="clock" data-testid="excerpt-range">
+              <input matSliderStartThumb [value]="mine().from" (valueChange)="bound(false, $event)" aria-label="Start of the excerpt" i18n-aria-label="@@drawn.version.startThumb" />
+              <input matSliderEndThumb [value]="mine().to" (valueChange)="bound(true, $event)" aria-label="End of the excerpt" i18n-aria-label="@@drawn.version.endThumb" />
+            </mat-slider>
+            <div class="mine__foot">
+              <span class="mo-data" data-testid="excerpt-bounds" i18n="@@drawn.version.bounds">From {{ clock(mine().from) }} to {{ clock(mine().to) }} · lasts {{ lastsText() }}</span>
+              @if (data.video) {
+                <button mat-button type="button" (click)="listen('mine', mine().from, mine().to)" data-testid="listen-mine">
+                  <mat-icon>{{ playing() === 'mine' ? 'stop' : 'play_arrow' }}</mat-icon>
+                  @if (playing() === 'mine') {
+                    <ng-container i18n="@@drawn.video.stop">Stop</ng-container>
+                  } @else {
+                    <ng-container i18n="@@drawn.version.listen">Listen</ng-container>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </div>
+        @if (badLength()) {
+          <p class="problem" role="alert" data-testid="excerpt-bad-length" i18n="@@drawn.version.badLength">An excerpt lasts from 15 to 60 seconds. This one lasts {{ lastsText() }}.</p>
+        }
+
+        <app-drawn-format-choice [value]="format()" (picked)="format.set($event)" />
+      }
+
+      @if (minutes(); as m) {
+        <p class="time" data-testid="version-time" i18n="@@drawn.version.time">It takes about {{ m }} min.</p>
+      }
+      @if (problem(); as why) {
+        <div class="problem" role="alert" data-testid="version-problem">
+          <p>{{ why.message }}</p>
+          @if (why.detail) {
+            <p class="note">{{ why.detail }}</p>
+          }
+          @if (places().length) {
+            <div class="places">
+              @for (place of places(); track place.key) {
+                <button mat-stroked-button type="button" (click)="use(place)" [attr.data-testid]="'place-' + place.key">{{ place.label }}</button>
+              }
+            </div>
+          }
+        </div>
+      }
+      @if (sending()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+    }
+  </div>
+</div>
+
+<footer class="foot">
+  @if (moved()) {
+    <button mat-flat-button type="button" (click)="close()" data-testid="version-see" i18n="@@drawn.version.see">See the new video</button>
+  } @else {
+    <button mat-button type="button" (click)="close()" data-testid="version-cancel" i18n="@@drawn.panel.cancel">Cancel</button>
+    <button mat-flat-button type="button" [disabled]="!ready()" (click)="make()" data-testid="version-make">
+      <mat-icon>brush</mat-icon>
+      <ng-container i18n="@@drawn.version.make">Make it</ng-container>
+    </button>
+  }
+</footer>

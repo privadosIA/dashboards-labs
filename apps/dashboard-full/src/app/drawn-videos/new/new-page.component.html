@@ -1,0 +1,103 @@
+<mo-page-header
+  title="Make a drawn video"
+  i18n-title="@@drawn.new.title"
+  description="Choose a song and a look. The server does the rest, and you can close the page."
+  i18n-description="@@drawn.new.desc"
+>
+  <a moActions mat-button routerLink="/drawn-videos">
+    <mat-icon>arrow_back</mat-icon>
+    <ng-container i18n="@@drawn.back">Drawn videos</ng-container>
+  </a>
+</mo-page-header>
+
+@if (store.available() === false) {
+  <p class="notice" role="alert" data-testid="no-looks">
+    <mat-icon inline>info</mat-icon>
+    <span i18n="@@drawn.new.noLooks">This server cannot make drawn videos.</span>
+  </p>
+} @else {
+  <div class="column">
+    @if (noBrowser()) {
+      <p class="notice notice--missing" role="alert" data-testid="no-browser">
+        <mat-icon inline>warning</mat-icon>
+        @if (browserBroken()) {
+          <span data-testid="browser-broken" i18n="@@drawn.new.browserBroken">The server's browser is there, but it does not start.</span>
+        } @else {
+          <span i18n="@@drawn.new.noBrowser">The server has no browser to draw with.</span>
+        }
+        <a routerLink="/environment" i18n="@@drawn.new.toEnvironment">Go to Environment</a>
+      </p>
+    }
+    @if (noAssistant()) {
+      <p class="notice notice--missing" role="alert" data-testid="no-assistant">
+        <mat-icon inline>warning</mat-icon>
+        <span i18n="@@drawn.new.noAssistant">There is no assistant to think the story.</span>
+        <a routerLink="/settings/assistant" i18n="@@drawn.new.toSettings">Go to Settings</a>
+      </p>
+    }
+    @if (noWhisper()) {
+      <p class="notice" data-testid="no-whisper">
+        <mat-icon inline>info</mat-icon>
+        <span i18n="@@drawn.new.noWhisper">The server cannot listen to the words: their times will be estimated and less exact.</span>
+      </p>
+    }
+
+    <section>
+      <h2 i18n="@@drawn.new.song">1. The song</h2>
+      <app-drawn-song-picker [chosen]="song()" (choose)="song.set($event)" />
+    </section>
+
+    <section>
+      <h2 i18n="@@drawn.new.look">2. The look</h2>
+      <div class="looks">
+        @for (l of store.looks(); track l.name) {
+          <button
+            type="button"
+            class="look transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+            [class.look--on]="look() === l.name"
+            [attr.aria-pressed]="look() === l.name"
+            (click)="look.set(l.name)"
+            [attr.data-testid]="'look-' + l.name"
+          >
+            <app-drawn-picture [address]="l.still" />
+            <span class="look__title">{{ l.title[lang] }}</span>
+            <span class="look__text">{{ l.description[lang] }}</span>
+            @if (totalMinutes(l); as minutes) {
+              <span class="look__time mo-data" i18n="@@drawn.new.lookTotal">In all: about {{ minutes }} min</span>
+            }
+          </button>
+        }
+      </div>
+      @if (store.vertical()) {
+        <app-drawn-format-choice class="format" [value]="format()" (picked)="shaped($event)" />
+      }
+    </section>
+
+    <section>
+      <h2 i18n="@@drawn.new.direction">3. A direction, if you want</h2>
+      <dynamic-form [schema]="schema" [(model)]="model" [showDefaultActions]="false" />
+    </section>
+
+    @if (chosenLook(); as l) {
+      @if (totalMinutes(l); as minutes) {
+        <p class="expect" data-testid="expect" i18n="@@drawn.new.expectTotal">Making {{ songLength() }} of video takes about {{ minutes }} min.</p>
+      }
+    }
+    @if (assistantModel()) {
+      <p class="sub" data-testid="assistant-model">
+        <ng-container i18n="@@drawn.new.model">The story is thought by {{ assistantModel() }}.</ng-container>
+        <a routerLink="/settings/assistant" i18n="@@drawn.new.changeModel">Change it in Settings</a>
+      </p>
+    }
+    @if (problem(); as why) {
+      <app-drawn-problem [problem]="why" data-testid="make-problem" />
+    }
+    @if (making()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    <button mat-flat-button type="button" class="make" [disabled]="!ready()" (click)="make()" data-testid="make">
+      <mat-icon>brush</mat-icon>
+      <ng-container i18n="@@drawn.new.make">Make the video</ng-container>
+    </button>
+  </div>
+}

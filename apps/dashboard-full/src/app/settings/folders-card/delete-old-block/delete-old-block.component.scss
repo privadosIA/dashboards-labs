@@ -1,0 +1,89 @@
+:host {
+  display: block;
+}
+
+.old {
+  margin-top: var(--lab-space-4);
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
+  background: var(--lab-surface);
+  display: grid;
+  gap: var(--lab-space-2);
+}
+
+.sub {
+  display: flex;
+  align-items: center;
+  gap: var(--lab-space-2);
+  margin: 0;
+  font-size: var(--lab-fs-section);
+  font-weight: 600;
+}
+
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--lab-space-1) var(--lab-space-3);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: 0;
+  color: var(--lab-accent);
+  font-size: var(--lab-fs-meta);
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: 0;
+  color: var(--lab-danger);
+  font-size: var(--lab-fs-meta);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lab-space-1);
+  padding: 1px var(--lab-space-2);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-pill);
+  font-size: var(--lab-fs-meta);
+}
+
+.chip.ok {
+  color: var(--lab-success);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lab-space-2);
+}
+
+.danger {
+  color: var(--lab-danger);
+}
+
+.removal {
+  display: grid;
+  gap: var(--lab-space-2);
+
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}

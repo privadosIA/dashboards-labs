@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
+.DS_Store
+.idea/
+test-results/
+playwright-report/
+
+# Salida de compilación de Tauri/Rust: nunca se sigue
+apps/dashboard-full/src-tauri/target/
+apps/dashboard-full/src-tauri/gen/

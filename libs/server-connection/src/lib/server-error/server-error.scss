@@ -1,0 +1,12 @@
+// It sits inside the paragraph or the box of the screen around it, and takes that colour.
+:host {
+  display: grid;
+  gap: var(--lab-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  color: var(--lab-ink-dim);
+  font-family: var(--lab-font-mono, ui-monospace, monospace);
+}

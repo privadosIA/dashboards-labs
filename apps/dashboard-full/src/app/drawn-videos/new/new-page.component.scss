@@ -1,0 +1,97 @@
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-5);
+  max-width: 720px;
+}
+
+h2 {
+  margin: 0 0 var(--lab-space-3);
+  font-family: var(--lab-font-display);
+  font-size: var(--lab-fs-section);
+  font-weight: var(--lab-fw-title);
+}
+
+.looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--lab-space-4);
+}
+
+.format {
+  display: block;
+  margin-top: var(--lab-space-4);
+}
+
+.look {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-2);
+  padding: var(--lab-space-3);
+  border: 2px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
+  background: var(--lab-surface-grad);
+  box-shadow: var(--lab-elev-1);
+  color: var(--lab-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &--on {
+    border-color: var(--lab-accent);
+    box-shadow: var(--lab-elev-2);
+  }
+
+  &__title {
+    font-family: var(--lab-font-display);
+    font-weight: var(--lab-fw-title);
+  }
+
+  &__text,
+  &__time {
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+  }
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+  margin: 0;
+  color: var(--lab-warn);
+
+  // the sentence stays beside its icon on a phone, and the link goes below when it does not fit
+  span {
+    flex: 1 1 14rem;
+  }
+
+  &--missing {
+    color: var(--lab-danger);
+  }
+}
+
+.expect,
+.sub {
+  margin: 0;
+}
+
+.sub {
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.sub a {
+  margin-left: var(--lab-space-1);
+}
+
+.make {
+  align-self: start;
+}
+
+@media (max-width: 599px) {
+  .make {
+    align-self: stretch;
+  }
+}

@@ -1,0 +1,49 @@
+@use '../../window-panel';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-2);
+  padding-bottom: var(--lab-space-3);
+  border-bottom: 1px solid var(--lab-line);
+}
+
+p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.actions .mat-mdc-outlined-button {
+  @include window-panel.seen-button;
+}
+
+.note {
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+}
+
+.guess {
+  flex-basis: 100%;
+  color: var(--lab-warn);
+}
+
+.problem {
+  color: var(--lab-danger);
+  overflow-wrap: anywhere;
+}
+
+.left {
+  color: var(--lab-warn);
+  overflow-wrap: anywhere;
+}

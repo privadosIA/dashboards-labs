@@ -1,0 +1,14 @@
+:host {
+  display: block;
+}
+
+.folder-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-1) var(--lab-space-2);
+  margin: 0 0 var(--lab-space-4);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+  overflow-wrap: anywhere;
+}

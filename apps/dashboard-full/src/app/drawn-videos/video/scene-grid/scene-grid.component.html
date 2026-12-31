@@ -1,0 +1,54 @@
+<ul class="grid" [class.grid--upright]="upright()" appAutoAnimate data-testid="scenes">
+  @for (c of cards(); track c.number) {
+    <li class="card" [class.card--playing]="playing() === c.index" [class.card--redoing]="c.redoing" [attr.aria-current]="playing() === c.index ? 'true' : null" [attr.data-testid]="'scene-' + c.number">
+      <div class="card__picture">
+        <app-drawn-picture [address]="c.picture" [version]="c.version" [get]="c.preview" [alt]="c.line" />
+        @if (seekable()) {
+          <button type="button" class="card__seek transition-transform duration-200 ease-lab active:scale-[0.98]" (click)="seek.emit(c.start)" [attr.aria-label]="c.goTo" data-testid="seek">
+            <mat-icon aria-hidden="true">play_arrow</mat-icon>
+          </button>
+        }
+      </div>
+      <span class="card__at mo-data">{{ c.number }} · {{ c.at }}</span>
+      @if (playing() === c.index) {
+        <span class="card__now" data-testid="playing"><mat-icon inline>graphic_eq</mat-icon> <ng-container i18n="@@drawn.scene.playing">Now playing</ng-container></span>
+      }
+      @if (c.line) {
+        <span class="card__line">{{ c.line }}</span>
+      } @else if (c.sung) {
+        <span class="card__line card__line--none" i18n="@@drawn.scene.noPhrase">Nothing written</span>
+      } @else {
+        <span class="card__line card__line--none" i18n="@@drawn.scene.noVoice">No voice</span>
+      }
+      @if (c.pending) {
+        <span class="card__mark card__mark--pending" data-testid="pending"><mat-icon inline>pending</mat-icon> <ng-container i18n="@@drawn.scene.pending">Not applied yet</ng-container></span>
+      }
+      @if (c.redoing) {
+        <span class="card__mark card__mark--redoing" data-testid="redoing"><mat-icon inline>autorenew</mat-icon> <ng-container i18n="@@drawn.scene.redoing">Being made again</ng-container></span>
+      }
+      @if (c.byPerson) {
+        <span class="card__mark" data-testid="by-person"><mat-icon inline>edit</mat-icon> <ng-container i18n="@@drawn.scene.byPerson">Changed by you</ng-container></span>
+      }
+      @if (c.gesture) {
+        <span class="card__mark card__mark--gesture" data-testid="gesture-waiting">
+          <mat-icon inline>directions_run</mat-icon>
+          @if (c.gesture === 'working') {
+            <ng-container i18n="@@drawn.scene.gestureWorking">Movement being made</ng-container>
+          } @else {
+            <ng-container i18n="@@drawn.scene.gestureChoose">Movement to choose</ng-container>
+          }
+        </span>
+        @if (editable()) {
+          <button mat-flat-button type="button" class="card__gesture" (click)="backToGesture.emit(c.index)" data-testid="back-to-gesture" i18n="@@drawn.gesture.backTo">Back to the movement</button>
+        }
+        <app-drawn-discard-gesture />
+      }
+      @if (editable()) {
+        <button mat-stroked-button type="button" class="card__change" (click)="change.emit(c.index)" [attr.aria-label]="c.change" data-testid="change">
+          <mat-icon>tune</mat-icon>
+          <ng-container i18n="@@drawn.scene.change">Change</ng-container>
+        </button>
+      }
+    </li>
+  }
+</ul>

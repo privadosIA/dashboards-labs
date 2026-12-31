@@ -1,0 +1,115 @@
+<div class="job" [attr.data-state]="job().state" data-testid="folders-job" aria-live="polite">
+  <p class="job__head">
+    <mat-icon inline>{{ icon() }}</mat-icon>
+    <strong data-testid="folders-job-state">{{ state() }}</strong>
+    @if (job().mode === 'use') {
+      <span class="note" i18n="@@folders.job.use">using what is in the new folder</span>
+    }
+  </p>
+  <p class="job__path">
+    <span class="mo-data">{{ job().from }}</span>
+    <mat-icon inline aria-hidden="true">arrow_forward</mat-icon>
+    <span class="mo-data">{{ job().to }}</span>
+  </p>
+
+  @if (working()) {
+    @if (percent(); as p) {
+      <mat-progress-bar mode="determinate" [value]="p" data-testid="folders-job-bar" />
+    } @else {
+      <mat-progress-bar mode="indeterminate" data-testid="folders-job-bar" />
+    }
+  }
+
+  @if (counted()) {
+    <p class="job__numbers" data-testid="folders-job-numbers">
+      <span class="mo-data">{{ job().bytes_done ?? 0 | moBytes }}</span>
+      <ng-container i18n="@@folders.job.of">of</ng-container>
+      <span class="mo-data">{{ job().bytes_total | moBytes }}</span>
+      @if (job().files_total) {
+        <span class="sep">·</span>
+        <span class="mo-data">{{ job().files_done ?? 0 }}</span>
+        <ng-container i18n="@@folders.job.ofFiles">of</ng-container>
+        <span class="mo-data">{{ job().files_total }}</span>
+        <ng-container i18n="@@folders.job.files">files</ng-container>
+      }
+      @if (working() && job().rate_bytes_per_second) {
+        <span class="sep">·</span>
+        <span class="mo-data" data-testid="folders-job-rate">{{ job().rate_bytes_per_second | moBytes }}/s</span>
+      }
+      @if (working() && job().eta_seconds !== undefined) {
+        <span class="sep">·</span>
+        <ng-container i18n="@@folders.job.left">left:</ng-container>
+        <span class="mo-data" data-testid="folders-job-eta">{{ (job().eta_seconds ?? 0) * 1000 | moDuration }}</span>
+      }
+    </p>
+  }
+  @if (working() && job().current_file; as file) {
+    <p class="job__file mo-data" data-testid="folders-job-file">{{ file }}</p>
+  }
+
+  @switch (job().state) {
+    @case ('failed') {
+      <p class="job__why" role="alert" data-testid="folders-job-error">
+        <mat-icon inline>error</mat-icon>
+        <span>
+          @if (job().error?.code === 'conflicting_files') {
+            <ng-container i18n="@@folders.job.conflictStop">The copy stopped: files of the new folder have the name of one that is copied and other content. Nothing was changed.</ng-container>
+          } @else {
+            <ng-container i18n="@@folders.job.failedWhy">The change failed. The folder in use is the one of before.</ng-container>
+            @if (job().error?.message; as m) {
+              <span class="mo-data detail">{{ m }}</span>
+            }
+          }
+        </span>
+      </p>
+      @if (job().conflicts?.length) {
+        <ul class="plain mo-data" data-testid="folders-job-conflicts">
+          @for (c of job().conflicts; track c) {
+            <li>{{ c }}</li>
+          }
+        </ul>
+      }
+    }
+    @case ('cancelled') {
+      <p class="note" data-testid="folders-job-cancelled" i18n="@@folders.job.cancelledWhy">The change was cancelled. The folder in use is the one of before; what was copied stays in the new folder.</p>
+    }
+    @case ('interrupted') {
+      <p class="note" data-testid="folders-job-interrupted" i18n="@@folders.job.interruptedWhy">The server stopped while it copied. You can go on from where it was.</p>
+    }
+  }
+
+  @if (job().left_in_old?.length) {
+    <p class="note" i18n="@@folders.job.leftInOld">Not copied, still in the old folder:</p>
+    <ul class="plain mo-data">
+      @for (f of job().left_in_old; track f) {
+        <li>{{ f }}</li>
+      }
+    </ul>
+  }
+
+  @if (job().not_copied?.length) {
+    <p class="note" data-testid="folders-job-not-copied-note" i18n="@@folders.job.notCopied">Links that lead nowhere, left out of the copy:</p>
+    <ul class="plain mo-data" data-testid="folders-job-not-copied">
+      @for (f of job().not_copied; track f) {
+        <li>{{ f }}</li>
+      }
+    </ul>
+  }
+
+  @if (working() || canResume()) {
+    <div class="actions">
+      @if (working()) {
+        <button mat-stroked-button type="button" data-testid="folders-job-cancel" (click)="store.cancel()">
+          <mat-icon>close</mat-icon>
+          <ng-container i18n="@@folders.job.cancel">Cancel the copy</ng-container>
+        </button>
+      }
+      @if (canResume()) {
+        <button mat-flat-button type="button" data-testid="folders-job-resume" (click)="store.resume()">
+          <mat-icon>play_arrow</mat-icon>
+          <ng-container i18n="@@folders.job.resume">Go on</ng-container>
+        </button>
+      }
+    </div>
+  }
+</div>

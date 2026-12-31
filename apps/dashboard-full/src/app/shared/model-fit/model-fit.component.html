@@ -1,0 +1,47 @@
+@if (fit(); as f) {
+  <div class="fit" [attr.data-status]="f.status" data-testid="model-fit">
+    <span class="fit__chip" [class]="'fit__chip fit__chip--' + f.status" data-testid="fit-chip">
+      <mat-icon inline aria-hidden="true">{{ icon() }}</mat-icon>
+      <span>{{ word() }}</span>
+    </span>
+    @if (licenceId()) {
+      <span class="fit__chip fit__chip--licence" data-testid="fit-licence">
+        <mat-icon inline aria-hidden="true">gavel</mat-icon>
+        <span>
+          @if (installed()) {
+            <ng-container i18n="@@fit.licenceUnaccepted.installed">Installed · licence not accepted</ng-container>
+          } @else {
+            <ng-container i18n="@@fit.licenceUnaccepted">Licence not accepted</ng-container>
+          }
+        </span>
+      </span>
+      @if (commercial(); as c) {
+        <span class="fit__commercial" data-testid="fit-commercial"><mat-icon inline aria-hidden="true">{{ c.icon }}</mat-icon> {{ c.text }}</span>
+      }
+      @if (canAccept()) {
+        <button mat-stroked-button type="button" class="fit__read" data-testid="fit-read-licence" [disabled]="busy()" (click)="read()" i18n="@@fit.readLicence">Read and accept</button>
+      }
+    }
+    @if (reasons().length) {
+      <ul class="fit__reasons" data-testid="fit-reasons">
+        @for (r of reasons(); track r.code) {
+          <li class="fit__reason" [attr.data-code]="r.code" [attr.data-severity]="r.severity">
+            <span class="fit__main">
+              <mat-icon inline aria-hidden="true">{{ severityIcon(r) }}</mat-icon>
+              <span class="fit__text">{{ text(r) }}</span>
+            </span>
+            @if (setup(r); as href) {
+              <a [href]="href" data-testid="fit-setup-link" i18n="@@fit.installIt">Install it</a>
+            }
+            @if (age(r)) {
+              <a routerLink="/settings/assistant" fragment="age-model" data-testid="fit-age-link" i18n="@@fit.ageLink">Set it up in Settings › Assistant</a>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (failed()) {
+      <p class="fit__failed" role="alert" data-testid="fit-failed">{{ failed() }}</p>
+    }
+  </div>
+}

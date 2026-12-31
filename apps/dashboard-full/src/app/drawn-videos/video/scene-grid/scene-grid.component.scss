@@ -1,0 +1,139 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--lab-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid--upright {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--lab-space-3);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-1);
+  min-width: 0;
+  padding: var(--lab-space-2);
+  border: 2px solid transparent;
+  border-radius: var(--lab-radius-panel);
+
+  &--playing {
+    border-color: var(--lab-accent);
+    background: var(--lab-surface-grad);
+    box-shadow: var(--lab-elev-1);
+  }
+
+  &--redoing {
+    border-color: var(--lab-warn);
+    border-style: dashed;
+  }
+
+  &__picture {
+    position: relative;
+  }
+
+  // the whole picture is the button; its arrow says so
+  &__seek {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: var(--lab-space-2);
+    border: 0;
+    border-radius: var(--lab-radius);
+    background: transparent;
+    cursor: pointer;
+
+    mat-icon {
+      border-radius: 50%;
+      background: var(--lab-surface);
+      color: var(--lab-ink);
+      box-shadow: var(--lab-elev-1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--lab-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__at,
+  &__mark {
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+  }
+
+  &__mark--gesture {
+    color: var(--lab-accent);
+    font-weight: var(--lab-fw-control);
+  }
+
+  &__gesture {
+    align-self: stretch;
+  }
+
+  // an icon beside its words, on the same line
+  span#{&}__mark,
+  #{&}__now {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-1);
+  }
+
+  summary mat-icon {
+    vertical-align: middle;
+  }
+
+  &__mark--pending,
+  &__mark--redoing {
+    color: var(--lab-warn);
+    font-weight: var(--lab-fw-control);
+  }
+
+  // at the foot of the card, so that the buttons of a row are level
+  &__change {
+    align-self: stretch;
+    margin-top: auto;
+  }
+
+  &__now {
+    color: var(--lab-ink);
+    font-size: var(--lab-fs-meta);
+    font-weight: var(--lab-fw-control);
+  }
+
+  &__line {
+    overflow-wrap: anywhere;
+  }
+
+  &__line--none {
+    color: var(--lab-ink-dim);
+  }
+
+  details {
+    summary {
+      cursor: pointer;
+    }
+
+    p {
+      margin: var(--lab-space-1) 0 0;
+    }
+  }
+}
+
+@media (max-width: 599px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--lab-space-2);
+  }
+
+  // two cards across: its words stay on one line
+  .card__gesture {
+    padding-inline: var(--lab-space-1);
+  }
+}

@@ -1,0 +1,15 @@
+<button
+  type="button"
+  class="top transition-transform duration-200 ease-lab active:scale-[0.96] hover:-translate-y-0.5"
+  [class.top--shown]="shown()"
+  [attr.inert]="shown() ? null : ''"
+  [attr.aria-hidden]="shown() ? null : 'true'"
+  (click)="top()"
+  aria-label="Back to the top"
+  i18n-aria-label="@@scrollTop.label"
+  title="Back to the top"
+  i18n-title="@@scrollTop.label"
+  data-testid="scroll-top"
+>
+  <mat-icon>keyboard_arrow_up</mat-icon>
+</button>

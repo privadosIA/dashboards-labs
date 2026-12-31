@@ -1,0 +1,46 @@
+{
+  "version": "1.0",
+  "id": "draw-picture",
+  "layout": { "columns": 2 },
+  "fields": [
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "What to draw",
+      "placeholder": "A grey cat asleep on a windowsill, soft morning light",
+      "layout": { "col": 12 },
+      "validation": {
+        "required": true,
+        "maxLength": 2000,
+        "messages": { "required": "Say what to draw.", "maxLength": "The prompt is longer than 2000 characters." }
+      },
+      "props": { "rows": 3, "attributes": { "data-testid": "draw-prompt" } }
+    },
+    {
+      "key": "model",
+      "type": "select",
+      "label": "Model",
+      "defaultValue": "",
+      "options": { "source": "remote", "endpoint": "picture:models" },
+      "layout": { "col": 12 },
+      "props": { "attributes": { "data-testid": "draw-model" } }
+    },
+    {
+      "key": "width",
+      "type": "number",
+      "label": "Width",
+      "placeholder": "the model's own",
+      "description": "Give the width and the height, or neither. The server brings them to what the model takes.",
+      "layout": { "col": 6 },
+      "props": { "attributes": { "data-testid": "draw-width", "min": 64, "max": 8192, "step": 16 } }
+    },
+    {
+      "key": "height",
+      "type": "number",
+      "label": "Height",
+      "placeholder": "the model's own",
+      "layout": { "col": 6 },
+      "props": { "attributes": { "data-testid": "draw-height", "min": 64, "max": 8192, "step": 16 } }
+    }
+  ]
+}

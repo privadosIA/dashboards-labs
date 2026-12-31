@@ -1,0 +1,92 @@
+<section class="folder" [attr.data-testid]="'folder-' + folder().role" [attr.data-available]="folder().available" [attr.data-locked]="folder().locked">
+  <header class="folder__head">
+    <mat-icon class="folder__icon" inline>{{ icon() }}</mat-icon>
+    <h4 class="folder__name">{{ label() }}</h4>
+    @if (folder().network) {
+      <span class="chip" [attr.data-testid]="'folder-network-' + folder().role"><mat-icon inline>lan</mat-icon><ng-container i18n="@@folders.network">Network disk</ng-container></span>
+    }
+    @if (folder().locked) {
+      <span class="chip" [attr.data-testid]="'folder-locked-' + folder().role"><mat-icon inline>lock</mat-icon><ng-container i18n="@@folders.fixed">Fixed</ng-container></span>
+    }
+  </header>
+
+  <p class="folder__path">
+    <span class="mo-data" [attr.data-testid]="'folder-dir-' + folder().role">{{ folder().dir }}</span>
+    <span class="note" [attr.data-testid]="'folder-source-' + folder().role">{{ source() }}</span>
+  </p>
+
+  @if (folder().available) {
+    @if (folder().free_bytes !== undefined) {
+      <p class="folder__space" [class.folder__space--low]="low()" [attr.data-testid]="'folder-space-' + folder().role">
+        <span class="mo-data">{{ folder().free_bytes | moBytes }}</span>
+        <ng-container i18n="@@folders.free">free of</ng-container>
+        <span class="mo-data">{{ folder().total_bytes | moBytes }}</span>
+        @if (folder().used_bytes !== undefined) {
+          <span class="sep">·</span>
+          <ng-container i18n="@@folders.used">Veritmo keeps</ng-container>
+          <span class="mo-data">{{ folder().used_bytes | moBytes }}</span>
+        }
+        @if (low()) {
+          <span [attr.data-testid]="'folder-low-' + folder().role" i18n="@@folders.low">(little space left)</span>
+        }
+      </p>
+    }
+  } @else {
+    <p class="warn" role="alert" [attr.data-testid]="'folder-off-' + folder().role">
+      <mat-icon inline>error</mat-icon>
+      <span>
+        {{ why() }}
+        @if (folder().problem; as p) {
+          <span class="mo-data detail">{{ p }}</span>
+        }
+      </span>
+    </p>
+  }
+
+  @if (folder().locked) {
+    <p class="note" [attr.data-testid]="'folder-locked-why-' + folder().role">
+      @if (store.demo) {
+        <ng-container i18n="@@folders.lockedRowDemo">Fixed by whoever runs the demo.</ng-container>
+      } @else {
+        <ng-container i18n="@@folders.lockedRow">It cannot be changed from here: whoever manages the server fixed it.</ng-container>
+        @if (folder().locked_by; as by) {
+          <span class="mo-data"> {{ by }}</span>
+        }
+      }
+    </p>
+  }
+
+  @if (refusal(); as r) {
+    <div class="refusal" role="status" [attr.data-testid]="'folder-refusal-' + folder().role">
+      <p>
+        <mat-icon inline>info</mat-icon>
+        <span>{{ refusalText() }}</span>
+      </p>
+      @if (r.busy?.length) {
+        <ul class="busy" data-testid="folders-busy">
+          @for (b of r.busy; track $index) {
+            <li>
+              <a [routerLink]="busyLink(b.kind)" [attr.data-testid]="'folders-busy-' + b.kind">{{ busyText(b.kind) }}</a>
+              @if (b.project || b.id) {
+                <span class="mo-data">{{ b.project ?? b.id }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  @if (job(); as j) {
+    <app-job-progress [job]="j" />
+  }
+
+  @if (!store.demo) {
+    <div class="actions">
+      <button mat-stroked-button type="button" [attr.data-testid]="'folder-change-' + folder().role" [disabled]="!canChange()" (click)="change()">
+        <mat-icon>drive_file_move</mat-icon>
+        <ng-container i18n="@@folders.change">Change</ng-container>
+      </button>
+    </div>
+  }
+</section>

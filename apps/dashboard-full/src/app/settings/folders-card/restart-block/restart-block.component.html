@@ -1,0 +1,109 @@
+@if (visible()) {
+  <section class="restart" data-testid="folders-restart" [attr.data-phase]="store.phase()" aria-live="polite">
+    @switch (store.phase()) {
+      @case ('waiting') {
+        <h4 class="sub"><mat-icon inline>autorenew</mat-icon><ng-container i18n="@@folders.restart.waitingTitle">The server is restarting</ng-container></h4>
+        <mat-progress-bar mode="indeterminate" data-testid="folders-restart-bar" />
+        <p class="note" i18n="@@folders.restart.waitingNote">This page waits and connects again by itself. Do not close it: it will say when the new folder is in use.</p>
+      }
+      @case ('manual') {
+        <h4 class="sub"><mat-icon inline>hourglass_top</mat-icon><ng-container i18n="@@folders.restart.manualTitle">Waiting for you to restart the server</ng-container></h4>
+        <mat-progress-bar mode="indeterminate" data-testid="folders-restart-bar" />
+        @if (text()) {
+          <p class="note" data-testid="folders-restart-text">{{ text() }}</p>
+        }
+        @if (store.restart().command; as command) {
+          <app-command-box [command]="command" />
+        }
+        <p class="note" i18n="@@folders.restart.manualNote">This page notices by itself when the server is back.</p>
+        <div class="actions">
+          <button mat-stroked-button type="button" data-testid="folders-revert" (click)="store.revert(job()?.role)" i18n="@@folders.restart.cancelChange">Cancel the change</button>
+        </div>
+      }
+      @case ('late') {
+        <h4 class="sub warn"><mat-icon inline>warning</mat-icon><ng-container i18n="@@folders.restart.lateTitle">The server has not come back</ng-container></h4>
+        <p class="note" data-testid="folders-restart-late" i18n="@@folders.restart.lateNote">
+          It has not answered for a minute. It may still be starting. Look at whether its service is running and what its log says, and whether the new folder can be reached from the server: if it cannot, the server does not start with it.
+        </p>
+        @if (text()) {
+          <p class="note">{{ text() }}</p>
+        }
+        @if (store.restart().command; as command) {
+          <app-command-box [command]="command" />
+        }
+        <div class="actions">
+          <button mat-flat-button type="button" data-testid="folders-restart-again" (click)="store.tryAgain()">
+            <mat-icon>refresh</mat-icon>
+            <ng-container i18n="@@folders.restart.again">Try again</ng-container>
+          </button>
+        </div>
+      }
+      @case ('back') {
+        <h4 class="sub ok"><mat-icon inline>check_circle</mat-icon><ng-container i18n="@@folders.restart.backTitle">The new folder is in use</ng-container></h4>
+        <p class="note" data-testid="folders-restart-back">
+          <ng-container i18n="@@folders.restart.backNote">The server is back and now uses</ng-container>
+          <span class="mo-data"> {{ newDir() }}</span>
+        </p>
+        <div class="actions">
+          <button mat-stroked-button type="button" data-testid="folders-restart-ok" (click)="store.dismissBack()" i18n="@@folders.restart.ok">Got it</button>
+        </div>
+      }
+      @default {
+        <h4 class="sub"><mat-icon inline>restart_alt</mat-icon><ng-container i18n="@@folders.restart.title">Restart to use the new folder</ng-container></h4>
+        <p class="note" data-testid="folders-restart-pending">
+          <ng-container i18n="@@folders.restart.pendingNote">The copy is done and checked, but the server still uses the folder of before. It uses the new one when it restarts.</ng-container>
+          @if (newDir()) {
+            <span class="mo-data"> {{ newDir() }}</span>
+          }
+        </p>
+        @if (job()?.not_copied?.length) {
+          <p class="note" i18n="@@folders.job.notCopied">Links that lead nowhere, left out of the copy:</p>
+          <ul class="plain mo-data" data-testid="folders-restart-not-copied">
+            @for (f of job()?.not_copied; track f) {
+              <li>{{ f }}</li>
+            }
+          </ul>
+        }
+        <p class="warning" role="status" data-testid="folders-restart-blocked">
+          <mat-icon inline>lock</mat-icon>
+          <span>
+            @if (writesBlocked()) {
+              <ng-container i18n="@@folders.restart.blocked">Until then nothing can be created or changed in the projects, no run starts and nothing is downloaded. Reading still works.</ng-container>
+            } @else {
+              <ng-container i18n="@@folders.restart.blockedRuns">Until then no run starts and nothing is downloaded.</ng-container>
+            }
+          </span>
+        </p>
+        @if (store.restart().how === 'automatic') {
+          <p class="note" data-testid="folders-restart-auto" i18n="@@folders.restart.autoNote">When you press the button, the server restarts by itself and is back in a few seconds.</p>
+        }
+        @if (text()) {
+          <p class="note" data-testid="folders-restart-text">{{ text() }}</p>
+        }
+        @if (store.restart().how === 'manual' && store.restart().command; as command) {
+          <app-command-box [command]="command" />
+        }
+        @if (refusal()) {
+          <p class="warning" role="alert" data-testid="folders-restart-refused">
+            <mat-icon inline>info</mat-icon>
+            <span>{{ refusal() }}</span>
+          </p>
+        }
+        <div class="actions" appAutoAnimate>
+          <button mat-stroked-button type="button" data-testid="folders-revert" (click)="store.revert(job()?.role)" i18n="@@folders.restart.cancelChange">Cancel the change</button>
+          @if (store.restart().how === 'automatic') {
+            <button mat-flat-button type="button" data-testid="folders-restart-now" (click)="store.restartNow()">
+              <mat-icon>restart_alt</mat-icon>
+              <ng-container i18n="@@folders.restart.now">Restart now</ng-container>
+            </button>
+          } @else {
+            <button mat-flat-button type="button" data-testid="folders-restart-manual" (click)="store.restartNow()">
+              <mat-icon>hourglass_top</mat-icon>
+              <ng-container i18n="@@folders.restart.manualButton">I will restart it myself</ng-container>
+            </button>
+          }
+        </div>
+      }
+    }
+  </section>
+}

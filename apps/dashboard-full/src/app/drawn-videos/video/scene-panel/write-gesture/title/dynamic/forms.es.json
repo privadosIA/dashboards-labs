@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "id": "drawn-gesture-title",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "title",
+      "type": "text",
+      "label": "Nombre del gesto",
+      "props": {
+        "attributes": {
+          "data-testid": "gesture-title",
+          "maxlength": 100
+        }
+      }
+    }
+  ]
+}

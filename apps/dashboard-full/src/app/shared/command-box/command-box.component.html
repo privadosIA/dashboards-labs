@@ -1,0 +1,11 @@
+<div class="box">
+  <code class="mo-data command" data-testid="folders-command">{{ command() }}</code>
+  <button mat-stroked-button type="button" class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="folders-command-copy" (click)="copy()">
+    <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+    @if (copied()) {
+      <ng-container i18n="@@folders.command.copied">Copied</ng-container>
+    } @else {
+      <ng-container i18n="@@folders.command.copy">Copy</ng-container>
+    }
+  </button>
+</div>

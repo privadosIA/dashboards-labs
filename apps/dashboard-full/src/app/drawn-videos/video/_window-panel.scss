@@ -1,0 +1,112 @@
+// The frame of a panel of the drawn videos inside the shared window: the picture stays in sight and the buttons below, and only the choices
+// scroll. A wide window puts the picture beside them; a narrow one, above.
+@mixin frame {
+  :host {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    color: var(--lab-ink);
+  }
+
+  .scroll {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--lab-space-3);
+    min-height: 0;
+    // the top leaves room for the floating label of the first field
+    padding: var(--lab-space-3) var(--lab-space-4) var(--lab-space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .head {
+    flex: none;
+    padding: var(--lab-space-4) var(--lab-space-4) var(--lab-space-2);
+    border-bottom: 1px solid var(--lab-line);
+
+    app-drawn-preview-picture {
+      // the picture stays small enough to leave the choices in sight
+      max-width: calc(30dvh * var(--drawn-shape, 16 / 9));
+      margin: 0 auto;
+    }
+  }
+
+  .body {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--lab-space-3);
+  }
+
+  .note {
+    margin: 0;
+    color: var(--lab-ink-dim);
+    font-size: var(--lab-fs-meta);
+  }
+
+  .problem {
+    margin: 0;
+    color: var(--lab-danger);
+
+    p {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .foot {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--lab-space-2);
+    padding: var(--lab-space-3) var(--lab-space-4);
+    border-top: 1px solid var(--lab-line);
+
+    &__revert {
+      margin-right: auto;
+    }
+  }
+
+  // the width is that of the window, which the person can change
+  @container (min-width: 46rem) {
+    :host {
+      display: grid;
+      grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'head choices'
+        'foot foot';
+    }
+
+    .head {
+      grid-area: head;
+      min-height: 0;
+      overflow-y: auto;
+      border-right: 1px solid var(--lab-line);
+      border-bottom: 0;
+
+      app-drawn-preview-picture {
+        // maximized on a wide screen it does not outgrow the height
+        max-width: calc((100dvh - 14rem) * var(--drawn-shape, 16 / 9));
+      }
+    }
+
+    .scroll {
+      grid-area: choices;
+    }
+
+    .foot {
+      grid-area: foot;
+    }
+  }
+}
+
+// The secondary buttons are drawn in the colour of the window itself: in these panels they take the accent, faint, so that they read as buttons.
+@mixin seen-button {
+  background-color: color-mix(in srgb, var(--lab-accent) 14%, var(--lab-surface-high));
+  --mat-button-outlined-outline-color: var(--lab-accent);
+  --mat-button-outlined-disabled-outline-color: var(--lab-line);
+}

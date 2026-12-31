@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "id": "drawn-scene-more",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "shot",
+      "type": "select",
+      "label": "Plano",
+      "options": {
+        "source": "remote",
+        "endpoint": "drawn:shot"
+      },
+      "props": {
+        "attributes": {
+          "data-testid": "scene-shot"
+        }
+      }
+    },
+    {
+      "key": "word",
+      "type": "select",
+      "label": "Palabra grande",
+      "options": {
+        "source": "remote",
+        "endpoint": "drawn:word"
+      },
+      "props": {
+        "attributes": {
+          "data-testid": "scene-word"
+        }
+      }
+    }
+  ]
+}

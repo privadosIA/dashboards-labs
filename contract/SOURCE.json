@@ -1,0 +1,9 @@
+{
+  "source": "../veritmo/internal/server/openapi.yaml",
+  "fetchedAt": "2026-12-31T11:40:08.175Z",
+  "sha256": "37bccc00c0235c639733633fec79e23d487972848a216037638398ce26ec5d08",
+  "openapi": "3.0.3",
+  "title": "Veritmo API",
+  "version": "1",
+  "operations": 427
+}

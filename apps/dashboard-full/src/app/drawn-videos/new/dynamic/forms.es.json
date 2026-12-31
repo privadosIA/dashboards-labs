@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "id": "drawn-direction",
+  "layout": { "columns": 1 },
+  "fields": [
+    {
+      "key": "prompt",
+      "type": "textarea",
+      "label": "Indicación (opcional)",
+      "placeholder": "De noche, en una ciudad con lluvia, y que acabe en la playa",
+      "props": { "attributes": { "data-testid": "drawn-direction", "maxlength": 2000, "rows": 2 } }
+    },
+    { "key": "silent", "type": "checkbox", "label": "Sin letra en pantalla", "props": { "attributes": { "data-testid": "drawn-silent" } } }
+  ]
+}

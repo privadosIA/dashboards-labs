@@ -1,0 +1,184 @@
+<button mat-button type="button" class="back" (click)="back.emit()" data-testid="write-back">
+  <mat-icon>arrow_back</mat-icon>
+  <ng-container i18n="@@drawn.gesture.back">Back to the scene</ng-container>
+</button>
+<h3 i18n="@@drawn.gesture.heading">Write another movement</h3>
+
+@if (missing()) {
+  <div class="missing" data-testid="engine-missing">
+    <p i18n="@@drawn.gesture.missingWhat">You write what the figure does and a model on the server makes that movement.</p>
+    <p i18n="@@drawn.gesture.missingNeeds">It is not installed here. It downloads about 9 GB and works on graphics cards of 8 GB or more.</p>
+    <button mat-flat-button type="button" class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" (click)="environment.emit()" data-testid="to-environment">
+      <mat-icon>checklist</mat-icon>
+      <ng-container i18n="@@drawn.gesture.toEnvironment">Go to Environment</ng-container>
+    </button>
+  </div>
+} @else {
+  <dynamic-form [schema]="schema" [model]="$any(model())" (modelChange)="typed($any($event))" [showDefaultActions]="false" />
+  <div class="actions">
+    <button mat-flat-button type="button" class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" [disabled]="store.working() || store.sending() || !store.say().trim()" (click)="send()" data-testid="gesture-send">
+      <mat-icon>directions_run</mat-icon>
+      <ng-container i18n="@@drawn.gesture.make">Make it</ng-container>
+    </button>
+  </div>
+
+  @if (store.problem(); as why) {
+    <app-drawn-problem [problem]="why" data-testid="gesture-problem" />
+  }
+  @if (store.unavailable()) {
+    <button mat-stroked-button type="button" class="install" (click)="environment.emit()" data-testid="to-environment">
+      <mat-icon>checklist</mat-icon>
+      <ng-container i18n="@@drawn.gesture.toEnvironment">Go to Environment</ng-container>
+    </button>
+  }
+
+  @if (job(); as j) {
+    <div class="made" appAutoAnimate>
+      @if (store.working()) {
+        <div class="progress" data-testid="gesture-progress">
+          <p role="status">
+            @switch (j.state) {
+              @case ('waiting') {
+                <ng-container i18n="@@drawn.gesture.waiting">Waiting for the graphics card…</ng-container>
+              }
+              @case ('understanding') {
+                <ng-container i18n="@@drawn.gesture.understanding">Understanding your sentence…</ng-container>
+              }
+              @case ('drawing') {
+                <ng-container i18n="@@drawn.gesture.drawing">Drawing them…</ng-container>
+              }
+              @default {
+                <ng-container i18n="@@drawn.gesture.making">Making the movements…</ng-container>
+              }
+            }
+          </p>
+          @if (j.seconds_left) {
+            <p class="note" i18n="@@drawn.gesture.left">About {{ j.seconds_left }} s left.</p>
+          }
+          <mat-progress-bar mode="indeterminate" aria-label="Making the movements" i18n-aria-label="@@drawn.gesture.progress" />
+          <!-- data-cancel: it can be stopped while every other button is off -->
+          <button mat-stroked-button type="button" data-cancel (click)="store.stop()" data-testid="gesture-stop">
+            <mat-icon>stop</mat-icon>
+            <ng-container i18n="@@drawn.gesture.stop">Stop</ng-container>
+          </button>
+        </div>
+      } @else if (j.state === 'failed') {
+        <div class="failed" role="alert" data-testid="gesture-failed">
+          <p i18n="@@drawn.gesture.failed">The movement could not be made. Try again, or say it another way.</p>
+          @if (j.error) {
+            <lab-server-error what="detail" class="note" [detail]="j.error" />
+          }
+        </div>
+      } @else if (j.state === 'cancelled') {
+        <p data-testid="gesture-stopped" i18n="@@drawn.gesture.stopped">Stopped. What was made can still be kept.</p>
+      }
+
+      @if (j.understood; as understood) {
+        <div class="understood" data-testid="understood">
+          @if (correcting()) {
+            <dynamic-form [schema]="understoodSchema" [model]="$any(correctedModel())" (modelChange)="typedCorrection($any($event))" [showDefaultActions]="false" />
+            <div class="actions">
+              <button mat-button type="button" (click)="correcting.set(false)" data-testid="correct-cancel" i18n="@@drawn.gesture.cancel">Cancel</button>
+              <button mat-stroked-button type="button" [disabled]="!canCorrect()" (click)="askAgain(j)" data-testid="correct-send" i18n="@@drawn.gesture.askAgain">Make it again</button>
+            </div>
+          } @else {
+            <p><span class="note" i18n="@@drawn.gesture.understood">Understood:</span> {{ understood.you }}</p>
+            <button mat-button type="button" [disabled]="store.working()" (click)="startCorrecting(j)" data-testid="not-that" i18n="@@drawn.gesture.notThat">That is not it</button>
+          }
+        </div>
+      }
+      @if (j.as_written) {
+        <p class="note" data-testid="as-written" i18n="@@drawn.gesture.asWritten">Nobody translated your sentence: the model was given it as written, and it reads English best.</p>
+      }
+      @if (j.without.length) {
+        <p class="warn" data-testid="gesture-without" i18n="@@drawn.gesture.without">The new movement is made without: {{ j.without.join(', ') }}.</p>
+      }
+      @if (j.slower) {
+        <p class="note" i18n="@@drawn.gesture.slower">It does not fit in the graphics card, so it takes longer.</p>
+      }
+
+      @for (m of there(); track m.name) {
+        <div class="there" [attr.data-testid]="'there-' + m.name">
+          <app-drawn-gesture-video class="there__picture" [src]="m.preview" [name]="m.title" mode="pick" (pressed)="pick('t:' + m.name)" />
+          <div class="there__words">
+            <p class="mark" i18n="@@drawn.gesture.there">You already have it</p>
+            <p>{{ m.title }}</p>
+            <button mat-stroked-button type="button" class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" (click)="useThere(m.name)" data-testid="use-there" i18n="@@drawn.gesture.useThere">Use this one</button>
+          </div>
+        </div>
+      }
+
+      @if (j.attempts.length) {
+        <ul class="attempts">
+          @for (a of j.attempts; track a.n) {
+            <li [class.attempt--large]="large()?.key === 'a:' + a.n" [attr.data-testid]="'attempt-' + a.n">
+              @if (a.preview) {
+                <app-drawn-gesture-video [src]="a.preview" [name]="attemptName(a.n)" mode="pick" (pressed)="pick('a:' + a.n)" />
+              } @else if (a.state === 'drawing' || a.state === 'ready') {
+                <button type="button" class="pending transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" (click)="pick('a:' + a.n)" data-testid="pick-attempt">
+                  <ng-container [ngTemplateOutlet]="step" [ngTemplateOutletContext]="{ $implicit: a.state }" />
+                </button>
+              } @else {
+                <div class="pending">
+                  <ng-container [ngTemplateOutlet]="step" [ngTemplateOutletContext]="{ $implicit: a.state }" />
+                </div>
+              }
+              <p class="number">
+                {{ attemptName(a.n) }}
+                @if (a.wrong) {
+                  <mat-icon inline class="warn" aria-label="It came out wrong" i18n-aria-label="@@drawn.gesture.wrongMark" role="img" aria-hidden="false">warning</mat-icon>
+                }
+              </p>
+            </li>
+          }
+        </ul>
+        @if (!large()) {
+          <p class="note" data-testid="press-one" i18n="@@drawn.gesture.pressOne">Press one to see it large and keep it.</p>
+        }
+      }
+
+      @if (large(); as one) {
+        <div class="large" #largeBox data-testid="large">
+          <p class="mark">{{ one.name }}</p>
+          @if (one.src) {
+            <app-drawn-gesture-video [src]="one.src" [name]="one.name" />
+          }
+          @if (one.attempt; as a) {
+            @if (a.wrong) {
+              <p class="warn" data-testid="attempt-wrong" i18n="@@drawn.gesture.wrong">It still came out wrong: {{ a.wrong }}.</p>
+            }
+            @if (naming() === a.n) {
+              <dynamic-form [schema]="titleSchema" [model]="$any(titleModel())" (modelChange)="typedTitle($any($event))" [showDefaultActions]="false" />
+              <div class="actions">
+                <button mat-button type="button" (click)="stopNaming()" data-testid="title-cancel" i18n="@@drawn.gesture.cancel">Cancel</button>
+                <button mat-flat-button type="button" [disabled]="!canKeep()" (click)="keep()" data-testid="title-keep" i18n="@@drawn.gesture.keep">Keep it</button>
+              </div>
+            } @else if (a.state === 'drawing' || a.state === 'ready') {
+              <button mat-flat-button type="button" class="large__keep transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" (click)="startKeeping(a)" data-testid="keep-attempt" i18n="@@drawn.gesture.keepThis">I will have this one</button>
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+}
+
+<ng-template #step let-state>
+  @switch (state) {
+    @case ('again') {
+      <span i18n="@@drawn.gesture.again">It came out wrong: it is made again…</span>
+    }
+    @case ('drawing') {
+      <span i18n="@@drawn.gesture.drawingOne">Drawing it…</span>
+    }
+    @case ('ready') {
+      <span i18n="@@drawn.gesture.noVideo">No picture of this movement</span>
+    }
+    @default {
+      <span i18n="@@drawn.gesture.makingOne">Being made…</span>
+    }
+  }
+</ng-template>
+
+<p class="note" i18n="@@drawn.gesture.model">A model makes the movement and may get it wrong.</p>
+<p class="note" data-testid="built-with" i18n="@@drawn.gesture.builtWith">Built with Meta Llama 3</p>

@@ -1,0 +1,15 @@
+<div role="alert" data-testid="age-refusal" [attr.data-reason]="refused().reason">
+  <p>{{ what() }}</p>
+  <p class="todo">
+    {{ todo() }}
+    @if (deleted()) {
+      {{ t().deleted }}
+    }
+  </p>
+  @if (refused().detector && detectorLink) {
+    <a [routerLink]="detectorLink.path" [fragment]="detectorLink.fragment" data-testid="age-detector-link" (click)="leave()">{{ t().detectorLink }}</a>
+  }
+  @if (refused().reason === 'no-model' && link) {
+    <a [routerLink]="link.path" [fragment]="link.fragment" data-testid="age-refusal-link" (click)="leave()">{{ t().link }}</a>
+  }
+</div>

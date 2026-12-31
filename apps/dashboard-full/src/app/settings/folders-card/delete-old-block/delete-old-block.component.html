@@ -1,0 +1,111 @@
+<section class="old" [attr.data-testid]="'folders-old-' + folder().role">
+  <h4 class="sub"><mat-icon inline>folder_delete</mat-icon><ng-container i18n="@@folders.old.title">Old folder</ng-container><span class="note" data-testid="folders-old-label">· {{ label() }}</span></h4>
+  <p class="path">
+    <span class="mo-data" [attr.data-testid]="'folders-old-dir-' + folder().role">{{ old().dir }}</span>
+    <span class="note">
+      {{ old().bytes | moBytes }}
+      @if (old().files) {
+        · {{ old().files }} <ng-container i18n="@@folders.old.files">files</ng-container>
+      }
+    </span>
+    @if (old().verified) {
+      <span class="chip ok"><mat-icon inline>verified</mat-icon><ng-container i18n="@@folders.old.verified">Copy checked</ng-container></span>
+    }
+  </p>
+  <p class="note" i18n="@@folders.old.note">Nothing deletes it by itself. Delete it when you are sure the new folder is right: the disk space comes back, and this cannot be undone.</p>
+
+  @if (removal(); as r) {
+    <div class="removal" data-testid="folders-old-removal" [attr.data-state]="r.state" aria-live="polite">
+      @if (r.state === 'running') {
+        <p class="note">
+          @if (r.phase === 'checking') {
+            <ng-container i18n="@@folders.old.checking">Checking each file against its copy before deleting…</ng-container>
+          } @else {
+            <ng-container i18n="@@folders.old.deleting">Deleting…</ng-container>
+          }
+          <ng-container i18n="@@folders.old.goesOn">It goes on even if you close this page.</ng-container>
+        </p>
+        @if (removalPercent(); as p) {
+          <mat-progress-bar mode="determinate" [value]="p" data-testid="folders-old-removal-bar" />
+        } @else {
+          <mat-progress-bar mode="indeterminate" data-testid="folders-old-removal-bar" />
+        }
+        @if (r.files_total) {
+          <p class="note" data-testid="folders-old-removal-numbers">
+            <span class="mo-data">{{ r.files_done }}</span> <ng-container i18n="@@folders.job.ofFiles">of</ng-container> <span class="mo-data">{{ r.files_total }}</span> <ng-container i18n="@@folders.job.files">files</ng-container>
+            @if (r.bytes_total) {
+              · <span class="mo-data">{{ r.bytes_done | moBytes }}</span> <ng-container i18n="@@folders.job.of">of</ng-container> <span class="mo-data">{{ r.bytes_total | moBytes }}</span>
+            }
+            · <ng-container i18n="@@folders.old.removedSoFar">deleted:</ng-container> <span class="mo-data" data-testid="folders-old-removed">{{ r.removed_files }}</span>
+          </p>
+        }
+        @if (r.current_file) {
+          <p class="mo-data note" data-testid="folders-old-removal-file">{{ r.current_file }}</p>
+        }
+        <div class="actions">
+          <button mat-stroked-button type="button" [attr.data-testid]="'folders-old-removal-cancel-' + folder().role" (click)="stop()">
+            <mat-icon>stop</mat-icon>
+            <ng-container i18n="@@folders.old.stop">Stop deleting</ng-container>
+          </button>
+        </div>
+      } @else {
+        <p class="warning" role="status" data-testid="folders-old-removal-cut">
+          <mat-icon inline>pause_circle</mat-icon>
+          <span>
+            @switch (r.state) {
+              @case ('cancelled') {
+                <ng-container i18n="@@folders.old.cutCancelled">The deletion was stopped. What was deleted stays deleted.</ng-container>
+              }
+              @case ('interrupted') {
+                <ng-container i18n="@@folders.old.cutInterrupted">The server stopped while it deleted. What was deleted stays deleted.</ng-container>
+              }
+              @default {
+                <ng-container i18n="@@folders.old.cutFailed">The deletion failed.</ng-container>
+                @if (r.error?.message; as m) {
+                  <span class="mo-data"> {{ m }}</span>
+                }
+              }
+            }
+            {{ r.removed_files }} <ng-container i18n="@@folders.deleted.files">files</ng-container>&ngsp;<ng-container i18n="@@folders.old.alreadyDeleted">already deleted; the rest is still there.</ng-container>
+          </span>
+        </p>
+      }
+    </div>
+  }
+
+  @if (blockerTexts().length > 0) {
+    <p class="warning" role="status" [attr.data-testid]="'folders-old-blockers-' + folder().role">
+      <mat-icon inline>info</mat-icon>
+      <span>
+        <ng-container i18n="@@folders.old.blocked">It cannot be deleted yet:</ng-container>
+        {{ blockerTexts().join('; ') }}.
+      </span>
+    </p>
+  }
+  @if (onlyShared()) {
+    <mat-checkbox [attr.data-testid]="'folders-old-shared-' + folder().role" [checked]="acceptShared()" (change)="acceptShared.set($event.checked)">
+      <ng-container i18n="@@folders.old.acceptShared">I know another installation uses it and may lose its files</ng-container>
+      @if (old().shared_by?.length) {
+        <span class="mo-data"> ({{ old().shared_by![0].host }})</span>
+      }
+    </mat-checkbox>
+  }
+
+  @if (refused()) {
+    <p class="error" role="alert" [attr.data-testid]="'folders-old-refused-' + folder().role">
+      <mat-icon inline>error</mat-icon>
+      <span>{{ refused() }}</span>
+    </p>
+  }
+
+  <div class="actions">
+    <button mat-stroked-button type="button" class="danger" [attr.data-testid]="'folders-old-delete-' + folder().role" [disabled]="!canDelete() || deleting() || running()" (click)="remove()">
+      <mat-icon>delete</mat-icon>
+      @if (cut()) {
+        <ng-container i18n="@@folders.old.resume">Go on deleting…</ng-container>
+      } @else {
+        <ng-container i18n="@@folders.old.delete">Delete the old folder…</ng-container>
+      }
+    </button>
+  </div>
+</section>

@@ -1,0 +1,119 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-4);
+}
+
+.player {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lab-space-3);
+  max-width: 880px;
+
+  video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--lab-radius-panel);
+    background: var(--lab-player-bg);
+  }
+}
+
+// the player and what goes with it: one column, but for a vertical video in a wide window
+.stage,
+.rest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-4);
+  min-width: 0;
+}
+
+// a vertical video is as tall as the window allows, and never wider than its shape
+.stage--upright .player {
+  align-items: center;
+  max-width: none;
+
+  video {
+    width: min(100%, calc((100dvh - 12rem - var(--app-tabbar-h, 0px)) * var(--drawn-shape)));
+    aspect-ratio: var(--drawn-shape);
+  }
+}
+
+@media (min-width: 960px) {
+  .stage--upright {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--lab-space-5);
+
+    .player {
+      position: sticky;
+      top: var(--lab-space-3);
+      align-items: flex-start;
+
+      video {
+        width: calc((100dvh - 12rem) * var(--drawn-shape));
+        max-width: 36vw;
+      }
+    }
+  }
+}
+
+.work {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lab-space-3);
+  max-width: 560px;
+  padding: var(--lab-space-4);
+  border: var(--lab-float-border);
+  border-radius: var(--lab-radius-panel);
+  background: var(--lab-surface-grad);
+  box-shadow: var(--lab-elev-1);
+
+  app-drawn-progress,
+  mat-progress-bar {
+    align-self: stretch;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.scenes-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lab-space-2);
+  margin-bottom: var(--lab-space-3);
+
+  // the buttons stay together at the other end
+  h2 {
+    margin-right: auto;
+  }
+}
+
+h2 {
+  margin: 0;
+  font-family: var(--lab-font-display);
+  font-size: var(--lab-fs-section);
+  font-weight: var(--lab-fw-title);
+}
+
+.sub {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.problem {
+  margin: 0;
+  color: var(--lab-danger);
+}
+
+.unsung {
+  margin-bottom: var(--lab-space-3);
+  color: var(--lab-ink-dim);
+}

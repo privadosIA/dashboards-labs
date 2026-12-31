@@ -1,0 +1,10 @@
+@if (count() > 0) {
+  <p class="kind-hidden" role="status" data-testid="kinds-hidden">
+    @if (what() === 'runs') {
+      <span i18n="@@kinds.hiddenRuns">The chosen kinds hide {{ count() }} runs.</span>
+    } @else {
+      <span i18n="@@kinds.hiddenProjects">The chosen kinds hide {{ count() }} projects.</span>
+    }
+    <button mat-button type="button" class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" data-testid="kinds-clear" (click)="kinds.clear()" i18n="@@kinds.clear">Show every kind</button>
+  </p>
+}

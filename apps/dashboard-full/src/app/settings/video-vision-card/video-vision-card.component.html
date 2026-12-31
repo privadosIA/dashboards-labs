@@ -1,0 +1,53 @@
+@if (entry(); as e) {
+  <mo-panel heading="Video vision" i18n-heading="@@videoVision.title">
+    <p class="note" i18n="@@videoVision.intro">
+      Video vision is what the video-editing tools see in a clip: a vision model looks at it so that an edit can be described and revised. It is optional.
+    </p>
+
+    <div class="run" data-testid="video-vision-run">
+      <span class="run__state" data-testid="video-vision-state">
+        @switch (state()) {
+          @case ('running') {
+            <mat-icon inline class="ok">check_circle</mat-icon>
+            <ng-container i18n="@@videoVision.running">Running</ng-container>
+            @if (e.container?.port; as port) {
+              <span class="mo-data">:{{ port }}</span>
+            }
+          }
+          @case ('starting') {
+            <mat-icon inline>hourglass_top</mat-icon>
+            <ng-container i18n="@@videoVision.starting">Starting…</ng-container>
+          }
+          @default {
+            <mat-icon inline>radio_button_unchecked</mat-icon>
+            <ng-container i18n="@@videoVision.stopped">Stopped</ng-container>
+          }
+        }
+      </span>
+      @if (running()) {
+        <button mat-stroked-button type="button" data-testid="video-vision-stop" (click)="stop()">
+          <mat-icon>stop</mat-icon>
+          <ng-container i18n="@@videoVision.stop">Stop</ng-container>
+        </button>
+      } @else {
+        <button mat-flat-button type="button" data-testid="video-vision-start" [disabled]="!canStart()" (click)="start()">
+          <mat-icon>play_arrow</mat-icon>
+          <ng-container i18n="@@videoVision.start">Start</ng-container>
+        </button>
+      }
+    </div>
+
+    @if (blocked(); as b) {
+      <p class="warn" data-testid="video-vision-blocked">
+        <mat-icon inline>warning</mat-icon>
+        <span>{{ reasonText(b.reason!, b.detail) }}</span>
+      </p>
+    }
+    @if (engines.callError(); as err) {
+      <p class="error" role="alert" data-testid="video-vision-call-error">
+        <mat-icon inline>error</mat-icon>
+        <span class="mo-data">{{ err }}</span>
+      </p>
+    }
+  </mo-panel>
+}

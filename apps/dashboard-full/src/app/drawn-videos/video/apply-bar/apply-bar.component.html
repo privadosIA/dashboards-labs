@@ -1,0 +1,27 @@
+<p class="what" role="status">
+  @if (letter()) {
+    <ng-container i18n="@@drawn.apply.whatAll">The whole video is drawn again.</ng-container>
+  } @else if (count() === 1) {
+    <ng-container i18n="@@drawn.apply.whatOne">The video is drawn again with that change.</ng-container>
+  } @else {
+    <ng-container i18n="@@drawn.apply.whatMany">The video is drawn again with those changes.</ng-container>
+  }
+  @if (drawMinutes(); as minutes) {
+    <span class="time mo-data" data-testid="apply-time" i18n="@@drawn.new.lookTime">Drawing: about {{ minutes }} min</span>
+  }
+</p>
+<div class="actions">
+  <button mat-button type="button" [disabled]="sending()" (click)="discard.emit()" data-testid="discard" i18n="@@drawn.apply.discard">Discard</button>
+  <button mat-flat-button type="button" [disabled]="sending()" (click)="apply.emit()" data-testid="apply">
+    @if (letter()) {
+      <ng-container i18n="@@drawn.apply.all">Apply changes</ng-container>
+    } @else if (count() === 1) {
+      <ng-container i18n="@@drawn.apply.one">Apply changes (1 scene)</ng-container>
+    } @else {
+      <ng-container i18n="@@drawn.apply.many">Apply changes ({{ count() }} scenes)</ng-container>
+    }
+  </button>
+</div>
+@if (sending()) {
+  <mat-progress-bar mode="indeterminate" />
+}

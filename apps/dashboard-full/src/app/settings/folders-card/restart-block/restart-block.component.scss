@@ -1,0 +1,56 @@
+:host {
+  display: block;
+}
+
+.restart {
+  margin-top: var(--lab-space-4);
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
+  background: var(--lab-surface);
+  display: grid;
+  // a path that cannot break would widen the column past the card: the column may shrink and the paths break anywhere
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lab-space-2);
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  display: flex;
+  align-items: center;
+  gap: var(--lab-space-2);
+  margin: 0;
+  font-size: var(--lab-fs-section);
+  font-weight: 600;
+}
+
+.sub.warn {
+  color: var(--lab-accent);
+}
+
+.sub.ok {
+  color: var(--lab-success);
+}
+
+.note {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: 0;
+  color: var(--lab-accent);
+  font-size: var(--lab-fs-meta);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--lab-space-2);
+  margin-top: var(--lab-space-2);
+}

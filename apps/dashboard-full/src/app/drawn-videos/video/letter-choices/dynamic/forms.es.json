@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "id": "drawn-letter",
+  "layout": { "columns": 1 },
+  "fields": [
+    { "key": "size", "type": "select", "label": "Tamaño", "options": [], "props": { "attributes": { "data-testid": "letter-size" } } },
+    { "key": "place", "type": "select", "label": "Sitio", "options": [], "props": { "attributes": { "data-testid": "letter-place" } } },
+    { "key": "enter", "type": "select", "label": "Entrada", "options": [], "props": { "attributes": { "data-testid": "letter-enter" } } },
+    { "key": "big", "type": "select", "label": "Palabra grande", "options": [], "props": { "attributes": { "data-testid": "letter-big" } } }
+  ]
+}

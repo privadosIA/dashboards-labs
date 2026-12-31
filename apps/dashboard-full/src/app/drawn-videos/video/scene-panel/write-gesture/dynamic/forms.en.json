@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "id": "drawn-gesture",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "say",
+      "type": "textarea",
+      "label": "What the figure does",
+      "props": {
+        "placeholder": "Walks with a limp and stops to look back",
+        "attributes": {
+          "data-testid": "gesture-say",
+          "maxlength": 500,
+          "rows": 2
+        }
+      }
+    }
+  ]
+}

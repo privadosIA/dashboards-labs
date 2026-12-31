@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "id": "drawn-move-name",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "title",
+      "type": "text",
+      "label": "Nombre del gesto",
+      "props": {
+        "attributes": {
+          "data-testid": "move-name",
+          "maxlength": 100
+        }
+      }
+    }
+  ]
+}

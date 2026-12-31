@@ -1,0 +1,33 @@
+<dynamic-form [schema]="schema" [model]="$any(model())" (modelChange)="typed($any($event))" [showDefaultActions]="false" />
+<div class="actions">
+  <button mat-stroked-button type="button" [disabled]="waiting() || !text().trim()" (click)="send()" data-testid="say-send">
+    <mat-icon>auto_awesome</mat-icon>
+    <ng-container i18n="@@drawn.say.send">Propose</ng-container>
+  </button>
+</div>
+@if (waiting()) {
+  <p class="note" role="status" data-testid="say-waiting" i18n="@@drawn.say.thinking">Thinking how it would be…</p>
+  <mat-progress-bar mode="indeterminate" aria-label="Thinking how it would be" i18n-aria-label="@@drawn.say.progress" />
+}
+@if (failed()) {
+  <p class="problem" role="alert" data-testid="say-failed">{{ failed() }}</p>
+}
+@if (changes(); as what) {
+  <div class="changed" role="status" data-testid="say-changed">
+    @if (what.length) {
+      @if (guessed()) {
+        <p class="guess" data-testid="say-guessed" i18n="@@drawn.say.guessed">You name nothing concrete: this is an idea.</p>
+      }
+      <p i18n="@@drawn.say.changed">It has changed: {{ what.join(', ') }}.</p>
+      <button mat-button type="button" (click)="undone.emit()" data-testid="say-undo">
+        <mat-icon>undo</mat-icon>
+        <ng-container i18n="@@drawn.say.undo">Undo</ng-container>
+      </button>
+    } @else {
+      <p i18n="@@drawn.say.nothing">It proposes nothing new.</p>
+    }
+  </div>
+}
+@if (leftOut().length) {
+  <p class="left" data-testid="say-left-out" i18n="@@drawn.say.leftOut">I could not do: {{ leftOut().join(', ') }}</p>
+}

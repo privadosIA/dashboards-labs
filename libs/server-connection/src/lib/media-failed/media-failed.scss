@@ -1,0 +1,19 @@
+:host {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+}
+
+p {
+  margin: 0;
+  padding: var(--lab-space-2) var(--lab-space-3);
+  font-size: var(--lab-fs-meta);
+  text-align: center;
+  overflow-wrap: anywhere;
+}

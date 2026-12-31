@@ -1,0 +1,33 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+img,
+app-drawn-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--drawn-shape, 16 / 9);
+  object-fit: contain;
+  border-radius: var(--lab-radius);
+}
+
+app-drawn-picture {
+  display: grid;
+}
+
+.waiting {
+  position: absolute;
+  right: var(--lab-space-2);
+  bottom: var(--lab-space-2);
+  padding: var(--lab-space-1) var(--lab-space-2);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+  font-size: var(--lab-fs-meta);
+}
+
+.failed {
+  left: var(--lab-space-2);
+  color: var(--lab-danger);
+}

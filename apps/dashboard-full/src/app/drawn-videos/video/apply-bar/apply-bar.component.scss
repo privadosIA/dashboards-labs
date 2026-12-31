@@ -1,0 +1,40 @@
+:host {
+  position: sticky;
+  // above the bar of tabs of a phone, when there is one
+  bottom: calc(var(--app-tabbar-h, 0px) + var(--lab-space-2));
+  // over the button that goes to the top, which would hide part of it
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lab-space-3);
+  padding: var(--lab-space-3) var(--lab-space-4);
+  border: var(--lab-float-border);
+  border-radius: var(--lab-radius-panel);
+  background: var(--lab-surface);
+  box-shadow: var(--lab-elev-2);
+}
+
+.what {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.time {
+  display: block;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--lab-space-2);
+  margin-left: auto;
+}
+
+mat-progress-bar {
+  flex: 1 1 100%;
+}

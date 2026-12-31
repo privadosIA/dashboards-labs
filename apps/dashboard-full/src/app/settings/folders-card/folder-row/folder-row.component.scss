@@ -1,0 +1,117 @@
+:host {
+  display: block;
+}
+
+.folder {
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
+  background: var(--lab-surface);
+}
+
+.folder__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+  margin-bottom: var(--lab-space-2);
+}
+
+.folder__icon {
+  color: var(--lab-ink-dim);
+}
+
+.folder__name {
+  margin: 0;
+  font-size: var(--lab-fs-section);
+  font-weight: 600;
+}
+
+.folder__path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--lab-space-1) var(--lab-space-3);
+  margin: 0 0 var(--lab-space-1);
+  overflow-wrap: anywhere;
+}
+
+.folder__space {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--lab-space-1);
+  margin: 0 0 var(--lab-space-2);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.folder__space--low {
+  color: var(--lab-accent);
+}
+
+.sep {
+  margin: 0 var(--lab-space-1);
+}
+
+.note {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: 0 0 var(--lab-space-2);
+  color: var(--lab-danger);
+  font-size: var(--lab-fs-meta);
+}
+
+.detail {
+  display: block;
+  margin-top: var(--lab-space-1);
+  color: var(--lab-ink-dim);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lab-space-1);
+  padding: 1px var(--lab-space-2);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-pill);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.refusal {
+  margin: var(--lab-space-2) 0;
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
+  color: var(--lab-accent);
+  font-size: var(--lab-fs-meta);
+}
+
+.refusal p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: 0;
+}
+
+.busy {
+  margin: var(--lab-space-2) 0 0;
+  padding-left: var(--lab-space-5);
+  display: grid;
+  gap: var(--lab-space-1);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lab-space-2);
+  margin-top: var(--lab-space-3);
+}

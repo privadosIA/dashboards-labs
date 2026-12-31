@@ -1,0 +1,40 @@
+<h3 i18n="@@drawn.things.title">Things in the scene</h3>
+<ul appAutoAnimate>
+  @for (row of rows(); track row.name; let first = $first) {
+    <li [attr.data-testid]="'thing-' + row.name">
+      <div class="what">
+        @if (row.schema) {
+          <dynamic-form [schema]="row.schema" [model]="$any(row.model)" (modelChange)="moved(row.name, $any($event))" [showDefaultActions]="false" />
+        } @else {
+          <span class="name">{{ row.title }}</span>
+        }
+      </div>
+      @if (first) {
+        <span class="main" i18n="@@drawn.things.main">The main one</span>
+      }
+      @if (row.canUp) {
+        <button mat-icon-button type="button" (click)="up($index)" [attr.aria-label]="row.upLabel" data-testid="thing-up">
+          <mat-icon>arrow_upward</mat-icon>
+        </button>
+      }
+      @if (row.canTakeOff) {
+        <button mat-icon-button type="button" (click)="takeOff($index)" [attr.aria-label]="row.offLabel" data-testid="thing-off">
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+      @if (row.name === figure && canWrite()) {
+        <div class="write">
+          <button mat-stroked-button type="button" class="write__button transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" (click)="write.emit()" data-testid="write-movement">
+            <mat-icon>edit_note</mat-icon>
+            <ng-container i18n="@@drawn.gesture.write">Write another movement…</ng-container>
+          </button>
+        </div>
+      }
+    </li>
+  }
+</ul>
+@if (addSchema(); as schema) {
+  <dynamic-form [schema]="schema" [model]="$any({ add: '' })" (modelChange)="add($any($event))" [showDefaultActions]="false" />
+} @else if (full()) {
+  <p class="note" data-testid="things-full" i18n="@@drawn.things.full">A scene takes six things at most.</p>
+}

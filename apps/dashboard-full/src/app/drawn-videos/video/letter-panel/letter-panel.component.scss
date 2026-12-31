@@ -1,0 +1,36 @@
+@use '../window-panel';
+
+@include window-panel.frame;
+
+.which {
+  margin-top: var(--lab-space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lab-space-2);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+// Beside the choices the picture is what is being changed: it takes the room the window leaves it, whole, whatever its shape and however
+// tall the screen is. A vertical one measured by the screen would fall out of sight.
+@container (min-width: 46rem) {
+  .head {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .fit {
+    flex: 1;
+    min-height: 0;
+    container: fit / size;
+  }
+}
+
+@container fit (min-width: 1px) {
+  .head app-drawn-preview-picture {
+    width: min(100cqw, 100cqh * var(--drawn-shape, 16 / 9));
+    max-width: none;
+  }
+}

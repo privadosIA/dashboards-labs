@@ -1,0 +1,67 @@
+@use '../../window-panel';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-3);
+}
+
+h3 {
+  margin: 0;
+  font-family: var(--lab-font-display);
+  font-size: var(--lab-fs-body);
+  font-weight: var(--lab-fw-title);
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-field-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-1);
+}
+
+// on its own line, under what the figure does, apart from the fields so that it is not taken for one more
+.write {
+  flex-basis: 100%;
+  margin-block: var(--lab-space-2);
+}
+
+.write__button.mat-mdc-outlined-button {
+  @include window-panel.seen-button;
+}
+
+.what {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  display: block;
+  padding: var(--lab-space-3) var(--lab-space-4);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+}
+
+.main {
+  flex: none;
+  padding: var(--lab-space-1) var(--lab-space-2);
+  border: 1px solid var(--lab-accent);
+  border-radius: var(--lab-radius-button);
+  font-size: var(--lab-fs-meta);
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}

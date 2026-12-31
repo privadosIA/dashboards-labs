@@ -1,0 +1,39 @@
+<ol class="steps" data-testid="steps">
+  @for (s of steps(); track s.step) {
+    <li class="step" [class.step--now]="s.state === 'now'" [class.step--pending]="s.state === 'pending'" [attr.data-testid]="'step-' + s.step" [attr.aria-current]="s.state === 'now' ? 'step' : null">
+      <mat-icon aria-hidden="true">{{ s.state === 'done' ? 'check_circle' : s.state === 'now' ? 'pending' : 'radio_button_unchecked' }}</mat-icon>
+      <span class="step__text">
+        @switch (s.step) {
+          @case ('listening') {
+            <span i18n="@@drawn.step.listening">Listening to the song</span>
+          }
+          @case ('planning') {
+            <span i18n="@@drawn.step.planning">Thinking the story</span>
+          }
+          @case ('drawing') {
+            @if (s.value !== null) {
+              <span i18n="@@drawn.step.drawingOf">Drawing ({{ s.value }} %)</span>
+            } @else {
+              <span i18n="@@drawn.step.drawing">Drawing</span>
+            }
+          }
+        }
+        @if (s.state === 'now') {
+          <mat-progress-bar [mode]="s.value === null ? 'indeterminate' : 'determinate'" [value]="s.value ?? 0" [attr.aria-label]="s.step" />
+          @if (s.value === null && elapsed(); as e) {
+            <span class="step__time mo-data" data-testid="elapsed">
+              @if (e.ofStep) {
+                <ng-container i18n="@@drawn.step.elapsed">{{ e.time }} so far</ng-container>
+              } @else {
+                <ng-container i18n="@@drawn.step.elapsedWork">{{ e.time }} since the work started</ng-container>
+              }
+            </span>
+          }
+        }
+      </span>
+    </li>
+  }
+</ol>
+@if (minutesLeft(); as minutes) {
+  <p class="left" data-testid="time-left" i18n="@@drawn.step.left">About {{ minutes }} min left.</p>
+}

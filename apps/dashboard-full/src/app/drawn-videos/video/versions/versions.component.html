@@ -1,0 +1,42 @@
+@if (from(); as f) {
+  <p class="from" data-testid="version-of">
+    <mat-icon inline aria-hidden="true">call_split</mat-icon>
+    <span>
+      @if (f.upright) {
+        <a [routerLink]="['/drawn-videos', f.id]" data-testid="version-source" i18n="@@drawn.versions.fromVertical">Made from the vertical video</a>
+      } @else {
+        <a [routerLink]="['/drawn-videos', f.id]" data-testid="version-source" i18n="@@drawn.versions.fromHorizontal">Made from the horizontal video</a>
+      }
+      @if (f.span; as s) {
+        <ng-container i18n="@@drawn.versions.span"> · from {{ s.from }} to {{ s.to }} of the song</ng-container>
+      }
+    </span>
+  </p>
+}
+@if (versions().length) {
+  <div class="made" data-testid="versions">
+    <h2 i18n="@@drawn.versions.title">Versions made from this video</h2>
+    <ul>
+      @for (v of versions(); track v.id) {
+        <li>
+          <a mat-stroked-button class="lab-plain-link" [routerLink]="['/drawn-videos', v.id]" [attr.data-testid]="'version-' + v.id">
+            @if (v.span) {
+              <ng-container i18n="@@drawn.versions.excerpt">Excerpt {{ v.span }}</ng-container>
+            } @else {
+              <ng-container i18n="@@drawn.versions.whole">Whole video</ng-container>
+            }
+            ·
+            @if (v.upright) {
+              <ng-container i18n="@@drawn.versions.vertical">vertical</ng-container>
+            } @else {
+              <ng-container i18n="@@drawn.versions.horizontal">horizontal</ng-container>
+            }
+            @if (v.state) {
+              · {{ v.state }}
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  </div>
+}

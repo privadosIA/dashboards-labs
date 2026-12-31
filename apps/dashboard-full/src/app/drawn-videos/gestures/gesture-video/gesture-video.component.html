@@ -1,0 +1,18 @@
+@if (url() && !broken()) {
+  <button type="button" class="frame transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" [attr.aria-label]="label()" (click)="press()" (mouseenter)="enter()" (mouseleave)="leave()" (focus)="enter()" (blur)="leave()" data-testid="gesture-video">
+    <video #video [src]="url()" [muted]="true" loop playsinline [autoplay]="mode() !== 'hover' && !still" (play)="playing.set(true)" (pause)="playing.set(false)" (error)="broken.set(true)" aria-hidden="true"></video>
+    @if (!playing() && mode() !== 'pick') {
+      <mat-icon class="mark" aria-hidden="true">play_circle</mat-icon>
+    }
+  </button>
+} @else if (src() && !broken()) {
+  <div class="frame frame--empty" role="status" data-testid="gesture-loading">
+    <span i18n="@@drawn.gesture.loadingVideo">Loading the picture…</span>
+    <mat-progress-bar mode="indeterminate" aria-hidden="true" />
+  </div>
+} @else {
+  <div class="frame frame--empty" data-testid="gesture-no-video">
+    <mat-icon aria-hidden="true">accessibility_new</mat-icon>
+    <span i18n="@@drawn.gesture.noVideo">No picture of this movement</span>
+  </div>
+}

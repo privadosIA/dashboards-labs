@@ -1,0 +1,136 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-3);
+}
+
+h3 {
+  margin: 0;
+  font-family: var(--lab-font-display);
+  font-size: var(--lab-fs-body);
+  font-weight: var(--lab-fw-title);
+}
+
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.back,
+.install {
+  align-self: flex-start;
+}
+
+.missing,
+.made,
+.progress,
+.understood,
+.failed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-2);
+}
+
+.missing button,
+.progress button,
+.understood > button {
+  align-self: flex-start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--lab-space-2);
+}
+
+.note {
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.warn {
+  color: var(--lab-warn);
+}
+
+.failed {
+  color: var(--lab-danger);
+}
+
+.there {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: var(--lab-space-3);
+  padding: var(--lab-space-2);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+
+  &__words {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--lab-space-1);
+  }
+}
+
+// the three side by side, so that they are compared without scrolling
+.attempts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--lab-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lab-space-1);
+    min-width: 0;
+    padding: var(--lab-space-1);
+    border: 2px solid transparent;
+    border-radius: var(--lab-radius);
+  }
+
+  .attempt--large {
+    border-color: var(--lab-accent);
+  }
+}
+
+.number {
+  text-align: center;
+  font-size: var(--lab-fs-meta);
+}
+
+.large {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lab-space-2);
+
+  &__keep {
+    align-self: flex-start;
+  }
+}
+
+.mark {
+  color: var(--lab-accent);
+  font-weight: var(--lab-fw-control);
+}
+
+.pending {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  padding: var(--lab-space-3);
+  border: 1px dashed var(--lab-line);
+  border-radius: var(--lab-radius);
+  background: transparent;
+  color: var(--lab-ink-dim);
+  text-align: center;
+  font-size: var(--lab-fs-meta);
+}
+
+button.pending {
+  cursor: pointer;
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "id": "drawn-letter",
+  "layout": { "columns": 1 },
+  "fields": [
+    { "key": "size", "type": "select", "label": "Size", "options": [], "props": { "attributes": { "data-testid": "letter-size" } } },
+    { "key": "place", "type": "select", "label": "Place", "options": [], "props": { "attributes": { "data-testid": "letter-place" } } },
+    { "key": "enter", "type": "select", "label": "Way of coming in", "options": [], "props": { "attributes": { "data-testid": "letter-enter" } } },
+    { "key": "big", "type": "select", "label": "Large word", "options": [], "props": { "attributes": { "data-testid": "letter-big" } } }
+  ]
+}

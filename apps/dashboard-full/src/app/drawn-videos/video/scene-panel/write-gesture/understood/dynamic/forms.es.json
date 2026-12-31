@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "id": "drawn-understood",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "understood",
+      "type": "textarea",
+      "label": "Lo que se ha entendido",
+      "props": {
+        "attributes": {
+          "data-testid": "gesture-corrected",
+          "maxlength": 500,
+          "rows": 2
+        }
+      }
+    }
+  ]
+}

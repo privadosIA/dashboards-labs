@@ -1,0 +1,8 @@
+{
+  "version": "1.0",
+  "id": "drawn-thing-add",
+  "layout": { "columns": 1 },
+  "fields": [
+    { "key": "add", "type": "select", "label": "Añadir algo", "options": [], "props": { "attributes": { "data-testid": "thing-add" } } }
+  ]
+}

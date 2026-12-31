@@ -1,0 +1,30 @@
+// `--drawn-shape` is the shape of the video on show (width by height); where nobody says it, 16:9
+:host {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: var(--drawn-shape, 16 / 9);
+  overflow: hidden;
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface-high);
+  color: var(--lab-ink-dim);
+}
+
+img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+// a vertical picture in a wide frame stands whole in the middle of it, with nothing painted beside it
+:host(.upright) {
+  background: transparent;
+
+  img {
+    width: auto;
+    margin: auto;
+    border-radius: var(--lab-radius);
+  }
+}

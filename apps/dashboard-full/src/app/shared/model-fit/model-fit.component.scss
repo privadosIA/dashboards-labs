@@ -1,0 +1,101 @@
+:host {
+  display: block;
+}
+
+.fit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2) var(--lab-space-3);
+  min-width: 0;
+}
+
+.fit__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lab-space-1);
+  padding: 0 var(--lab-space-2);
+  border: 1px solid var(--lab-control-line);
+  border-radius: var(--lab-radius-button);
+  font-size: var(--lab-fs-meta);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.fit__chip--ready {
+  color: var(--lab-success);
+}
+
+.fit__chip--tight,
+.fit__chip--unknown,
+.fit__chip--licence {
+  color: var(--lab-warn);
+}
+
+.fit__chip--unfit {
+  color: var(--lab-danger);
+}
+
+.fit__commercial {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lab-space-1);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.fit__reasons {
+  display: grid;
+  flex-basis: 100%;
+  gap: var(--lab-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fit__reason {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--lab-space-1) var(--lab-space-2);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+  overflow-wrap: anywhere;
+
+  mat-icon {
+    flex: none;
+  }
+
+  &[data-severity='blocks'] mat-icon {
+    color: var(--lab-danger);
+  }
+
+  &[data-severity='warn'] mat-icon {
+    color: var(--lab-warn);
+  }
+
+  a {
+    color: var(--lab-accent);
+  }
+}
+
+/* The icon and its text are one piece that never comes apart (the text takes the width left and wraps inside it); only the link may drop to the next line. */
+.fit__main {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: baseline;
+  gap: var(--lab-space-1);
+  min-width: 0;
+}
+
+.fit__text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.fit__failed {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--lab-danger);
+  font-size: var(--lab-fs-meta);
+}

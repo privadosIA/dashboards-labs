@@ -1,0 +1,70 @@
+<div class="filters" data-testid="usage-filters">
+  <mat-button-toggle-group
+    [value]="store.filters().period"
+    (change)="setPeriod($event.value)"
+    aria-label="Period"
+    i18n-aria-label="@@usage.period"
+    data-testid="usage-period"
+  >
+    <mat-button-toggle value="today" data-testid="usage-period-today" i18n="@@usage.period.today">Today</mat-button-toggle>
+    <mat-button-toggle value="7d" data-testid="usage-period-7d" i18n="@@usage.period.7d">Last 7 days</mat-button-toggle>
+    <mat-button-toggle value="30d" data-testid="usage-period-30d" i18n="@@usage.period.30d">Last 30 days</mat-button-toggle>
+    <mat-button-toggle value="custom" data-testid="usage-period-custom" i18n="@@usage.period.custom">Choose days</mat-button-toggle>
+  </mat-button-toggle-group>
+
+  @if (store.filters().period === 'custom') {
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label i18n="@@usage.from">First day</mat-label>
+      <input matInput type="date" [value]="store.filters().from" (change)="setDay('from', $any($event.target).value)" data-testid="usage-from" />
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label i18n="@@usage.to">Last day</mat-label>
+      <input matInput type="date" [value]="store.filters().to" (change)="setDay('to', $any($event.target).value)" data-testid="usage-to" />
+    </mat-form-field>
+  }
+
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label i18n="@@usage.project">Project</mat-label>
+    <mat-select [value]="store.filters().project" (selectionChange)="store.setFilters({ project: $event.value })" data-testid="usage-project">
+      <mat-option value="" i18n="@@usage.all">— all —</mat-option>
+      @for (p of store.projects(); track p) {
+        <mat-option [value]="p"><span class="mo-data">{{ p }}</span></mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label i18n="@@usage.provider">Provider</mat-label>
+    <mat-select [value]="store.filters().provider" (selectionChange)="store.setFilters({ provider: $event.value })" data-testid="usage-provider">
+      <mat-option value="" i18n="@@usage.all">— all —</mat-option>
+      <mat-option value="local" i18n="@@usage.provider.local">This machine</mat-option>
+      <mat-option value="remote" i18n="@@usage.provider.remote">Remote ones</mat-option>
+      @for (p of store.providers(); track p.id) {
+        <mat-option [value]="p.id">{{ p.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label i18n="@@usage.model">Model</mat-label>
+    <mat-select [value]="store.filters().model" (selectionChange)="store.setFilters({ model: $event.value })" data-testid="usage-model">
+      <mat-option value="" i18n="@@usage.all">— all —</mat-option>
+      @for (m of store.models(); track m) {
+        <mat-option [value]="m"><span class="mo-data">{{ m }}</span></mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label i18n="@@usage.task">Task</mat-label>
+    <mat-select [value]="store.filters().task" (selectionChange)="store.setFilters({ task: $event.value })" data-testid="usage-task">
+      <mat-option value="" i18n="@@usage.all">— all —</mat-option>
+      @for (t of tasks; track t) {
+        <mat-option [value]="t">{{ taskLabel(t) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+@if (store.periodInvalid()) {
+  <p class="invalid" role="alert" data-testid="usage-period-invalid" i18n="@@usage.periodInvalid">The first day is after the last one: nothing can be asked.</p>
+}

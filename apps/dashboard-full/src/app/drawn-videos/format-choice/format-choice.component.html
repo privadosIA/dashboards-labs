@@ -1,0 +1,18 @@
+<fieldset>
+  <legend i18n="@@drawn.format.legend">Where it will be seen</legend>
+  <div class="choices">
+    @for (c of choices; track c.format) {
+      <button
+        type="button"
+        class="choice transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5"
+        [class.choice--on]="value() === c.format"
+        [attr.aria-pressed]="value() === c.format"
+        (click)="picked.emit(c.format)"
+        [attr.data-testid]="'format-' + c.format"
+      >
+        <span class="shape" [class.shape--vertical]="c.format === 'vertical'" aria-hidden="true"></span>
+        <span>{{ c.label }}</span>
+      </button>
+    }
+  </div>
+</fieldset>

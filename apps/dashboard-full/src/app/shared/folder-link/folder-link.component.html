@@ -1,0 +1,8 @@
+@if (dir(); as d) {
+  <p class="folder-link" data-testid="folder-link">
+    <mat-icon inline>{{ icon() }}</mat-icon>
+    <span>{{ label() }}:</span>
+    <span class="mo-data" data-testid="folder-link-dir">{{ d }}</span>
+    <a [routerLink]="['/settings', 'data']" fragment="folders" data-testid="folder-link-change" i18n="@@folders.link">Change in Settings</a>
+  </p>
+}

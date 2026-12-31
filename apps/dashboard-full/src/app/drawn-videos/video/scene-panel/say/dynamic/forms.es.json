@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "id": "drawn-say",
+  "layout": { "columns": 1 },
+  "fields": [
+    {
+      "key": "say",
+      "type": "textarea",
+      "label": "Dilo con tus palabras",
+      "props": { "placeholder": "Que esté triste, viendo llover por la ventana", "attributes": { "data-testid": "say-text", "maxlength": 400, "rows": 2 } }
+    }
+  ]
+}

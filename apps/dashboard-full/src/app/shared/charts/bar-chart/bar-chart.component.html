@@ -1,0 +1,24 @@
+<svg class="chart" [class.chart--dense]="dense()" [attr.viewBox]="'0 0 ' + W + ' ' + height()" role="group" [attr.aria-label]="ariaLabel()" data-testid="bar-chart">
+  @for (b of bars(); track b.label; let i = $index) {
+    <g
+      class="row"
+      tabindex="0"
+      role="img"
+      [attr.aria-label]="ariaOf(b)"
+      [attr.data-testid]="'bar-' + i"
+      (mouseenter)="active.set(i)"
+      (mouseleave)="active.set(null)"
+      (focus)="active.set(i)"
+      (blur)="active.set(null)"
+    >
+      <title>{{ ariaOf(b) }}</title>
+      <rect class="hit" x="0" [attr.y]="b.y" [attr.width]="W" [attr.height]="rowH() - 2" />
+      <text class="label" [attr.x]="left() - 8" [attr.y]="b.y + textY()" text-anchor="end">{{ b.label }}</text>
+      <rect class="bar" [attr.x]="left()" [attr.y]="b.y + barY()" [attr.width]="b.w" [attr.height]="barH()" rx="2" />
+      <text class="value" [attr.x]="left() + b.w + 6" [attr.y]="b.y + textY()">{{ b.text }}</text>
+    </g>
+  }
+</svg>
+@if (!dense()) {
+  <p class="readout mo-data" role="status" aria-live="polite" data-testid="chart-readout">{{ readout() }}</p>
+}

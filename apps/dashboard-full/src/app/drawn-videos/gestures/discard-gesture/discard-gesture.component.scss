@@ -1,0 +1,5 @@
+// the button takes the width of what holds it where that stretches its things
+:host {
+  display: flex;
+  flex-direction: column;
+}

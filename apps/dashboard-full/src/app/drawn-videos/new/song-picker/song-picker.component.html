@@ -1,0 +1,71 @@
+<audio #audio preload="none" (pause)="paused()" (ended)="ended()" (error)="failed()" data-testid="song-audio"></audio>
+
+<ng-template #hear let-song>
+  <button
+    mat-icon-button
+    type="button"
+    class="hear"
+    (click)="listen(song)"
+    [attr.aria-pressed]="playing() === song.key"
+    [attr.aria-label]="playing() === song.key ? pauseLabel : listenLabel"
+    [attr.data-testid]="'listen-' + song.key"
+  >
+    <mat-icon>{{ playing() === song.key ? 'pause_circle' : 'play_circle' }}</mat-icon>
+  </button>
+</ng-template>
+
+@if (chosen(); as song) {
+  <div class="chosen lab-panel" data-testid="song-chosen">
+    <ng-container [ngTemplateOutlet]="hear" [ngTemplateOutletContext]="{ $implicit: song }" />
+    <span class="text">
+      <span class="title">{{ song.title }}</span>
+      <span class="sub mo-data">{{ song.project }} @if (length(song); as len) { · {{ len }} }</span>
+    </span>
+    <button mat-button type="button" (click)="choose.emit(null)" data-testid="song-change" i18n="@@drawn.new.changeSong">Choose another</button>
+  </div>
+  @if (silent() === song.key) {
+    <p class="problem" role="alert" data-testid="song-silent" i18n="@@drawn.new.cannotListen">This song cannot be heard: its file may be gone.</p>
+  }
+  @if (song.instrumental || !song.lyrics) {
+    <p class="note" data-testid="song-no-lyrics" i18n="@@drawn.new.noLyrics">This song has no lyrics: the scenes will follow its sections.</p>
+  }
+} @else {
+  <mat-form-field class="search" subscriptSizing="dynamic">
+    <mat-label i18n="@@drawn.new.search">Search a song</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput type="search" [value]="pager.search()" (input)="pager.setSearch($any($event.target).value)" data-testid="song-search" autocomplete="off" />
+  </mat-form-field>
+  <mat-checkbox class="parts" data-testid="song-parts" [checked]="!pager.filters().parts" (change)="showParts($event.checked)" i18n="@@drawn.new.showParts">Show separated tracks (drums, bass, voice…)</mat-checkbox>
+  @if (pager.status() === 'loading') {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (pager.status() === 'failed') {
+    <p class="problem" role="alert" data-testid="songs-error">
+      <ng-container i18n="@@drawn.new.songsFailed">The songs could not be read.</ng-container>
+      <button mat-button type="button" (click)="pager.reload()" i18n="@@drawn.retry">Try again</button>
+    </p>
+  } @else if (pager.loaded() && pager.total() === 0) {
+    <p class="note" data-testid="songs-empty" i18n="@@drawn.new.noSongs">There is no song to choose. Songs appear here once they are exported to the Library.</p>
+  }
+  <lab-paged-list listId="drawn-songs" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang">
+    <ng-template let-songs>
+      <ul class="songs" appAutoAnimate data-testid="songs">
+        @for (song of songs; track song.key) {
+          <li>
+            <button type="button" class="song transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" (click)="choose.emit(song)" [attr.data-testid]="'pick-' + song.key">
+              <mat-icon aria-hidden="true">music_note</mat-icon>
+              <span class="text">
+                <span class="title">{{ song.title }}</span>
+                <span class="sub mo-data">{{ song.project }} @if (length(song); as len) { · {{ len }} }</span>
+              </span>
+            </button>
+            <ng-container [ngTemplateOutlet]="hear" [ngTemplateOutletContext]="{ $implicit: song }" />
+            @if (silent() === song.key) {
+              <p class="problem" role="alert" data-testid="song-silent" i18n="@@drawn.new.cannotListen">This song cannot be heard: its file may be gone.</p>
+            }
+          </li>
+        }
+      </ul>
+    </ng-template>
+  </lab-paged-list>
+}

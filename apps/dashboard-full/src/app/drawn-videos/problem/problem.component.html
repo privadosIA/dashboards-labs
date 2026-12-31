@@ -1,0 +1,10 @@
+<mat-icon aria-hidden="true">error</mat-icon>
+<div class="text">
+  <p class="message" role="alert">{{ problem().message }}</p>
+  @if (problem().detail) {
+    <details>
+      <summary i18n="@@drawn.problem.detail">What the server says</summary>
+      <p class="detail mo-data">{{ problem().detail }}</p>
+    </details>
+  }
+</div>

@@ -1,0 +1,36 @@
+<mo-page-header title="My movements" i18n-title="@@drawn.moves.title" description="The movements you wrote and kept, for any scene of a drawn video." i18n-description="@@drawn.moves.desc">
+  <a moActions mat-button routerLink="/drawn-videos" data-testid="to-videos">
+    <mat-icon>arrow_back</mat-icon>
+    <ng-container i18n="@@drawn.moves.back">Drawn videos</ng-container>
+  </a>
+  <button moActions mat-stroked-button type="button" [disabled]="importing()" (click)="picker.click()" data-testid="import">
+    <mat-icon>upload</mat-icon>
+    <ng-container i18n="@@drawn.moves.import">Import</ng-container>
+  </button>
+</mo-page-header>
+<input #picker type="file" accept=".json,application/json" hidden (change)="importFile(picker)" data-testid="import-file" />
+
+@if (!store.loaded() && !store.problem()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Reading your movements" i18n-aria-label="@@drawn.moves.reading" />
+}
+@if (problem(); as why) {
+  <app-drawn-problem [problem]="why" data-testid="moves-problem" />
+}
+@if (store.problem(); as why) {
+  <app-drawn-problem [problem]="why" data-testid="list-error" />
+  <button mat-button type="button" (click)="store.load()" i18n="@@drawn.retry">Try again</button>
+}
+@if (store.loaded() && !store.list().length) {
+  <mo-empty-state icon="accessibility_new" message="There are no movements of your own yet." i18n-message="@@drawn.moves.empty" hint="Open a drawn video, change a scene and press “Write another movement…” under what the figure does." i18n-hint="@@drawn.moves.emptyHint">
+    <a mat-flat-button routerLink="/drawn-videos" i18n="@@drawn.moves.toVideos">Go to the videos</a>
+  </mo-empty-state>
+}
+
+<ul class="grid" appAutoAnimate>
+  @for (g of store.list(); track g.id) {
+    <li [attr.data-testid]="'move-' + g.id">
+      <app-drawn-move-card [gesture]="g" (renamed)="rename(g, $event)" (deleted)="remove(g)" />
+    </li>
+  }
+</ul>
+<p class="built" i18n="@@drawn.gesture.builtWith">Built with Meta Llama 3</p>

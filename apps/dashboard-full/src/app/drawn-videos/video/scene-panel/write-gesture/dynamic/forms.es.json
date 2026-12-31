@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "id": "drawn-gesture",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "say",
+      "type": "textarea",
+      "label": "Qué hace la figura",
+      "props": {
+        "placeholder": "Anda cojeando y se para a mirar atrás",
+        "attributes": {
+          "data-testid": "gesture-say",
+          "maxlength": 500,
+          "rows": 2
+        }
+      }
+    }
+  ]
+}

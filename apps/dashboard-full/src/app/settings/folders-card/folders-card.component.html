@@ -1,0 +1,95 @@
+@if (!store.absent()) {
+  <mo-panel heading="Folders" i18n-heading="@@folders.title">
+    <p class="note" i18n="@@folders.intro">
+      Where the server keeps the models and the projects. You can move either one to another disk: the server checks the new folder, copies what you have (or uses what is already there), and starts using it after a restart. The old folder is never deleted by itself.
+    </p>
+
+    @if (!store.loaded()) {
+      <mat-progress-bar mode="indeterminate" data-testid="folders-loading" />
+    }
+
+    @if (store.loadFailed()) {
+      <p class="error" role="alert" data-testid="folders-load-error">
+        <mat-icon inline>error</mat-icon>
+        <span i18n="@@folders.loadFailed">The folders could not be read.</span>
+        <button mat-button type="button" data-testid="folders-retry" (click)="store.read()" i18n="@@folders.retry">Try again</button>
+      </p>
+    }
+
+    @if (store.choiceProblem(); as c) {
+      <div class="choice" role="alert" data-testid="folders-choice-problem">
+        <mat-icon inline>error</mat-icon>
+        <div>
+          <p><strong i18n="@@folders.choice.title">The folders you chose cannot be read</strong></p>
+          <p>{{ choiceText(c) }}</p>
+          @if (c.detail?.path ?? c.detail?.command; as file) {
+            <p class="mo-data" data-testid="folders-choice-file">{{ file }}</p>
+          }
+          <p class="note" i18n="@@folders.choice.fix">Until you choose them again the server writes nothing: no runs and no downloads. Use Change on a folder (you can choose the one in use now), and restart.</p>
+        </div>
+      </div>
+    }
+
+    @if (store.locked()) {
+      <p class="fixed" role="status" data-testid="folders-locked">
+        <mat-icon inline>lock</mat-icon>
+        <span>
+          @if (store.demo) {
+            <ng-container i18n="@@folders.lockedDemo">The folders of this demo are fixed by whoever runs it, so they cannot be changed from here.</ng-container>
+          } @else {
+            <ng-container i18n="@@folders.lockedAll">Whoever manages the server fixed the folders, so they cannot be changed from here.</ng-container>
+            @if (store.lockedBy(); as by) {
+              <ng-container i18n="@@folders.lockedBy">Fixed by:</ng-container>
+              <span class="mo-data"> {{ by }}</span>
+            }
+          }
+        </span>
+      </p>
+    }
+
+    <ul class="rows" appAutoAnimate data-testid="folders-rows">
+      @for (f of store.folders(); track f.role) {
+        <li class="row">
+          <app-folder-row [folder]="f" />
+        </li>
+      }
+    </ul>
+
+    @if (store.notes().length > 0) {
+      <section class="notes" aria-labelledby="folders-notes-title" data-testid="folders-notes">
+        <h4 id="folders-notes-title" class="notes__title"><mat-icon inline>info</mat-icon><ng-container i18n="@@folders.notes.title">What the last start left as it was</ng-container></h4>
+        <ul appAutoAnimate>
+          @for (n of store.notes(); track $index) {
+            <li [attr.data-reason]="n.detail?.reason ?? 'error'">{{ noteText(n) }}</li>
+          }
+        </ul>
+      </section>
+    }
+
+    <app-restart-block />
+
+    @for (f of store.folders(); track f.role) {
+      @if (f.old_folder) {
+        <app-delete-old-block [folder]="f" />
+      }
+    }
+
+    @if (store.deleted(); as d) {
+      <p class="done" role="status" data-testid="folders-deleted">
+        <mat-icon inline>check_circle</mat-icon>
+        <span>
+          <ng-container i18n="@@folders.deleted">The old folder was deleted:</ng-container>
+          {{ d.result.removed_files }} <ng-container i18n="@@folders.deleted.files">files</ng-container>,
+          {{ d.result.removed_bytes | moBytes }}.
+          @if (d.result.left.length > 0) {
+            <ng-container i18n="@@folders.deleted.left">What was not Veritmo's stays there:</ng-container>
+            <span class="mo-data">{{ d.result.left.join(', ') }}</span>
+            @if (d.result.left_more) {
+              <span class="mo-data">+{{ d.result.left_more }}</span>
+            }
+          }
+        </span>
+      </p>
+    }
+  </mo-panel>
+}

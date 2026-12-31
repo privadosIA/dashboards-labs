@@ -1,0 +1,93 @@
+<div class="head">
+  <app-drawn-preview-picture [pieceId]="data.pieceId" [request]="preview()" [address]="data.picture" [version]="data.version" [alt]="line" (refused)="refused.set($event)" [hidden]="writing()" />
+</div>
+
+<div class="scroll">
+  @if (writing()) {
+    <app-drawn-write-gesture [look]="data.look" [seconds]="seconds" [scene]="gestureScene" (back)="writing.set(false)" (use)="useGesture($event)" (environment)="toEnvironment()" />
+  }
+  @if (canSay()) {
+    <app-drawn-say [pieceId]="data.pieceId" [index]="data.index" [changes]="proposalNames()" [hidden]="writing()" (proposed)="propose($event)" (undone)="undoProposal()" />
+  }
+  <div class="body" [hidden]="writing()">
+    <div class="side" appAutoAnimate>
+      @if (waitingGesture(); as state) {
+        <div class="gesture-waiting" role="status" data-testid="panel-gesture">
+          @if (state === 'working') {
+            <p i18n="@@drawn.gesture.sceneWorking">A movement is being made for this scene.</p>
+          } @else {
+            <p i18n="@@drawn.gesture.sceneChoose">A movement of this scene is waiting for you to choose.</p>
+          }
+          <div class="gesture-waiting__actions">
+            <button mat-flat-button type="button" class="transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" (click)="writing.set(true)" data-testid="panel-gesture-back">
+              <mat-icon>directions_run</mat-icon>
+              <ng-container i18n="@@drawn.gesture.backTo">Back to the movement</ng-container>
+            </button>
+            <app-drawn-discard-gesture />
+          </div>
+        </div>
+      }
+      @if (refused() && !phraseRefused()) {
+        <div class="problem" role="alert" data-testid="preview-problem">
+          <p i18n="@@drawn.panel.refused">The server cannot draw it like this.</p>
+          <p class="note">{{ refused() }}</p>
+        </div>
+      }
+      @if (line) {
+        <app-drawn-phrase
+          [sung]="line"
+          [text]="model().text"
+          [problem]="phraseRefused()"
+          [again]="sameLine.length"
+          [also]="also()"
+          [changed]="phraseChanged()"
+          (textChange)="phrase($event)"
+          (alsoChange)="also.set($event)"
+        />
+      } @else {
+        <p class="note" data-testid="panel-no-voice" i18n="@@drawn.panel.noVoice">Nobody sings here, so there is no phrase to write.</p>
+      }
+      <dynamic-form [schema]="placeSchema" [model]="$any(placeModel())" (modelChange)="changed($any($event))" [showDefaultActions]="false" />
+      @if (letters && data.plan.letter !== false) {
+        <details class="more" data-testid="letter-of-scene">
+          <summary class="transition-transform duration-200 ease-lab active:scale-[0.98]">
+            <mat-icon aria-hidden="true">expand_more</mat-icon>
+            <ng-container i18n="@@drawn.panel.lettering">Lettering of this scene</ng-container>
+          </summary>
+          <div class="more__body">
+            @if (apart()) {
+              <button mat-button type="button" (click)="changed({ lettering: {} })" data-testid="letter-as-video" i18n="@@drawn.panel.asVideo">Back to that of the whole video</button>
+            } @else {
+              <p class="note" data-testid="letter-follows" i18n="@@drawn.panel.follows">As in the whole video.</p>
+            }
+            <app-drawn-letter-choices [vertical]="!!data.vertical" [letters]="letters" [own]="model().lettering" [below]="videoLetter" [lights]="lights()" [light]="light()" (picked)="changed({ lettering: $event })" />
+          </div>
+        </details>
+      }
+      <details class="more" data-testid="more">
+        <summary class="transition-transform duration-200 ease-lab active:scale-[0.98]">
+          <mat-icon aria-hidden="true">expand_more</mat-icon>
+          <ng-container i18n="@@drawn.panel.more">More options</ng-container>
+        </summary>
+        <div class="more__body">
+          <dynamic-form [schema]="moreSchema" [model]="$any(moreModel())" (modelChange)="changed($any($event))" [showDefaultActions]="false" />
+          <p class="note" i18n="@@drawn.panel.shots">The shots of the scenes before and after are not offered: two in a row are never alike.</p>
+        </div>
+      </details>
+    </div>
+    <div class="things" appAutoAnimate>
+      <app-drawn-things [look]="data.look" [choice]="model()" [mine]="mine()" [canWrite]="canWrite()" (picked)="changed($any($event))" (write)="writing.set(true)" />
+      @if (tooManyActing()) {
+        <p class="problem" role="alert" data-testid="too-many-acting" i18n="@@drawn.panel.tooManyActing">Only two things can act besides the figure. Put one of them back to “Automatic”.</p>
+      }
+    </div>
+  </div>
+</div>
+
+<footer class="foot" [hidden]="writing()">
+  @if (data.pending) {
+    <button mat-button type="button" class="foot__revert" (click)="revert()" data-testid="panel-revert" i18n="@@drawn.panel.revert">Undo my change</button>
+  }
+  <button mat-button type="button" (click)="close()" data-testid="panel-cancel" i18n="@@drawn.panel.cancel">Cancel</button>
+  <button mat-flat-button type="button" [disabled]="tooManyActing() || !!phraseRefused()" (click)="keep()" data-testid="panel-keep" i18n="@@drawn.panel.keep">Done</button>
+</footer>

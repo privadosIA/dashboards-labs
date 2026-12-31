@@ -1,0 +1,43 @@
+<div class="head">
+  <div class="fit">
+    <app-drawn-preview-picture [pieceId]="data.pieceId" [request]="preview()" [address]="data.pictures[index()]" [version]="'' + index()" alt="" (refused)="refused.set($event)" />
+  </div>
+  <div class="which">
+    <button mat-icon-button type="button" (click)="go(-1)" aria-label="Previous scene" i18n-aria-label="@@drawn.letter.previous" data-testid="letter-previous">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <span role="status" data-testid="letter-scene" i18n="@@drawn.letter.which">Scene {{ number() }} of {{ total }} · {{ at() }}</span>
+    <button mat-icon-button type="button" (click)="go(1)" aria-label="Next scene" i18n-aria-label="@@drawn.letter.next" data-testid="letter-next">
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+  </div>
+</div>
+
+<div class="scroll">
+  <div class="body" appAutoAnimate>
+    @if (refused()) {
+      <div class="problem" role="alert" data-testid="preview-problem">
+        <p i18n="@@drawn.panel.refused">The server cannot draw it like this.</p>
+        <p class="note">{{ refused() }}</p>
+      </div>
+    }
+    @if (!silent()) {
+      @if (apart()) {
+        <p class="note" data-testid="letter-apart" i18n="@@drawn.letter.apart">This scene has its own lettering: it keeps it.</p>
+      }
+      <app-drawn-letter-choices [vertical]="!!data.vertical" [letters]="data.letters" [own]="own()" [below]="data.letters.own" [lights]="lights" [light]="light()" (picked)="chose($event)" />
+    }
+    <dynamic-form [schema]="silentSchema" [model]="$any(silentModel())" (modelChange)="silenced($any($event))" [showDefaultActions]="false" />
+    @if (changed()) {
+      <p class="note" role="status" data-testid="letter-again" i18n="@@drawn.letter.again">Applying it draws the whole video again.</p>
+    }
+  </div>
+</div>
+
+<footer class="foot">
+  @if (data.pending) {
+    <button mat-button type="button" class="foot__revert" (click)="revert()" data-testid="panel-revert" i18n="@@drawn.panel.revert">Undo my change</button>
+  }
+  <button mat-button type="button" (click)="close()" data-testid="panel-cancel" i18n="@@drawn.panel.cancel">Cancel</button>
+  <button mat-flat-button type="button" [disabled]="changed() && !!refused()" (click)="keep()" data-testid="panel-keep" i18n="@@drawn.panel.keep">Done</button>
+</footer>

@@ -1,0 +1,33 @@
+:host {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-3);
+}
+
+mat-icon {
+  flex: none;
+  color: var(--lab-danger);
+}
+
+.text {
+  min-width: 0;
+}
+
+.message {
+  margin: 0;
+}
+
+details {
+  margin-top: var(--lab-space-1);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+summary {
+  cursor: pointer;
+}
+
+.detail {
+  margin: var(--lab-space-1) 0 0;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,85 @@
+<mo-page-header title="Drawn videos" i18n-title="@@drawn.list.title" description="Music videos drawn from your songs." i18n-description="@@drawn.list.desc">
+  @if (written()) {
+    <a moActions mat-button routerLink="/drawn-videos/moves" data-testid="my-moves">
+      <mat-icon>accessibility_new</mat-icon>
+      <ng-container i18n="@@drawn.moves.link">My movements</ng-container>
+    </a>
+  }
+  <a moActions mat-flat-button routerLink="/drawn-videos/new" data-testid="new-video">
+    <mat-icon>add</mat-icon>
+    <ng-container i18n="@@drawn.list.new">Make a video</ng-container>
+  </a>
+</mo-page-header>
+
+<div class="toolbar">
+  <mat-form-field class="toolbar__search" subscriptSizing="dynamic">
+    <mat-label i18n="@@drawn.list.search">Search</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput type="search" [value]="pager.search()" (input)="pager.setSearch($any($event.target).value)" data-testid="search" autocomplete="off" />
+  </mat-form-field>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label i18n="@@drawn.list.state">State</mat-label>
+    <mat-select [value]="pager.filters().state" (selectionChange)="pager.setFilters({ state: $event.value })" data-testid="state">
+      <mat-option value="" i18n="@@drawn.list.allStates">All</mat-option>
+      <mat-option value="queued,running" i18n="@@drawn.state.running">Being made</mat-option>
+      <mat-option value="done" i18n="@@drawn.state.done">Ready</mat-option>
+      <mat-option value="failed" i18n="@@drawn.state.failed">Failed</mat-option>
+      <mat-option value="draft" i18n="@@drawn.state.draft">Not started</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+
+@if (pager.status() === 'loading') {
+  <mat-progress-bar mode="indeterminate" aria-label="Reading the videos" i18n-aria-label="@@drawn.list.reading" />
+}
+@if (problem(); as why) {
+  <app-drawn-problem [problem]="why" data-testid="delete-problem" />
+}
+@if (pager.status() === 'failed') {
+  <p class="problem" role="alert" data-testid="list-error">
+    <ng-container i18n="@@drawn.list.failed">The videos could not be read.</ng-container>
+    <button mat-button type="button" (click)="pager.reload()" i18n="@@drawn.retry">Try again</button>
+  </p>
+} @else if (pager.loaded() && pager.total() === 0) {
+  @if (pager.search() || pager.filters().state) {
+    <p class="none" data-testid="no-results" i18n="@@drawn.list.noResults">No video matches what you asked for.</p>
+  } @else {
+    <mo-empty-state icon="brush" message="There are no drawn videos yet." i18n-message="@@drawn.list.empty" hint="Choose a song and a look, and the server draws the video." i18n-hint="@@drawn.list.emptyHint">
+      <a mat-flat-button routerLink="/drawn-videos/new" i18n="@@drawn.list.new">Make a video</a>
+    </mo-empty-state>
+  }
+}
+
+<lab-paged-list listId="drawn-videos" [data]="pager.items()" [total]="pager.total()" [index]="pager.index()" (pageChange)="pager.goTo($event)" [lang]="lang">
+  <ng-template let-videos>
+    <ul class="grid" appAutoAnimate>
+      @for (v of videos; track v.id) {
+        <li class="card" [attr.data-testid]="'video-' + v.id">
+          <a class="card__open lab-plain-link lab-pressable transition-transform duration-200 ease-lab active:scale-[0.98] hover:-translate-y-0.5" [routerLink]="['/drawn-videos', v.id]">
+            <app-drawn-picture [address]="still(v)" [class.upright]="upright(v)" />
+            <span class="card__title">{{ v.title || v.id }}</span>
+          </a>
+          <div class="card__foot">
+            <span class="card__meta">
+              <span class="card__state" data-testid="state-of">{{ state(v) }}</span>
+              @if (upright(v) || part(v)) {
+                <span class="card__chips">
+                  @if (upright(v)) {
+                    <span class="chip" data-testid="chip-vertical" i18n="@@drawn.list.vertical">Vertical</span>
+                  }
+                  @if (part(v); as lasts) {
+                    <span class="chip" data-testid="chip-excerpt" i18n="@@drawn.list.excerpt">Excerpt · {{ lasts }}</span>
+                  }
+                </span>
+              }
+              <span>{{ lookTitle(v) }} @if (length(v); as len) { · <span class="mo-data">{{ len }}</span> } · {{ date(v) }}</span>
+            </span>
+            <button mat-icon-button type="button" (click)="remove(v)" aria-label="Delete the video" i18n-aria-label="@@drawn.list.delete" data-testid="delete">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  </ng-template>
+</lab-paged-list>

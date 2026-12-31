@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "id": "drawn-phrase",
+  "layout": { "columns": 1 },
+  "fields": [
+    {
+      "key": "text",
+      "type": "textarea",
+      "label": "Phrase",
+      "props": { "attributes": { "data-testid": "scene-text", "maxlength": 120, "rows": 2 } }
+    }
+  ]
+}

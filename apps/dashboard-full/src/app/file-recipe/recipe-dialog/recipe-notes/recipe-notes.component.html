@@ -1,0 +1,42 @@
+@if (differs() || notes().length) {
+  <section class="notes" data-testid="recipe-notes">
+    @if (differs()) {
+      <p class="notes__differs" data-testid="recipe-differs">
+        <mat-icon aria-hidden="true">warning</mat-icon>
+        @if (comfy()) {
+          <span i18n="@@recipe.notes.differsComfy">This file was made by ComfyUI. What Veritmo makes from it is not exactly the same picture.</span>
+        } @else {
+          <span i18n="@@recipe.notes.differs">What is offered is not exactly what made this file.</span>
+        }
+      </p>
+    }
+    @if (report().length) {
+      <details class="mo-acc" [open]="report().length <= 6" data-testid="recipe-report">
+        <summary>
+          <mat-icon class="mo-acc__chevron" aria-hidden="true">chevron_right</mat-icon>
+          <h3 i18n="@@recipe.notes.report">What will differ</h3>
+          <span class="mo-tag" data-testid="recipe-report-count">{{ report().length }}</span>
+        </summary>
+        <ul>
+          @for (line of report(); track $index) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      </details>
+    }
+    @if (notes().length) {
+      <details class="mo-acc" open data-testid="recipe-plan-notes">
+        <summary>
+          <mat-icon class="mo-acc__chevron" aria-hidden="true">chevron_right</mat-icon>
+          <h3 i18n="@@recipe.notes.plan">What Veritmo did for this machine</h3>
+          <span class="mo-tag">{{ notes().length }}</span>
+        </summary>
+        <ul>
+          @for (line of notes(); track $index) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      </details>
+    }
+  </section>
+}

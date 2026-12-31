@@ -1,0 +1,6 @@
+{
+  "version": "1.0",
+  "id": "drawn-silent",
+  "layout": { "columns": 1 },
+  "fields": [{ "key": "silent", "type": "checkbox", "label": "No lyrics on screen", "props": { "attributes": { "data-testid": "letter-silent" } } }]
+}

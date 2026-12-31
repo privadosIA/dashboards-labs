@@ -1,0 +1,15 @@
+@if (help(); as h) {
+  <div class="help" data-testid="folders-container-help">
+    <p class="note" data-testid="folders-dialog-help">{{ h.intro }}</p>
+    @if (h.markers.length > 0) {
+      <ul class="markers note" data-testid="folders-dialog-markers">
+        @for (m of h.markers; track m) {
+          <li>{{ m }}</li>
+        }
+      </ul>
+    }
+    @if (detail().command; as c) {
+      <app-command-box [command]="c" />
+    }
+  </div>
+}

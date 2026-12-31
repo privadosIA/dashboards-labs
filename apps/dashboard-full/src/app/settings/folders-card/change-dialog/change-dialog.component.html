@@ -1,0 +1,206 @@
+<h2 mat-dialog-title>
+  <ng-container i18n="@@folders.dialog.title">Change the</ng-container>
+  {{ label.toLowerCase() }}
+</h2>
+<mat-dialog-content>
+  <p class="current">
+    <ng-container i18n="@@folders.dialog.current">Now:</ng-container>
+    <span class="mo-data" data-testid="folders-dialog-current">{{ folder.dir }}</span>
+  </p>
+
+  <form (submit)="$event.preventDefault(); checkNow()">
+    <mat-form-field class="field">
+      <mat-label i18n="@@folders.dialog.path">New folder</mat-label>
+      <input
+        matInput
+        [formControl]="dir"
+        data-testid="folders-dialog-dir"
+        autocomplete="off"
+        spellcheck="false"
+        cdkFocusInitial
+        [placeholder]="example"
+        (blur)="leave()"
+      />
+      <mat-hint i18n="@@folders.dialog.pathHint">The full path on the server's disk, as the server sees it.</mat-hint>
+    </mat-form-field>
+  </form>
+
+  <fieldset class="mode" data-testid="folders-dialog-mode">
+    <legend id="folders-mode-label" class="mode__legend" i18n="@@folders.dialog.what">What to do with what you have</legend>
+    <mat-radio-group [value]="mode()" (change)="setMode($event.value)" aria-labelledby="folders-mode-label">
+      <mat-radio-button value="copy" data-testid="folders-dialog-copy">
+        <span class="mode__name" i18n="@@folders.dialog.copy">Copy what I have</span>
+        <span class="mode__desc" i18n="@@folders.dialog.copyDesc">Copies everything to the new folder, checks every file and uses the new folder after a restart. It can take a while; you will see the progress.</span>
+      </mat-radio-button>
+      <mat-radio-button value="use" data-testid="folders-dialog-use">
+        <span class="mode__name" i18n="@@folders.dialog.use">Use what is there</span>
+        <span class="mode__desc" i18n="@@folders.dialog.useDesc">Copies nothing: start from zero, or from what the new folder already holds. What you have now stays in the folder of before.</span>
+      </mat-radio-button>
+    </mat-radio-group>
+  </fieldset>
+
+  @if (checking()) {
+    <mat-progress-bar mode="indeterminate" data-testid="folders-dialog-checking" />
+  }
+  @if (checkFailed()) {
+    <p class="error" role="alert" data-testid="folders-dialog-check-failed">
+      <mat-icon inline>error</mat-icon>
+      <span i18n="@@folders.dialog.checkFailed">The server could not look at that folder. Try again.</span>
+    </p>
+  }
+
+  @if (verdict(); as v) {
+    @if (!stale()) {
+      @if (mode() === 'copy' && (v.needed_bytes !== undefined || allThere())) {
+        <p class="space" data-testid="folders-dialog-space" [class.space--bad]="noRoom()">
+          @if (allThere()) {
+            <span data-testid="folders-dialog-all-there" i18n="@@folders.dialog.allThere">Everything is already there: it is only checked.</span>
+          } @else {
+            @if (v.already_bytes) {
+              <ng-container i18n="@@folders.dialog.needsMore">It still needs</ng-container>
+              <span class="mo-data" data-testid="folders-dialog-needed">{{ v.needed_bytes | moBytes }}</span>
+              <span class="note">(<ng-container i18n="@@folders.dialog.already">already there:</ng-container> <span class="mo-data" data-testid="folders-dialog-already">{{ v.already_bytes | moBytes }}</span>)</span>
+            } @else {
+              <ng-container i18n="@@folders.dialog.needs">It needs</ng-container>
+              <span class="mo-data" data-testid="folders-dialog-needed">{{ v.needed_bytes | moBytes }}</span>
+            }
+            @if (v.free_bytes !== undefined) {
+              <ng-container i18n="@@folders.dialog.hasFree">and the new folder has</ng-container>
+              <span class="mo-data">{{ v.free_bytes | moBytes }}</span>
+              <ng-container i18n="@@folders.dialog.freeWord">free</ng-container>
+            }
+          }
+          @if (v.network) {
+            <span class="chip"><mat-icon inline>lan</mat-icon><ng-container i18n="@@folders.network">Network disk</ng-container></span>
+          }
+          @if (v.verify_seconds) {
+            <span class="note">· <ng-container i18n="@@folders.dialog.verify">checking the copy takes about</ng-container> {{ v.verify_seconds }} s</span>
+          }
+        </p>
+      }
+
+      @if (problems().length > 0) {
+        <ul class="issues issues--problem" role="alert" data-testid="folders-dialog-problems">
+          @for (p of problems(); track $index) {
+            <li [attr.data-code]="p.code">
+              <mat-icon inline>error</mat-icon>
+              <span>{{ problemText(p) }}</span>
+              @if (examples(p).length > 0) {
+                <ul class="examples mo-data" [attr.data-testid]="'folders-dialog-examples-' + p.code">
+                  @for (e of examples(p); track e) {
+                    <li>{{ e }}</li>
+                  }
+                  @if (more(p) > 0) {
+                    <li class="note">+ {{ more(p) }} <ng-container i18n="@@folders.dialog.more">more</ng-container></li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      @if (containerProblem(); as d) {
+        <div class="command" data-testid="folders-dialog-command">
+          <app-container-help [detail]="d" />
+          <button mat-stroked-button type="button" class="again" data-testid="folders-dialog-recheck" (click)="checkNow()">
+            <mat-icon>refresh</mat-icon>
+            <ng-container i18n="@@folders.dialog.recheck">Look again</ng-container>
+          </button>
+        </div>
+      }
+
+      @if (warnings().length > 0) {
+        <ul class="issues issues--warning" data-testid="folders-dialog-warnings">
+          @for (w of warnings(); track w.code) {
+            <li [attr.data-code]="w.code">
+              <mat-checkbox [attr.data-testid]="'folders-dialog-accept-' + w.code" [checked]="accepted().has(w.code)" (change)="accept(w.code, $event.checked)">
+                <span class="issue__text">{{ warningText(w) }}</span>
+              </mat-checkbox>
+              @if (w.detail; as d) {
+                @if (d.command || d.change) {
+                  <app-container-help [detail]="d" [recommend]="true" />
+                }
+              }
+              @if (examples(w).length > 0) {
+                <ul class="examples mo-data" [attr.data-testid]="'folders-dialog-examples-' + w.code">
+                  @for (e of examples(w); track e) {
+                    <li>{{ e }}</li>
+                  }
+                  @if (more(w) > 0) {
+                    <li class="note">+ {{ more(w) }} <ng-container i18n="@@folders.dialog.more">more</ng-container></li>
+                  }
+                </ul>
+              }
+              <span class="accept-hint note" i18n="@@folders.dialog.acceptHint">Tick to go on knowing this.</span>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+
+  @if (summary(); as s) {
+    <details class="summary" data-testid="folders-dialog-summary">
+      <summary>
+        <mat-icon inline>deployed_code</mat-icon>
+        <span data-testid="folders-dialog-summary-text">{{ byLang(s.text) }}</span>
+      </summary>
+      <p class="note" i18n="@@folders.summary.what">What each model does on this machine. It is a warning: nothing is refused for it.</p>
+      @if (notReady().length > 0) {
+        <ul class="summary__items" data-testid="folders-dialog-summary-items">
+          @for (i of notReady(); track i.id) {
+            <li [attr.data-status]="i.fit.status">
+              <span class="fit" [attr.data-testid]="'folders-dialog-fit-' + i.id"><mat-icon inline>{{ fitIcon(i.fit.status) }}</mat-icon>{{ fitLabel(i.fit.status) }}</span>
+              <strong>{{ i.name }}</strong>
+              @for (r of i.fit.reasons; track r.code) {
+                <span class="reason">{{ byLang(r.text) }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (s.others > 0) {
+        <p class="note" data-testid="folders-dialog-summary-others">{{ s.others }} <ng-container i18n="@@folders.summary.others">files that are not models of the catalog: they are not counted.</ng-container></p>
+      }
+    </details>
+  }
+
+  @if (mode() === 'use' && !missingProjects()) {
+    <p class="note" data-testid="folders-dialog-zero" i18n="@@folders.dialog.zero">If the new folder is empty you start from zero: your projects stay in the folder of before.</p>
+  }
+
+  @if (refusal(); as r) {
+    <div class="refusal" role="alert" data-testid="folders-dialog-refusal">
+      <p><mat-icon inline>info</mat-icon><span>{{ refusalText() }}</span></p>
+      @if (r.busy?.length) {
+        <ul class="busy" data-testid="folders-dialog-busy">
+          @for (b of r.busy; track $index) {
+            <li>
+              <a [routerLink]="busyLink(b.kind)" (click)="ref.close()">{{ busyText(b.kind) }}</a>
+              @if (b.project || b.id) {
+                <span class="mo-data">{{ b.project ?? b.id }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+  @if (failed()) {
+    <p class="error" role="alert" data-testid="folders-dialog-failed">
+      <mat-icon inline>error</mat-icon>
+      <span i18n="@@folders.dialog.failed">The change could not be started. Try again.</span>
+    </p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions class="actions">
+  <button mat-stroked-button type="button" data-testid="folders-dialog-cancel" [mat-dialog-close]="undefined" i18n="@@confirm.cancel">Cancel</button>
+  <button mat-flat-button type="button" data-testid="folders-dialog-go" [disabled]="!canContinue()" (click)="submit()">
+    @if (mode() === 'copy') {
+      <ng-container i18n="@@folders.dialog.goCopy">Copy and change</ng-container>
+    } @else {
+      <ng-container i18n="@@folders.dialog.goUse">Use that folder</ng-container>
+    }
+  </button>
+</mat-dialog-actions>

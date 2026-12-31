@@ -1,0 +1,14 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: var(--lab-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.built {
+  margin-top: var(--lab-space-4);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}

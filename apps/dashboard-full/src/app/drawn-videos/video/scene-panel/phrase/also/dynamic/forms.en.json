@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "id": "drawn-phrase-also",
+  "layout": { "columns": 1 },
+  "fields": [
+    {
+      "key": "also",
+      "type": "checkbox",
+      "label": "Also the other times it is sung",
+      "props": { "attributes": { "data-testid": "scene-also" } }
+    }
+  ]
+}

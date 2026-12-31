@@ -1,0 +1,48 @@
+<div class="tables" data-testid="usage-tables">
+  @for (t of tables(); track t.id) {
+    <section class="table" [attr.data-testid]="'usage-table-' + t.id">
+      <h4>{{ t.title }}</h4>
+      @if (t.rows.length) {
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{{ t.first }}</th>
+                <th scope="col" class="num" i18n="@@usage.col.calls">Calls</th>
+                <th scope="col" class="num" i18n="@@usage.col.tokensIn">Tokens in</th>
+                <th scope="col" class="num" i18n="@@usage.col.tokensOut">Tokens out</th>
+                @if (!allLocal()) {
+                  <th scope="col" class="num" i18n="@@usage.col.cost">Cost</th>
+                }
+                <th scope="col" class="num" i18n="@@usage.col.time">Time</th>
+                <th scope="col" class="num" i18n="@@usage.col.errors">Errors</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of t.rows; track r.key) {
+                <tr [attr.data-testid]="'usage-row-' + t.id + '-' + r.key">
+                  <th scope="row" class="mo-data">
+                    {{ r.name }}
+                    @if (r.estimated_calls > 0) {
+                      <span class="estimated" [attr.title]="r.estimated_calls + ''" i18n="@@usage.estimatedMark">estimated</span>
+                    }
+                  </th>
+                  <td class="num">{{ count(r.calls) }}</td>
+                  <td class="num">{{ count(r.tokens_in) }}</td>
+                  <td class="num">{{ count(r.tokens_out) }}</td>
+                  @if (!allLocal()) {
+                    <td class="num" data-testid="usage-cost-cell">{{ cost(r.cost_usd) }}</td>
+                  }
+                  <td class="num">{{ time(r.duration_ms) }}</td>
+                  <td class="num">{{ count(r.errors) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="empty" i18n="@@usage.table.empty">Nothing in this period.</p>
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,166 @@
+@let piece = store.piece();
+<mo-page-header [title]="piece?.title ?? ''" [description]="lookTitle()">
+  <a moActions mat-button routerLink="/drawn-videos">
+    <mat-icon>arrow_back</mat-icon>
+    <ng-container i18n="@@drawn.back">Drawn videos</ng-container>
+  </a>
+  @if (canVersion()) {
+    <button moActions mat-stroked-button type="button" [matMenuTriggerFor]="another" data-testid="another-version">
+      <mat-icon>library_add</mat-icon>
+      <ng-container i18n="@@drawn.version.another">Another version</ng-container>
+    </button>
+  }
+</mo-page-header>
+
+<mat-menu #another="matMenu">
+  <button mat-menu-item type="button" (click)="anotherVersion('whole')" data-testid="version-whole">
+    <mat-icon>{{ upright() ? 'crop_landscape' : 'crop_portrait' }}</mat-icon>
+    @if (upright()) {
+      <span i18n="@@drawn.version.alsoHorizontal">Also in horizontal</span>
+    } @else {
+      <span i18n="@@drawn.version.alsoVertical">Also in vertical</span>
+    }
+  </button>
+  <button mat-menu-item type="button" (click)="anotherVersion('excerpt')" data-testid="version-excerpt">
+    <mat-icon>content_cut</mat-icon>
+    <span i18n="@@drawn.version.excerptTitle">Excerpt for social networks</span>
+  </button>
+</mat-menu>
+
+@if (store.error() === 'missing') {
+  <p class="problem" role="alert" data-testid="video-missing" i18n="@@drawn.video.missing">There is no such video. It may have been deleted.</p>
+} @else {
+  @if (store.error()) {
+    <p class="problem" role="alert" data-testid="video-unreachable" i18n="@@drawn.video.unreachable">The server does not answer. It is asked again by itself.</p>
+  }
+  @if (!piece) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else {
+    <div class="stage" [class.stage--upright]="upright() && !!videoUrl()">
+      @if (videoUrl()) {
+        <section class="player">
+          <video #player controls preload="metadata" [src]="videoUrl()" (error)="videoFailed()" (timeupdate)="moved()" (seeked)="moved()" (ended)="ended()" data-testid="player"></video>
+          <a mat-flat-button appSaveLink [href]="videoUrl()" [attr.download]="downloadName()" data-testid="download">
+            <mat-icon>download</mat-icon>
+            <ng-container i18n="@@drawn.video.download">Download</ng-container>
+          </a>
+        </section>
+      }
+
+      <div class="rest">
+        @if (versions()) {
+          <app-drawn-versions [piece]="piece" />
+        }
+
+        @if (state() !== 'done') {
+          <section #progress class="work" data-testid="work">
+            @if (working()) {
+              @if (piece.film) {
+                <app-drawn-progress [film]="piece.film" />
+              } @else {
+                <mat-progress-bar mode="indeterminate" />
+              }
+              <p class="sub" i18n="@@drawn.video.canClose">You can close this page: the work goes on in the server.</p>
+              <!-- data-cancel: the drawing is a run of the server, and while one is on every other button is off -->
+              <button mat-stroked-button type="button" data-cancel [disabled]="store.sending()" (click)="store.stop()" data-testid="stop">
+                <mat-icon>stop</mat-icon>
+                <ng-container i18n="@@drawn.video.stop">Stop</ng-container>
+              </button>
+            } @else {
+              @switch (state()) {
+                @case ('failed') {
+                  <app-drawn-problem [problem]="failure()" data-testid="failed" />
+                }
+                @case ('cancelled') {
+                  <p data-testid="cancelled" i18n="@@drawn.video.cancelled">The work was stopped. What is done is kept.</p>
+                }
+                @default {
+                  <p data-testid="not-started" i18n="@@drawn.video.notStarted">This video has not been made yet.</p>
+                }
+              }
+              <button mat-flat-button type="button" [disabled]="store.sending()" (click)="resume()" data-testid="continue">
+                <mat-icon>play_arrow</mat-icon>
+                <ng-container i18n="@@drawn.video.continue">Continue</ng-container>
+              </button>
+            }
+          </section>
+        }
+
+        @if (store.problem() || arrivedWith(); as why) {
+          <app-drawn-problem #notice [problem]="why" data-testid="order-problem" />
+        }
+        @if (planning()) {
+          <section #progress class="work" data-testid="planning">
+            <p role="status" i18n="@@drawn.video.planning">Thinking another story…</p>
+            <mat-progress-bar mode="indeterminate" />
+          </section>
+        }
+        @if (undrawn()) {
+          <section class="work" data-testid="undrawn">
+            <p i18n="@@drawn.video.undrawn">The video does not have your latest changes yet.</p>
+            <button mat-flat-button type="button" [disabled]="store.sending()" (click)="resume()" data-testid="draw-again">
+              <mat-icon>brush</mat-icon>
+              <ng-container i18n="@@drawn.video.drawAgain">Draw the video</ng-container>
+            </button>
+          </section>
+        }
+
+        @for (note of notes(); track $index) {
+          <p class="sub" data-testid="note">{{ note }}</p>
+        }
+        @if (languages().length && !working() && !planning()) {
+          <button mat-stroked-button type="button" [matMenuTriggerFor]="spoken" [disabled]="store.sending() || edits.pending()" data-testid="listen-in">
+            <mat-icon>hearing</mat-icon>
+            <ng-container i18n="@@drawn.relisten.button">Listen again in…</ng-container>
+          </button>
+          <mat-menu #spoken="matMenu">
+            @for (l of languages(); track l.code) {
+              <button mat-menu-item type="button" (click)="listenIn(l.code, l.name)" [attr.data-testid]="'language-' + l.code">{{ l.name }}</button>
+            }
+          </mat-menu>
+          @if (store.sending()) {
+            <mat-progress-bar mode="indeterminate" />
+          }
+        }
+
+        @if (scenes(); as answer) {
+          <section>
+            <div class="scenes-head">
+              <h2 i18n="@@drawn.video.scenes">Scenes</h2>
+              @if (editable()) {
+                <button mat-stroked-button type="button" (click)="openLetter()" data-testid="open-letter">
+                  <mat-icon>text_fields</mat-icon>
+                  <ng-container i18n="@@drawn.letter.title">Lettering</ng-container>
+                </button>
+                <button mat-button type="button" [disabled]="edits.pending()" (click)="thinkAgain()" data-testid="think-again">
+                  <mat-icon>autorenew</mat-icon>
+                  <ng-container i18n="@@drawn.video.thinkAgain">Think the story again</ng-container>
+                </button>
+              }
+            </div>
+            @if (editable() && edits.pending()) {
+              <p class="sub" data-testid="apply-first" i18n="@@drawn.video.applyFirst">To think the story again, apply or discard your changes first.</p>
+            }
+            @if (panelProblem(); as why) {
+              <app-drawn-problem [problem]="why" data-testid="panel-problem" />
+            }
+            @if (unsung().length) {
+              <details class="unsung" data-testid="unsung">
+                <summary i18n="@@drawn.video.unsung">Written lines that are not heard in the song and do not appear: {{ unsung().length }}</summary>
+                <ul>
+                  @for (line of unsung(); track $index) {
+                    <li>{{ line }}</li>
+                  }
+                </ul>
+              </details>
+            }
+            <app-drawn-scene-grid [upright]="upright()" [pieceId]="piece.id" [answer]="answer" [seekable]="!!videoUrl()" [playing]="playing()" (seek)="seek($event)" [editable]="editable()" [changed]="edits.changed()" [pendingPlan]="pendingPlan()" [redoing]="redoing()" (change)="change($event)" [gesture]="waitingGesture()" (backToGesture)="change($event, true)" />
+          </section>
+        }
+        @if (edits.pending() && !working()) {
+          <app-drawn-apply-bar [count]="edits.count()" [letter]="!!edits.letter()" [drawMinutes]="drawMinutes()" [sending]="store.sending()" (apply)="apply()" (discard)="discard()" />
+        }
+      </div>
+    </div>
+  }
+}

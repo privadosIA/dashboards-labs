@@ -1,0 +1,100 @@
+:host {
+  display: block;
+  margin-top: var(--lab-space-4);
+}
+
+.note {
+  margin: 0 0 var(--lab-space-3);
+  max-width: 80ch;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lab-space-2);
+  margin: 0 0 var(--lab-space-2);
+  color: var(--lab-danger);
+  font-size: var(--lab-fs-meta);
+}
+
+.fixed {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: 0 0 var(--lab-space-3);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--lab-field-gap);
+}
+
+.done {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: var(--lab-space-3) 0 0;
+  color: var(--lab-success);
+  font-size: var(--lab-fs-meta);
+}
+
+// the file of the chosen folders cannot be read: it stays in view, over everything else
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-3);
+  margin: 0 0 var(--lab-space-4);
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-danger);
+  border-radius: var(--lab-radius-panel);
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+  font-size: var(--lab-fs-meta);
+  overflow-wrap: anywhere;
+
+  mat-icon {
+    flex: none;
+    color: var(--lab-danger);
+  }
+
+  p {
+    margin: 0 0 var(--lab-space-2);
+  }
+}
+
+// what the last start did not link: a quiet note under the folders, in the same box language as the rest
+.notes {
+  margin: var(--lab-space-4) 0 0;
+  padding: var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
+  background: var(--lab-surface);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+  overflow-wrap: anywhere;
+
+  ul {
+    margin: 0;
+    padding-left: var(--lab-space-4);
+    display: grid;
+    gap: var(--lab-space-2);
+  }
+}
+
+.notes__title {
+  display: flex;
+  align-items: center;
+  gap: var(--lab-space-2);
+  margin: 0 0 var(--lab-space-2);
+  color: var(--lab-ink);
+  font-size: var(--lab-fs-section);
+  font-weight: 600;
+}

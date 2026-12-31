@@ -1,0 +1,222 @@
+.field {
+  width: 100%;
+  min-width: 280px;
+}
+
+.current {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lab-space-2);
+  margin: 0 0 var(--lab-field-gap);
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+  overflow-wrap: anywhere;
+}
+
+.mode {
+  margin: 0 0 var(--lab-field-gap);
+  padding: 0;
+  border: 0;
+}
+
+.mode__legend {
+  margin: 0 0 var(--lab-space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+.mode mat-radio-group {
+  display: grid;
+  gap: var(--lab-space-3);
+}
+
+.mode__name {
+  display: block;
+  font-weight: 600;
+}
+
+.mode__desc {
+  display: block;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+  white-space: normal;
+}
+
+.space {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--lab-space-1);
+  margin: var(--lab-space-3) 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.space--bad {
+  color: var(--lab-danger);
+}
+
+.note {
+  margin: 0;
+  color: var(--lab-ink-dim);
+  font-size: var(--lab-fs-meta);
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: var(--lab-space-3) 0 0;
+  color: var(--lab-danger);
+  font-size: var(--lab-fs-meta);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lab-space-1);
+  padding: 1px var(--lab-space-2);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-pill);
+}
+
+.issues {
+  list-style: none;
+  margin: var(--lab-space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--lab-space-3);
+  font-size: var(--lab-fs-meta);
+}
+
+.issues--problem li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  color: var(--lab-danger);
+}
+
+.issues--warning li {
+  display: grid;
+  gap: var(--lab-space-1);
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
+}
+
+.issue__text {
+  white-space: normal;
+}
+
+.examples {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--lab-space-5);
+  display: grid;
+  gap: var(--lab-space-1);
+  color: var(--lab-ink-dim);
+  overflow-wrap: anywhere;
+}
+
+.accept-hint {
+  padding-left: var(--lab-space-5);
+}
+
+.command {
+  display: grid;
+  gap: var(--lab-space-2);
+  margin-top: var(--lab-space-3);
+}
+
+.again {
+  justify-self: start;
+}
+
+.refusal {
+  margin-top: var(--lab-space-3);
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
+  color: var(--lab-accent);
+  font-size: var(--lab-fs-meta);
+}
+
+.refusal p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lab-space-2);
+  margin: 0;
+}
+
+.busy {
+  margin: var(--lab-space-2) 0 0;
+  padding-left: var(--lab-space-5);
+  display: grid;
+  gap: var(--lab-space-1);
+}
+
+// Cancel at the far left, the action at the far right.
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lab-space-3);
+}
+
+// what the models of the folder do on this machine: a closed line with the count, and the ones that are not ready when it is opened
+.summary {
+  margin: var(--lab-space-3) 0 0;
+  padding: var(--lab-space-2) var(--lab-space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius-panel);
+  background: var(--lab-surface);
+  font-size: var(--lab-fs-meta);
+  overflow-wrap: anywhere;
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-2);
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .note {
+    margin: var(--lab-space-2) 0 0;
+    color: var(--lab-ink-dim);
+  }
+}
+
+.summary__items {
+  list-style: none;
+  margin: var(--lab-space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--lab-space-2);
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--lab-space-1) var(--lab-space-2);
+  }
+
+  .fit {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lab-space-1);
+    font-weight: 600;
+  }
+
+  li[data-status='tight'] .fit {
+    color: var(--lab-accent);
+  }
+
+  li[data-status='unfit'] .fit {
+    color: var(--lab-danger);
+  }
+
+  .reason {
+    flex-basis: 100%;
+    color: var(--lab-ink-dim);
+  }
+}

@@ -1,0 +1,17 @@
+<p class="sung" data-testid="panel-line">{{ sung() }}</p>
+<dynamic-form [schema]="schema" [model]="$any(model())" (modelChange)="typed($any($event))" [showDefaultActions]="false" />
+@if (problem()) {
+  <p class="problem" role="alert" data-testid="phrase-problem">{{ problem() }}</p>
+}
+<div class="actions">
+  @if (text() !== null) {
+    <button mat-button type="button" (click)="textChange.emit(null)" data-testid="phrase-sung" i18n="@@drawn.phrase.sung">Back to what is sung</button>
+  }
+  @if (text() !== '') {
+    <button mat-button type="button" (click)="textChange.emit('')" data-testid="phrase-none" i18n="@@drawn.phrase.none">Write nothing here</button>
+  }
+</div>
+@if (again() && changed()) {
+  <dynamic-form [schema]="alsoSchema()" [model]="$any(alsoModel())" (modelChange)="ticked($any($event))" [showDefaultActions]="false" />
+}
+<p class="note" i18n="@@drawn.phrase.song">The song does not change: only what is read.</p>

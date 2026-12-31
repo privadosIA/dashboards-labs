@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "id": "drawn-excerpt",
+  "layout": {
+    "columns": 1
+  },
+  "fields": [
+    {
+      "key": "seconds",
+      "type": "select",
+      "label": "Duración",
+      "options": [
+        {
+          "value": "15",
+          "label": "15 segundos"
+        },
+        {
+          "value": "30",
+          "label": "30 segundos"
+        },
+        {
+          "value": "45",
+          "label": "45 segundos"
+        },
+        {
+          "value": "60",
+          "label": "60 segundos"
+        }
+      ],
+      "props": {
+        "attributes": {
+          "data-testid": "excerpt-length"
+        }
+      }
+    }
+  ]
+}

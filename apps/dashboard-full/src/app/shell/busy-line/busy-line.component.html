@@ -1,0 +1,11 @@
+<div class="live" role="status" aria-live="polite">
+  @if (activity.doing(); as what) {
+    <p class="line" data-testid="busy-line">
+      <mat-icon aria-hidden="true">hourglass_top</mat-icon>
+      <span>{{ what }} <ng-container i18n="@@activity.until">Wait until it ends: the buttons come back by themselves.</ng-container></span>
+      @if (activity.inRuns()) {
+        <a routerLink="/runs" data-testid="busy-line-runs" i18n="@@activity.seeRuns">See Runs</a>
+      }
+    </p>
+  }
+</div>

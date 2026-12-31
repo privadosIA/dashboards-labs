@@ -1,0 +1,25 @@
+<article class="card" (mouseenter)="video.enter()" (mouseleave)="video.leave()">
+  <app-drawn-gesture-video #video [src]="preview()" [name]="gesture().title" mode="hover" />
+  @if (renaming()) {
+    <dynamic-form [schema]="schema" [model]="$any(model())" (modelChange)="typed($any($event))" [showDefaultActions]="false" />
+    <div class="actions">
+      <button mat-button type="button" (click)="cancel()" data-testid="rename-cancel" i18n="@@drawn.gesture.cancel">Cancel</button>
+      <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()" data-testid="rename-save" i18n="@@drawn.gesture.saveName">Save the name</button>
+    </div>
+  } @else {
+    <h2>{{ gesture().title }}</h2>
+  }
+  <p class="say">{{ gesture().say }}</p>
+  <p class="meta">{{ date() }}</p>
+  <div class="actions">
+    <button mat-icon-button type="button" (click)="start()" aria-label="Rename the movement" i18n-aria-label="@@drawn.moves.rename" data-testid="rename">
+      <mat-icon>edit</mat-icon>
+    </button>
+    <a mat-icon-button appSaveLink [href]="file()" [attr.download]="gesture().title + '.json'" aria-label="Export the movement" i18n-aria-label="@@drawn.moves.export" data-testid="export">
+      <mat-icon>download</mat-icon>
+    </a>
+    <button mat-icon-button type="button" (click)="remove()" aria-label="Delete the movement" i18n-aria-label="@@drawn.moves.delete" data-testid="delete">
+      <mat-icon>delete</mat-icon>
+    </button>
+  </div>
+</article>
