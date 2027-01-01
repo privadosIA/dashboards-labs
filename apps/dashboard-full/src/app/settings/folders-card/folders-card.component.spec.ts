@@ -134,6 +134,8 @@ describe('FoldersCardComponent', () => {
         expect(q('folders-locked')?.textContent).toContain('demo');
         expect(q('folder-locked-why-models')?.textContent).toContain('demo');
         expect(q('folders-locked')?.textContent).not.toContain('servidor fijó');
+        // not a class the Tailwind bridge has a utility for (`fixed` is `position: fixed`: it took the notice out of the flow and a card covered it)
+        expect(q('folders-locked')?.classList.contains('fixed')).toBe(false);
       } finally {
         environment.demoNotice = before;
       }

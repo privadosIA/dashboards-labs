@@ -20,7 +20,8 @@
   font-size: var(--lab-fs-meta);
 }
 
-.fixed {
+// Not `.fixed`: the Tailwind bridge has a utility of that name (`position: fixed`) that took the notice out of the flow.
+.locked-note {
   display: flex;
   align-items: flex-start;
   gap: var(--lab-space-2);

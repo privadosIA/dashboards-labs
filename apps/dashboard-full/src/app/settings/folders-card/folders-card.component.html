@@ -31,7 +31,7 @@
     }
 
     @if (store.locked()) {
-      <p class="fixed" role="status" data-testid="folders-locked">
+      <p class="locked-note" role="status" data-testid="folders-locked">
         <mat-icon inline>lock</mat-icon>
         <span>
           @if (store.demo) {
